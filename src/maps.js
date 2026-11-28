@@ -1623,12 +1623,20 @@
           ])
             O('Pagoda Window', 'gap', { gap: { c: v3(c0.x, (lo + hi) / 2, c0.z), n, hu, hv: (hi - lo) / 2, u } });
         };
-        for (const z of [Z0, Z1]) for (let x = X0; x < X1 - 0.1; x += BAY) win(v3(x + BAY / 2, 0, z), v3(0, 0, 1), v3(1, 0, 0), BAY / 2 - 0.25);
-        for (const x of [X0, X1]) for (const z of [Z0 + (Z1 - Z0) / 4, Z1 - (Z1 - Z0) / 4]) win(v3(x, 0, z), v3(1, 0, 0), v3(0, 0, 1), (Z1 - Z0) / 4 - 0.3);
+        for (const z of [Z0, Z1])
+          for (let x = X0; x < X1 - 0.1; x += BAY) win(v3(x + BAY / 2, 0, z), v3(0, 0, 1), v3(1, 0, 0), BAY / 2 - 0.25);
+        for (const x of [X0, X1])
+          for (const z of [Z0 + (Z1 - Z0) / 4, Z1 - (Z1 - Z0) / 4]) win(v3(x, 0, z), v3(1, 0, 0), v3(0, 0, 1), (Z1 - Z0) / 4 - 0.3);
         for (const z of [iz0, iz1])
           for (const x of [(ix0 + XM) / 2, (XM + ix1) / 2])
             O('Pagoda Upper Window', 'gap', {
-              gap: { c: v3(x, (U0 + 0.15 + UE - 0.2) / 2, z), n: v3(0, 0, 1), hu: (ix1 - ix0) / 4 - 0.25, hv: (UE - 0.2 - U0 - 0.15) / 2, u: v3(1, 0, 0) }
+              gap: {
+                c: v3(x, (U0 + 0.15 + UE - 0.2) / 2, z),
+                n: v3(0, 0, 1),
+                hu: (ix1 - ix0) / 4 - 0.25,
+                hv: (UE - 0.2 - U0 - 0.15) / 2,
+                u: v3(1, 0, 0)
+              }
             });
         for (const x of [ix0, ix1])
           O('Pagoda Upper Window', 'gap', {
@@ -1726,6 +1734,255 @@
         });
       }
     }
+    // ---- the Tower Crane and its building site (owner, 2026-11-28: "a big realistic crane"): a hammerhead tower crane behind the North
+    // Shops, added last so nothing before it moves. A 2 m lattice mast on a ballasted cross base, 34 m to the slewing ring; the cab; a
+    // tower top with tie bars; a 45 m lattice jib reaching over the shops to the north street, its trolley and hook holding a steel beam
+    // over the street; a counter-jib with the hoist and counterweights. On the fenced site: a steel frame going up, site offices, stores.
+    // Helpers: the mast and the hoist rope are poles, the jib, counter-jib and hanging beam over/unders (their unders only count near them)
+    {
+      const NSc = { noSurvey: true },
+        NCc = { noCollide: true },
+        CY = 'craneYellow',
+        MX = 6,
+        MZ = -53,
+        H = 34,
+        TH = (12 * Math.PI) / 180,
+        d = v3(Math.sin(TH), 0, Math.cos(TH)),
+        sd = v3(d.z, 0, -d.x),
+        at = (f, y, l = 0) => v3(MX + d.x * f + sd.x * l, y, MZ + d.z * f + sd.z * l),
+        ry = TH; // along the jib = local z
+      // the base: a concrete pad, a steel cross with ballast blocks
+      {
+        const b = O('Crane Base', 'deco');
+        box(b, v3(MX, 0.2, MZ), v3(3.6, 0.2, 3.6), 'concrete');
+        for (const r of [0, Math.PI / 2]) box(b, v3(MX, 0.55, MZ), v3(3.3, 0.15, 0.22), CY, r, 0, 0, NSc);
+        for (const [x, z] of [
+          [-2.3, -2.3],
+          [2.3, -2.3],
+          [-2.3, 2.3],
+          [2.3, 2.3]
+        ])
+          for (let k = 0; k < 3; k++) box(b, v3(MX + x, 0.72 + k * 0.62, MZ + z), v3(0.95, 0.3, 0.95), 'concrete', 0, 0, 0, NSc);
+        for (const [x, z] of [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1]
+        ])
+          pipe(b, v3(MX + x * 2.9, 0.7, MZ + z * 2.9), v3(MX + x, 5.2, MZ + z), 0.07, CY, NSc);
+      }
+      // the mast: four chords, a ring and a zigzag every 2 m, the ladder up the middle (the pole) with rest platforms
+      {
+        const m = O('Crane Mast Frame', 'deco'),
+          C = [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1]
+          ];
+        for (const [x, z] of C) pipe(m, v3(MX + x, 0.4, MZ + z), v3(MX + x, H, MZ + z), 0.09, CY, NSc);
+        for (let y = 2.4, k = 0; y <= H + 0.01; y += 2, k++)
+          for (let i = 0; i < 4; i++) {
+            const a = C[i],
+              b = C[(i + 1) % 4],
+              up = (k + i) % 2;
+            pipe(m, v3(MX + a[0], y, MZ + a[1]), v3(MX + b[0], y, MZ + b[1]), 0.04, CY, NSc);
+            if (y + 2 <= H + 0.01)
+              pipe(m, v3(MX + a[0], y + (up ? 0 : 2), MZ + a[1]), v3(MX + b[0], y + (up ? 2 : 0), MZ + b[1]), 0.035, CY, NSc);
+          }
+        const l = O('Crane Mast', 'pole');
+        pipe(l, v3(MX, 0.4, MZ), v3(MX, H, MZ), 0.14, 'galv');
+        for (let y = 1; y < H; y += 0.5) box(l, v3(MX, y, MZ), v3(0.26, 0.015, 0.015), 'galv', 0, 0, 0, { ...NCc, ...NSc });
+        for (let y = 8.4; y < H - 2; y += 8) box(l, v3(MX + 0.45, y, MZ), v3(0.5, 0.03, 0.95), 'galv', 0, 0, 0, NSc);
+      }
+      // the slewing unit, the turntable deck, the cab hung beside the jib's foot
+      const JB = H + 1.5; // the jib's bottom chords
+      {
+        const t = O('Crane Turntable', 'deco');
+        box(t, v3(MX, H + 0.3, MZ), v3(1.25, 0.3, 1.25), 'rubberBlack', 0, 0, 0, NSc);
+        box(t, v3(MX, H + 0.95, MZ), v3(1.45, 0.35, 1.7), CY, ry, 0, 0, NSc);
+        const cc = at(1.2, H + 1.0, 2.1);
+        box(t, cc, v3(0.75, 0.95, 1.05), CY, ry, 0, 0, NSc);
+        box(t, at(2.27, H + 1.2, 2.1), v3(0.66, 0.6, 0.02), 'glass', ry, 0, 0, NCc);
+        box(t, at(1.3, H + 1.2, 2.87), v3(0.02, 0.6, 0.85), 'glass', ry, 0, 0, NCc);
+        box(t, at(1.3, H + 1.2, 1.33), v3(0.02, 0.6, 0.85), 'glass', ry, 0, 0, NCc);
+        box(t, at(1.2, H + 2.0, 2.1), v3(0.85, 0.04, 1.15), 'signWhite', ry, 0, 0, { ...NCc, ...NSc });
+        box(t, at(-0.3, H + 0.08, 2.1), v3(0.8, 0.03, 0.45), 'galv', ry, 0, 0, NSc); // the cab's landing
+      }
+      // the tower top (cat head): four legs to an apex, the tie bars down to the jib and the counter-jib
+      const AP = v3(MX - d.x * 0.3, H + 10.5, MZ - d.z * 0.3),
+        JL = 45,
+        CL = 14,
+        JT = JB + 1.3; // the jib's top chord
+      {
+        const a = O('Crane Tower Top', 'deco');
+        for (const [f, l] of [
+          [1, 0.85],
+          [1, -0.85],
+          [-1.2, 0.85],
+          [-1.2, -0.85]
+        ])
+          pipe(a, at(f, H + 1.3, l), AP, 0.08, CY, NSc);
+        for (const y of [0.35, 0.65]) {
+          const q = (f, l) => {
+            const b = at(f, H + 1.3, l);
+            return v3(b.x + (AP.x - b.x) * y, b.y + (AP.y - b.y) * y, b.z + (AP.z - b.z) * y);
+          };
+          pipe(a, q(1, 0.85), q(1, -0.85), 0.035, CY, NSc);
+          pipe(a, q(-1.2, 0.85), q(-1.2, -0.85), 0.035, CY, NSc);
+          pipe(a, q(1, 0.85), q(-1.2, 0.85), 0.035, CY, NSc);
+          pipe(a, q(1, -0.85), q(-1.2, -0.85), 0.035, CY, NSc);
+        }
+        for (const f of [0.38, 0.8]) pipe(a, AP, at(JL * f, JT, 0), 0.04, CY, NSc); // jib ties
+        for (const l of [-0.7, 0.7]) pipe(a, AP, at(-CL + 1.2, JB + 0.25, l), 0.04, CY, NSc); // counter-jib ties
+        pipe(a, AP, v3(AP.x, AP.y + 1.6, AP.z), 0.025, 'galv', NCc);
+        ball(a, v3(AP.x, AP.y + 0.25, AP.z), 0.14, 'craneLamp', { noCollide: true, glow: true });
+      }
+      // the jib: a triangle of three chords (the two lower ones the trolley's rails), laced every 2.5 m
+      {
+        const j = O('Crane Jib', 'overunder'),
+          W = 0.65,
+          ST = 2.5;
+        for (const l of [-W, W]) pipe(j, at(1.2, JB, l), at(JL, JB, l), 0.07, CY);
+        pipe(j, at(1.2, JT, 0), at(JL - 1.5, JT, 0), 0.08, CY);
+        pipe(j, at(JL - 1.5, JT, 0), at(JL, JB + 0.1, 0), 0.06, CY, NSc);
+        for (let f = 1.2, k = 0; f < JL - 1.5 - 0.01; f += ST, k++) {
+          const g = Math.min(JL - 1.5, f + ST);
+          pipe(j, at(f, JB, -W), at(f, JB, W), 0.03, CY, NSc);
+          pipe(j, at(f, JB, k % 2 ? W : -W), at(g, JB, k % 2 ? -W : W), 0.025, CY, NSc);
+          for (const l of [-W, W]) {
+            pipe(j, at(f, JB, l), at((f + g) / 2, JT, 0), 0.03, CY, NSc);
+            pipe(j, at((f + g) / 2, JT, 0), at(g, JB, l), 0.03, CY, NSc);
+          }
+        }
+        pipe(j, at(JL, JB, -W), at(JL, JB, W), 0.04, CY, NSc);
+        ball(j, at(JL, JB + 0.45, 0), 0.12, 'craneLamp', { noCollide: true, glow: true });
+        const a = at(1.2, 0, 0),
+          b = at(JL, 0, 0);
+        j.obstacle = { a, b, under: JB - 0.1, over: JT + 0.1, floor: JB - 8 };
+      }
+      // the counter-jib: a deck with rails, the hoist winch and its cabinet, the counterweight slabs hung at the end
+      {
+        const c = O('Crane Counter-jib', 'overunder');
+        for (const l of [-0.8, 0.8]) pipe(c, at(-1.2, JB, l), at(-CL, JB, l), 0.08, CY);
+        box(c, at(-(CL + 1.2) / 2, JB + 0.1, 0), v3(0.8, 0.03, (CL - 1.2) / 2), 'galv', ry);
+        for (const l of [-0.85, 0.85]) {
+          pipe(c, at(-1.4, JB + 1.1, l), at(-CL, JB + 1.1, l), 0.02, 'galv', NSc);
+          for (let f = 1.4; f <= CL + 0.01; f += 2.1) pipe(c, at(-f, JB + 0.1, l), at(-f, JB + 1.1, l), 0.018, 'galv', NSc);
+        }
+        box(c, at(-5.2, JB + 0.75, 0), v3(0.6, 0.6, 0.9), 'galv', ry, 0, 0, NSc); // the hoist winch
+        pipe(c, at(-5.2, JB + 0.75, -0.55), at(-5.2, JB + 0.75, 0.55), 0.42, 'rubberBlack', NSc);
+        box(c, at(-7.4, JB + 0.85, 0.3), v3(0.3, 0.7, 0.45), 'signWhite', ry, 0, 0, NSc); // the switch cabinet
+        for (let k = 0; k < 5; k++) box(c, at(-CL + 0.45 + k * 0.62, JB - 0.75, 0), v3(0.95, 1.3, 0.27), 'concrete', ry, 0, 0, NSc);
+        c.obstacle = { a: at(-1.2, 0, 0), b: at(-CL, 0, 0), under: JB - 2.1, over: JB + 1.2, floor: JB - 10 };
+      }
+      // the trolley at three quarters of the jib, the hoist rope (a pole) and hook block, and a steel beam slung under it over the street
+      {
+        const F = JL * 0.75,
+          HY = 13.2,
+          t = O('Crane Trolley', 'deco');
+        box(t, at(F, JB - 0.16, 0), v3(0.8, 0.09, 0.75), 'galv', ry, 0, 0, NSc);
+        for (const [f, l] of [
+          [-0.55, -0.65],
+          [0.55, -0.65],
+          [-0.55, 0.65],
+          [0.55, 0.65]
+        ])
+          pipe(t, at(F + f, JB - 0.02, l - 0.06), at(F + f, JB - 0.02, l + 0.06), 0.09, 'rubberBlack', NCc);
+        pipe(t, at(1.4, JB - 0.12, 0), at(JL - 0.4, JB - 0.12, 0), 0.012, 'rubberBlack', NCc); // the trolley rope
+        const r = O('Crane Hoist Rope', 'pole');
+        pipe(r, at(F, JB - 0.25, 0), at(F, HY + 0.5, 0), 0.03, 'rubberBlack');
+        const h = O('Crane Hook', 'deco');
+        box(h, at(F, HY + 0.2, 0), v3(0.22, 0.34, 0.3), CY, ry, 0, 0, NSc);
+        pipe(h, at(F, HY + 0.2, -0.24), at(F, HY + 0.2, 0.24), 0.2, 'rubberBlack', NCc);
+        pipe(h, at(F, HY - 0.14, 0), at(F, HY - 0.5, 0), 0.05, 'paintRed', NSc);
+        pipe(h, at(F, HY - 0.5, 0), at(F + 0.16, HY - 0.6, 0), 0.05, 'paintRed', NCc);
+        const BY = HY - 2.6,
+          ld = bar('Crane Load', at(F, BY, -3.2), at(F, BY, 3.2), 0.16, 'steelPrimer');
+        ld.obstacle.floor = BY - 6;
+        for (const l of [-2.2, 2.2]) pipe(ld, at(F, HY - 0.55, 0), at(F, BY + 0.16, l), 0.012, 'rubberBlack', NCc);
+      }
+      // ---- the site: a fence with a gate to the shops' back alley, the steel frame, offices and stores
+      {
+        const X0 = -19,
+          X1 = 21,
+          Z0 = -63,
+          Z1 = -44,
+          f = O('Site Fence', 'deco'),
+          run = (ax, c, a, b) => {
+            box(
+              f,
+              ax === 'x' ? v3((a + b) / 2, 1.1, c) : v3(c, 1.1, (a + b) / 2),
+              ax === 'x' ? v3((b - a) / 2, 1.1, 0.012) : v3(0.012, 1.1, (b - a) / 2),
+              'chainlink',
+              0,
+              0,
+              0,
+              NSc
+            );
+            for (let u = a; u <= b + 0.01; u += (b - a) / Math.max(1, Math.round((b - a) / 3)))
+              pipe(f, ax === 'x' ? v3(u, 0, c) : v3(c, 0, u), ax === 'x' ? v3(u, 2.25, c) : v3(c, 2.25, u), 0.03, 'galv', NSc);
+          };
+        run('x', Z0, X0, X1);
+        run('z', X0, Z0, Z1);
+        run('z', X1, Z0, Z1);
+        run('x', Z1, X0, 13.5);
+        run('x', Z1, 17.5, X1);
+        // the steel frame: columns (poles) on a 6 m grid, beams at 4 and 8 m (over/unders), the top floor half decked
+        const SP = 'steelPrimer',
+          XS = [-16, -10, -4],
+          ZS = [-60, -54, -48];
+        for (const x of XS)
+          for (const z of ZS) {
+            const c = O('Steel Column', 'pole');
+            pipe(c, v3(x, 0, z), v3(x, 9.2, z), 0.11, SP);
+            box(c, v3(x, 0.06, z), v3(0.3, 0.06, 0.3), 'concrete', 0, 0, 0, NSc);
+          }
+        for (const y of [4, 8]) {
+          for (const z of ZS) for (let i = 0; i < 2; i++) bar('Steel Beam', v3(XS[i], y, z), v3(XS[i + 1], y, z), 0.1, SP);
+          for (const x of XS) for (let i = 0; i < 2; i++) bar('Steel Beam', v3(x, y, ZS[i]), v3(x, y, ZS[i + 1]), 0.1, SP);
+        }
+        slabOU('Site Deck', v3(-13, 4.14, -57), v3(3, 0.04, 3), 'wood');
+        // site offices: two cabins stacked, a stair; stores: beam stacks, brick pallets, a sand heap, pipes, a skip
+        const o = O('Site Office', 'deco');
+        box(o, v3(15.5, 1.3, -60), v3(3.05, 1.3, 1.22), 'signWhite');
+        box(o, v3(15.5, 3.9, -60), v3(3.05, 1.3, 1.22), 'paintBlue');
+        for (const y of [1.5, 4.1]) {
+          box(o, v3(14.2, y, -58.77), v3(0.7, 0.45, 0.02), 'glass', 0, 0, 0, NCc);
+          box(o, v3(17.3, y - 0.45, -58.77), v3(0.42, 0.95, 0.02), 'galv', 0, 0, 0, NCc);
+        }
+        box(o, v3(17.6, 2.56, -58.3), v3(1.0, 0.04, 0.45), 'galv', 0, 0, 0, NSc);
+        box(o, v3(19.55, 1.28, -58.3), v3(1.58, 0.04, 0.45), 'galv', 0, 0, -0.925, NSc);
+        for (const x of [16.62, 18.58]) pipe(o, v3(x, 0, -58.3 + 0.4), v3(x, 2.52, -58.3 + 0.4), 0.03, 'galv', NSc);
+        const st = O('Site Stores', 'deco');
+        for (let k = 0; k < 3; k++)
+          for (let i = -1; i <= 1; i++)
+            box(st, v3(-9 + (k % 2) * 0.1, 0.11 + k * 0.22, -46.2 + i * 0.3), v3(3.2, 0.11, 0.1), SP, 0, 0, 0, NSc);
+        for (const [x, z] of [
+          [0, -60.5],
+          [1.6, -60.5],
+          [0.8, -59]
+        ]) {
+          box(st, v3(x, 0.07, z), v3(0.6, 0.07, 0.5), 'wood', 0, 0, 0, NSc);
+          box(st, v3(x, 0.5, z), v3(0.55, 0.36, 0.45), 'brick', 0, 0, 0, NSc);
+        }
+        for (const [r, y] of [
+          [1.9, 0.25],
+          [1.3, 0.7],
+          [0.6, 1.1]
+        ])
+          ball(st, v3(12, y - r * 0.55, -47.5), r, 'sand', NSc);
+        for (const [dx, y] of [
+          [0, 0.45],
+          [0.92, 0.45],
+          [0.46, 1.22]
+        ])
+          pipe(st, v3(-2, y, -61.9 + dx), v3(3.5, y, -61.9 + dx), 0.45, 'concrete', NSc);
+        const sk = O('Site Skip', 'deco');
+        box(sk, v3(18.6, 0.6, -50), v3(0.95, 0.6, 1.7), CY);
+        box(sk, v3(18.6, 1.16, -50), v3(0.8, 0.06, 1.55), 'rubberBlack', 0, 0, 0, { ...NCc, ...NSc });
+      }
+    }
     const zones = [
       park.zone,
       { shape: 'zone', mat: 'asphalt', c: v3(0, 0.004, 0), h: v3(23, 0, 23) },
@@ -1764,7 +2021,9 @@
       { shape: 'zone', mat: 'crosswalk', c: v3(46, 0.008, 6), h: v3(1.5, 0, 3.9), ry: Math.PI / 2 },
       { shape: 'zone', mat: 'parkGrass', c: v3(83, 0.005, 0), h: v3(15.5, 0, 40) },
       { shape: 'zone', mat: 'concrete', c: v3(82, 0.006, 0), h: v3(1.4, 0, 38) },
-      { shape: 'zone', mat: 'concrete', c: v3(81.5, 0.006, 8.3), h: v3(13.5, 0, 1.2) }
+      { shape: 'zone', mat: 'concrete', c: v3(81.5, 0.006, 8.3), h: v3(13.5, 0, 1.2) },
+      { shape: 'zone', mat: 'siteDirt', c: v3(1, 0.005, -53.5), h: v3(20, 0, 9.5) }, // the building site under the Tower Crane (2026-11-28)
+      { shape: 'zone', mat: 'siteDirt', c: v3(15.5, 0.005, -42), h: v3(2, 0, 2) }
     ];
     return K.done({
       id: 'clappy',

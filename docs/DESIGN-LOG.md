@@ -6,6 +6,14 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 
 ## 2026-11-28
 
+### A tower crane on Clappy Park (owner, 2026-11-28: "could you build a big realistic crane in clappy park?")
+Built as a hammerhead tower crane on a new building site behind the North Shops, its 45 m jib reaching over the shops to the north
+street with a steel beam on the hook. Decided by Claude (nothing was specified): where (north, the one side with open ground and no
+trick park or campus), the size (34 m to the jib, 44.5 m to the top: taller than everything else, still climbable), a static crane
+(the world has no moving parts), unders of the jib / counter-jib / load counting only just below them (otherwise every pass along the
+street 35 m under the jib would log an under), a small steel frame on the site as something low to loop. **Open**: the owner's read
+after flying it (height, where the jib points, what hangs on the hook); gaps through the mast or the tower top; K.W.A.D. objects.
+
 ### Clappy Park after RodFPV's notes; which tricks need examples (owner, 2026-11-28)
 Rod (Discord, via the owner): "stuff under the walkway / pillars that need to be removed", "the spiral / trippy thing is kinda tight,
 maybe stretch it longer?", "the thing on top of the roof I don't like it". Owner: "can we stretch out the structure on the roof more

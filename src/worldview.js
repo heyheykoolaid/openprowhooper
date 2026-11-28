@@ -2955,6 +2955,10 @@ function parkMats() {
   MAT.trussWhite = new THREE.MeshStandardMaterial({ color: 0xe9e9e4, roughness: 0.5, metalness: 0.25 }); // East Campus truss and spiral (2026-11-27)
   MAT.pagodaPost = new THREE.MeshStandardMaterial({ color: 0x8a2e1e, roughness: 0.7 }); // the Rooftop Pagoda, all of it (2026-11-27)
   MAT.sculptSteel = new THREE.MeshStandardMaterial({ color: 0xb9bec2, roughness: 0.35, metalness: 0.6 });
+  MAT.craneYellow = new THREE.MeshStandardMaterial({ color: 0xf2b417, roughness: 0.5, metalness: 0.25 }); // the Tower Crane (2026-11-28)
+  MAT.steelPrimer = new THREE.MeshStandardMaterial({ color: 0x8f3a26, roughness: 0.75, metalness: 0.2 });
+  MAT.siteDirt = new THREE.MeshStandardMaterial({ color: 0x8a7256, roughness: 1 });
+  MAT.craneLamp = new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false });
   // the Campus Flagpole's flag: the IGOW logo (assets/flags/igow.webp; at the owner's request, credited on the main menu), on white
   {
     const [c, g] = cnv(1024, 600);
@@ -3277,7 +3281,7 @@ function parkBackdrop() {
   const CX = 5,
     placed = [],
     keep = (x, z, W, D) => {
-      if (x + W / 2 > -110 && x - W / 2 < 128 && z + D / 2 > -70 && z - D / 2 < 70) return false; // never inside the map's edge walls (East Campus, 2026-11-27: the map reaches x 98, its edge x ~124)
+      if (x + W / 2 > -110 && x - W / 2 < 128 && z + D / 2 > -100 && z - D / 2 < 70) return false; // never inside the map's edge walls (East Campus, 2026-11-27: the map reaches x 98, its edge x ~124)
       if (placed.some(p => Math.abs(p.x - x) < (p.W + W) / 2 + 2 && Math.abs(p.z - z) < (p.D + D) / 2 + 2)) return false;
       placed.push({ x, z, W, D });
       return true;
