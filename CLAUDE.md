@@ -1785,3 +1785,24 @@ step list instead. **Panel**: streak dots, the last verdict, 👻 Show me (the o
 (`coachNextName`: the next unlearned trick on the ladder, started in the same room with no reload), and a foot row: Steps, Help (off /
 ghost / slow motion, by hand), Examples, Done. No K.W.A.D. list in the Training Room. The Trippy Spin's own five stages are unchanged.
 Checked in a browser by sending verdicts and calls in (panel, ghost, slow motion, arrows, Next); **not flown by hand**. `window.__pw.coach`.
+
+## Koolaid School Haunt (`haunt`, `buildHaunt` in maps.js, theme 'pnw'; owner, 2026-11-28, from his walk-round video; owner-only)
+"Make a new map, just for me right now, modelled exactly after this playground." The video (2 minutes, a phone walk round the bed;
+not in the repo) was read frame by frame; sizes are by eye at ordinary playground dimensions, the layout in the order he walked it.
+**Owner-only**: `hidden: true` + `owner: true` in `S.MAPS`; the Maps carousel shows an `owner` map only when `ghMenus()` (name + owner
+key); it is on no board. x east, z south: one wood-chip bed (x -36..34, z -9..8) in a timber curb, forest north and west, the asphalt
+yard and the **School** (grey walls, dark band) south, a **Portable** behind a **Chain-link Fence** east, a **Shed** west, a big
+hemlock on the school side, birches along the bed's north edge. From the east: **the primary-colour structure** (blue posts, all
+poles; yellow rail panels): Slide Deck with the white hood and **Red Double Slide**, the **Pink Bridge** (over/under, gap under it),
+Tower Deck with a red hood, the wavy **Red Slide** south and a black climbing wall, the Yellow Walkway, Blue Slide Deck and the
+**Blue Slide** west with a Spring Rider, a Low Deck with green climbers and a pink ladder, the pink **Overhead Ladder**, the **Lone
+Platform** with two Arch Climbers, the **Pink Ring** on three posts (`round`), the red **Track Beam**; **two Swing Sets** (galvanized,
+two bays each, a gap per bay); **the teal and sage structure**: East / West Tower under tan cone roofs (`round` over/unders), a Tower
+Link, the **Orange Double Slide** west and **Orange Slide** south, the Ramp with teal rope rails, two Dial Panels, the **Overhead
+Beam**, a Low Platform, a wavy teal climber, nine Stepping Pods, the grey **Climbing Wall Arch** (a gap) and the **Climbing Slab**.
+Helpers in `buildHaunt`: `deck` (four pole posts, the Surveyor makes it an over/under, gaps under it both ways), `rail`, `slide`
+(along +-x / +-z only, straight or wavy), `hood`, `zig`. New materials in worldview.js's pnw block (`playBlue`, `playPink`,
+`slideRed`, `slideOrange`, `playSage`, `playTeal`, `roofTan`, `climbGrey`, `schoolWall`, …). Checks: the bot's Powerloop / Matty / Split S
+3/3 on the Swing Set, Pink Bridge, Overhead Beam, Overhead Ladder, Track Beam, Pink Ring and a tower roof; gapcheck 27/28 (the kit's
+Split Birch), floatcheck 0, clipcheck 0. Not in K.W.A.D. (the book's fixed set), no Trick Park. Thumbnail and check shots:
+`tools/map_thumbs.py` (`haunt`, `haunt-a` … `haunt-high`). Rail panels are solid slabs (the real ones are bars); slides are flat chutes.

@@ -30,7 +30,7 @@ function openMaps() {
   // the official maps; each lists its community maps: the pilot's own (named copies, Map Editor) and the ones other pilots
   // shared (relay GET /maps?base=, by pilot name; other people's text: always esc)
   const thumbs = window.PW_MAPTHUMBS || {},
-    maps = Object.values(S.MAPS).filter(m => !m.hidden || m.id === MAP_ID),
+    maps = Object.values(S.MAPS).filter(m => !m.hidden || m.id === MAP_ID || (m.owner && ghMenus())),
     onOfficial = !MY_MAP && !COMM_MAP;
   mapCar.n = maps.length;
   mapCar.i = Math.max(

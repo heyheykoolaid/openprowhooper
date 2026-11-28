@@ -6,6 +6,14 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 
 ## 2026-11-28
 
+### Koolaid School Haunt: a map from a phone video (owner, 2026-11-28)
+The owner sent a 2-minute walk round his school playground and asked for a map "modelled exactly after" it, "just for me right now".
+Built as `haunt`, owner-only (in the carousel with the owner key). Read from frames: what is there and in what order; **not** read:
+true distances (no scale in the video), so sizes are ordinary playground ones and spacing is by eye. Decided: the 'pnw' theme (same
+valley light and mountains as Moose); rail panels as solid slabs; slides only along the axes; no K.W.A.D. set, no board. **Open**:
+the owner's corrections after flying it (what is in the wrong place or the wrong size: a satellite view or a few measured distances
+would fix the spacing), whether it goes public, and what "Haunt" should mean for the look (it is plain daylight now).
+
 ### Train's drill loop, built (owner, 2026-11-28: "Yup.")
 Built as proposed below. Decided on the way: LANDED is the game's own call; "every part there, no call" is CLOSE (rung 1, neither adds
 to nor ends the streak, but counts toward help); a ghost after 2 misses in a row, slow motion with the stick arrows after 4; a landing

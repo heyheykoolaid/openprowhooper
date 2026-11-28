@@ -13,6 +13,7 @@ VIEWS = {
     'warehouse':  ([-27, 9, 17], [6, 3, -6]),
     'playground': ([14, 9, 16], [-6, 1.5, -2]),
     'moose':      ([-22, 3.2, 10], [-34, 1.4, 0]),
+    'haunt':      ([34, 3.4, 9], [8, 1.2, -2]),
     'ship':       ([-52, 17, -34], [4, 9, 2]),
     'murderdome': ([30, 13, 44], [-4, 1, 8]),
     'slackvegan': ([-34, 9, 15], [20, 9, 8]),   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
@@ -49,6 +50,12 @@ EXTRA = {
     'ship-rail':    ('ship', [36, 9.5, 4], [47, 6.5, 0]),
     'ship-roof':    ('ship', [-34, 21, 12], [-10, 17.5, -2]),
     'clappy-underpass': ('clappy', [18.5, 1.6, 6], [18, 2.6, -6]),
+    'haunt-a':      ('haunt', [31, 2.2, 6], [20, 1.5, -2]),
+    'haunt-an':     ('haunt', [22, 2.2, -10.5], [20, 1.5, -2]),
+    'haunt-sw':     ('haunt', [8, 1.8, -5], [-10, 1.6, 1]),
+    'haunt-b':      ('haunt', [-15, 2.0, 2], [-24, 1.4, -1]),
+    'haunt-bw':     ('haunt', [-31, 2.2, 5.5], [-22, 1.6, -1]),
+    'haunt-high':   ('haunt', [0, 30, 34], [0, 0, -4]),
     'moose-c1':     ('moose', [45, 1.6, -21], [-20, 4, -21]),     # the owner's corner photos (2026-11-19): NE, along Arrow Dr
     'moose-c2':     ('moose', [43, 1.3, 23], [32, 1.5, 12]),    # SE, over the tires
     'moose-c3':     ('moose', [-45.5, 1.6, -23.5], [-34, 1.6, -10]),  # NW, the sign and the double birch

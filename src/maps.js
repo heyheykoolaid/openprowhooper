@@ -3988,6 +3988,449 @@
     });
   }
 
+  // =============================================================== Koolaid School Haunt
+  // The owner's school playground, from his walk-round video of 2026-11-28 (the video is not in the repo): one long wood-chip bed
+  // inside a timber curb, forest along the north, the school across the asphalt to the south. Along the bed from the east: the big
+  // primary-colour structure (blue posts, yellow rail panels, a pink-railed bridge, red slides with red and white hoods, a blue
+  // slide, a pink ring and overhead ladder, a detached platform), two galvanized swing sets, then the teal and sage structure (two
+  // tan-roofed towers, orange slides, a ramp, stepping pods, an overhead beam, the grey climbing-wall arch and its S slab). A
+  // portable behind a chain-link fence at the east end, a dark shed at the west, a big fir on the school side. Owner-only for now.
+  // Sizes are read by eye from the video: ordinary playground dimensions, the layout in the order he walked it.
+  function buildHaunt() {
+    const K = kit(),
+      { O, box, pipe, ball, disc, together } = K,
+      { bar } = parts(K),
+      zones = [];
+    let seed = 20261128;
+    const rnd = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      },
+      rr = (a, b) => a + (b - a) * rnd();
+    const BX0 = -36,
+      BX1 = 34,
+      BZ0 = -9,
+      BZ1 = 8; // the wood-chip bed
+    zones.push({ shape: 'zone', mat: 'dryGrass', c: v3(0, 0.004, 0), h: v3(60, 0, 44) });
+    zones.push({ shape: 'zone', mat: 'duff', c: v3(0, 0.0045, -26), h: v3(60, 0, 15.5) }); // under the trees
+    zones.push({ shape: 'zone', mat: 'duff', c: v3(-50, 0.0045, 0), h: v3(10, 0, 12) });
+    zones.push({ shape: 'zone', mat: 'asphalt', c: v3(-2, 0.005, 22), h: v3(48, 0, 11) }); // the school yard
+    zones.push({
+      shape: 'zone',
+      mat: 'woodchip',
+      c: v3((BX0 + BX1) / 2, 0.007, (BZ0 + BZ1) / 2),
+      h: v3((BX1 - BX0) / 2, 0, (BZ1 - BZ0) / 2)
+    });
+    zones.push({ shape: 'zone', mat: 'leafLitter', c: v3(-10, 0.0075, -5.5), h: v3(22, 0, 3) }); // leaves blown in under the north edge
+    {
+      const cb = O('Timber Curb', 'deco'),
+        mx = (BX0 + BX1) / 2,
+        mz = (BZ0 + BZ1) / 2,
+        hx = (BX1 - BX0) / 2,
+        hz = (BZ1 - BZ0) / 2;
+      for (const s of [-1, 1]) {
+        box(cb, v3(mx, 0.09, mz + s * (hz + 0.09)), v3(hx + 0.18, 0.09, 0.09), 'oldWood', 0, 0, 0, { noSurvey: true });
+        box(cb, v3(mx + s * (hx + 0.09), 0.09, mz), v3(0.09, 0.09, hz), 'oldWood', 0, 0, 0, { noSurvey: true });
+      }
+    }
+    // ---- small parts
+    const post = (o, x, z, h, mat, r = 0.045) => pipe(o, v3(x, 0, z), v3(x, h, z), r, mat);
+    const polePost = (name, x, z, h, mat, r = 0.045) => post(O(name, 'pole'), x, z, h, mat, r);
+    // a deck on four posts: an over/under by itself (the Surveyor), with the way under it as gaps
+    const deck = (name, cx, cz, hw, y, postH, postMat, deckMat = 'darkMetal', pr = 0.045) => {
+      const o = O(name, 'deco');
+      box(o, v3(cx, y - 0.04, cz), v3(hw, 0.04, hw), deckMat);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) polePost(name + ' Post', cx + a * hw, cz + b * hw, postH, postMat, pr);
+      if (y > 0.7) {
+        O('Under the ' + name, 'gap', {
+          gap: { c: v3(cx, (y - 0.08) / 2, cz), n: v3(1, 0, 0), hu: hw - 0.2, hv: (y - 0.08) / 2 - 0.1, u: v3(0, 0, 1) }
+        });
+        O('Under the ' + name, 'gap', {
+          gap: { c: v3(cx, (y - 0.08) / 2, cz), n: v3(0, 0, 1), hu: hw - 0.2, hv: (y - 0.08) / 2 - 0.1, u: v3(1, 0, 0) }
+        });
+      }
+      return o;
+    };
+    // a barred rail panel on a deck's edge (solid: the bars are 9 cm apart)
+    const rail = (o, cx, cz, y, hw, alongX, mat, h = 0.42) =>
+      box(o, v3(cx, y + h, cz), alongX ? v3(hw, h, 0.02) : v3(0.02, h, hw), mat, 0, 0, 0, { noSurvey: true });
+    // a slide from (x, y, z) running `len` along the ground in direction d (+x, -x, +z, -z), wavy = two slopes; hw = half width
+    const slide = (o, x, y, z, d, len, mat, hw = 0.3, wavy = false) => {
+      const segs = wavy
+        ? [
+            [0, 0.42, y, y * 0.5],
+            [0.42, 0.62, y * 0.5, y * 0.42],
+            [0.62, 1, y * 0.42, 0.22]
+          ]
+        : [[0, 1, y, 0.22]];
+      for (const [f0, f1, y0, y1] of segs) {
+        const run = (f1 - f0) * len,
+          ang = Math.atan2(y0 - y1, run),
+          L = Math.hypot(run, y0 - y1) / 2,
+          m = ((f0 + f1) / 2) * len,
+          cy = (y0 + y1) / 2,
+          ax = d === '+x' || d === '-x',
+          sg = d[0] === '+' ? 1 : -1,
+          c = ax ? v3(x + sg * m, cy, z) : v3(x, cy, z + sg * m);
+        box(o, c, ax ? v3(L, 0.03, hw) : v3(hw, 0.03, L), mat, 0, ax ? 0 : sg * ang, ax ? -sg * ang : 0, { noSurvey: true });
+        for (const s of [-1, 1])
+          box(
+            o,
+            ax ? v3(c.x, cy + 0.11, z + s * hw) : v3(x + s * hw, cy + 0.11, c.z),
+            ax ? v3(L, 0.1, 0.02) : v3(0.02, 0.1, L),
+            mat,
+            0,
+            ax ? 0 : sg * ang,
+            ax ? -sg * ang : 0,
+            { noSurvey: true }
+          );
+      }
+      const e =
+        d === '+x'
+          ? v3(x + len + 0.25, 0.2, z)
+          : d === '-x'
+            ? v3(x - len - 0.25, 0.2, z)
+            : d === '+z'
+              ? v3(x, 0.2, z + len + 0.25)
+              : v3(x, 0.2, z - len - 0.25);
+      box(o, e, d[1] === 'x' ? v3(0.28, 0.03, hw) : v3(hw, 0.03, 0.28), mat, 0, 0, 0, { noSurvey: true }); // the run-out
+    };
+    // the hood over a slide's top: two cheeks and a crown, the slide's way in through it
+    const hood = (o, x, y, z, alongX, mat, hw = 0.36) => {
+      for (const s of [-1, 1])
+        box(
+          o,
+          alongX ? v3(x, y + 0.5, z + s * hw) : v3(x + s * hw, y + 0.5, z),
+          alongX ? v3(0.09, 0.5, 0.05) : v3(0.05, 0.5, 0.09),
+          mat,
+          0,
+          0,
+          0,
+          { noSurvey: true }
+        );
+      box(o, v3(x, y + 1.06, z), alongX ? v3(0.14, 0.09, hw + 0.05) : v3(hw + 0.05, 0.09, 0.14), mat, 0, 0, 0, { noSurvey: true });
+    };
+    const zig = (o, x0, z0, x1, z1, h, mat, n = 6) => {
+      // a wavy rung climber between two points (drawn and solid, never an over/under of its own), an upright at each end
+      for (const [x, z] of [
+        [x0, z0],
+        [x1, z1]
+      ])
+        pipe(o, v3(x, 0, z), v3(x, h + 0.15, z), 0.025, mat, { noSurvey: true });
+      for (const y of [0.5, 1.0, 1.5].filter(y => y <= h))
+        for (let i = 0; i < n; i++) {
+          const a = i / n,
+            b = (i + 1) / n,
+            w = k => (k % 2 ? 0.1 : -0.1);
+          pipe(
+            o,
+            v3(x0 + (x1 - x0) * a, y + w(i), z0 + (z1 - z0) * a),
+            v3(x0 + (x1 - x0) * b, y + w(i + 1), z0 + (z1 - z0) * b),
+            0.02,
+            mat,
+            { noSurvey: true }
+          );
+        }
+    };
+
+    // ================= the big primary-colour structure (east)
+    together(() => {
+      const A = O('Play Structure', 'deco'),
+        PB = 'playBlue';
+      // T1: the east deck, the white hood and the red double slide
+      deck('Slide Deck', 27, -1, 0.7, 1.4, 3.0, PB);
+      hood(A, 27.75, 1.4, -1, true, 'hoodWhite', 0.62);
+      const s1 = O('Red Double Slide', 'deco');
+      slide(s1, 27.8, 1.4, -1.31, '+x', 3.1, 'slideRed', 0.29, true);
+      slide(s1, 27.8, 1.4, -0.69, '+x', 3.1, 'slideRed', 0.29, true);
+      rail(A, 27, -1.7, 1.4, 0.7, true, 'playYellow');
+      rail(A, 27, -0.3, 1.4, 0.7, true, 'playYellow');
+      // the pink-railed bridge west to T2
+      const br = O('Pink Bridge', 'overunder', { obstacle: { a: v3(20.9, 0, -1), b: v3(26.3, 0, -1), under: 1.3, over: 2.35 } });
+      box(br, v3(23.6, 1.36, -1), v3(2.7, 0.04, 0.6), 'darkMetal');
+      for (const s of [-1, 1]) {
+        box(br, v3(23.6, 1.86, -1 + s * 0.6), v3(2.7, 0.46, 0.02), 'playPink', 0, 0, 0, { noSurvey: true });
+        pipe(br, v3(20.9, 2.34, -1 + s * 0.6), v3(26.3, 2.34, -1 + s * 0.6), 0.025, 'playPink', { noSurvey: true });
+      }
+      O('Under the Pink Bridge', 'gap', { gap: { c: v3(23.6, 0.64, -1), n: v3(0, 0, 1), hu: 2.5, hv: 0.6, u: v3(1, 0, 0) } });
+      for (const x of [22.7, 24.5]) for (const s of [-1, 1]) post(br, x, -1 + s * 0.6, 1.36, 'playPink', 0.03);
+      // T2: the tall deck, the red hood and the single wavy red slide south; a black climbing wall up its north face
+      deck('Tower Deck', 20, -1, 0.8, 1.9, 3.5, PB);
+      hood(A, 20, 1.9, -0.15, false, 'slideRed');
+      slide(O('Red Slide', 'deco'), 20, 1.9, -0.1, '+z', 4.2, 'slideRed', 0.3, true);
+      box(A, v3(20, 0.95, -1.84), v3(0.45, 0.95, 0.04), 'climbBlack', 0, 0, 0, { noSurvey: true });
+      rail(A, 20.8, -1, 1.9, 0.8, false, 'playYellow');
+      rail(A, 19.2, -0.4, 1.9, 0.35, false, 'playYellow');
+      // the walkway west to T3 and the blue slide off its west end
+      const wk = O('Yellow Walkway', 'deco');
+      box(wk, v3(17.3, 1.86, -1.5), v3(1.9, 0.04, 0.5), 'darkMetal');
+      rail(wk, 17.3, -2.0, 1.9, 1.9, true, 'playYellow');
+      rail(wk, 17.3, -1.0, 1.9, 1.9, true, 'playYellow');
+      O('Under the Yellow Walkway', 'gap', { gap: { c: v3(17.3, 0.9, -1.5), n: v3(0, 0, 1), hu: 1.7, hv: 0.84, u: v3(1, 0, 0) } });
+      deck('Blue Slide Deck', 14.6, -1.5, 0.8, 1.9, 3.5, PB);
+      hood(A, 13.85, 1.9, -1.5, true, 'slideBlue');
+      slide(O('Blue Slide', 'deco'), 13.8, 1.9, -1.5, '-x', 4.4, 'slideBlue', 0.3, true);
+      {
+        const sp = O('Spring Rider', 'deco');
+        pipe(sp, v3(8.6, 0, -0.4), v3(8.6, 0.32, -0.4), 0.05, 'darkMetal');
+        disc(sp, v3(8.6, 0.38, -0.4), 0.28, 0.06, 'slideBlue');
+      }
+      rail(A, 14.6, -0.7, 1.9, 0.8, true, 'playYellow');
+      rail(A, 14.6, -2.3, 1.9, 0.8, true, 'playYellow');
+      // the low deck north of it, the green climber between, the pink ladder up its north side
+      deck('Low Deck', 14.6, -4.4, 0.75, 1.2, 2.8, PB);
+      rail(A, 13.85, -4.4, 1.2, 0.75, false, 'playYellow');
+      rail(A, 15.35, -4.4, 1.2, 0.75, false, 'playYellow');
+      zig(A, 14.0, -2.4, 14.0, -3.6, 1.5, 'playGreen', 4);
+      zig(A, 15.2, -2.4, 15.2, -3.6, 1.5, 'playGreen', 4);
+      for (const s of [-0.25, 0.25]) pipe(A, v3(14.6 + s, 0, -6.3), v3(14.6 + s, 1.2, -5.15), 0.022, 'playPink', { noSurvey: true });
+      for (let k = 1; k < 5; k++)
+        pipe(A, v3(14.35, k * 0.24, -6.3 + k * 0.23), v3(14.85, k * 0.24, -6.3 + k * 0.23), 0.018, 'playPink', { noSurvey: true });
+      // the pink overhead ladder west from the low deck
+      const ol = O('Overhead Ladder', 'overunder', { obstacle: { a: v3(8.6, 0, -4.4), b: v3(13.8, 0, -4.4), under: 2.13, over: 2.27 } });
+      for (const s of [-0.28, 0.28]) pipe(ol, v3(8.6, 2.2, -4.4 + s), v3(13.8, 2.2, -4.4 + s), 0.025, 'playPink', { noSurvey: true });
+      for (let x = 8.9; x < 13.7; x += 0.4) pipe(ol, v3(x, 2.2, -4.68), v3(x, 2.2, -4.12), 0.016, 'playPink', { noSurvey: true });
+      for (const s of [-0.28, 0.28]) polePost('Ladder Post', 8.6, -4.4 + s, 2.5, PB);
+      O('Under the Overhead Ladder', 'gap', { gap: { c: v3(11.2, 1.05, -4.4), n: v3(0, 0, 1), hu: 2.4, hv: 1.0, u: v3(1, 0, 0) } });
+      // the detached platform (seen from the north side) with its two arch climbers
+      deck('Lone Platform', 19.6, -6.4, 0.75, 0.9, 2.3, PB);
+      for (const [sx, z] of [
+        [1, -6.4],
+        [-1, -6.4]
+      ]) {
+        const ac = O('Arch Climber', 'deco'),
+          x0 = 19.6 + sx * 0.75;
+        for (const s of [-0.22, 0.22]) {
+          pipe(ac, v3(x0, 0.86, z + s), v3(x0 + sx * 0.7, 0.72, z + s), 0.022, 'playPink', { noSurvey: true });
+          pipe(ac, v3(x0 + sx * 0.7, 0.72, z + s), v3(x0 + sx * 1.25, 0.4, z + s), 0.022, 'playPink', { noSurvey: true });
+          pipe(ac, v3(x0 + sx * 1.25, 0.4, z + s), v3(x0 + sx * 1.5, 0, z + s), 0.022, 'playPink', { noSurvey: true });
+        }
+      }
+      // the pink ring overhead on three blue posts
+      const rg = O('Pink Ring', 'overunder', { obstacle: { a: v3(23.2, 0, -6.4), b: v3(25.8, 0, -6.4), under: 2.24, over: 2.36 } });
+      rg.round = { c: v3(24.5, 0, -6.4), r: 1.3, under: 2.24, over: 2.36 };
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2,
+          b = ((i + 1) / 14) * Math.PI * 2;
+        pipe(
+          rg,
+          v3(24.5 + Math.cos(a) * 1.3, 2.3, -6.4 + Math.sin(a) * 1.3),
+          v3(24.5 + Math.cos(b) * 1.3, 2.3, -6.4 + Math.sin(b) * 1.3),
+          0.025,
+          'playPink',
+          { noSurvey: true }
+        );
+        pipe(
+          rg,
+          v3(24.5 + Math.cos(a) * 0.75, 2.3, -6.4 + Math.sin(a) * 0.75),
+          v3(24.5 + Math.cos(b) * 0.75, 2.3, -6.4 + Math.sin(b) * 0.75),
+          0.02,
+          'playPink',
+          { noSurvey: true }
+        );
+        if (i % 2 === 0)
+          pipe(
+            rg,
+            v3(24.5 + Math.cos(a) * 0.75, 2.3, -6.4 + Math.sin(a) * 0.75),
+            v3(24.5 + Math.cos(a) * 1.3, 2.3, -6.4 + Math.sin(a) * 1.3),
+            0.016,
+            'playPink',
+            { noSurvey: true }
+          );
+      }
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.5;
+        polePost('Ring Post', 24.5 + Math.cos(a) * 1.3, -6.4 + Math.sin(a) * 1.3, 2.5, PB);
+      }
+      // the red ring-track beam north off the slide deck
+      const tb = bar('Track Beam', v3(27, 2.5, -1.7), v3(27, 2.5, -5.4), 0.04, 'slideRed');
+      for (const z of [-2.6, -3.5, -4.4]) pipe(tb, v3(27, 2.46, z), v3(27, 2.0, z), 0.012, 'chain', { noCollide: true });
+      polePost('Track Post', 27, -5.4, 2.6, PB);
+    });
+
+    // ================= the two swing sets (galvanized A-frames, two bays each)
+    const swings = (cx, cz) =>
+      together(() => {
+        const H = 2.7,
+          x0 = cx - 3.2,
+          x1 = cx + 3.2,
+          sw = bar('Swing Set', v3(x0, H, cz), v3(x1, H, cz), 0.05, 'galv');
+        for (const x of [x0, cx, x1])
+          for (const s of [-1, 1]) pipe(sw, v3(x, H, cz), v3(x, 0, cz + s * 1.35), 0.04, 'galv', { noSurvey: true });
+        for (const x of [x0 + 1.05, cx - 1.05, cx + 1.05, x1 - 1.05]) {
+          for (const s of [-0.22, 0.22]) pipe(sw, v3(x + s, H, cz), v3(x + s, 0.5, cz), 0.008, 'chain', { noCollide: true });
+          box(sw, v3(x, 0.48, cz), v3(0.2, 0.02, 0.09), 'rubberBlack', 0, 0, 0, { noCollide: true });
+        }
+        for (const [a, b] of [
+          [x0, cx],
+          [cx, x1]
+        ])
+          O('Swing Set opening', 'gap', {
+            gap: { c: v3((a + b) / 2, H / 2, cz), n: v3(0, 0, 1), hu: (b - a) / 2 - 0.4, hv: H / 2 - 0.2, u: v3(1, 0, 0) }
+          });
+      });
+    swings(1.5, -1.6);
+    swings(-9.8, 1.2);
+
+    // ================= the teal and sage structure (west)
+    together(() => {
+      const B = O('Teal Structure', 'deco'),
+        SG = 'playSage';
+      const tower = (name, cx, cz) => {
+        deck(name, cx, cz, 0.8, 1.5, 3.3, SG, 'darkMetal', 0.06);
+        const rf = O(name + ' Roof', 'overunder', { obstacle: { a: v3(cx - 1.1, 0, cz), b: v3(cx + 1.1, 0, cz), under: 3.3, over: 4.4 } });
+        rf.round = { c: v3(cx, 0, cz), r: 1.1, under: 3.3, over: 4.4 };
+        pipe(rf, v3(cx, 3.3, cz), v3(cx, 4.4, cz), 1.25, 'roofTan', { cone: true, noCollide: true });
+        box(rf, v3(cx, 3.42, cz), v3(0.9, 0.12, 0.9), 'roofTan', 0, 0, 0, { noDraw: true });
+        box(rf, v3(cx, 3.8, cz), v3(0.45, 0.26, 0.45), 'roofTan', 0, 0, 0, { noDraw: true });
+      };
+      tower('East Tower', -22, -1);
+      tower('West Tower', -25.4, -1);
+      const lk = O('Tower Link', 'deco');
+      box(lk, v3(-23.7, 1.46, -1), v3(0.9, 0.04, 0.5), 'darkMetal');
+      rail(lk, -23.7, -1.5, 1.5, 0.9, true, 'playTeal');
+      rail(lk, -23.7, -0.5, 1.5, 0.9, true, 'playTeal');
+      // slides: the orange double off the west tower, the orange single south off the east one
+      hood(B, -26.15, 1.5, -1, true, 'slideOrange', 0.62);
+      const od = O('Orange Double Slide', 'deco');
+      slide(od, -26.2, 1.5, -1.31, '-x', 3.3, 'slideOrange', 0.29, true);
+      slide(od, -26.2, 1.5, -0.69, '-x', 3.3, 'slideOrange', 0.29, true);
+      hood(B, -22, 1.5, -0.15, false, 'slideOrange');
+      slide(O('Orange Slide', 'deco'), -22, 1.5, -0.1, '+z', 3.2, 'slideOrange', 0.3, false);
+      rail(B, -22, -1.8, 1.5, 0.8, true, 'playTeal');
+      rail(B, -25.4, -1.8, 1.5, 0.8, true, 'playTeal');
+      rail(B, -25.4, -0.2, 1.5, 0.8, true, 'playTeal');
+      // the ramp up from the east onto a low landing, teal rope rails, and the two dial panels beside it
+      const rp = O('Ramp', 'deco'),
+        ra = Math.atan2(0.75, 3.8);
+      box(rp, v3(-18.3, 0.375, -1), v3(Math.hypot(3.8, 0.75) / 2, 0.035, 0.55), 'rampGrey', 0, 0, ra, { noSurvey: true });
+      box(rp, v3(-20.7, 0.72, -1), v3(0.5, 0.035, 0.6), 'rampGrey');
+      for (const s of [-1, 1]) {
+        for (const x of [-16.5, -18.4, -20.2]) post(rp, x, -1 + s * 0.6, 1.5, SG, 0.05);
+        for (const y of [0.55, 0.95])
+          pipe(rp, v3(-16.5, y + 0.02, -1 + s * 0.6), v3(-20.2, y + 0.75, -1 + s * 0.6), 0.018, 'playTeal', { noSurvey: true });
+      }
+      for (const [x, z] of [
+        [-20.9, 0.3],
+        [-19.2, 1.9]
+      ]) {
+        const pn = O('Dial Panel', 'deco');
+        box(pn, v3(x, 0.75, z), v3(0.5, 0.5, 0.03), 'playTealDark', 0, 0, 0, { noSurvey: true });
+        box(pn, v3(x, 0.78, z + 0.035), v3(0.3, 0.3, 0.01), 'roofTan', 0, 0, Math.PI / 4, { noCollide: true });
+        for (const s of [-0.55, 0.55]) post(pn, x + s, z, 1.35, SG, 0.05);
+      }
+      // the overhead beam on two posts with the low square platform by it
+      bar('Overhead Beam', v3(-22, 2.3, -4.2), v3(-18.4, 2.3, -4.2), 0.06, SG);
+      polePost('Beam Post', -22, -4.2, 2.6, SG, 0.06);
+      polePost('Beam Post', -18.4, -4.2, 2.6, SG, 0.06);
+      deck('Low Platform', -20.2, -5.4, 0.6, 0.45, 1.3, SG, 'rampGrey', 0.05);
+      // the wavy teal climber north off the west tower
+      zig(B, -25.4, -1.9, -25.4, -4.3, 1.5, 'playTeal', 6);
+      polePost('Climber Post', -25.4, -4.3, 1.9, SG, 0.05);
+      // stepping pods: yellow tops on springs, in a curve north of the towers
+      const pd = O('Stepping Pods', 'deco');
+      for (let i = 0; i < 9; i++) {
+        const x = -22.6 - i * 0.78,
+          z = -5.6 - Math.sin(i * 0.7) * 0.9,
+          h = 0.3 + (i % 3) * 0.08;
+        pipe(pd, v3(x, 0, z), v3(x, h, z), 0.035, 'playTeal', { noSurvey: true });
+        disc(pd, v3(x, h + 0.04, z), 0.2, 0.04, 'podYellow');
+      }
+      // the grey climbing-wall arch (fly through it) and the S slab beside it
+      const cw = O('Climbing Wall Arch', 'deco'),
+        wx = -18.6;
+      box(cw, v3(wx, 1.1, 2.55), v3(0.05, 1.1, 0.35), 'climbGrey', 0, 0, 0, { noSurvey: true });
+      box(cw, v3(wx, 1.1, 4.15), v3(0.05, 1.1, 0.35), 'climbGrey', 0, 0, 0, { noSurvey: true });
+      box(cw, v3(wx, 1.85, 3.35), v3(0.05, 0.35, 0.47), 'climbGrey', 0, 0, 0, { noSurvey: true });
+      for (let i = 0; i < 16; i++) {
+        const z = i % 2 ? rr(2.25, 2.85) : rr(3.85, 4.45),
+          y = rr(0.3, 2.0);
+        for (const s of [-1, 1]) ball(cw, v3(wx + s * 0.07, y, z), 0.04, 'climbBlack', { noCollide: true });
+      }
+      O('Climbing Wall Arch opening', 'gap', { gap: { c: v3(wx, 0.72, 3.35), n: v3(1, 0, 0), hu: 0.36, hv: 0.64, u: v3(0, 0, 1) } });
+      const sl = O('Climbing Slab', 'overunder', { obstacle: { a: v3(-24.6, 0, 4.4), b: v3(-22.0, 0, 4.4), under: 0.75, over: 1.9 } });
+      box(sl, v3(-23.3, 1.3, 4.4), v3(1.55, 0.04, 0.55), 'climbGrey', 0, 0, 0.42, { noSurvey: true });
+      post(sl, -22.3, 4.4, 1.6, 'playTeal', 0.04);
+      post(sl, -24.2, 4.4, 0.8, 'playTeal', 0.04);
+      for (let i = 0; i < 10; i++) {
+        const u = rr(-1.3, 1.3);
+        ball(sl, v3(-23.3 + u * Math.cos(0.42), 1.36 + u * Math.sin(0.42), 4.4 + rr(-0.4, 0.4)), 0.04, 'climbBlack', { noCollide: true });
+      }
+    });
+
+    // ================= round the bed: the school, the portable and its fence, the shed, benches
+    {
+      const sc = O('School', 'building', { tall: 4.4 });
+      for (const [cx, cz, hx, hz] of [
+        [-12, 30.5, 22, 5.5],
+        [22, 33, 12, 7]
+      ]) {
+        box(sc, v3(cx, 1.4, cz), v3(hx, 1.4, hz), 'schoolWall');
+        box(sc, v3(cx, 3.6, cz), v3(hx + 0.25, 0.8, hz + 0.25), 'schoolDark');
+        for (let x = cx - hx + 2.2; x < cx + hx - 1.5; x += 3.4) {
+          box(sc, v3(x, 1.75, cz - hz - 0.02), v3(1.15, 0.55, 0.02), 'glass', 0, 0, 0, { noCollide: true });
+          if (rnd() < 0.4)
+            box(sc, v3(x + rr(-0.5, 0.5), 1.6, cz - hz - 0.035), v3(0.22, 0.28, 0.01), 'slideRed', 0, 0, 0, { noCollide: true }); // paper art in the windows
+        }
+      }
+      box(sc, v3(9.2, 1.1, 24.6), v3(0.5, 1.1, 0.05), 'schoolDark', 0, 0, 0, { noCollide: true }); // a door
+      const pt = O('Portable', 'building', { tall: 3.4 });
+      box(pt, v3(43, 1.9, -9), v3(3.2, 1.5, 5), 'portWhite');
+      box(pt, v3(43, 3.5, -9), v3(3.4, 0.12, 5.2), 'portTeal');
+      box(pt, v3(43, 0.2, -9), v3(3.0, 0.2, 4.8), 'oldWood');
+      box(pt, v3(39.78, 2.75, -9), v3(0.02, 0.3, 5), 'portTeal', 0, 0, 0, { noCollide: true });
+      const fn = O('Chain-link Fence', 'deco');
+      box(fn, v3(37.2, 0.6, -6), v3(0.02, 0.6, 12), 'chain', 0, 0, 0, { noSurvey: true });
+      pipe(fn, v3(37.2, 1.22, -18), v3(37.2, 1.22, 6), 0.02, 'darkMetal', { noSurvey: true });
+      for (let z = -18; z <= 6; z += 3) pipe(fn, v3(37.2, 0, z), v3(37.2, 1.25, z), 0.025, 'darkMetal', { noSurvey: true });
+      const sh = O('Shed', 'building', { tall: 3 });
+      box(sh, v3(-43, 1.2, -5), v3(2.6, 1.2, 2), 'shedGrey');
+      for (const s of [-1, 1]) box(sh, v3(-43, 2.62, -5 + s * 1.05), v3(2.8, 0.05, 1.15), 'roofDark', 0, s * 0.3);
+      for (const [x, z, ry] of [
+        [6, 9.4, 0],
+        [-16, 9.4, 0]
+      ]) {
+        const bn = O('Bench', 'deco');
+        box(bn, v3(x, 0.45, z), v3(0.8, 0.03, 0.2), 'oldWood', ry);
+        box(bn, v3(x, 0.75, z + 0.2), v3(0.8, 0.14, 0.02), 'oldWood', ry, 0, 0, { noSurvey: true });
+        for (const s of [-0.7, 0.7]) box(bn, v3(x + s, 0.6, z + 0.2), v3(0.03, 0.16, 0.02), 'darkMetal', ry, 0, 0, { noSurvey: true });
+        for (const s of [-0.7, 0.7]) box(bn, v3(x + s, 0.22, z), v3(0.03, 0.22, 0.18), 'darkMetal', ry, 0, 0, { noSurvey: true });
+      }
+    }
+    // ---- trees: the forest along the north and the west end, birches at the bed's north edge, the big fir on the school side
+    const trees = [],
+      { conifer, birch } = natureKit(K, rr, rnd, trees, [], { tall: true, lowRoof: true });
+    const clear = (x, z, d) => trees.every(t => Math.hypot(t.x - x, t.z - z) > d + t.r);
+    conifer(-14.5, 10.6, 26, 0.5, 'hemlock');
+    for (const [x, z, h] of [
+      [29, -11.2, 15],
+      [22, -11.6, 17],
+      [6, -11, 14],
+      [-4, -11.4, 16],
+      [-30, -11, 15],
+      [-38.5, 3.5, 13]
+    ])
+      birch(x, z, h, rnd() < 0.3);
+    for (let k = 0; k < 2600 && trees.length < 120; k++) {
+      const west = rnd() < 0.18,
+        x = west ? rr(-58, -47) : rr(-58, 58),
+        z = west ? rr(-12, 14) : rr(-40, -13);
+      if (Math.hypot(x - 43, z + 9) < 7 || Math.hypot(x + 43, z + 5) < 4.5) continue;
+      if (!clear(x, z, 2.4)) continue;
+      const u = rnd();
+      if (u < 0.14) birch(x, z, rr(11, 17), false);
+      else conifer(x, z, rr(17, 30), rr(0.16, 0.4), u < 0.6 ? 'cedar' : 'hemlock');
+    }
+    return K.done({
+      id: 'haunt',
+      title: 'Koolaid School Haunt',
+      theme: 'pnw',
+      zones,
+      spawn: { pos: v3(31, 0.03, 5.5), yaw: Math.PI / 2 + 0.25 },
+      bounds: { x: [-66, 66], z: [-48, 46] }
+    });
+  }
+
   // =============================================================== Map editing (the in-game Map Editor, src/mapedit.js)
   // An edit layer over a generated map: { format: 'pro-whooper-mapedit/1', map, moved: { key: { dx, dy, dz, ry, s } },
   // removed: [key], added: [{ asset, x, y, z, ry, s }] }. ry in degrees about the vertical, s a uniform scale. A key names
@@ -7859,6 +8302,14 @@
       title: 'Moose Knuckle Park',
       blurb: 'A quiet Revelstoke park: tall cedars to weave through, swings, a tire tunnel and mountain views.',
       build: () => closeIn(S.surveyObstacles(edited('moose', buildMoose())))
+    },
+    haunt: {
+      id: 'haunt',
+      hidden: true,
+      owner: true, // the owner's own for now (2026-11-28): shown in the Maps carousel only with the owner key
+      title: 'Koolaid School Haunt',
+      blurb: 'The school playground: two big play structures, two swing sets, wood chips and the forest behind.',
+      build: () => closeIn(S.surveyObstacles(edited('haunt', buildHaunt())))
     },
     school: {
       id: 'school',

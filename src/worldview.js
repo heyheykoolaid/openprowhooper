@@ -1395,6 +1395,26 @@ function mats() {
     MAT.playTan = P('#bca67a');
     MAT.playRed = P('#a8322c');
     MAT.playYellow = P('#d8b234');
+    // Koolaid School Haunt (owner, 2026-11-28): the school playground's own colours
+    MAT.playBlue = P('#2a4fc0');
+    MAT.playPink = P('#d98a9c');
+    MAT.playGreen = P('#2f9a6a');
+    MAT.hoodWhite = P('#efe6e4', { roughness: 0.5 });
+    MAT.slideRed = P('#d6202a', { roughness: 0.45 });
+    MAT.slideOrange = P('#e39a2c', { roughness: 0.5 });
+    MAT.podYellow = P('#e8b23a');
+    MAT.climbBlack = P('#2b2b2e');
+    MAT.climbGrey = P('#b9b9b4');
+    MAT.rampGrey = P('#8f9aa0');
+    MAT.playSage = P('#bccdc0');
+    MAT.playTeal = P('#2e9c8e');
+    MAT.playTealDark = P('#2f7480');
+    MAT.roofTan = P('#bd8c50');
+    MAT.schoolWall = P('#c9c7c0');
+    MAT.schoolDark = P('#4a4c50');
+    MAT.portWhite = P('#e8ecea');
+    MAT.portTeal = P('#4f9a96');
+    MAT.shedGrey = P('#55585c');
     MAT.slideBlue = P('#2f63b4', { roughness: 0.5 });
     /* the play unit as it is now: red and yellow, two blue slides */ MAT.darkMetal = P('#3a3c3a', { metalness: 0.4 });
     MAT.binGreen = P('#3d5a44', { metalness: 0.3 });
