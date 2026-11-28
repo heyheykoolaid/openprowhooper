@@ -770,6 +770,7 @@
           pp = O('Drain Pipe', 'deco');
         for (const e of [a0, a1]) {
           if (e === -40 || e === 40) continue;
+          if (name === 'East Shops' && e > -5 && e < -1) continue; // the alley under the Skywalk is kept clear (RodFPV, 2026-11-28: "stuff under the walkway … need to be removed")
           const sx = e === a0 ? -1 : 1;
           box(
             ac,
@@ -788,14 +789,16 @@
       });
       // alleys: a dumpster in each, and an overhead walkway across two of them
       [-20.5, name === 'East Shops' ? -3 : -1.5, 15.5].forEach((m, k) => {
-        const d = O('Dumpster', 'deco');
-        box(
-          d,
-          along === 'x' ? v3(m, 0.65, out * 33) : v3(out * 33, 0.65, m),
-          along === 'x' ? v3(0.8, 0.65, 1.0) : v3(1.0, 0.65, 0.8),
-          'dumpster'
-        );
-        if ((k + n) % 2 === 0)
+        const sky = name === 'East Shops' && k === 1; // the alley under the Skywalk: no dumpster, no old walkway (RodFPV, 2026-11-28)
+        const d = sky ? null : O('Dumpster', 'deco');
+        if (d)
+          box(
+            d,
+            along === 'x' ? v3(m, 0.65, out * 33) : v3(out * 33, 0.65, m),
+            along === 'x' ? v3(0.8, 0.65, 1.0) : v3(1.0, 0.65, 0.8),
+            'dumpster'
+          );
+        if ((k + n) % 2 === 0 && !sky)
           slabOU(
             'Alley Walkway',
             along === 'x' ? v3(m, 3.6, out * 30) : v3(out * 30, 3.6, m),
@@ -1423,13 +1426,17 @@
         [87, -28, 1, 'Trippy Training Tower North'],
         [87, 28, -1, 'Trippy Training Tower South']
       ]) {
+        // stretched (RodFPV, 2026-11-28: "the spiral/trippy thing is kinda tight. Maybe stretch it longer?"): the same 2.4 turns over
+        // 26 m, not 16: each slat 27 cm up from the last, so the two ramps of the double spiral are 5.4 m apart (they were 3.2)
         const sp = O(nm, 'pole'),
-          N = 96;
-        pipe(sp, v3(sx, 0, sz), v3(sx, 16.6, sz), 0.18, 'sculptSteel');
-        pipe(sp, v3(sx, 16.6, sz), v3(sx, 17.6, sz), 0.12, 'sculptSteel', { cone: true, noCollide: true });
+          N = 96,
+          RISE = 0.27,
+          TOPY = 0.9 + N * RISE + 0.4;
+        pipe(sp, v3(sx, 0, sz), v3(sx, TOPY, sz), 0.18, 'sculptSteel');
+        pipe(sp, v3(sx, TOPY, sz), v3(sx, TOPY + 1.0, sz), 0.12, 'sculptSteel', { cone: true, noCollide: true });
         box(sp, v3(sx, 0.25, sz), v3(1.4, 0.25, 1.4), 'concrete', 0, 0, 0, { noSurvey: true });
         for (let k = 0; k < N; k++)
-          box(sp, v3(sx, 0.9 + k * 0.16, sz), v3(2.5, 0.035, 0.22), 'sculptSteel', (sg * k * Math.PI) / 20, 0, 0, { noSurvey: true });
+          box(sp, v3(sx, 0.9 + k * RISE, sz), v3(2.5, 0.04, 0.22), 'sculptSteel', (sg * k * Math.PI) / 20, 0, 0, { noSurvey: true });
       }
       frame('Campus Arch', 82, 22, 3.0, 3.2, 'x', dark);
       {
@@ -1477,17 +1484,20 @@
       // Open inside: in through the lower bays, up the well, out through the upper bays. Helpers: posts are poles, the eave beams and the
       // whole roof over/unders, every lower and upper bay a gap and the well a flat gap
       {
-        const X0 = 55,
-          X1 = 71,
-          Z0 = -38,
-          Z1 = -24,
+        // stretched (owner, 2026-11-28: "can we stretch out the structure on the roof more"; RodFPV did not like it as it was): the whole
+        // roof (20 x 16 m, was 16 x 14), 5 m bays, a lower storey 6 m tall (was 4.2) and an upper one 3.6 m (was 2.4), the upper set 3 m in
+        const X0 = 53,
+          X1 = 73,
+          Z0 = -39,
+          Z1 = -23,
           B = 9.0,
-          EV = B + 4.2,
-          RL = B + 2.1,
-          IN = 2.6,
-          U0 = EV + 0.9,
-          UE = EV + 3.3,
-          RG = UE + 2.0,
+          EV = B + 6.0,
+          RL = B + 3.0,
+          IN = 3.0,
+          U0 = EV + 1.1,
+          UE = EV + 4.7,
+          RG = UE + 2.6,
+          BAY = (X1 - X0) / 4,
           ZM = (Z0 + Z1) / 2,
           XM = (X0 + X1) / 2;
         const wd = 'pagodaPost',
@@ -1499,7 +1509,7 @@
           iz0 = Z0 + IN,
           iz1 = Z1 - IN;
         // the lower storey: posts every 4 m along the long sides, 7 m on the ends; eave beams all round (the long ones over/unders)
-        for (const x of [X0, X0 + 4, X0 + 8, X0 + 12, X1])
+        for (const x of [X0, X0 + BAY, X0 + 2 * BAY, X0 + 3 * BAY, X1])
           for (const z of [Z0, Z1]) {
             const po = O('Pagoda Post', 'pole');
             pipe(po, v3(x, B, z), v3(x, EV, z), 0.13, post);
@@ -1561,8 +1571,8 @@
           const ov = 1.0,
             yo = UE - 0.2,
             ur = O('Pagoda Upper Roof', 'deco'),
-            xr0 = XM - 2.2,
-            xr1 = XM + 2.2,
+            xr0 = XM - 3.0,
+            xr1 = XM + 3.0,
             r = 0.075,
             ox0 = ix0 - ov,
             ox1 = ix1 + ov,
@@ -1613,12 +1623,12 @@
           ])
             O('Pagoda Window', 'gap', { gap: { c: v3(c0.x, (lo + hi) / 2, c0.z), n, hu, hv: (hi - lo) / 2, u } });
         };
-        for (const z of [Z0, Z1]) for (let x = X0; x < X1 - 0.1; x += 4) win(v3(x + 2, 0, z), v3(0, 0, 1), v3(1, 0, 0), 1.75);
-        for (const x of [X0, X1]) for (const z of [Z0 + 3.5, Z1 - 3.5]) win(v3(x, 0, z), v3(1, 0, 0), v3(0, 0, 1), 3.2);
+        for (const z of [Z0, Z1]) for (let x = X0; x < X1 - 0.1; x += BAY) win(v3(x + BAY / 2, 0, z), v3(0, 0, 1), v3(1, 0, 0), BAY / 2 - 0.25);
+        for (const x of [X0, X1]) for (const z of [Z0 + (Z1 - Z0) / 4, Z1 - (Z1 - Z0) / 4]) win(v3(x, 0, z), v3(1, 0, 0), v3(0, 0, 1), (Z1 - Z0) / 4 - 0.3);
         for (const z of [iz0, iz1])
           for (const x of [(ix0 + XM) / 2, (XM + ix1) / 2])
             O('Pagoda Upper Window', 'gap', {
-              gap: { c: v3(x, (U0 + 0.15 + UE - 0.2) / 2, z), n: v3(0, 0, 1), hu: 2.45, hv: (UE - 0.2 - U0 - 0.15) / 2, u: v3(1, 0, 0) }
+              gap: { c: v3(x, (U0 + 0.15 + UE - 0.2) / 2, z), n: v3(0, 0, 1), hu: (ix1 - ix0) / 4 - 0.25, hv: (UE - 0.2 - U0 - 0.15) / 2, u: v3(1, 0, 0) }
             });
         for (const x of [ix0, ix1])
           O('Pagoda Upper Window', 'gap', {

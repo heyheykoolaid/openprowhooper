@@ -80,6 +80,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - Disarm tricks: fly them and say whether the spin carries right (Advanced physics → Disarmed spin drag, 10 %); set the points
   (placeholders 200 / 200 / 200 / 350 / 400) and how much of the turn must be with the motors off.
 - More Warehouse: look over the detail pass (the box truck and trailer stay over/unders: "yup", 2026-11-27).
+- Clappy after Rod's notes (2026-11-28): alley under the Skywalk cleared, towers 27 m, pagoda 20 x 16 m. Ask Rod: did he also mean the bridge
+  masts in the road? Does the pagoda stay? Tricks that need labelled examples are listed in the design log (same day).
 - Clappy clean-up (2026-11-27): lamps off the corners, sidewalk sakura moved, the clipping fixed. Fly it; say if other maps should get the
   same pass (done for every map 2026-11-28, automatically at build: `deflicker`; five small "cut" cases left).
 - Clappy Park's new look (2026-11-27): the shade, the haze, the eight shop names (Clappy Cafe, Ramen, Boba Tea, Books, Flowers,

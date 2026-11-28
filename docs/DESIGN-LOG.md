@@ -6,6 +6,20 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 
 ## 2026-11-28
 
+### Clappy Park after RodFPV's notes; which tricks need examples (owner, 2026-11-28)
+Rod (Discord, via the owner): "stuff under the walkway / pillars that need to be removed", "the spiral / trippy thing is kinda tight,
+maybe stretch it longer?", "the thing on top of the roof I don't like it". Owner: "can we stretch out the structure on the roof more
+as well?" Done: the alley under the Skywalk is empty (dumpster, the old Alley Walkway, AC units and drain pipes gone); the Trippy
+Training Towers are 27 m (were 16.6) with the same 2.4 turns, so each turn of the spiral is 11 m tall instead of 6.7; the Rooftop
+Pagoda is 20 x 16 m with 5 m bays and a 6 m lower storey (was 16 x 14 m, 4 m bays, 4.2 m). Gaps, floating groups and flicker counts
+are the same as before. **Open**: whether Rod also meant the bridge towers' masts standing in the road (left alone); whether the pagoda
+stays at all (Rod did not like it; the owner chose to stretch it). **Examples** (owner: "what other tricks need good examples?"):
+counted from the decided labels in the data repo. No label at all: the new drafts (Cube Eject, Loop to Matty, Inverted Uh-uh, Corner
+Climb, Juicy Rollback outside Rod's custom labels, the disarm tricks, Wall Stick, Half Matty Pendulum) and 27 book tricks (the stall
+rewinds, Eject Roll / Stellar Eject Roll, Knife Edge / Reverse / Ninja Star, Pole Dance, Power Split / Swap, Half Mavvy, Mavik's Loop,
+Anti Matty, Split Yaw, Rollani / Flipani / Immelloop, True Barani, Face Punch, Perch, Reverse Wall Ride, the tap rewinds). One pilot
+only: Matty Twister, 540 Half Matty, Orbits, Trippy Switch, Rollback, Whiplash, Splitback, Snapback, Cinnamon Roll.
+
 ### Koolaid School Haunt: a map from a phone video (owner, 2026-11-28)
 The owner sent a 2-minute walk round his school playground and asked for a map "modelled exactly after" it, "just for me right now".
 Built as `haunt`, owner-only (in the carousel with the owner key). Read from frames: what is there and in what order; **not** read:
