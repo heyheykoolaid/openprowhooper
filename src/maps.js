@@ -4957,9 +4957,9 @@
     const trees = [],
       { conifer, birch, picnic } = natureKit(K, rr, rnd, trees, [], { tall: true, lowRoof: true });
     picnic(27, 15, 0.3);
-    picnic(-14, 20, 0);
+    picnic(-5, 21.5, 0);
     const clear = (x, z, d) => trees.every(t => Math.hypot(t.x - x, t.z - z) > d + t.r);
-    conifer(-19.6, 14.4, 27, 0.5, 'hemlock');
+    conifer(-15, 20.6, 27, 0.5, 'hemlock'); // the big tree stands in the yard south-west of the bed (owner, 2026-11-29: what the plan took for it was its shadow)
     for (const [x, z, h] of [
       [27, -12, 15],
       [19, -12.2, 17],

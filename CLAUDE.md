@@ -1903,7 +1903,7 @@ image is not in the repo. What the plan changed:
 - **Teal structure**: tower (-20.8, 3.6), slide deck z 6.0, landing z 8.4, ramp to the south curb; low platforms at x -12.5
   (z 5.6 and 10.4, the beam north-south); climbing wall arch at (-16.5, 8.8), its slab south.
 - **Round it**: the school's north wall at z 18.4 (x -2..22, a second block south-west), the portable east of the path (x 33.8-43.8,
-  z -8.6..4.6, its deck on the path), the shed at (-30.5, 10), the big hemlock at (-19.6, 14.4), trees in the notch.
+  z -8.6..4.6, its deck on the path), the shed at (-30.5, 10), the big hemlock at (-15, 20.6) (owner, same day: the plan's 31 was its shadow; the tree stands further south-west, in the yard), trees in the notch.
 **Still uncertain**: the scale (29 px/m rests on slide widths and spacing; one paced distance would fix it), the teal tower's place
 north-south within about a metre (its wavy slide was shortened to 3.2 m to stay in the bed), what hides under the map label in the
 satellite view (the Low Deck and Centre Deck were placed from the FPV frames), the S rail's exact ends.

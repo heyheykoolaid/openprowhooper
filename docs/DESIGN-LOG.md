@@ -940,3 +940,17 @@ blue-slide end of the primary structure runs north-south, not east-west; the S r
 is a separate thing (the fault in round eight was running the S rail on over the deck). **Decided by Claude**: 29 px to the metre;
 where the satellite's map label hides the structure, the FPV frames decide. **Open**: the owner's marks on the numbered plan; one
 paced distance for the scale; the teal tower's exact place north-south.
+
+### 2026-11-29: Haunt, the big tree, and a look of its own (owner; the look is proposed, nothing built)
+Owner on the rebuilt map: "beautiful work"; the one fix: the plan's big tree (31) was the tree's shadow; the tree stands in the
+yard south-west of the bed. Moved. Then: "how can we stylize the map? … one of my signature spots, heyheykoolaid. my style … is kind
+of a drippy and cheeky vibe. i still want the map to be realistic … it's too similar to moose park … a lo-fi, graffiti, skate kinda
+vibe. is imperative we do not change the structure of the park as it is right now." **Constraint, decided by the owner**: the
+playground and its layout are frozen; styling is light, colour, paint and drawn-only dressing. **Proposed by Claude** (his pick
+wanted): (1) its own theme instead of Moose's: a lo-fi dusk, purple-pink sky, low warm sun, soft haze, mountains as flat pastel
+silhouettes, lit school and portable windows; (2) graffiti: his HeyHey and Clappy pieces big on the school's back wall, the portable
+and the shed, tags and stickers on the play panels, the grey climbing wall painted; (3) drips: paint running off the tower roof, the
+slide hoods and the school's eaves, puddles of it on the asphalt (drawn only); (4) lo-fi dressing, drawn only: string lights between
+posts and trees, a neon HEYHEY sign, chalk and paint on the asphalt; (5) a skate corner on the asphalt yard, outside the bed (a rail,
+a kicker, a ledge): the only item that adds solid things, so it needs his yes; (6) lo-fi music as this map's default. **Open**: time
+of day (golden hour, dusk or night), how loud the graffiti is, the skate corner yes or no, which of his pieces go where.
