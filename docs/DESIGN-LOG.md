@@ -992,3 +992,10 @@ north edge, and the opening is about two thirds of the ring. **Done**: ring 3 m 
 circle, fence leg to its top point. He also said the red piping and H gates behind it were already right: not touched. **Decided by
 Claude**: the ring's supports (two posts outside it with arms, one under the top point) and moving its pink leg to the east side (it stood
 where the fence now meets the ring).
+
+### 2026-11-29: Are Rod's new-trick labels in the review queue? (owner asked; nothing built)
+No. The queue builds rows only from the game's own calls (F flags, maybes, calls under 70 % confidence), Q presses and other pilots'
+votes, and drops any moment a pilot's own label already covers. Rod's labels are on his own runs, so every moment he labelled counts as
+answered and never shows; tricks he added where the game called nothing never had a row at all. They can be seen today only in the
+owner's Review Hub → Per trick. **Proposed**: a "needs a second pilot" row: a moment labelled by exactly one person, for a trick with
+fewer than two pilots' examples, ranked near the top (like votes, 95), so other pilots confirm the new tricks. Open: the owner's go.
