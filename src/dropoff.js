@@ -1984,10 +1984,80 @@ function deskQueue() {
           `, and nobody else has labelled a ${nm} yet`
       });
     }
+    // where pilots disagree, and where two agree and a third would make it count in full (owner, 2026-11-29: "1, 2 and 3")
+    const callAt = (a, b) =>
+      (p.events || []).find(x => x && Number.isFinite(x.t) && x.name !== 'Crash' && x.name !== 'near' && x.t >= a - 1.5 && x.t <= b + 2.5);
+    const QM = S.queueMoments(spans, me, near);
+    for (const m of QM.disagree) {
+      const e = callAt(m.a, m.b),
+        list = m.who.map(w => `${w.by} said ${w.what}`).join(', ');
+      per.push({
+        file: it.file,
+        kind: e ? 'call' : 'missed',
+        many: true,
+        e,
+        t: e ? e.t : m.b,
+        a: m.a,
+        b: m.b,
+        says: e ? undefined : m.answers.filter(x => x !== 'not a trick'),
+        name: e ? String(e.name).slice(0, 60) : `(${m.answers.join(' / ')})`,
+        score: 94 - age * 3,
+        said: saidAt(e ? e.t : m.b),
+        note: ['PILOTS DISAGREE', `${list}: what do you see?`],
+        why: `pilots disagree: ${list}` + (e ? ` (the game called ${String(e.name).slice(0, 60)})` : '') + ': your answer can settle it',
+        trick: m.answers.find(x => x !== 'not a trick')
+      });
+    }
+    for (const m of QM.short) {
+      const e = callAt(m.a, m.b),
+        what = m.answers[0];
+      per.push({
+        file: it.file,
+        kind: e ? 'call' : 'missed',
+        many: true,
+        e,
+        t: e ? e.t : m.b,
+        a: m.a,
+        b: m.b,
+        says: e || what === 'not a trick' ? undefined : [what],
+        name: e ? String(e.name).slice(0, 60) : `(${what})`,
+        score: 85 - age * 3,
+        said: saidAt(e ? e.t : m.b),
+        note: ['ONE MORE MAKES IT COUNT', `${m.who.map(w => w.by).join(' and ')} said ${what}: do you agree?`],
+        why:
+          `${m.who.map(w => w.by).join(' and ')} both said ${what}` +
+          (e && e.name !== what ? ` (the game called ${String(e.name).slice(0, 60)})` : '') +
+          ': a third pilot makes it count in full',
+        trick: what === 'not a trick' ? undefined : what
+      });
+    }
+    // calls of tricks still being tested (S.DRAFT) that fewer than three pilots have labelled, nobody's answered yet: they need labels to set
+    // their rules; a trick nobody has labelled ranks higher
+    for (const e of Array.isArray(p.events) ? p.events : []) {
+      if (!e || !Number.isFinite(e.t) || typeof e.name !== 'string') continue;
+      const nm = S.canonTrick(e.name);
+      if (!S.DRAFT.has(nm) || per.some(q => q.e === e)) continue;
+      const k = pilotsOf[nm] ? pilotsOf[nm].size : 0;
+      if (k >= 3) continue; // three pilots have labelled it: it has what it needs for now
+      per.push({
+        file: it.file,
+        kind: 'call',
+        e,
+        t: e.t,
+        name: e.name.slice(0, 60),
+        score: (k ? 70 : 80) - age * 3,
+        said: saidAt(e.t),
+        note: ['A TRICK STILL BEING TESTED', `the game called ${nm}: was it one?`],
+        why:
+          `the game called ${nm}, a trick still being tested: ` +
+          (k ? `only ${k} pilot${k === 1 ? ' has' : 's have'} labelled one so far` : 'nobody has labelled one yet')
+      });
+    }
     out.push(
       ...per
-        .filter(q => (q.isVote || q.second || !answered(q.t)) && !done[deskQKey(q.file, q.t)])
+        .filter(q => (q.isVote || q.second || q.many || !answered(q.t)) && !done[deskQKey(q.file, q.t)])
         .sort((a, b) => b.score - a.score)
+        .filter((q, i, A) => A.findIndex(r => Math.abs(r.t - q.t) < 1) === i)
         .slice(0, 3)
     );
   }
@@ -2033,6 +2103,7 @@ async function deskQOpen(q) {
     if (q.kind === 'call' || said.length) {
       const x = recapItems()[0];
       if (x) recapPlay(x);
+      if (q.note && !q.second && !said.length) flash(`<b>${esc(q.note[0])}</b><small>${esc(q.note[1])}</small>`, 'near');
       if (q.second && !said.length)
         flash(
           `<b>NEEDS A SECOND PILOT: ${esc(q.second).toUpperCase()}</b><small>one pilot labelled this ${esc(q.second)}: ✓ if you agree, or pick what it was</small>`,
@@ -2049,9 +2120,11 @@ async function deskQOpen(q) {
     } else {
       if (recap.play) recapSeek(Math.max(0, q.t - 4));
       flash(
-        q.vote
-          ? `<b>A PILOT VOTED: ${esc(q.vote)}</b><small>the game made no call here: add the trick at the red line if you agree</small>`
-          : '<b>THE PILOT PRESSED Q HERE</b><small>the game missed a trick just before: add what they flew at the red line</small>',
+        q.note
+          ? `<b>${esc(q.note[0])}</b><small>${esc(q.note[1])} The game made no call here.</small>`
+          : q.vote
+            ? `<b>A PILOT VOTED: ${esc(q.vote)}</b><small>the game made no call here: add the trick at the red line if you agree</small>`
+            : '<b>THE PILOT PRESSED Q HERE</b><small>the game missed a trick just before: add what they flew at the red line</small>',
         'near'
       );
     }

@@ -19,4 +19,19 @@ check('one row per trick and moment (a label sent twice is one)', r.length === 2
 r = S.secondPilotSpans([rod(10, 'Invert Rewind')], { 'Inverted Rewind': P('RodFPV', 'MoPenguinz') }, 'x', near);
 check('an old name counts as the same trick', r.length === 0);
 check('the threshold is two pilots', S.SECOND_PILOTS === 2);
+{ // pilots disagreeing, and two agreeing (owner, 2026-11-29: "1, 2 and 3"): Sim.queueMoments
+  const L = (t, trick, by) => [t - 1, t, 0, trick, by];
+  let m = S.queueMoments([L(10, 'Mavvy Roll', 'RodFPV'), L(10.3, 'not a trick', 'MoPenguinz')], 'heyheykoolaid', near);
+  check('two pilots saying different things is a disagreement', m.disagree.length === 1 && m.short.length === 0 && m.disagree[0].answers.length === 2);
+  m = S.queueMoments([L(10, 'Matty Flip', 'RodFPV'), L(10.2, 'Matty Flip', 'MoPenguinz')], 'heyheykoolaid', near);
+  check('two pilots agreeing is one short of full weight', m.short.length === 1 && m.disagree.length === 0 && m.short[0].answers[0] === 'Matty Flip');
+  m = S.queueMoments([L(10, 'Matty Flip', 'RodFPV'), L(10.2, 'Matty Flip', 'MoPenguinz'), L(10.1, 'Matty Flip', 'Autismo')], 'x', near);
+  check('three agreeing is settled: nothing to ask', m.short.length === 0 && m.disagree.length === 0);
+  m = S.queueMoments([L(10, 'Matty Flip', 'RodFPV'), L(10.2, 'Matty Flip', 'heyheykoolaid')], 'heyheykoolaid', near);
+  check('never asked of someone who already answered there', m.short.length === 0);
+  m = S.queueMoments([L(10, 'Invert Rewind', 'RodFPV'), L(10.2, 'Inverted Rewind', 'MoPenguinz')], 'x', near);
+  check('an old name and the new one are the same answer', m.short.length === 1 && m.disagree.length === 0);
+  m = S.queueMoments([L(10, 'Flip', 'RodFPV'), L(30, 'Roll', 'MoPenguinz')], 'x', near);
+  check('labels at different moments are not compared', m.short.length === 0 && m.disagree.length === 0);
+  check('draft tricks are known to the page', S.DRAFT instanceof Set && S.DRAFT.has('Corner Climb')); }
 console.log(`\n${ok}/${n} second-pilot checks`);

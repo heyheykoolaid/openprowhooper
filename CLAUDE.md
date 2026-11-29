@@ -1951,3 +1951,12 @@ labelled anywhere in the loaded label files (names through `S.canonTrick`, so ol
 viewer, with nobody else saying anything at that moment, is a queue row at 92 (between Q presses and votes, minus 3 a day of age; the
 usual 3 a flight, 40 in all). On a game call it opens that call with a NEEDS A SECOND PILOT note; where the game called nothing it opens as
 PILOTS SAID with the trick as a maybe. On this week's labels: 88 rows over 38 flights and 31 tricks, 86 of them RodFPV's.
+**More queue rows: disagreements, one short, drafts** (owner, 2026-11-29: "1, 2 and 3"; `queueMoments` in sim.js, `deskQueue` /
+`deskQOpen` in dropoff.js; test/secondpilot.js): each person's last answer at one moment of one flight (names through `S.canonTrick`),
+never asked of someone who answered there: **pilots disagree** (two or more people, two or more answers, "not a trick" counting as an
+answer; 94, just under votes: an even split counts for nothing until someone breaks it), **one more makes it count** (exactly two people,
+the same answer; 85: a third is full weight, `CONFIRM` 3), and **a trick still being tested** (a game call of a trick in `S.DRAFT` that
+fewer than 3 people have labelled in the loaded label files, not yet answered; 80 when nobody has labelled it, else 70). All under the
+usual 3 a flight (one row per moment: the highest) and 40 in all; each opens with a note naming who said what (`q.note`). On all label
+history: 4 disagreements and 13 one-short moments (only 11 of 281 labelled flights have a second labeller); this week's flights carry
+1241 calls of draft tricks over 47 tricks, so these fill the queue's lower half until the second-pilot rows bring more labellers.

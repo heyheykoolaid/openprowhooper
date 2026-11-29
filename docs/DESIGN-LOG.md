@@ -1008,3 +1008,9 @@ fewer than two pilots' examples, ranked near the top (like votes, 95), so other 
   of full weight; (3) any call of a draft trick (Corner Climb, Wall Stick, the disarm tricks, Rollback, Cube Eject, Loop to Matty ...);
   (4) calls of tricks whose rule changed this week (Power Roll, Maverick Loop, Inverted Yaw Tracking, Rubik's Cube); (5) big rotations the
   game called nothing for (the "unclaimed" list tools/signatures.js prints). Open: the owner's pick.
+- **Built** (owner, same day: "1, 2 and 3"): disagreements (94), one short of full weight (85), and calls of tricks still being tested
+  (80 if nobody has labelled that trick, else 70). Decided by Claude: a draft trick stops being asked about once three people have
+  labelled it (the confirmation count); Trippy Spin, Orbits, Double Dutch and the other lap / jump-rope tricks count as drafts in the
+  game's own list, so they show until three pilots have labelled them. Measured: very few flights have two labellers yet (11 of 281), so
+  disagreement and one-short rows are rare today; draft calls are plentiful (1241 this week). Open: whether lap and jump-rope tricks should
+  come off the draft list (several pilots have confirmed them).

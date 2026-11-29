@@ -2969,6 +2969,40 @@
     }
     return out;
   }
+  // More review queue rows (owner, 2026-11-29: "1, 2 and 3"): moments where pilots' answers differ (an even split counts for nothing until
+  // someone breaks it) and moments exactly two people agree on (a third makes them count in full: CONFIRM 3 in tools/evidence.js). Spans
+  // as in secondPilotSpans; each person's last answer at a moment counts; a moment the viewer has answered is never asked again.
+  function queueMoments(spans, me, near) {
+    const lc = x =>
+        String(x == null ? '' : x)
+          .trim()
+          .toLowerCase(),
+      moments = [],
+      out = { disagree: [], short: [] };
+    const L = (spans || []).filter(T => Array.isArray(T) && T[3] && Number.isFinite(+T[1])).sort((x, y) => +x[1] - +y[1]);
+    for (const T of L) {
+      const m = moments.find(m => near(+T[1], m.first));
+      if (m) m.items.push(T);
+      else moments.push({ first: T, items: [T] });
+    }
+    for (const m of moments) {
+      const say = new Map();
+      for (const T of m.items)
+        if (lc(T[4])) say.set(lc(T[4]), { by: String(T[4]), what: T[3] === 'not a trick' ? 'not a trick' : canonTrick(T[3]) });
+      if (say.size < 2 || say.has(lc(me))) continue;
+      const answers = new Set([...say.values()].map(x => x.what)),
+        row = {
+          t: Math.max(...m.items.map(T => +T[1])),
+          a: Math.min(...m.items.map(T => +T[0])),
+          b: Math.max(...m.items.map(T => +T[1])),
+          answers: [...answers],
+          who: [...say.values()]
+        };
+      if (answers.size >= 2) out.disagree.push(row);
+      else if (say.size === 2) out.short.push(row);
+    }
+    return out;
+  }
   function badName(v) {
     const low = String(v == null ? '' : v)
       .toLowerCase()
@@ -9290,6 +9324,7 @@
     TRICK_ALIAS,
     badName,
     secondPilotSpans,
+    queueMoments,
     SECOND_PILOTS,
     setChallenges,
     get challenges() {
