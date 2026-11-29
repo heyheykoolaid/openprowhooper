@@ -1410,26 +1410,36 @@ function mats() {
     MAT.playTeal = P('#2e9c8e');
     MAT.playTealDark = P('#2f7480');
     MAT.roofTan = P('#bd8c50');
-    MAT.schoolWall = P('#c9c7c0');
+    // lap siding for the school, the portable and the shed: quiet horizontal boards (the speckled plastic texture read as blotches on a wall)
+    const siding = (hex, line) => {
+      const [c, g] = cnv(128, 128);
+      g.fillStyle = hex;
+      g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = line;
+        g.fillRect(0, i * 25.6, 128, 2);
+        g.fillStyle = 'rgba(255,255,255,0.05)';
+        g.fillRect(0, i * 25.6 + 2, 128, 3);
+      }
+      return std(tex(c), { roughness: 0.85, metalness: 0 });
+    };
+    MAT.schoolWall = siding('#c9c7c0', 'rgba(40,36,44,0.16)');
     MAT.schoolDark = P('#4a4c50');
-    MAT.portWhite = P('#e8ecea');
+    MAT.portWhite = siding('#e8ecea', 'rgba(40,44,48,0.13)');
     MAT.portTeal = P('#4f9a96');
-    MAT.shedGrey = P('#55585c');
+    MAT.shedGrey = siding('#55585c', 'rgba(0,0,0,0.22)');
     MAT.slideBlue = P('#2f63b4', { roughness: 0.5 });
-    // Koolaid School Haunt's own look (owner, 2026-11-29: drippy, lo-fi; drawn only): wet paint, string-light bulbs, lit windows, a neon
-    const wet = (c, e) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.18, metalness: 0.05, emissive: c, emissiveIntensity: e });
-    MAT.dripPurple = wet(0x8a3ff0, 0.22);
-    MAT.dripPink = wet(0xff5fa8, 0.2);
-    MAT.dripGreen = wet(0x6fe86a, 0.18);
+    // Koolaid School Haunt's own look (owner, 2026-11-29: lo-fi; drawn only): string-light bulbs, lit windows, a neon
     const bulb = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
     MAT.bulbWarm = bulb(0xffd9a0);
     MAT.bulbPink = bulb(0xff8ad0);
     MAT.bulbTeal = bulb(0x7ff0e0);
     MAT.litWindow = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb866, emissiveIntensity: 0.9, roughness: 0.4 });
     MAT.signHeyhey = new THREE.MeshBasicMaterial({
-      map: signTex(['HEYHEY'], '#ff8ae0', '#b44cff', 512, 128),
+      map: signTex(['HEYHEY'], '#ff8ae0', '#b44cff', 512, 128, null, true),
       toneMapped: false,
-      transparent: true
+      transparent: true,
+      depthWrite: false
     });
     /* the play unit as it is now: red and yellow, two blue slides */ MAT.darkMetal = P('#3a3c3a', { metalness: 0.4 });
     MAT.binGreen = P('#3d5a44', { metalness: 0.3 });
@@ -1769,10 +1779,13 @@ function mapLightsBuild() {
 // ============================================================ The Murderdome (theme 'dusk'): a scrap-yard whoop pit in a ruined sports dome under a
 // permanent wasteland dusk. Materials, the neon signs, the sky and haze, and a tick for fire, flickering neon and dust.
 const DUSK = { t: 0, dust: null, flick: [] };
-function signTex(lines, col, glow, w = 512, h = 128, art) {
+function signTex(lines, col, glow, w = 512, h = 128, art, clear) {
   const [c, g] = cnv(w, h);
-  g.fillStyle = '#07040a';
-  g.fillRect(0, 0, w, h);
+  if (!clear) {
+    // clear: bare neon letters, no backing board
+    g.fillStyle = '#07040a';
+    g.fillRect(0, 0, w, h);
+  }
   if (art) art(g, w, h);
   g.textAlign = 'center';
   g.textBaseline = 'middle';

@@ -965,3 +965,10 @@ change the map. the string lights should not have collision."
   green, from his logo and Clappy).
 - Left out: skate corner (his no), music (not picked), chalk marks on the asphalt (the puddles seemed enough for "not super loud").
 - Open: whether the map goes public; one paced distance for the scale.
+- Same day, owner on the two things Claude flagged (the sign's black board, the blotchy school wall): "be my guest". Done: bare neon
+  letters, lap siding on the school, portable and shed. Look only.
+- Same day, after seeing it: "i don't like the drip, remove it." Removed all of it (drips, beads, the paint band on the eave, the
+  puddles). **Lesson**: "drippy" is his art's style (the pieces themselves drip); it did not mean literal paint on the playground.
+- Same day: "replace slackvegan city with the haunt in the rotation." Haunt is public, in Slackvegan's slot; Slackvegan is hidden the way
+  the Vaporwave School is (nothing deleted). Decided by Claude: Haunt gets a daily K.W.A.D. set on six of its objects; its blurb.
+  **Open**: a news line for pilots; whether Slackvegan comes back later; today's board keeps any Slackvegan runs already posted but shows no slide for them.

@@ -8137,7 +8137,8 @@
     'warehouse': { 'Rack Beam': [], 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
     'ship': { 'Sawhorse Barricade': [], 'Lifeboat': [], 'Crime Scene Tape': [] },
     'slackvegan': { 'Bakery Low Gate': [], 'Water Tower': [], 'Laundry Line': [] },
-    'murderdome': { 'Blood Oath Gantry': [], 'Witness Me Finish': [], 'Ring Truss': [] }
+    'murderdome': { 'Blood Oath Gantry': [], 'Witness Me Finish': [], 'Ring Truss': [] },
+    'haunt': { 'Swing Set': [], 'Pink Bridge': [], 'Overhead Beam': [], 'Track Beam': [], 'Pink Ring': [], 'Tower Roof': [] }
   };
   function dailyKwad(map, day, has) {
     const T = KWAD_SPOTS[map];

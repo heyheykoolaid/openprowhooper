@@ -1920,3 +1920,12 @@ five flat paint puddles, six strings of bulbs (`bulbWarm` / `bulbPink` / `bulbTe
 swing set, the Lone Platform, the blue slide deck, the tower, the east deck, the portable and the big hemlock; school windows are lit
 (`litWindow`). Every over/under, gap, pole and collider is as before (148 / 27 / 188; gapcheck 27/27, floatcheck 0, clipcheck 0).
 Check shots `haunt-mural`, `haunt-drips`. Not built: the skate corner (owner: no), music, chalk on the asphalt.
+Same day (owner: "be my guest"): the neon HEYHEY is bare letters (`signTex(..., clear)`: no backing board), and the school, portable
+and shed are quiet lap siding (`siding` in the pnw block; the speckled plastic texture tiled into blotches on big walls).
+**The drips are gone** (owner, same day: "i don't like the drip, remove it"): no drips, beads, eave paint or puddles, and no drip
+materials; the graffiti, string lights, neon, lit windows and dusk stay. Check shot `haunt-drips` is now `haunt-lights`.
+**Haunt is in the rotation in Slackvegan City's place** (owner, same day: "replace slackvegan city with the haunt in the rotation"):
+`haunt` is no longer `hidden` / `owner` and sits where Slackvegan was in `S.MAPS` (carousel, daily board); `slackvegan` is `hidden: true`
+like the school (it still builds; tests, old flights and board runs re-fly on it; a pilot already on it stays). Haunt has a daily
+K.W.A.D. set (`KWAD_SPOTS.haunt`: Swing Set, Pink Bridge, Overhead Beam, Track Beam, Pink Ring, Tower Roof; tools/kwadspots.js: every
+pool trick 3/3 on each); Slackvegan's spots stay in the table but nobody is offered the map.

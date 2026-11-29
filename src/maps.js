@@ -5016,36 +5016,6 @@
         ]
       });
       D.vis.push({ shape: 'sign', c: v3(8.6, 2.5, 18.36), w: 2.0, h: 0.5, ry: Math.PI, mat: 'signHeyhey', alpha: true, glow: true });
-      // drips: wet paint running off eaves, hoods and the climbing wall, a bead at the end of each run
-      const drip = (x, y, z, len, mat, r = 0.026) => {
-        pipe(D, v3(x, y + 0.03, z), v3(x, y - len, z), r, mat, ND);
-        ball(D, v3(x, y - len, z), r * 1.7, mat, ND);
-      };
-      const run = (x0, x1, y, z, n, mat, lo = 0.15, hi = 0.7) => {
-        for (let i = 0; i < n; i++) drip(x0 + ((x1 - x0) * (i + 0.2 + 0.6 * rnd())) / n, y, z, rr(lo, hi), mat, rr(0.02, 0.032));
-      };
-      box(D, v3(14.6, 2.9, 18.141), v3(5.2, 0.1, 0.006), 'dripPurple', 0, 0, 0, ND); // paint along the school's eave, over the mural
-      run(9.6, 19.6, 2.8, 18.141, 11, 'dripPurple', 0.15, 0.85);
-      run(-20.8 - 0.75, -20.8 + 0.75, 3.52, 3.6 + 0.9, 5, 'dripPurple', 0.12, 0.5); // the teal tower's roof, its south eave
-      for (let i = 0; i < 4; i++) drip(-20.8 + 0.9, 3.52, 3.6 - 0.7 + i * 0.45 + rr(-0.1, 0.1), rr(0.12, 0.45), 'dripPink'); // and its east eave
-      run(20 - 0.36, 20 + 0.36, 2.98, 0.2 + 0.55 + 0.21, 3, 'dripPink', 0.1, 0.4); // the red hood
-      run(24.6 - 0.5, 24.6 + 0.5, 2.28, -1 + 0.58 + 0.21, 4, 'dripPurple', 0.1, 0.4); // the white hood
-      run(14.6 - 0.36, 14.6 + 0.36, 2.98, 2.0 + 0.6 - 0.05 + 0.21, 3, 'dripGreen', 0.1, 0.4); // the blue hood
-      for (let i = 0; i < 5; i++) {
-        const th = 0.5 + i * 0.52,
-          x = -16.5 + 1.0 * Math.cos(th),
-          y = 1.2 + 1.0 * Math.sin(th);
-        drip(x, y, 8.8 + 0.06, rr(0.2, 0.6), ['dripPurple', 'dripPink', 'dripGreen'][i % 3], 0.022); // down the grey climbing wall's face
-      }
-      // puddles of it on the asphalt and the path (flat, drawn only)
-      for (const [x, z, r, mat] of [
-        [13.2, 17.4, 0.55, 'dripPurple'],
-        [16.4, 17.7, 0.3, 'dripPurple'],
-        [11.0, 17.2, 0.22, 'dripPink'],
-        [-28.2, 12.4, 0.4, 'dripGreen'],
-        [31.0, 5.6, 0.35, 'dripPink']
-      ])
-        D.vis.push({ shape: 'disc', c: v3(x, 0.012, z), r, th: 0.005, mat, decal: 1 });
       // string lights: a sagging wire with bulbs, between posts, the swing set's frame and the buildings (never solid)
       const BULBS = ['bulbWarm', 'bulbPink', 'bulbWarm', 'bulbTeal'];
       let bk = 0;
@@ -8951,14 +8921,6 @@
       blurb: 'A quiet Revelstoke park: tall cedars to weave through, swings, a tire tunnel and mountain views.',
       build: () => closeIn(S.surveyObstacles(edited('moose', buildMoose())))
     },
-    haunt: {
-      id: 'haunt',
-      hidden: true,
-      owner: true, // the owner's own for now (2026-11-28): shown in the Maps carousel only with the owner key
-      title: 'Koolaid School Haunt',
-      blurb: 'The school playground: two big play structures, two swing sets, wood chips and the forest behind.',
-      build: () => closeIn(S.surveyObstacles(edited('haunt', buildHaunt())))
-    },
     school: {
       id: 'school',
       hidden: true,
@@ -8990,8 +8952,16 @@
       blurb: 'A ruined dome at dusk: scrap, fire, chain-link and a bowl. Witness me!',
       build: () => closeIn(S.surveyObstacles(edited('murderdome', buildMurderdome())))
     },
+    haunt: {
+      // in the rotation in Slackvegan City's place (owner, 2026-11-29); owner-only from 2026-11-28 until then
+      id: 'haunt',
+      title: 'Koolaid School Haunt',
+      blurb: "heyheykoolaid's school playground at dusk: two big play structures, swings, string lights and the forest behind.",
+      build: () => closeIn(S.surveyObstacles(edited('haunt', buildHaunt())))
+    },
     slackvegan: {
       id: 'slackvegan',
+      hidden: true, // out of the rotation (owner, 2026-11-29): it still builds, old flights and board runs re-fly on it, a pilot on it stays
       title: 'Slackvegan City',
       blurb:
         'A sticky New York block at golden hour: taxis, the El, fire escapes, round voids and a full-building dive. The bodega cat judges.',
