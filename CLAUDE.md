@@ -1883,4 +1883,29 @@ straight red **Track Beam** (over/under, 2.4 m, a trolley handle) from the Low D
 (10.6, -5.8); and the **Ring Trek** S rail (12 over/under segments, rings), which stands in the OPEN ground north of the line, from
 the Centre Deck's north-east post to a free **S Rail Post** at (18.7, -3.0), touching neither the tower nor the step deck, the bar
 fence behind it. The bar fence's sets are tall loops of uneven height (1.5-2.0 m), not a flat top rail. Positions still by eye.
+**Round ten: rebuilt to a traced plan** (owner, 2026-11-29: "consider all of the footage, review all images and create a general
+layout of the park while tracing it's structures. i want to to be exactly as it is in real life"). **This supersedes every position
+above.** The plan is docs/haunt-plan.json (game metres; numbered parts), traced over the owner's satellite view rotated 40 deg so
+the forest side is up (game north = true north-east) at 29 px to the metre, anchored on the two red slides (4.6 m apart), and checked
+against every top-down frame of his flight videos. The drawing (the plan over the satellite view) went to the owner; the satellite
+image is not in the repo. What the plan changed:
+- **The bed is an L** (`BX0` -25.2, `BX1` 29, `BZ0` -9.4, `BZ1` 12.1, `NX1` 8.8, `NZ` -1.2): the east block (the primary structure)
+  is 20 m wide and 21.5 m deep; west of x 8.8 the forest comes down to z -1.2, and the swings and the teal structure stand in that
+  11-13 m deep west block, about 5 m further south than they were.
+- **Primary structure**: east deck x 24.6 (bridge 3.35 m), tower (20, -1), step deck 18.8, ring (24, -6.2), the bar fence's T on
+  z -6.2 with its junction over the tower's north-west post (19.4) and its west end at 16.0. **The west cluster runs north-south**
+  at x 14.6: **Low Deck** (z -3.7; the dark arch climber with holds west off it), the arched **Rung Bridge** (over/under) south up to
+  the **Centre Deck** (z -0.4; pink arch ladder east), one walkway bay, the **Blue Slide Deck** (z 2.0; green climber west face, a
+  galvanized one east) and the blue slide south. No West Deck and no Overhead Ladder any more. The **S rail** (`Ring Trek`) runs from the
+  step deck's north-west post to the Low Deck's south-east post and ENDS there; the straight red **Track Beam** runs on from the Low
+  Deck's south-west post to the **Lone Platform** (10.2, -2.8).
+- **Swing set**: two long bays of four swings (12.2 m), x -8.3..3.9, z 3.6.
+- **Teal structure**: tower (-20.8, 3.6), slide deck z 6.0, landing z 8.4, ramp to the south curb; low platforms at x -12.5
+  (z 5.6 and 10.4, the beam north-south); climbing wall arch at (-16.5, 8.8), its slab south.
+- **Round it**: the school's north wall at z 18.4 (x -2..22, a second block south-west), the portable east of the path (x 33.8-43.8,
+  z -8.6..4.6, its deck on the path), the shed at (-30.5, 10), the big hemlock at (-19.6, 14.4), trees in the notch.
+**Still uncertain**: the scale (29 px/m rests on slide widths and spacing; one paced distance would fix it), the teal tower's place
+north-south within about a metre (its wavy slide was shortened to 3.2 m to stay in the bed), what hides under the map label in the
+satellite view (the Low Deck and Centre Deck were placed from the FPV frames), the S rail's exact ends.
+Check shot `haunt-plan` looks straight down with the forest side up, to put beside the satellite view.
 

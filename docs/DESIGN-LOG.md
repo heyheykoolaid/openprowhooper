@@ -928,3 +928,15 @@ his full beans thursday video. Read from it (0:08, 0:42-0:48): the straight red 
 red beam runs from the low north platform to a lone platform; the S rail with rings stands over the open ground between the west
 cluster and a free post, the pink bar fence behind it. Built that way (round nine in CLAUDE.md); the bar fence got its uneven
 loop tops. Still open: exact positions (no scale in the video), the bed's L shape, the swing set ~2 m further west.
+
+### 2026-11-29: Haunt rebuilt from one traced plan
+Owner: "consider all of the footage, review all images and create a general layout of the park while tracing it's structures. i
+want to to be exactly as it is in real life." Done as the plan-first process proposed earlier the same day: the satellite view turned
+so the forest is up, a scale set from the two red slides, every structure traced and numbered (docs/haunt-plan.json), each one checked
+against the top-down frames of his flights, the drawing sent to him, and the map rebuilt to it. **What the plan showed**: the bed
+is an L, not a rectangle with a notch (the east block is twice as deep as the west one); the swings and the teal structure stand
+about 5 m further south than the primary structure's line; the swing set is two long bays of four swings, not three bays; the
+blue-slide end of the primary structure runs north-south, not east-west; the S rail ends at the low deck and the red beam beyond it
+is a separate thing (the fault in round eight was running the S rail on over the deck). **Decided by Claude**: 29 px to the metre;
+where the satellite's map label hides the structure, the FPV frames decide. **Open**: the owner's marks on the numbered plan; one
+paced distance for the scale; the teal tower's exact place north-south.

@@ -13,7 +13,7 @@ VIEWS = {
     'warehouse':  ([-27, 9, 17], [6, 3, -6]),
     'playground': ([14, 9, 16], [-6, 1.5, -2]),
     'moose':      ([-22, 3.2, 10], [-34, 1.4, 0]),
-    'haunt':      ([29.5, 3.2, 9.5], [8, 1.2, -3]),
+    'haunt':      ([28, 3.6, 11], [10, 1.2, -1]),
     'ship':       ([-52, 17, -34], [4, 9, 2]),
     'murderdome': ([30, 13, 44], [-4, 1, 8]),
     'slackvegan': ([-34, 9, 15], [20, 9, 8]),   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
@@ -55,14 +55,15 @@ EXTRA = {
     'haunt-an':     ('haunt', [20.5, 1.8, -8.8], [20.5, 1.5, -2]),
     'haunt-ane':    ('haunt', [28, 1.8, -8.2], [21.5, 1.6, -3]),
     'haunt-anw':    ('haunt', [11.6, 1.6, -8.4], [17, 1.3, -2]),
-    'haunt-aw':     ('haunt', [7, 1.7, 6], [14, 1.5, -2]),
-    'haunt-sw':     ('haunt', [13, 1.7, 6.8], [5.5, 1.5, -2]),
-    'haunt-b':      ('haunt', [-3.1, 1.7, 5.5], [-10.6, 1.3, 0]),
-    'haunt-bs':     ('haunt', [-10.1, 1.7, 7.7], [-10.6, 1.2, -1]),
-    'haunt-bn':     ('haunt', [-10.1, 1.6, -8.6], [-10.6, 1.2, 0]),
-    'haunt-bw':     ('haunt', [-18.5, 1.7, -0.3], [-11.6, 1.4, -1]),
-    'haunt-photo':  ('haunt', [-22, 2.2, 24], [3, 1.5, 0]),            # about where the Street View photo was taken (the school's car park)
+    'haunt-aw':     ('haunt', [7.5, 1.7, 8], [15, 1.5, -1]),
+    'haunt-sw':     ('haunt', [11, 1.7, 10], [-2, 1.5, 3.6]),
+    'haunt-b':      ('haunt', [-10.5, 1.7, 2.5], [-20.8, 1.3, 6]),
+    'haunt-bs':     ('haunt', [-18.5, 1.7, 11.8], [-20.5, 1.2, 5]),
+    'haunt-bn':     ('haunt', [-17.5, 1.6, -0.6], [-20.5, 1.2, 6]),
+    'haunt-bw':     ('haunt', [-24.6, 1.7, 11.5], [-16, 1.2, 7]),
+    'haunt-photo':  ('haunt', [-33, 2.2, 20], [-2, 1.5, 3]),            # about where the Street View photo was taken (the school's car park)
     'haunt-top':    ('haunt', [17, 19, -1.6], [17.6, 0, -1.5]),      # down on the ring and the pink bar wall, east up (the owner's FPV frame)
+    'haunt-plan':   ('haunt', [2, 60, 1.6], [2, 0, 1.5]),             # straight down, the forest side up: beside the satellite view
     'haunt-high':   ('haunt', [7, 30, 30], [7, 0, -2]),
     'moose-c1':     ('moose', [45, 1.6, -21], [-20, 4, -21]),     # the owner's corner photos (2026-11-19): NE, along Arrow Dr
     'moose-c2':     ('moose', [43, 1.3, 23], [32, 1.5, 12]),    # SE, over the tires
