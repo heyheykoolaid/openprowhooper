@@ -91,8 +91,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Koolaid School Haunt** (owner-only map; rebuilt 2026-11-29 from a traced plan, docs/haunt-plan.json): mark up the numbered
   plan drawing (anything in the wrong place, facing the wrong way, or missing). One paced distance (red slide to red slide, or the
   swing set's length) would settle the scale. Public later?
-- **Haunt's own look** (2026-11-29, proposed): pick from the six ideas in the design log (lo-fi dusk theme, graffiti, drips, string
-  lights and neon, a skate corner on the asphalt, lo-fi music); say the time of day and whether the skate corner is allowed.
+- **Haunt's own look** (built 2026-11-29: lo-fi dusk, graffiti, drips, string lights, neon; drawn only): fly it and say whether dusk is
+  the right time of day, which pieces go where, louder or quieter; then whether the map goes public.
 - **Fly Train's new drill loop** (2026-11-28): the verdicts, the ghost after 2 misses, slow motion after 4, three in a row, Next trick.
   Say whether the numbers feel right, whether CLOSE should end a streak, and whether the old step-by-step code can be deleted.
 - Fly the Feel Lab test card on the Fractal 65 / 75 and send the logs.
