@@ -1416,6 +1416,21 @@ function mats() {
     MAT.portTeal = P('#4f9a96');
     MAT.shedGrey = P('#55585c');
     MAT.slideBlue = P('#2f63b4', { roughness: 0.5 });
+    // Koolaid School Haunt's own look (owner, 2026-11-29: drippy, lo-fi; drawn only): wet paint, string-light bulbs, lit windows, a neon
+    const wet = (c, e) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.18, metalness: 0.05, emissive: c, emissiveIntensity: e });
+    MAT.dripPurple = wet(0x8a3ff0, 0.22);
+    MAT.dripPink = wet(0xff5fa8, 0.2);
+    MAT.dripGreen = wet(0x6fe86a, 0.18);
+    const bulb = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+    MAT.bulbWarm = bulb(0xffd9a0);
+    MAT.bulbPink = bulb(0xff8ad0);
+    MAT.bulbTeal = bulb(0x7ff0e0);
+    MAT.litWindow = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb866, emissiveIntensity: 0.9, roughness: 0.4 });
+    MAT.signHeyhey = new THREE.MeshBasicMaterial({
+      map: signTex(['HEYHEY'], '#ff8ae0', '#b44cff', 512, 128),
+      toneMapped: false,
+      transparent: true
+    });
     /* the play unit as it is now: red and yellow, two blue slides */ MAT.darkMetal = P('#3a3c3a', { metalness: 0.4 });
     MAT.binGreen = P('#3d5a44', { metalness: 0.3 });
     MAT.signWhite = new THREE.MeshStandardMaterial({ color: 0xe6e4dc, roughness: 0.6 });
@@ -1510,21 +1525,21 @@ function pipeMesh(a, b, r, mat, cone) {
 
 // Moose Knuckle Park's surroundings, seen between the trees: forested ridges all round (Mt Mackenzie and the Selkirks to
 // the east, the Monashees west) and Mt Begbie's snowy peak to the south-west. Far away and drawn without fog, pre-hazed.
-function pnwBackdrop() {
+function pnwBackdrop(lofi) {
   // Far away, flat-coloured and unfogged. Drawn back to front with no depth test (owner, 2026-11-19: where the cones crossed
   // each other, and the snow met its peak, the far-off depth buffer flickered): each mountain simply paints over the ones
   // behind it, and everything nearer (the ground plane, the map) is drawn later and paints over them all.
   const ridge = col => new THREE.MeshBasicMaterial({ color: col, fog: false, depthTest: false, depthWrite: false }),
-    snow = new THREE.MeshBasicMaterial({ color: 0xe4e9ee, fog: false, depthTest: false, depthWrite: false });
+    snow = new THREE.MeshBasicMaterial({ color: lofi ? 0xf7cfdc : 0xe4e9ee, fog: false, depthTest: false, depthWrite: false });
   const peaks = [],
     add = (ang, R, h, r, col, snowy) => peaks.push({ ang, R, h, r, col, snowy });
   for (let i = 0; i < 34; i++) {
     const a = (i / 34) * Math.PI * 2 + rnd() * 0.12,
       R = 210 + rnd() * 50;
-    add(a, R, 55 + rnd() * 45, 50 + rnd() * 30, [0x5e7470, 0x6a7f7c, 0x566a68][i % 3], false);
+    add(a, R, 55 + rnd() * 45, 50 + rnd() * 30, (lofi ? [0x6a5a98, 0x7c68aa, 0x594a86] : [0x5e7470, 0x6a7f7c, 0x566a68])[i % 3], false);
   }
-  add(Math.atan2(170, -150), 245, 150, 60, 0x7a8c92, true); // Mt Begbie, south-west
-  add(Math.atan2(-60, 230), 250, 120, 70, 0x6f8288, true); // Mt Mackenzie, east
+  add(Math.atan2(170, -150), 245, 150, 60, lofi ? 0x8a78b4 : 0x7a8c92, true); // Mt Begbie, south-west
+  add(Math.atan2(-60, 230), 250, 120, 70, lofi ? 0x8070ac : 0x6f8288, true); // Mt Mackenzie, east
   peaks.sort((a, b) => b.R - a.R);
   let order = -3000;
   for (const { ang, R, h, r, col, snowy } of peaks) {
@@ -3435,6 +3450,7 @@ function buildScene() {
     NYC_ = world.theme === 'nyc';
   const PARK_ = world.theme === 'park',
     LIFT = PARK_ ? 1.05 : 1; // Clappy Park: 5 % brighter (owner, 2026-11-27: "a little dark")
+  const LOFI = world.look === 'lofi'; // Koolaid School Haunt: the 'pnw' place under a lo-fi dusk (owner, 2026-11-29)
   const LAB = world.theme === 'lab'; // the Training Room: flat, even, shadowless light from the high windows; nothing else   // Slackvegan City: golden hour down the avenue
   if (VAPOR) vaporBackdrop();
   else if (VICE_) viceBackdrop();
@@ -3453,6 +3469,13 @@ function buildScene() {
       gr.addColorStop(0.64, '#f49a58');
       gr.addColorStop(0.74, '#b8705a');
       gr.addColorStop(1, '#5a4a48');
+    } else if (LOFI) {
+      gr.addColorStop(0, '#2c2a62');
+      gr.addColorStop(0.36, '#6b4f9a');
+      gr.addColorStop(0.55, '#e08fb4');
+      gr.addColorStop(0.66, '#ffb884');
+      gr.addColorStop(0.75, '#c9809a');
+      gr.addColorStop(1, '#3f3656');
     } else if (PNW) {
       gr.addColorStop(0, '#4f86c6');
       gr.addColorStop(0.42, '#8fb6dc');
@@ -3482,14 +3505,18 @@ function buildScene() {
     else
       playRoot.add(
         new THREE.HemisphereLight(
-          NYC_ ? 0xffd8b4 : IND ? 0xdfe6f0 : PNW ? 0xb8cfe6 : PARK_ ? 0xb4c8e4 : 0xa9c0e0,
-          NYC_ ? 0x6a5244 : IND ? 0x6a645a : PNW ? 0x74684e : PARK_ ? 0x7d6a52 : 0x5a4532,
-          (NYC_ ? 1.7 : IND ? 1.9 : PNW ? 2.1 : PARK_ ? 1.2 : 0.9) * LIFT
+          LOFI ? 0xd2bcf0 : NYC_ ? 0xffd8b4 : IND ? 0xdfe6f0 : PNW ? 0xb8cfe6 : PARK_ ? 0xb4c8e4 : 0xa9c0e0,
+          LOFI ? 0x7a5e78 : NYC_ ? 0x6a5244 : IND ? 0x6a645a : PNW ? 0x74684e : PARK_ ? 0x7d6a52 : 0x5a4532,
+          (LOFI ? 1.85 : NYC_ ? 1.7 : IND ? 1.9 : PNW ? 2.1 : PARK_ ? 1.2 : 0.9) * LIFT
         )
       ); /* Clappy: the shade lifted (owner, 2026-11-27) */ // Moose: brighter sky fill and ground bounce, so the shade under the cedars stays readable for trippies (owner, 2026-11-19)
     // Moose: a clear winter afternoon, low sun from the south-west (the owner's photos from the four corners, 2026-11-19)
-    const sun = new THREE.DirectionalLight(NYC_ ? 0xffb066 : PNW ? 0xffe2bc : 0xffcf98, (NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT);
-    if (NYC_) sun.position.set(-62, 17, 9);
+    const sun = new THREE.DirectionalLight(
+      LOFI ? 0xffa878 : NYC_ ? 0xffb066 : PNW ? 0xffe2bc : 0xffcf98,
+      (LOFI ? 2.4 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
+    );
+    if (LOFI) sun.position.set(-48, 13, 26);
+    else if (NYC_) sun.position.set(-62, 17, 9);
     else if (PNW) sun.position.set(-26, 17, 30);
     else sun.position.set(-30, 22, 18);
     /* Slackvegan: low in the west, straight down the avenue: long golden shadows */ sun.castShadow = !LAB;
@@ -3560,8 +3587,8 @@ function buildScene() {
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
   if (PNW) {
-    scene.fog = new THREE.Fog(0xc6d4de, 60, 220);
-    pnwBackdrop();
+    scene.fog = new THREE.Fog(LOFI ? 0xc3a2c8 : 0xc6d4de, LOFI ? 55 : 60, LOFI ? 210 : 220);
+    pnwBackdrop(LOFI);
   }
   if (NYC_) {
     scene.fog = new THREE.Fog(0xd8b08a, 55, 230);

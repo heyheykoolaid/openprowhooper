@@ -1909,3 +1909,14 @@ north-south within about a metre (its wavy slide was shortened to 3.2 m to stay 
 satellite view (the Low Deck and Centre Deck were placed from the FPV frames), the S rail's exact ends.
 Check shot `haunt-plan` looks straight down with the forest side up, to put beside the satellite view.
 
+**Haunt's own look** (owner, 2026-11-29: "drippy and cheeky … lo-fi, graffiti … not super loud", "no skate corner", "so long as they don't
+physically change the map", "the string lights should not have collision"): `look: 'lofi'` on the map (theme stays 'pnw'; `LOFI` in
+`buildScene`, `pnwBackdrop(lofi)`): a purple-to-peach dusk sky, a low warm sun from the west-south-west, lavender fill and fog, purple
+ridges with pink snow; Moose is unchanged. The last block of `buildHaunt` (object `Lo-fi Dressing`, 0 colliders, `float`) is drawn only:
+HeyHey and Clappy on a windowless stretch of the school's back wall (x 10-19.2; those windows are not drawn), Clappy on the shed's east
+face, HeyHey on the portable's south face, a small neon HEYHEY over the school door (`signHeyhey`), wet-paint drips with a bead each
+(`dripPurple` / `dripPink` / `dripGreen`) off the school eave, the teal Tower Roof, the three slide hoods and the grey climbing wall,
+five flat paint puddles, six strings of bulbs (`bulbWarm` / `bulbPink` / `bulbTeal`, glow) between the teal tower, the low platform, the
+swing set, the Lone Platform, the blue slide deck, the tower, the east deck, the portable and the big hemlock; school windows are lit
+(`litWindow`). Every over/under, gap, pole and collider is as before (148 / 27 / 188; gapcheck 27/27, floatcheck 0, clipcheck 0).
+Check shots `haunt-mural`, `haunt-drips`. Not built: the skate corner (owner: no), music, chalk on the asphalt.

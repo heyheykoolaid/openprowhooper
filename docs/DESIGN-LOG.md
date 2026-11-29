@@ -954,3 +954,14 @@ slide hoods and the school's eaves, puddles of it on the asphalt (drawn only); (
 posts and trees, a neon HEYHEY sign, chalk and paint on the asphalt; (5) a skate corner on the asphalt yard, outside the bed (a rail,
 a kicker, a ledge): the only item that adds solid things, so it needs his yes; (6) lo-fi music as this map's default. **Open**: time
 of day (golden hour, dusk or night), how loud the graffiti is, the skate corner yes or no, which of his pieces go where.
+
+## 2026-11-29 — Haunt's own look, built
+Owner: "1 to 3 together. not super loud. no skate corner. i like the lofi dressing, the drips sound cool so long as they don't physically
+change the map. the string lights should not have collision."
+- Built: a lo-fi dusk (`look: 'lofi'`, Haunt only; Moose keeps its winter afternoon), his HeyHey and Clappy pieces (school back wall, shed,
+  portable: four pieces in all), paint drips and puddles, string lights, a small neon HEYHEY, lit school windows.
+- All of it is one drawn-only object with no colliders; the structure counts and every check are unchanged.
+- Decided by me, open to change: dusk as the time of day (he did not answer); which pieces go where; the three drip colours (purple, pink,
+  green, from his logo and Clappy).
+- Left out: skate corner (his no), music (not picked), chalk marks on the asphalt (the puddles seemed enough for "not super loud").
+- Open: whether the map goes public; one paced distance for the scale.

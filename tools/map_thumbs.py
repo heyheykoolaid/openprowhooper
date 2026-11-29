@@ -61,6 +61,8 @@ EXTRA = {
     'haunt-bs':     ('haunt', [-18.5, 1.7, 11.8], [-20.5, 1.2, 5]),
     'haunt-bn':     ('haunt', [-17.5, 1.6, -0.6], [-20.5, 1.2, 6]),
     'haunt-bw':     ('haunt', [-24.6, 1.7, 11.5], [-16, 1.2, 7]),
+    'haunt-mural':  ('haunt', [13, 1.9, 9.5], [14.4, 1.6, 18.4]),          # the school's back wall: the pieces, the drips, the neon
+    'haunt-drips':  ('haunt', [-17.5, 2.6, 9.5], [-20.6, 2.6, 4.2]),         # the teal tower's roof
     'haunt-photo':  ('haunt', [-33, 2.2, 20], [-2, 1.5, 3]),            # about where the Street View photo was taken (the school's car park)
     'haunt-top':    ('haunt', [17, 19, -1.6], [17.6, 0, -1.5]),      # down on the ring and the pink bar wall, east up (the owner's FPV frame)
     'haunt-plan':   ('haunt', [2, 60, 1.6], [2, 0, 1.5]),             # straight down, the forest side up: beside the satellite view
