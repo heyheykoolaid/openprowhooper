@@ -33,4 +33,9 @@ check('labels 10 s apart are two moments', apart.length === 2 && apart.every(x =
 { const c = consensus([{ ...yes('rod', 'Flip', 10), crash: true }]).find(x => x.name === 'Flip'); check('a call graded crash is still a yes for the trick, marked crashed', c && c.kind === 'want' && c.crashed === true && near(c, 1 / 3));
   const d = consensus([{ ...yes('rod', 'Flip', 10), crash: true }, yes('ali', 'Flip', 10), yes('wonky', 'Flip', 10)]).find(x => x.name === 'Flip'); check('one crash grade among three yeses does not mark it', d && d.kind === 'want' && !d.crashed);
   const f = consensus([{ ...yes('rod', 'Flip', 10), crash: true }, { ...yes('ali', 'Flip', 10), crash: true }, yes('wonky', 'Flip', 10)]).find(x => x.name === 'Flip'); check('two of three does', f && f.crashed === true); }
+{ // a pilot the owner trusts as a reviewer for a stretch (2026-11-29: RodFPV, for the testing week): by id and name, inside the window only
+  const { trustedBy } = require('../tools/evidence.js'), t = Date.parse('2026-11-30T00:00:00Z');
+  check('RodFPV reviews count like the owner\'s inside the window', trustedBy('RodFPV', 'p5zg3g0dbrp2', t) === true);
+  check('the name alone does not', trustedBy('RodFPV', 'pXXXXXXXXXXX', t) === false && trustedBy('someone', 'p5zg3g0dbrp2', t) === false);
+  check('nor after the window, or with no relay time', trustedBy('RodFPV', 'p5zg3g0dbrp2', Date.parse('2026-12-08T00:00:00Z')) === false && trustedBy('RodFPV', 'p5zg3g0dbrp2', null) === false); }
 console.log(`\n${ok}/${n} consensus checks`);

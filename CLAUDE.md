@@ -1929,3 +1929,18 @@ materials; the graffiti, string lights, neon, lit windows and dusk stay. Check s
 like the school (it still builds; tests, old flights and board runs re-fly on it; a pilot already on it stays). Haunt has a daily
 K.W.A.D. set (`KWAD_SPOTS.haunt`: Swing Set, Pink Bridge, Overhead Beam, Track Beam, Pink Ring, Tower Roof; tools/kwadspots.js: every
 pool trick 3/3 on each); Slackvegan's spots stay in the table but nobody is offered the map.
+
+## RodFPV's reviews count like the owner's for the testing week (owner, 2026-11-29; `TRUSTED_REVIEWERS` / `trustedBy` in tools/evidence.js; test/consensus.js)
+"For this week of testing, give rods labels the same weight as me." His labels on his OWN runs already had the owner's weight (`W.own` 1,
+one voice of three); the only difference was reviews of other pilots' flights (the owner's signed ones: reviewer weight 1.5; anyone
+else's: a vote at 1). Label files the relay stored from 2026-11-23 to 2026-12-06 (UTC) whose reviewer is RodFPV by name AND pilot id
+(p5zg3g0dbrp2) are now reviewer labels too. It still pools as one person (a third until others agree) and the learners still want 2+
+pilots: the same as the owner's. Take the entry out, or move `until`, when the week is over. Rod's week so far (2026-11-23..29): 230
+decided labels on his own runs and 10 reviews; first-ever labels for Half Matty Pendulum, Split Stall Matty Rewind, Reversed Power Flip,
+Inverted Uh-uh, Split Yaw, Half Mavvy, Ceiling Tap, Cube Eject, Corner Climb, Eject Roll, Power Split, Mavik's Loop, Perch, Rollani.
+**The Pink Ring, bigger and met at its top** (owner, 2026-11-29, marked on the plan: "it should take up a bit more space and have a
+bigger opening … the t section of loop gates does not connect with the middle of the circle, but rather it's 'top'"; checked against his
+top-down frame at 25 s of Video_Project_153, where the fence's east leg runs on a slant to the ring's north point): the flat ring is
+3 m across (`RO` 1.5, was 1.2) with a 2.1 m opening (`RI` 1.05, was 0.5), 24 rungs, centred at (24.45, -5.1) (was (24, -6.2)); its posts
+stand outside it (`RO` + 0.3) and a third post holds its top point; the bar fence's east leg now runs from the junction (19.4, -6.2) to
+that top point (24.45, -6.65); the pink leg down is on its east side. Everything else in the T is as it was. Check shot `haunt-ring`.

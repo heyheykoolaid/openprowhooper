@@ -12,6 +12,11 @@ const REVIEWER_TRUST_UNTIL = Date.parse('2026-11-20T00:00:00Z');   // reviewer l
 // reviewer / own / judge / replica / inferred: one voice's weight inside a pooled moment (consensus below). flag / q / keep are one
 // pilot's word that nobody else confirms, so they carry a lone voice's third (0.5, 0.3, 0.1 before 2026-11-20), and the cap
 // is 6 lone labels' worth: every ratio between kinds of evidence stays what it was for evidence from one person.
+// Pilots whose reviews of other pilots' flights count like the owner's for a stretch (owner, 2026-11-29: "for this week of testing,
+// give rods labels the same weight as me"). By pilot id AND chosen name (a name alone is anyone's to type), for label files the relay
+// stored in the window. Their labels on their own runs were already the owner's weight (W.own).
+const TRUSTED_REVIEWERS = [{ name: 'rodfpv', id: 'p5zg3g0dbrp2', from: Date.parse('2026-11-23T00:00:00Z'), until: Date.parse('2026-12-07T00:00:00Z') }];
+const trustedBy = (by, byId, at) => TRUSTED_REVIEWERS.some(r => String(by || '').trim().toLowerCase() === r.name && String(byId || '') === r.id && at != null && at >= r.from && at < r.until);
 const W = { reviewer: 1.5, own: 1.0, judge: 1.0, replica: 0.5, flag: 0.5 / 3, q: 0.3 / 3, inferred: 0.15, keep: 0.1 / 3, cap: 2 };
 // Consensus (owner, 2026-11-20: "a label requires 3 confirmations now … the decision is still a weight itself … everything averages
 // and balances out"): every decided label on one moment of one flight (own, reviewer, board vote, bot verdict) is pooled per trick
@@ -80,7 +85,7 @@ async function load(files) {
       // the owner's (2026-11-19, before sharing widely): signed with the owner key and marked ownerVerified by the drop-off,
       // or not through the public drop-off at all (the owner's GitHub token, bundles he adds by hand), or stored by the relay
       // before the key check existed. Anything else claiming to be a reviewer label is a vote: it counts once a second pilot agrees.
-      const trustedRev = !!lf.ownerVerified || !lf._inbox || (lf._relayAt != null && lf._relayAt < REVIEWER_TRUST_UNTIL);
+      const trustedRev = !!lf.ownerVerified || !lf._inbox || (lf._relayAt != null && lf._relayAt < REVIEWER_TRUST_UNTIL) || trustedBy(l.by, l.byId, lf._relayAt);
       const vote = !!l.judge || (rev && l.src === 'board') || (!!l.reviewer && !bot && !trustedRev);
       const a = Math.min(+l.repStart || +l.t, +l.t), b = Math.max(+l.repStart || +l.t, +l.t), actual = str(l.actual), target = str(l.target);
       if (a < T0 - 5 || b > T1 + 5) continue;
@@ -106,4 +111,4 @@ async function load(files) {
   return { runs, grades, nFlights: flights.size, nLabelFiles: labelFiles.length };
 }
 
-module.exports = { load, W, CONFIRM, consensus, who, str, worldOf };
+module.exports = { load, W, CONFIRM, consensus, who, str, worldOf, trustedBy };

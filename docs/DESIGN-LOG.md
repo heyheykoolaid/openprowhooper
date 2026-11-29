@@ -972,3 +972,23 @@ change the map. the string lights should not have collision."
 - Same day: "replace slackvegan city with the haunt in the rotation." Haunt is public, in Slackvegan's slot; Slackvegan is hidden the way
   the Vaporwave School is (nothing deleted). Decided by Claude: Haunt gets a daily K.W.A.D. set on six of its objects; its blurb.
   **Open**: a news line for pilots; whether Slackvegan comes back later; today's board keeps any Slackvegan runs already posted but shows no slide for them.
+
+### 2026-11-29: Rod's labels at the owner's weight for the testing week
+Owner: "for this week of testing. give rods labels the same weight as me. he verified a bunch of new tricks, correct?" **Yes**: since
+2026-11-28 Rod confirmed 22 different tricks on his own runs, 14 of them never labelled by anyone before (Half Matty Pendulum, Split
+Stall Matty Rewind, Reversed Power Flip, Inverted Uh-uh, Split Yaw, Half Mavvy, Ceiling Tap, Cube Eject, Corner Climb, Eject Roll, Power
+Split, Mavik's Loop, Perch, Rollani), and corrected 17 calls (540 Half Matty read as Roll, Cube Eject read as Inverted Rewind, ...).
+**What changed**: only his reviews of other pilots' flights (10 so far) were lighter than the owner's; they now count as reviewer labels
+(1.5) for label files of 2026-11-23..12-06, matched by his pilot id as well as his name. His own-run labels already weighed what the
+owner's do. **Not changed, and said to the owner**: one person is still a third of a full confirmation, and the community learner still
+needs two pilots; that holds for the owner too. **Open**: whether Rod (or the owner) should count as a full confirmation alone for tricks
+nobody else flies; whether the window should be extended; working Rod's 17 corrections into the rules.
+
+### 2026-11-29: Haunt, the Pink Ring (owner, marked on the plan)
+"the only inaccuracy, is the circular object at the very back right … it should take up a bit more space and have a bigger opening …
+the t section of loop gates does not connect with the middle of the circle, but rather it's 'top'. review the footage." Reviewed: his
+top-down frame at 25 s of Video_Project_153 shows exactly that: the fence's east leg runs on a slant from the T's junction to the ring's
+north edge, and the opening is about two thirds of the ring. **Done**: ring 3 m across with a 2.1 m opening, centred where he drew the
+circle, fence leg to its top point. He also said the red piping and H gates behind it were already right: not touched. **Decided by
+Claude**: the ring's supports (two posts outside it with arms, one under the top point) and moving its pink leg to the east side (it stood
+where the fence now meets the ring).
