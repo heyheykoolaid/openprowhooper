@@ -6,6 +6,26 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 
 ## 2026-11-29
 
+### Koolaid School Haunt: three corrections after flying the third build (owner, 2026-11-29)
+"this is so close! good job. but the ramp actually comes out towards the school. the climbing structure should be moved towards the
+school as well, to space it from the over under object. otherwise, spot on." Then: "the blue slide, needs to face the school as well.
+so it should be on the other side facing the school." **Done**: the ramp runs from the bed's south curb north up to the landing (it
+came in from the east); the grey climbing wall stands 3.2 m further south, 1.75 m clear of the overhead beam's platform; the blue
+slide leaves the south face of its deck (it ran west), and the green loop climber moved to the west face where the slide was.
+**Read as**: "the climbing structure" = the grey climbing wall, "the over under object" = the overhead beam between the two low
+platforms. **Lesson**: from a video alone a slide or ramp seen side-on can be read 90 degrees out (which way the camera faced at that
+moment is itself a guess); the owner's eye settles it in one line. **Open**: how far south the wall should stand (3.2 m is a guess).
+
+### Koolaid School Haunt: the Street View photo, the satellite view and the owner's flight (owner, 2026-11-29)
+The owner sent a Street View photo from the school's car park, a Google Maps link, and a 3.5-minute FPV flight of the park ("this
+should also help"). They gave what the walk-round video could not: **scale**. From the satellite view's 10 m bar the three slides stand
+about 4.3 and 4 m apart, the swing set is right beside the blue slide, and the teal tower is about 24 m west of the blue slide (the
+model had 30). **Done**: the walkway west of the red tower is one low bay instead of three; the bridge is 2.8 m; the teal structure,
+swings, shed, big hemlock and the bed's west end moved 8 m east. From the photo: the climbing wall is one band, its low tongue running
+west from the arch (it ran south). From the flight: the blue slide and both red ones all face the school, as he said; the school's
+back wall is nearer the bed than modelled (not changed). **Open**: the school's true distance and shape, the portables' deck and
+fence east of the path, the big fir's exact place, all visible in the flight and still rough in the map.
+
 ### Koolaid School Haunt, third reading: the climbing structures (owner, 2026-11-29)
 "Can you do one more pass for accuracy?", then "focus on the climbing structure." Taken as: the play structures themselves, not the
 surroundings. Read at half-second steps, four frames to a sheet, three times the size of the second pass. What was still wrong:

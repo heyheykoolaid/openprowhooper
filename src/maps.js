@@ -4285,27 +4285,27 @@
       rr = (a, b) => a + (b - a) * rnd();
     // the wood-chip bed (third reading of the video, 2026-11-29): the forest juts in behind the swing set, so the north curb steps
     // south between the two structures (the corner in it is in the video at 1:18)
-    const BX0 = -22.5,
+    const BX0 = -14.5,
       BX1 = 29.5,
       BZ0 = -9,
       BZ1 = 8,
-      NX0 = -7.8,
-      NX1 = 9.2,
+      NX0 = 0.2,
+      NX1 = 11.3,
       NZ = -4.6;
     zones.push({ shape: 'zone', mat: 'dryGrass', c: v3(0, 0.004, 0), h: v3(60, 0, 44) });
     zones.push({ shape: 'zone', mat: 'duff', c: v3(0, 0.0045, -26), h: v3(60, 0, 15.5) }); // under the trees
     zones.push({ shape: 'zone', mat: 'duff', c: v3((NX0 + NX1) / 2, 0.0045, -7.6), h: v3((NX1 - NX0) / 2 + 1.5, 0, 3.4) });
-    zones.push({ shape: 'zone', mat: 'duff', c: v3(-42, 0.0045, 0), h: v3(14, 0, 12) });
+    zones.push({ shape: 'zone', mat: 'duff', c: v3(-36, 0.0045, 0), h: v3(16, 0, 12) });
     zones.push({ shape: 'zone', mat: 'asphalt', c: v3(-6, 0.005, 21.6), h: v3(40, 0, 12.2) }); // the school yard
     zones.push({ shape: 'zone', mat: 'gravel', c: v3(33.9, 0.0055, 6), h: v3(1.1, 0, 22) }); // the concrete path down the east side
-    zones.push({ shape: 'zone', mat: 'gravel', c: v3(-4, 0.0055, 8.75), h: v3(22, 0, 0.55) }); // the gravel strip along the south curb
+    zones.push({ shape: 'zone', mat: 'gravel', c: v3(4, 0.0055, 8.75), h: v3(22, 0, 0.55) }); // the gravel strip along the south curb
     for (const [x0, x1, z0] of [
       [BX0, NX0, BZ0],
       [NX0, NX1, NZ],
       [NX1, BX1, BZ0]
     ])
       zones.push({ shape: 'zone', mat: 'woodchip', c: v3((x0 + x1) / 2, 0.007, (z0 + BZ1) / 2), h: v3((x1 - x0) / 2, 0, (BZ1 - z0) / 2) });
-    zones.push({ shape: 'zone', mat: 'leafLitter', c: v3(0.7, 0.0075, -3.7), h: v3(8.3, 0, 0.8) }); // leaves blown in under the trees
+    zones.push({ shape: 'zone', mat: 'leafLitter', c: v3(5.75, 0.0075, -3.7), h: v3(5.4, 0, 0.8) }); // leaves blown in under the trees
     zones.push({ shape: 'zone', mat: 'leafLitter', c: v3(19, 0.0075, -8), h: v3(10, 0, 0.9) });
     {
       const cb = O('Timber Curb', 'deco'),
@@ -4483,7 +4483,7 @@
       };
       // ---- the east deck: the white hood and the red double slide off its SOUTH side, the pink arch ladder down its east side
       // between two yellow panels, the pink portal on its north side over a black panel with red slots, and the step deck below that
-      const EX = 24.65,
+      const EX = 24.05,
         EY = 1.3;
       deck('Slide Deck', EX, ZL, 0.65, EY, 3.1, PB, 'darkMetal', 0.045, false);
       hood(A, EX, EY, ZL + 0.58, false, 'hoodWhite', 0.56);
@@ -4499,7 +4499,7 @@
       for (const s of [-1, 1]) polePost('Step Deck Post', EX + s * 0.6, ZL - 1.95, 3.0, PB, 0.04);
       // ---- the pink-railed bridge west to the tower: short, the same height as the east deck, a pair of pink legs under its middle
       const BA = 20.6,
-        BB = 24.0,
+        BB = 23.4,
         bm = (BA + BB) / 2,
         bh = (BB - BA) / 2;
       const br = O('Pink Bridge', 'overunder', { obstacle: { a: v3(BA, 0, ZL), b: v3(BB, 0, ZL), under: EY - 0.08, over: EY + 1.05 } });
@@ -4509,7 +4509,7 @@
         post(br, bm, ZL + s * M, EY - 0.04, PP, 0.03);
       }
       for (const s of [-1, 1])
-        O('Under the Pink Bridge', 'gap', { gap: { c: v3(bm + s * 0.85, 0.6, ZL), n: v3(0, 0, 1), hu: 0.6, hv: 0.48, u: v3(1, 0, 0) } });
+        O('Under the Pink Bridge', 'gap', { gap: { c: v3(bm + s * 0.7, 0.6, ZL), n: v3(0, 0, 1), hu: 0.45, hv: 0.48, u: v3(1, 0, 0) } });
       box(br, v3(BA + 0.3, (EY + 1.65) / 2, ZL), v3(0.3, (1.65 - EY) / 2, 0.5), 'darkMetal', 0, 0, 0, NS); // the step up into the tower
       // ---- the slide tower, two bays deep: the red hood and the wavy red slide off the south bay, the black rock wall up its east
       // face, the red portal over a black slotted climber on the north bay's north face
@@ -4535,61 +4535,61 @@
       hood(A, TX, TY, ZL - M + 0.03, false, 'slideRed', 0.42);
       box(tn, v3(TX, 1.0, ZL - M - 0.03), v3(0.5, 0.94, 0.03), 'climbBlack', 0, 0, 0, NS);
       for (const y of [0.45, 0.85, 1.25, 1.65]) box(tn, v3(TX, y, ZL - M - 0.07), v3(0.3, 0.045, 0.01), 'hoodWhite', 0, 0, 0, ND);
-      // ---- west of the tower: a step deck, the LOW walkway with yellow panels (three bays), a step deck with the pink arch over it,
-      // and the blue slide deck as high as the tower; the blue slide runs west off it
+      // ---- west of the tower: a step deck, one LOW bay of walkway with yellow panels, a step deck with the pink arch over it, and the
+      // blue slide deck as high as the tower. The satellite view has the three slides about 4.3 and 4 m apart, so the walkway is short.
       const WY = 0.9,
         SY = 1.45,
         wk = O('Yellow Walkway', 'deco');
-      for (const cx of [18.8, 14.0]) {
+      for (const cx of [18.8, 16.4]) {
         box(wk, v3(cx, SY - 0.04, ZL), v3(M, 0.04, M), 'darkMetal');
-        for (const s of [-1, 1]) rail(wk, cx, ZL + s * M, SY, 0.5, true, PY, cx < 15 ? 0.5 : 0.42);
+        rail(wk, cx, ZL - M, SY, 0.5, true, PY, cx < 17 ? 0.5 : 0.42);
       }
-      box(wk, v3(16.4, WY - 0.04, ZL), v3(1.8, 0.04, M), 'darkMetal');
+      rail(wk, 18.8, ZL + M, SY, 0.5, true, PY, 0.42);
+      for (const x of [15.98, 16.82]) rail(wk, x, ZL + M, SY, 0.12, true, PY, 0.5);
+      box(wk, v3(17.6, WY - 0.04, ZL), v3(M, 0.04, M), 'darkMetal');
       for (const [x, h] of [
         [18.2, 2.6],
-        [17.0, 2.0],
-        [15.8, 2.0],
-        [14.6, 3.0]
+        [17.0, 3.0]
       ])
         for (const s of [-1, 1]) polePost('Walkway Post', x, ZL + s * M, h, PB);
-      for (const x of [15.2, 16.4, 17.6]) rail(wk, x, ZL - M, WY, 0.5, true, PY);
-      rail(wk, 17.6, ZL + M, WY, 0.5, true, PY);
-      rail(wk, 15.52, ZL + M, WY, 0.2, true, PY);
-      for (const x of [15.98, 16.82]) rail(wk, x, ZL + M, WY, 0.12, true, PY);
-      ladder(O('Pink Ladder', 'deco'), 15.03, ZL + M + 0.7, 15.03, WY, ZL + M + 0.03, PP);
-      archLadder(O('Arch Ladder', 'deco'), 16.4, WY, ZL + M + 0.02, 0, 1, 1.4, PP);
-      topArch(v3(13.4, 2.95, ZL + M), v3(14.6, 2.95, ZL + M), 0.28, PP, 0.022);
+      rail(wk, 17.6, ZL - M, WY, 0.5, true, PY);
+      for (const x of [17.18, 18.02]) rail(wk, x, ZL + M, WY, 0.12, true, PY);
+      ladder(O('Pink Ladder', 'deco'), 16.4, ZL + M + 0.85, 16.4, SY, ZL + M + 0.03, PP);
+      archLadder(O('Arch Ladder', 'deco'), 17.6, WY, ZL + M + 0.02, 0, 1, 1.4, PP);
+      topArch(v3(15.8, 2.95, ZL + M), v3(17.0, 2.95, ZL + M), 0.28, PP, 0.022);
       const cwB = O('Black Climbing Wall', 'deco');
-      box(cwB, v3(14.0, SY / 2, ZL - M - 0.03), v3(0.5, SY / 2 - 0.02, 0.03), 'climbBlack', 0, 0, 0, NS);
-      holds(cwB, 8, (u, v) => v3(13.6 + u * 0.8, 0.2 + v * 1.1, ZL - M - 0.08));
-      const BX = 12.8;
+      box(cwB, v3(16.4, SY / 2, ZL - M - 0.03), v3(0.5, SY / 2 - 0.02, 0.03), 'climbBlack', 0, 0, 0, NS);
+      holds(cwB, 8, (u, v) => v3(16.0 + u * 0.8, 0.2 + v * 1.1, ZL - M - 0.08));
+      const BX = 15.2;
       deck('Blue Slide Deck', BX, ZL, M, TY, 3.6, PB, 'darkMetal', 0.045, false);
-      O('Under the Blue Slide Deck', 'gap', { gap: { c: v3(BX, 0.95, ZL), n: v3(1, 0, 0), hu: 0.4, hv: 0.8, u: v3(0, 0, 1) } });
-      hood(A, BX - M + 0.05, TY, ZL, true, 'slideBlue');
+      // the blue slide leaves the SOUTH face, toward the school like the red ones (owner, 2026-11-29)
+      hood(A, BX, TY, ZL + M - 0.05, false, 'slideBlue');
       const bs = O('Blue Slide', 'deco');
-      slide(bs, BX - M - 0.05, TY, ZL, '-x', 3.9, 'slideBlue', 0.3, true);
-      pipe(bs, v3(BX - M - 2.08, 0, ZL), v3(BX - M - 2.08, 0.88, ZL), 0.025, 'climbBlack', NS);
-      for (const s of [-1, 1]) rail(A, BX, ZL + s * M, TY, 0.5, true, PY);
-      topArch(v3(BX - M, 3.6, ZL - M), v3(BX - M, 3.6, ZL + M), 0.22, 'slideRed');
-      // the green loop climber up the blue deck's south face, a galvanized one up its north face
-      for (const [z, mat] of [
-        [ZL + M + 0.09, 'playGreen'],
-        [ZL - M - 0.09, 'galv']
+      slide(bs, BX, TY, ZL + M + 0.05, '+z', 3.9, 'slideBlue', 0.3, true);
+      pipe(bs, v3(BX, 0, ZL + M + 2.08), v3(BX, 0.88, ZL + M + 2.08), 0.025, 'climbBlack', NS);
+      rail(A, BX, ZL - M, TY, 0.5, true, PY);
+      rail(A, BX - M, ZL, TY, 0.5, false, PY);
+      topArch(v3(BX - M, 3.6, ZL + M), v3(BX + M, 3.6, ZL + M), 0.22, 'slideRed');
+      // the green loop climber up the blue deck's west face, a galvanized one up its north face
+      for (const [ax, at, mat] of [
+        ['z', BX - M - 0.09, 'playGreen'],
+        ['x', ZL - M - 0.09, 'galv']
       ]) {
+        const Q = (u, y) => (ax === 'z' ? v3(at, y, ZL + u) : v3(BX + u, y, at));
         for (const [w, h] of [
           [0.46, 1.9],
           [0.25, 1.3]
         ]) {
-          for (const s of [-1, 1]) pipe(A, v3(BX + s * w, 0.25, z), v3(BX + s * w, h, z), 0.02, mat, NS);
-          for (const y of [0.25, h]) pipe(A, v3(BX - w, y, z), v3(BX + w, y, z), 0.02, mat, NS);
+          for (const sg of [-1, 1]) pipe(A, Q(sg * w, 0.25), Q(sg * w, h), 0.02, mat, NS);
+          for (const y of [0.25, h]) pipe(A, Q(-w, y), Q(w, y), 0.02, mat, NS);
         }
-        pipe(A, v3(BX, 0, z), v3(BX, 0.25, z), 0.02, mat, NS);
-        pipe(A, v3(BX, 1.3, z), v3(BX, 1.9, z), 0.02, mat, NS);
+        pipe(A, Q(0, 0), Q(0, 0.25), 0.02, mat, NS);
+        pipe(A, Q(0, 1.3), Q(0, 1.9), 0.02, mat, NS);
       }
       // ---- north of the walkway: the two satellite platforms on tall posts, the dark arch climber west off the nearer one, the
       // track beam overhead between them, and the arched ring trek from the tower's north-west post to the nearer one
       const LB = v3(16.8, 0, -3.8),
-        LA = v3(12.6, 0, -5.4);
+        LA = v3(13.0, 0, -5.4);
       deck('Low Deck', LB.x, LB.z, M, 0.55, 2.5, PB);
       deck('Lone Platform', LA.x, LA.z, M, 0.55, 2.5, PB);
       const da = O('Arch Climber', 'deco');
@@ -4656,9 +4656,9 @@
       const lw = O('Loop Wall', 'deco'),
         LP = [
           [RX - 0.9, RZ],
-          [22.3, -6.9],
-          [20.6, -4.7],
-          [19.0, -6.7]
+          [21.8, -6.9],
+          [20.3, -4.7],
+          [18.8, -6.7]
         ],
         LN = [5, 6, 5];
       for (let k = 0; k < 3; k++) {
@@ -4693,7 +4693,7 @@
     together(() => {
       const H = 2.9,
         cz = -1.5,
-        xs = [-6, -3, 0, 3],
+        xs = [2, 5, 8, 11],
         sw = bar('Swing Set', v3(xs[0], H, cz), v3(xs[3], H, cz), 0.05, 'galv');
       for (const x of xs) for (const s of [-1, 1]) pipe(sw, v3(x, H, cz), v3(x, 0, cz + s * 1.45), 0.04, 'galv', NS);
       for (let k = 0; k < 3; k++) {
@@ -4715,7 +4715,7 @@
         SG = 'playSage',
         TD = 'playTealDark',
         ND = { noCollide: true },
-        X0 = -16.8,
+        X0 = -8.8,
         LZ = 2.6,
         LY = 0.45, // the landing
         DZ = -0.2,
@@ -4753,7 +4753,8 @@
             );
         }
       };
-      // ---- the landing with its dial panels, and the long ramp up to it from the east
+      // ---- the landing with its dial panels, and the long ramp up to it from the SOUTH: it comes out toward the school (owner,
+      // 2026-11-29), its foot at the bed's south curb
       const ld = O('Landing', 'deco');
       box(ld, v3(X0, LY - 0.035, LZ), v3(0.7, 0.035, 0.7), 'rampGrey');
       for (const a of [-1, 1]) for (const b of [-1, 1]) post(ld, X0 + a * 0.7, LZ + b * 0.7, LY + 1.05, SG, 0.05);
@@ -4769,21 +4770,21 @@
           ND
         );
       };
-      dial(X0, LZ + 0.7, true, 0.5);
+      dial(X0 + 0.7, LZ, false, 0.5);
       dial(X0 - 0.7, LZ + 0.28, false, 0.36);
       box(ld, v3(X0 - 0.7, LY + 0.62, LZ - 0.38), v3(0.03, 0.2, 0.26), 'climbBlack', 0, 0, 0, NS); // the dark text panel
       const rp = O('Ramp', 'deco'),
-        RX0 = -10.6,
-        RX1 = X0 + 0.7,
-        ra = Math.atan2(LY, RX0 - RX1);
-      box(rp, v3((RX0 + RX1) / 2, LY / 2 - 0.035, LZ), v3(Math.hypot(RX0 - RX1, LY) / 2, 0.035, 0.55), 'rampGrey', 0, 0, -ra, NS);
-      for (const s of [-1, 1]) {
+        RZ0 = BZ1 - 0.15,
+        RZ1 = LZ + 0.7,
+        ra = Math.atan2(LY, RZ0 - RZ1);
+      box(rp, v3(X0, LY / 2 - 0.035, (RZ0 + RZ1) / 2), v3(0.55, 0.035, Math.hypot(RZ0 - RZ1, LY) / 2), 'rampGrey', 0, ra, 0, NS);
+      for (const sd of [-1, 1]) {
         for (let i = 0; i < 4; i++) {
-          const x = RX0 - 0.15 - i * 1.7,
-            y = ((RX0 - x) / (RX0 - RX1)) * LY;
-          post(rp, x, LZ + s * 0.6, y + 0.95, SG, 0.05);
+          const z = RZ0 - 0.15 - i * 1.4,
+            y = ((RZ0 - z) / (RZ0 - RZ1)) * LY;
+          post(rp, X0 + sd * 0.6, z, y + 0.95, SG, 0.05);
         }
-        for (const y of [0.45, 0.85]) pipe(rp, v3(RX0 - 0.15, y, LZ + s * 0.6), v3(RX1, y + LY, LZ + s * 0.6), 0.018, 'playTeal', NS);
+        for (const y of [0.45, 0.85]) pipe(rp, v3(X0 + sd * 0.6, y, RZ0 - 0.15), v3(X0 + sd * 0.6, y + LY, RZ1), 0.018, 'playTeal', NS);
       }
       // ---- stairs north to the slide deck, the orange double slide west off it; stairs on north to the roofed tower
       stairs(B, LZ - 0.7, LY, DZ + 0.6, DY, 5);
@@ -4819,81 +4820,63 @@
           pipe(B, v3(X0 - 0.6, TY, TZ - 0.6 + i * 0.24), v3(X0 - 0.6 - run, 0, TZ - 0.6 + i * 0.24), 0.012, 'climbBlack', ND);
       }
       // ---- the wavy teal climber east off the tower's north-east post, and the stepping pods round it
-      zig(B, X0 + 0.6, TZ - 0.6, -12.8, TZ - 0.8, 1.5, 'playTeal', 8);
+      zig(B, X0 + 0.6, TZ - 0.6, X0 + 4, TZ - 0.8, 1.5, 'playTeal', 8);
       const pd = O('Stepping Pods', 'deco');
       [
-        [-15.3, -0.7],
-        [-14.6, -1.4],
-        [-13.9, -1.0],
-        [-13.2, -1.8],
-        [-12.5, -2.4],
-        [-11.8, -1.9],
-        [-11.5, -2.9],
-        [-11.9, -4.2],
-        [-13.1, -4.5],
-        [-14.2, -4.9],
-        [-15.1, -4.4]
+        [-7.3, -0.7],
+        [-6.6, -1.4],
+        [-5.9, -1.0],
+        [-5.2, -1.8],
+        [-4.5, -2.4],
+        [-3.8, -1.9],
+        [-3.5, -2.9],
+        [-3.9, -4.2],
+        [-5.1, -4.5],
+        [-6.2, -4.9],
+        [-7.1, -4.4]
       ].forEach(([x, z], i) => {
         const h = 0.3 + (i % 3) * 0.08;
         pipe(pd, v3(x, 0, z), v3(x, h, z), 0.035, 'playTeal', NS);
         disc(pd, v3(x, h + 0.04, z), 0.2, 0.04, 'podYellow');
       });
       // ---- the two low platforms with the fat overhead beam between them (the east end, nearest the swings)
-      const PX = -10.0;
+      const PX = -2.0;
       for (const z of [0.3, -3.6]) deck('Low Platform', PX, z, 0.55, 0.45, 1.2, SG, 'rampGrey', 0.05);
       for (const z of [0.85, -0.25, -3.05, -4.15]) polePost('Beam Post', PX - 0.55, z, 2.5, SG, 0.06);
       bar('Overhead Beam', v3(PX - 0.55, 2.3, 0.85), v3(PX - 0.55, 2.3, -4.15), 0.07, SG);
-      // ---- the grey climbing wall: an arch standing east-west (crawl through it), its west leg sweeping down and out to the south
+      // ---- the grey climbing wall, toward the school and clear of the overhead beam (owner, 2026-11-29: "moved towards the school
+      // … to space it from the over under object"): an arch standing east-west (crawl through it), its west leg sweeping down and out to the south
       // into a low slab on teal legs (one piece in the video)
       const cw = O('Climbing Wall Arch', 'deco'),
-        WZ = -0.6,
-        CX = -11.95,
-        CY = 1.2,
-        RI = 0.45,
-        RO = 1.05,
-        RM = (RI + RO) / 2;
+        WZ = 2.6,
+        WH = 0.45, // half the band's width
+        CX = PX - 2.3,
+        CY = 1.35,
+        RA = 0.55,
+        band = (o, c, half, rz) => box(o, c, v3(half, 0.04, WH), 'climbGrey', 0, 0, rz, NS),
+        grip = (o, x, y) => ball(o, v3(x, y, WZ + rr(-0.35, 0.35)), 0.04, 'climbBlack', ND);
+      box(cw, v3(CX + RA, CY / 2, WZ), v3(0.04, CY / 2, WH), 'climbGrey', 0, 0, 0, NS); // the east leg, to the ground
       for (let i = 0; i < 8; i++) {
         const th = ((i + 0.5) / 8) * Math.PI;
-        box(
-          cw,
-          v3(CX + RM * Math.cos(th), CY + RM * Math.sin(th), WZ),
-          v3((RO * Math.PI) / 16 + 0.01, (RO - RI) / 2, 0.045),
-          'climbGrey',
-          0,
-          0,
-          th + Math.PI / 2,
-          NS
-        );
+        band(cw, v3(CX + RA * Math.cos(th), CY + RA * Math.sin(th), WZ), (RA * Math.PI) / 16 + 0.01, th + Math.PI / 2);
+        grip(cw, CX + (RA + 0.06) * Math.cos(th), CY + (RA + 0.06) * Math.sin(th));
       }
-      box(cw, v3(CX + RM, CY / 2, WZ), v3((RO - RI) / 2, CY / 2, 0.045), 'climbGrey', 0, 0, 0, NS); // the east leg, to the ground
-      for (let i = 0; i < 14; i++) {
-        const th = rnd() * Math.PI,
-          r = rr(RI + 0.1, RO - 0.1);
-        ball(cw, v3(CX + r * Math.cos(th), CY + r * Math.sin(th), WZ + 0.06), 0.04, 'climbBlack', ND);
-      }
-      for (let i = 0; i < 5; i++) ball(cw, v3(CX + rr(RI + 0.1, RO - 0.1), rr(0.2, CY), WZ + 0.06), 0.04, 'climbBlack', ND);
-      O('Climbing Wall Arch opening', 'gap', { gap: { c: v3(CX, 0.7, WZ), n: v3(0, 0, 1), hu: 0.36, hv: 0.6, u: v3(1, 0, 0) } });
+      for (let i = 0; i < 4; i++) grip(cw, CX + RA + 0.06, 0.25 + i * 0.3);
+      box(cw, v3(CX - RA, CY - 0.13, WZ), v3(0.04, 0.13, WH), 'climbGrey', 0, 0, 0, NS); // the west side, down to where it sweeps out
+      O('Climbing Wall Arch opening', 'gap', { gap: { c: v3(CX, 0.85, WZ), n: v3(0, 0, 1), hu: 0.36, hv: 0.74, u: v3(1, 0, 0) } });
       const sl = O('Climbing Slab', 'deco'),
-        SX = CX - RM,
-        SR = 0.7,
-        SYy = 0.5;
+        SR = 0.6,
+        SX = CX - RA - SR, // where the sweep is level
+        SY2 = CY - 0.26 - SR;
       for (let i = 0; i < 5; i++) {
-        const ph = Math.PI + ((i + 0.5) / 5) * (Math.PI / 2);
-        box(
-          sl,
-          v3(SX, CY + SR * Math.sin(ph), WZ + SR + SR * Math.cos(ph)),
-          v3((RO - RI) / 2, 0.04, (SR * Math.PI) / 20 + 0.01),
-          'climbGrey',
-          0,
-          Math.atan2(-Math.cos(ph), -Math.sin(ph)),
-          0,
-          NS
-        );
+        const al = -((i + 0.5) / 5) * (Math.PI / 2);
+        band(sl, v3(SX + SR * Math.cos(al), CY - 0.26 + SR * Math.sin(al), WZ), (SR * Math.PI) / 20 + 0.01, al + Math.PI / 2);
+        grip(sl, SX + (SR - 0.06) * Math.cos(al), CY - 0.26 + (SR - 0.06) * Math.sin(al) + 0.08);
       }
-      box(sl, v3(SX, SYy, WZ + SR + 0.75), v3((RO - RI) / 2 + 0.12, 0.04, 0.75), 'climbGrey');
-      for (const s of [-1, 1]) post(sl, SX + s * 0.25, WZ + SR + 1.3, SYy - 0.04, 'playTeal', 0.04);
-      post(sl, SX, WZ + SR + 0.2, SYy - 0.04, 'playTeal', 0.04);
-      for (let i = 0; i < 9; i++) ball(sl, v3(SX + rr(-0.3, 0.3), SYy + 0.06, WZ + SR + rr(0.1, 1.4)), 0.04, 'climbBlack', ND);
+      box(sl, v3(SX - 0.8, SY2, WZ), v3(0.8, 0.04, WH), 'climbGrey');
+      for (const sd of [-1, 1]) post(sl, SX - 1.45, WZ + sd * 0.3, SY2 - 0.04, 'playTeal', 0.04);
+      post(sl, SX - 0.3, WZ, SY2 - 0.04, 'playTeal', 0.04);
+      for (let i = 0; i < 8; i++) grip(sl, SX - 0.15 - i * 0.2, SY2 + 0.06);
     });
 
     // ================= round the bed: the school, the portable, the fence along the trees, the shed
@@ -4923,8 +4906,8 @@
       pipe(fn, v3(9.5, 1.22, -10.4), v3(35.1, 1.22, -10.4), 0.02, 'darkMetal', NS);
       for (let x = 9.5; x <= 35.2; x += 3.2) pipe(fn, v3(x, 0, -10.4), v3(x, 1.25, -10.4), 0.025, 'darkMetal', NS);
       const sh = O('Shed', 'building', { tall: 3 });
-      box(sh, v3(-27.5, 1.2, 5.5), v3(2.6, 1.2, 2), 'shedGrey');
-      for (const s of [-1, 1]) box(sh, v3(-27.5, 2.62, 5.5 + s * 1.05), v3(2.8, 0.05, 1.15), 'roofDark', 0, s * 0.3);
+      box(sh, v3(-19.5, 1.2, 5.5), v3(2.6, 1.2, 2), 'shedGrey');
+      for (const s of [-1, 1]) box(sh, v3(-19.5, 2.62, 5.5 + s * 1.05), v3(2.8, 0.05, 1.15), 'roofDark', 0, s * 0.3);
       for (const x of [32, 35.3]) {
         const pl = O('Planter', 'deco');
         box(pl, v3(x, 0.3, 13.5), v3(1.3, 0.3, 0.6), 'oldWood');
@@ -4936,31 +4919,31 @@
     picnic(29.5, 14.5, 0.3);
     picnic(-2, 23.5, 0);
     const clear = (x, z, d) => trees.every(t => Math.hypot(t.x - x, t.z - z) > d + t.r);
-    conifer(-12.5, 14, 27, 0.5, 'hemlock');
+    conifer(-4.5, 14, 27, 0.5, 'hemlock');
     for (const [x, z, h] of [
       [27, -12, 15],
       [19, -12.2, 17],
-      [6.5, -6.4, 15],
-      [-1.5, -6.9, 16],
-      [-6.6, -6.2, 14],
-      [-13, -11, 14],
-      [-20, -11, 15]
+      [9.8, -6.4, 15],
+      [5.5, -6.9, 16],
+      [1.6, -6.2, 14],
+      [-5, -11, 14],
+      [-12, -11, 15]
     ])
       birch(x, z, h, z < -8 && rnd() < 0.3);
     // the trees that stand in the notch behind the swing set
     for (const [x, z, h, r, kind] of [
-      [2.2, -7.4, 23, 0.3, 'cedar'],
-      [-4, -8.3, 26, 0.34, 'hemlock'],
-      [7.4, -9.6, 21, 0.28, 'cedar'],
-      [-1.2, -10.6, 24, 0.3, 'hemlock'],
-      [4.6, -11.4, 27, 0.36, 'cedar']
+      [7.6, -7.6, 23, 0.3, 'cedar'],
+      [3.6, -8.3, 26, 0.34, 'hemlock'],
+      [9.6, -10.2, 21, 0.28, 'cedar'],
+      [5.8, -10.8, 24, 0.3, 'hemlock'],
+      [1.8, -11.4, 27, 0.36, 'cedar']
     ])
       conifer(x, z, h, r, kind);
     for (let k = 0; k < 2600 && trees.length < 126; k++) {
       const west = rnd() < 0.18,
-        x = west ? rr(-56, -26) : rr(-58, 58),
+        x = west ? rr(-52, -19) : rr(-58, 58),
         z = west ? rr(-12, 14) : rr(-40, -13.5);
-      if (Math.hypot(x - 39.5, z + 15) < 8.5 || Math.hypot(x + 27.5, z - 5.5) < 4.8) continue;
+      if (Math.hypot(x - 39.5, z + 15) < 8.5 || Math.hypot(x + 19.5, z - 5.5) < 4.8) continue;
       if (!clear(x, z, 2.4)) continue;
       const u = rnd();
       if (u < 0.14) birch(x, z, rr(11, 17), false);

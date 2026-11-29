@@ -1806,27 +1806,40 @@ the wavy **Red Slide** off the south bay (it stands south of the line), the **Bl
 north bay (where the bridge and the walkway meet it; a step up from the bridge) a red portal over a black slotted climber on its north
 face; west of it a step deck (1.45 m), the LOW **Yellow Walkway** (0.9 m, three bays; a pink ladder and a pink arch ladder up its south
 side), a step deck with a pink arch over it and a black rock wall under its north face, and the **Blue Slide Deck** (2.0 m; a green loop
-climber up its south face, a galvanized one up the north) with the **Blue Slide** west. North of the walkway two satellite platforms on
+climber up its west face, a galvanized one up the north) with the **Blue Slide** off its SOUTH side (owner, 2026-11-29: it "needs to
+face the school as well … on the other side facing the school"; it ran west). North of the walkway two satellite platforms on
 2.5 m posts: the **Low Deck** (16.8, -3.8) with the dark **Arch Climber** west off it, and the **Lone Platform** (12.6, -5.4), the pink
 **Track Beam** overhead between them and the arched **Ring Trek** (rings) from the tower's north-west post to the Low Deck (both
 over/unders). The **Pink Ring** (two hoops with rungs, `round`) stands straight north of the east deck on two posts with arms, a pink leg
 curving down from its north side, a low bar and ladder between the posts. The pink **Loop Wall** is a ZIGZAG of three legs (5, 6 and 5
 tall tube loops hung between blue posts) west from the ring's west post.
 **One Swing Set**: galvanized, three bays (x -6..3), bar along x at z -1.5 (on the structures' own line, the trees right behind it), a
-gap per bay. **The teal and sage structure** (west), a chain running NORTH from the ramp: the long **Ramp** with rope rails climbs west
-to the **Landing** (0.45 m, two **Dial Panel**s and a dark text panel); stairs north to **Slide Deck West** (1.2 m) with the **Orange
+gap per bay. **The teal and sage structure** (west), a chain running NORTH from the ramp: the long **Ramp** with rope rails climbs north from
+the bed's south curb (owner, 2026-11-29: "the ramp actually comes out towards the school"; it came in from the east) to the
+**Landing** (0.45 m, a **Dial Panel** on its west and east edges and a dark text panel); stairs north to **Slide Deck West** (1.2 m) with the **Orange
 Slide** (a double one) west off it; stairs on north to the roofed **Tower** (1.8 m; a four-sided tan roof: `cone: 4` on a drawn pipe = a
 square pyramid; **Tower Roof** over/under) with the wavy **Orange Double Slide** north off it, the rope net down its west side and the
 wavy teal climber east off its north-east post; eleven **Stepping Pods** round the climber; at the east end two **Low Platform**s with
-the fat **Overhead Beam** between their tall posts; the grey **Climbing Wall Arch** stands east-west beside the south platform (crawl
-through it: a gap), its west leg sweeping down and out to the south into the low **Climbing Slab**. Helpers in `buildHaunt`: `deck`
+the fat **Overhead Beam** between their tall posts; the grey **Climbing Wall Arch** stands east-west at z 2.6, 1.75 m south of the south platform (owner, 2026-11-29: "moved towards
+the school … to space it from the over under object"; crawl through it: a gap), its west leg sweeping down and out to the south into
+the low **Climbing Slab**. Helpers in `buildHaunt`: `deck`
 (last argument false = no "Under the …" gaps), `rail` (drawn as bars, solid as a slab), `slide` (along +-x / +-z only, with a foot),
 `hood` (also used as a portal), `zig`, `archLadder`, `ladder`, `topArch`, `holds`, `stairs`. Box rotations: `rz` > 0 rises toward +x,
 `rx` > 0 falls toward +z. Materials in worldview.js's pnw block (`playBlue`, `playPink`, `slideRed`, …).
 Checks: the bot's Powerloop / Matty / Split S 3/3 on the Swing Set, Pink Bridge, Overhead Beam, Ring Trek, Track Beam, Pink Ring and the
-Tower Roof; gapcheck 31/31, floatcheck 0, clipcheck 0. Not in K.W.A.D., no Trick Park. Thumbnail and check shots:
+Tower Roof; gapcheck 30/30, floatcheck 0, clipcheck 0. Not in K.W.A.D., no Trick Park. Thumbnail and check shots:
 `tools/map_thumbs.py --extra --only=haunt --map=haunt` (`haunt-a` = the owner's screenshot view, `-ase`, `-an`, `-ane`, `-anw`, `-aw`,
 `-sw`, `-b`, `-bs`, `-bn`, `-bw`, `-high`). **Where the scale comes from now**: the phone's field of view (the primary structure seen
 from the teal tower is ~27-35 m away), bays of 1.2 m, and which thing hides which in each frame. **Still guessed**: how the bridge (1.3 m)
 meets the tower (2.0 m) (a step was put in), the step decks' height, the exact angles of the loop wall's legs, where the north curb's
 corners are, slide lengths within half a metre, the school's length. Slides are flat chutes along the axes.
+**Round four, same day** (owner's fixes after flying it, a Street View photo from the school's car park, the satellite view and his own
+FPV flight of the park; none of them in the repo): the **Ramp** comes out toward the school (south, from the south curb up to the
+landing); the **Blue Slide** leaves the SOUTH face like the red ones (green climber on the west face); the grey climbing wall stands
+toward the school, clear of the overhead beam, and is one 0.9 m band: east leg, arch, then a sweep down and a low tongue running WEST
+on teal legs (the photo), `Climbing Wall Arch` + `Climbing Slab`. **Scale from the satellite view** (10 m bar): the three slides are
+~4.3 and ~4 m apart, so the walkway is ONE low bay (tower x 20, blue deck x 15.2, east deck x 24.05, bridge 2.8 m); the swing set sits
+right beside the blue slide (x 2..11) and the teal tower ~24 m west of the blue slide, so the teal structure, swings, shed, big hemlock
+and the bed's west end all moved 8 m east (`X0` -8.8, `PX` -2, bed x -14.5..29.5, notch x 0.2..11.3). The line above this paragraph
+still gives the older positions for those. gapcheck 29/29. Check shot `haunt-photo` stands about where the Street View photo was taken.
+

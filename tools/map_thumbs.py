@@ -50,18 +50,19 @@ EXTRA = {
     'ship-rail':    ('ship', [36, 9.5, 4], [47, 6.5, 0]),
     'ship-roof':    ('ship', [-34, 21, 12], [-10, 17.5, -2]),
     'clappy-underpass': ('clappy', [18.5, 1.6, 6], [18, 2.6, -6]),
-    'haunt-a':      ('haunt', [22.3, 1.6, 9], [21.8, 1.6, -1]),      # the owner's screenshot: the primary structure from the south
-    'haunt-ase':    ('haunt', [29, 1.7, 5], [22, 1.5, -2]),
-    'haunt-an':     ('haunt', [21, 1.8, -8.8], [21, 1.5, -2]),
-    'haunt-ane':    ('haunt', [28.6, 1.8, -8.2], [22, 1.6, -3]),
-    'haunt-anw':    ('haunt', [10.4, 1.6, -8.4], [16.5, 1.3, -2]),
-    'haunt-aw':     ('haunt', [7.5, 1.7, 4.5], [15, 1.5, -2]),
-    'haunt-sw':     ('haunt', [5, 1.7, 6.5], [-2.5, 1.5, -2]),
-    'haunt-b':      ('haunt', [-6.5, 1.7, 3.5], [-14, 1.3, -1]),
-    'haunt-bs':     ('haunt', [-12.5, 1.7, 7.6], [-14, 1.2, -1]),
-    'haunt-bn':     ('haunt', [-13.5, 1.6, -8.6], [-14, 1.2, 0]),
-    'haunt-bw':     ('haunt', [-21.9, 1.7, -0.6], [-15, 1.4, -1.2]),
-    'haunt-high':   ('haunt', [3, 30, 32], [3, 0, -2]),
+    'haunt-a':      ('haunt', [21.5, 1.6, 9], [21, 1.6, -1]),        # the owner's screenshot: the primary structure from the south
+    'haunt-ase':    ('haunt', [28.5, 1.7, 5], [21.5, 1.5, -2]),
+    'haunt-an':     ('haunt', [20.5, 1.8, -8.8], [20.5, 1.5, -2]),
+    'haunt-ane':    ('haunt', [28, 1.8, -8.2], [21.5, 1.6, -3]),
+    'haunt-anw':    ('haunt', [11.6, 1.6, -8.4], [17, 1.3, -2]),
+    'haunt-aw':     ('haunt', [10, 1.7, 5.5], [16.5, 1.5, -2]),
+    'haunt-sw':     ('haunt', [13, 1.7, 6.8], [5.5, 1.5, -2]),
+    'haunt-b':      ('haunt', [1.5, 1.7, 5.5], [-6, 1.3, 0]),
+    'haunt-bs':     ('haunt', [-5.5, 1.7, 7.7], [-6, 1.2, -1]),
+    'haunt-bn':     ('haunt', [-5.5, 1.6, -8.6], [-6, 1.2, 0]),
+    'haunt-bw':     ('haunt', [-13.9, 1.7, -0.3], [-7, 1.4, -1]),
+    'haunt-photo':  ('haunt', [-22, 2.2, 24], [3, 1.5, 0]),            # about where the Street View photo was taken (the school's car park)
+    'haunt-high':   ('haunt', [7, 30, 30], [7, 0, -2]),
     'moose-c1':     ('moose', [45, 1.6, -21], [-20, 4, -21]),     # the owner's corner photos (2026-11-19): NE, along Arrow Dr
     'moose-c2':     ('moose', [43, 1.3, 23], [32, 1.5, 12]),    # SE, over the tires
     'moose-c3':     ('moose', [-45.5, 1.6, -23.5], [-34, 1.6, -10]),  # NW, the sign and the double birch
