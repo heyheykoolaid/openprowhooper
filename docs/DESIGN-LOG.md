@@ -1003,3 +1003,8 @@ fewer than two pilots' examples, ranked near the top (like votes, 95), so other 
   Claude: "a second pilot" means anyone else, the viewer included, so the row goes once any second person has labelled that trick anywhere
   (it is about the trick, not the moment: the learners need two pilots behind a trick); old trick names count as the new ones. This week
   that is 88 moments over 31 tricks.
+- **What else could go in the queue** (owner asked, same day; proposed, nothing built): (1) moments where pilots disagree (an even split
+  counts for nothing until someone breaks it; today only in the owner's Disagreements section); (2) moments two people agree on, one short
+  of full weight; (3) any call of a draft trick (Corner Climb, Wall Stick, the disarm tricks, Rollback, Cube Eject, Loop to Matty ...);
+  (4) calls of tricks whose rule changed this week (Power Roll, Maverick Loop, Inverted Yaw Tracking, Rubik's Cube); (5) big rotations the
+  game called nothing for (the "unclaimed" list tools/signatures.js prints). Open: the owner's pick.
