@@ -2942,6 +2942,33 @@
   };
   const BAD_SUB_SQ = BAD_SUB.filter(w => !/(.)\1/.test(w)),
     BAD_WORD_SET = new Set(BAD_WORD); // a pattern with a double letter is only matched unsquashed (puss / push, boob / bob)
+  // The review queue's "needs a second pilot" rows (owner, 2026-11-29: Rod's first-ever labels of new tricks never reached other
+  // pilots: his own label covered the moment, so it counted as answered). Labels are the Flight desk's spans [a, b, judge, trick, by];
+  // `pilotsOf` = trick -> Set of the people (lower case) who have labelled it anywhere loaded. A span is a row when it names a trick
+  // (not "not a trick"), fewer than SECOND_PILOTS people have labelled that trick at all, it is somebody else's (not the viewer's),
+  // and nobody else said anything at that moment. One row per trick and moment.
+  const SECOND_PILOTS = 2;
+  function secondPilotSpans(spans, pilotsOf, me, near) {
+    const lc = x =>
+        String(x == null ? '' : x)
+          .trim()
+          .toLowerCase(),
+      seen = new Set(),
+      out = [];
+    for (const T of spans || []) {
+      if (!Array.isArray(T) || !T[3] || T[3] === 'not a trick' || !Number.isFinite(+T[1])) continue;
+      const by = lc(T[4]);
+      if (!by || by === lc(me)) continue;
+      const ps = pilotsOf && (pilotsOf[canonTrick(T[3])] || pilotsOf[T[3]]); // old names (Invert Rewind) are the same trick
+      if (ps && ps.size >= SECOND_PILOTS) continue;
+      if (spans.some(U => U !== T && Array.isArray(U) && lc(U[4]) !== by && near(+T[1], U))) continue;
+      const k = canonTrick(T[3]) + '|' + Math.round(+T[1]);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(T);
+    }
+    return out;
+  }
   function badName(v) {
     const low = String(v == null ? '' : v)
       .toLowerCase()
@@ -9262,6 +9289,8 @@
     canonReviver,
     TRICK_ALIAS,
     badName,
+    secondPilotSpans,
+    SECOND_PILOTS,
     setChallenges,
     get challenges() {
       return CHALLENGES;

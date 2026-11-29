@@ -1861,6 +1861,18 @@ function deskQueue() {
   for (const x of Object.values(desk.labs))
     for (const T of (x && x.T) || [])
       if (T[3] && T[3] !== 'not a trick' && !mine(T[4])) (others[T[3]] = others[T[3]] || new Set()).add(String(T[4]).toLowerCase());
+  // everyone who has labelled each trick (the viewer too): a trick only one person has labelled needs a second pilot (owner, 2026-11-29)
+  const pilotsOf = {};
+  for (const x of Object.values(desk.labs))
+    for (const T of (x && x.T) || [])
+      if (T[3] && T[3] !== 'not a trick') {
+        const k = S.canonTrick(T[3]);
+        (pilotsOf[k] = pilotsOf[k] || new Set()).add(
+          String(T[4] || '')
+            .trim()
+            .toLowerCase()
+        );
+      }
   const guestQ = deskVia() === 'guest';
   for (const it of desk.list || []) {
     const i = desk.info[it.file];
@@ -1949,9 +1961,32 @@ function deskQueue() {
           why: `${T[4] || 'a pilot'} voted "${T[3]}"${e ? ` (the game called ${String(e.name).slice(0, 60)})` : ''}: it counts in full once three people agree${hereTxt(e ? e.t : T[1]).replace('; nobody has labelled this moment yet', '')}${bw}`
         });
       }
+    // a trick only one pilot has labelled (owner, 2026-11-29: "add a needs a second pilot row"): their own label covers the moment, so
+    // it would count as answered; it is asked again here, near the top, until a second person has labelled that trick anywhere
+    for (const T of S.secondPilotSpans(spans, pilotsOf, me, near)) {
+      const nm = S.canonTrick(T[3]);
+      const e = (p.events || []).find(x => x && Number.isFinite(x.t) && x.name !== 'Crash' && x.name !== 'near' && near(x.t, T));
+      per.push({
+        file: it.file,
+        kind: e ? 'call' : 'missed',
+        second: nm,
+        e,
+        t: e ? e.t : T[1],
+        a: T[0],
+        b: T[1],
+        says: e ? undefined : [nm],
+        name: e ? String(e.name).slice(0, 60) : `(${nm})`,
+        score: 92 - age * 3,
+        said: saidAt(e ? e.t : T[1]),
+        why:
+          `needs a second pilot: ${T[4] || 'a pilot'} labelled it ${nm}` +
+          (e && e.name !== nm ? ` (the game called ${String(e.name).slice(0, 60)})` : e ? '' : ' (the game called nothing)') +
+          `, and nobody else has labelled a ${nm} yet`
+      });
+    }
     out.push(
       ...per
-        .filter(q => (q.isVote || !answered(q.t)) && !done[deskQKey(q.file, q.t)])
+        .filter(q => (q.isVote || q.second || !answered(q.t)) && !done[deskQKey(q.file, q.t)])
         .sort((a, b) => b.score - a.score)
         .slice(0, 3)
     );
@@ -1998,6 +2033,11 @@ async function deskQOpen(q) {
     if (q.kind === 'call' || said.length) {
       const x = recapItems()[0];
       if (x) recapPlay(x);
+      if (q.second && !said.length)
+        flash(
+          `<b>NEEDS A SECOND PILOT: ${esc(q.second).toUpperCase()}</b><small>one pilot labelled this ${esc(q.second)}: ✓ if you agree, or pick what it was</small>`,
+          'near'
+        );
       if (said.length)
         flash(
           `<b>PILOTS SAID: ${said

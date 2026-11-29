@@ -999,3 +999,7 @@ votes, and drops any moment a pilot's own label already covers. Rod's labels are
 answered and never shows; tricks he added where the game called nothing never had a row at all. They can be seen today only in the
 owner's Review Hub → Per trick. **Proposed**: a "needs a second pilot" row: a moment labelled by exactly one person, for a trick with
 fewer than two pilots' examples, ranked near the top (like votes, 95), so other pilots confirm the new tricks. Open: the owner's go.
+- **Built** (owner, same day: "yeah, add a needs a second pilot row"): as proposed, at 92 (just under votes, over Q presses). Decided by
+  Claude: "a second pilot" means anyone else, the viewer included, so the row goes once any second person has labelled that trick anywhere
+  (it is about the trick, not the moment: the learners need two pilots behind a trick); old trick names count as the new ones. This week
+  that is 88 moments over 31 tricks.

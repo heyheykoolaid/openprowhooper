@@ -257,7 +257,7 @@ function hubItems(sec) {
         sub: `${p.name || '(no name)'} · ${hubMapT(p.map)} · ${q.why}`,
         map: p.map,
         pilot: String(p.name || '').toLowerCase(),
-        tricks: [q.name, q.vote].filter(Boolean),
+        tricks: [q.name, q.vote, q.second].filter(Boolean),
         at: (desk.list.find(x => x.file === q.file) || {}).at,
         done: false,
         people: hubPeople(i.id, q.t),

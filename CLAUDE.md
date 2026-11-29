@@ -1944,3 +1944,10 @@ top-down frame at 25 s of Video_Project_153, where the fence's east leg runs on 
 3 m across (`RO` 1.5, was 1.2) with a 2.1 m opening (`RI` 1.05, was 0.5), 24 rungs, centred at (24.45, -5.1) (was (24, -6.2)); its posts
 stand outside it (`RO` + 0.3) and a third post holds its top point; the bar fence's east leg now runs from the junction (19.4, -6.2) to
 that top point (24.45, -6.65); the pink leg down is on its east side. Everything else in the T is as it was. Check shot `haunt-ring`.
+**Needs a second pilot** (owner, 2026-11-29: "add a needs a second pilot row"; `secondPilotSpans`, `SECOND_PILOTS` 2 in sim.js, the
+block before the row filter in `deskQueue` in dropoff.js; test/secondpilot.js): a pilot's own label covered its moment, so a trick only
+one person had ever labelled was never put to anyone else. Now a label naming a trick (not "not a trick") that fewer than 2 people have
+labelled anywhere in the loaded label files (names through `S.canonTrick`, so old names are the same trick), by someone other than the
+viewer, with nobody else saying anything at that moment, is a queue row at 92 (between Q presses and votes, minus 3 a day of age; the
+usual 3 a flight, 40 in all). On a game call it opens that call with a NEEDS A SECOND PILOT note; where the game called nothing it opens as
+PILOTS SAID with the trick as a maybe. On this week's labels: 88 rows over 38 flights and 31 tricks, 86 of them RodFPV's.

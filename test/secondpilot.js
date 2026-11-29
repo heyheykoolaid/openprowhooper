@@ -1,0 +1,22 @@
+// The review queue's "needs a second pilot" rows (owner, 2026-11-29): Sim.secondPilotSpans. node test/secondpilot.js
+require('../src/tricks.js'); require('../src/sim.js');
+const S = globalThis.Sim; let ok = 0, n = 0; const check = (name, pass) => { n++; if (pass) ok++; console.log(`${pass ? '✓' : '✗'} ${name}`); };
+const near = (t, T) => t >= T[0] - 1.5 && t <= T[1] + 2.5;
+const P = (...names) => new Set(names.map(x => x.toLowerCase()));
+const rod = (t, trick) => [t - 1, t, 0, trick, 'RodFPV'];
+let r = S.secondPilotSpans([rod(10, 'Corner Climb')], { 'Corner Climb': P('RodFPV') }, 'heyheykoolaid', near);
+check('a trick only Rod has labelled is asked of another pilot', r.length === 1 && r[0][3] === 'Corner Climb');
+r = S.secondPilotSpans([rod(10, 'Corner Climb')], { 'Corner Climb': P('RodFPV') }, 'RodFPV', near);
+check('never of the pilot who labelled it', r.length === 0);
+r = S.secondPilotSpans([rod(10, 'Powerloop')], { Powerloop: P('RodFPV', 'MoPenguinz') }, 'heyheykoolaid', near);
+check('not once two pilots have labelled that trick somewhere', r.length === 0);
+r = S.secondPilotSpans([rod(10, 'Corner Climb'), [9, 10, 0, 'Trippy Spin', 'heyheykoolaid']], { 'Corner Climb': P('RodFPV') }, 'Autismo', near);
+check('not where somebody else already said something at that moment', r.length === 0);
+r = S.secondPilotSpans([rod(10, 'not a trick')], {}, 'heyheykoolaid', near);
+check('not for "not a trick"', r.length === 0);
+r = S.secondPilotSpans([rod(10, 'Split Yaw'), rod(10.2, 'Split Yaw'), rod(30, 'Split Yaw')], { 'Split Yaw': P('RodFPV') }, 'x', near);
+check('one row per trick and moment (a label sent twice is one)', r.length === 2);
+r = S.secondPilotSpans([rod(10, 'Invert Rewind')], { 'Inverted Rewind': P('RodFPV', 'MoPenguinz') }, 'x', near);
+check('an old name counts as the same trick', r.length === 0);
+check('the threshold is two pilots', S.SECOND_PILOTS === 2);
+console.log(`\n${ok}/${n} second-pilot checks`);
