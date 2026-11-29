@@ -1023,3 +1023,12 @@ fewer than two pilots' examples, ranked near the top (like votes, 95), so other 
   tag, the calibration order and the queue's draft rows (and keeps an obstacle trick out of the near-miss hint; Ceiling Tap is a tap,
   which that hint already skips). The game's draft list now also honours a context trick's own mark (it took every context trick).
   Open: re-count weekly; the next to cross are likely Donkey Loop, Power Switch, Mavani and Cradle once a third pilot labels them.
+
+### 2026-11-29: Where the owner and Rod disagreed, and "Agree with Rod's labels"
+Asked whether he had disagreed with Rod. Of 25 moments both labelled, 3 really differ (a first count said 5; two were neighbouring moves
+in a combo, not the same one): his own run 2026-11-18 at 559 s (he said Trippy Spin, Rod Double Rolling Trippy Spin), a bot Juicy Flick
+2026-11-20 (he said yes, Rod not a trick), Rod's run today at 780-785 s (he said Stall Half Matty Rewind, Rod Split Stall Matty Rewind).
+Owner: "Agree with Rod's labels." **Done** by hand-added label files in the data repo (`telemetry/owner/labels/2026-11-29/`, his name
+and id, outside the relay's inbox), each turning his earlier answer into Rod's. **Decided by Claude**: a hand-added file now carries its
+own time (`at`), so it counts as his latest word in the pooling (before, files outside the inbox sorted as oldest). **Not changed**: the
+game's review queue reads only the relay's inbox, so it may still show today's moment as a disagreement until he answers it there.

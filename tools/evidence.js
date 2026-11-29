@@ -89,7 +89,8 @@ async function load(files) {
       const vote = !!l.judge || (rev && l.src === 'board') || (!!l.reviewer && !bot && !trustedRev);
       const a = Math.min(+l.repStart || +l.t, +l.t), b = Math.max(+l.repStart || +l.t, +l.t), actual = str(l.actual), target = str(l.target);
       if (a < T0 - 5 || b > T1 + 5) continue;
-      const item = { a, b, author, custom: !!l.custom, actual, target, verdict: l.verdict, src: bot ? 'bot' : vote ? 'judge' : rev ? 'reviewer' : 'own', at: lf._relayAt || 0, crash: l.execActual === 'CRASH' };
+      // a hand-added file (outside the inbox: the owner's own) carries its own time in `at` (ms), so a correction he asks for is his latest word
+      const item = { a, b, author, custom: !!l.custom, actual, target, verdict: l.verdict, src: bot ? 'bot' : vote ? 'judge' : rev ? 'reviewer' : 'own', at: lf._relayAt || (!lf._inbox && Number.isFinite(+lf.at) ? +lf.at : 0), crash: l.execActual === 'CRASH' };
       if (l.verdict === 'yes' && typeof l.execActual === 'string') grades.push({ flight: fl.id, t: +l.t, trick: actual, game: str(l.exec || '').slice(0, 12), pilot: l.execActual.slice(0, 12), author });   // how it was flown: the game's grade next to the pilot's (tools/grades.js)   // when it was sent: a person's latest word wins
       labelled.push([a - 1, b + 2]);
       item.wYes = vote ? W.judge : fl.replica || fl.botSrc === 'library' ? W.replica : rev ? W.reviewer : W.own;   // a yes on the knowledge bot re-flying a library example confirms that example: half weight, and it adds no new motion
