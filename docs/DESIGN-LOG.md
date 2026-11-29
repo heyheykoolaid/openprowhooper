@@ -16,6 +16,62 @@ slide leaves the south face of its deck (it ran west), and the green loop climbe
 platforms. **Lesson**: from a video alone a slide or ramp seen side-on can be read 90 degrees out (which way the camera faced at that
 moment is itself a guess); the owner's eye settles it in one line. **Open**: how far south the wall should stand (3.2 m is a guess).
 
+### Koolaid School Haunt: the S rail (owner, 2026-11-29)
+With a sharper satellite view and four more flight videos: "it's still a bit off and missing the west section with the 'S' over
+under." Built: the S-shaped overhead rail with rings, from the step deck west of the tower out over the low platform to a lone
+platform in the north-west (seen from above in his "official playground ripper" video at 0:02 and 0:08). **Not built yet, and said
+so to the owner**: the same sources show the bed is an L, the bar line is nearer the bridge, and the west cluster is more compact
+than the map has it. Claude stopped rebuilding from footage here and asked for a mark-up of a top-down plan instead (the process below).
+
+### A better process for recreating a real place (owner asked, 2026-11-29)
+"if you were to develop a better process for accurately recreating this playground and its structure, how would you do it?" Seven
+rounds on Koolaid School Haunt went: three readings of a walk-round video (each fixing the last one's mistakes and adding new ones),
+then the owner's corrections, a Street View photo, the satellite view, and finally his own top-down FPV frames, which settled in
+minutes what the video never could. **What went wrong**: Claude modelled from eye-level video first, where direction, distance and
+what-connects-to-what are all guesses, and rebuilt whole structures on each new guess; scale arrived last. **Proposed process**:
+1. **Plan before model.** Start from views straight down: the satellite view for the site (bed outline, buildings, trees, a scale bar)
+   and one or two top-down FPV frames per structure for its parts. Trace them into a flat plan: every deck, slide, beam and bar set as
+   a labelled shape with compass directions. No 3D yet.
+2. **The owner signs off the plan.** A numbered top-down drawing he can mark up ("7 is a rung bridge, 9 faces south") costs one
+   message and would have saved five rebuilds.
+3. **Scale from two known lengths.** One paced or measured distance on site (or a standard part: a swing bay, a slide chute width)
+   plus the satellite scale bar; everything else is proportional. Note where sources disagree instead of picking one silently.
+4. **Heights and looks from eye-level footage last.** Walk-round video is for how tall, what colour, which panels: never for where.
+5. **Build to the plan as data.** The map code reads a small table (part, x, z, height, facing), so a correction is one number, not a
+   rewrite, and the plan drawing and the map can be compared automatically.
+6. **Check with matched views.** Render the map from each reference photo's viewpoint and put them side by side (done here from
+   round three on); the owner flies it only after those agree.
+In the game this could be the Map Editor's reference image: lay the top-down frame on the ground and place parts over it.
+**Open**: whether to redo Koolaid School Haunt this way (a plan drawing for his sign-off), and whether to build the table-driven
+structure helper for future real places.
+
+### Koolaid School Haunt: the west end extends further (owner, 2026-11-29)
+A second top-down frame: "we're still missing part of the west structure, you can see it extends further here. there's another over
+under rail." Added: a rung bridge west from the centre deck to a further deck before the blue slide deck, an overhead ladder north to
+the low platform, the rock wall on the centre deck's north face. The teal side went back west to make room. **Conflict noted**: the
+satellite reading had the blue slide about 4 m from the red one; this build has 9 m. Topology follows his frames; spacing is open.
+
+### Koolaid School Haunt: the owner's top-down frame of the primary structure (owner, 2026-11-29)
+"i saw from your overhead that things were off quite a bit, i think this frame will help you match everything to real life better":
+his FPV frame from straight above, rotated beside the map's overhead. It showed what no ground view had: west of the red-slide tower
+the structure does NOT run on as a walkway. There is open ground, crossed by an overhead beam, and the blue-slide end is its own
+cluster running north-south (a low platform, a low walkway, a deck, the blue slide deck, a pink arch ladder out into the open ground).
+The ring stands north of the bridge, and the bar wall's T, the arched ring trek and the west cluster fence that open ground. Rebuilt
+to match; the 4.5 m bar sets of an hour earlier (Claude's guess at "the open space") were wrong and are gone: the sets are about 3 m.
+**Lesson**: one frame from above is worth more than every ground view; ask for it first on the next real place.
+**Open**: exact lengths (the frame is a fisheye), the heights in the west cluster, whether the beam across the open ground carries rings.
+
+### Koolaid School Haunt: the climbing wall's shape, and the pink bars as a T (owner, 2026-11-29)
+With a shot of the earlier build: "you had the shape of this more accurate when it was like this." The grey climbing wall is back to
+that shape, at its new place. With top-down frames from his flight: the pink bars "line up with the rest of the structure, not in a
+zigzag pattern, and connect with it via the platforms … the blue parts aren't so protroudy on top … three sets of those red bars with
+the 9 gaps, and it's almost like a t-pattern"; then "we are missing this whole open space". **Done**: three straight bar sets of 9
+gaps in a T (two in line from the ring west to a platform, one from the junction south to the tower), 4.5 m each so they fence in an
+open space north of the bridge; posts stop at the top rail. **Read as**: which platform the west set ends at (the low satellite deck)
+and that the south set meets the tower's corner post: his frames show the ring end and the junction, not the far ends. **Lesson**:
+when the owner says an earlier version was closer, restore it rather than re-derive from a new photo. **Open**: the far ends of the
+bar sets; a pink arch climber lying in the open space (seen in his frame, not built).
+
 ### Koolaid School Haunt: the Street View photo, the satellite view and the owner's flight (owner, 2026-11-29)
 The owner sent a Street View photo from the school's car park, a Google Maps link, and a 3.5-minute FPV flight of the park ("this
 should also help"). They gave what the walk-round video could not: **scale**. From the satellite view's 10 m bar the three slides stand

@@ -88,9 +88,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - Clappy Park's new look (2026-11-27): the shade, the haze, the eight shop names (Clappy Cafe, Ramen, Boba Tea, Books, Flowers,
   Arcade, Whoop Shop, Laundry), the fountain, the bus stop, the parked cars. Shop names and the cloud count are easy to change.
 - Confirm the Review queue fills for a second pilot after the last relay deploy (and that a verdict arrives as a vote).
-- **Koolaid School Haunt** (owner-only map; rebuilt a third time from the video, 2026-11-29): fly it and say what is in the wrong
-  place or the wrong size; a satellite view or three paced-out distances (bridge length, tower to blue slide, structure to
-  structure) would fix the spacing. Public later? A spooky look, or daylight as now?
+- **Koolaid School Haunt** (owner-only map; seven rounds on 2026-11-29): fly it. Open: redo it from a signed-off top-down plan
+  (the process in the design log)? One paced distance (red slide to blue slide) would settle the spacing. Public later? A spooky look?
 - **Fly Train's new drill loop** (2026-11-28): the verdicts, the ghost after 2 misses, slow motion after 4, three in a row, Next trick.
   Say whether the numbers feel right, whether CLOSE should end a streak, and whether the old step-by-step code can be deleted.
 - Fly the Feel Lab test card on the Fractal 65 / 75 and send the logs.

@@ -55,13 +55,14 @@ EXTRA = {
     'haunt-an':     ('haunt', [20.5, 1.8, -8.8], [20.5, 1.5, -2]),
     'haunt-ane':    ('haunt', [28, 1.8, -8.2], [21.5, 1.6, -3]),
     'haunt-anw':    ('haunt', [11.6, 1.6, -8.4], [17, 1.3, -2]),
-    'haunt-aw':     ('haunt', [10, 1.7, 5.5], [16.5, 1.5, -2]),
+    'haunt-aw':     ('haunt', [7, 1.7, 6], [14, 1.5, -2]),
     'haunt-sw':     ('haunt', [13, 1.7, 6.8], [5.5, 1.5, -2]),
-    'haunt-b':      ('haunt', [1.5, 1.7, 5.5], [-6, 1.3, 0]),
-    'haunt-bs':     ('haunt', [-5.5, 1.7, 7.7], [-6, 1.2, -1]),
-    'haunt-bn':     ('haunt', [-5.5, 1.6, -8.6], [-6, 1.2, 0]),
-    'haunt-bw':     ('haunt', [-13.9, 1.7, -0.3], [-7, 1.4, -1]),
+    'haunt-b':      ('haunt', [-3.1, 1.7, 5.5], [-10.6, 1.3, 0]),
+    'haunt-bs':     ('haunt', [-10.1, 1.7, 7.7], [-10.6, 1.2, -1]),
+    'haunt-bn':     ('haunt', [-10.1, 1.6, -8.6], [-10.6, 1.2, 0]),
+    'haunt-bw':     ('haunt', [-18.5, 1.7, -0.3], [-11.6, 1.4, -1]),
     'haunt-photo':  ('haunt', [-22, 2.2, 24], [3, 1.5, 0]),            # about where the Street View photo was taken (the school's car park)
+    'haunt-top':    ('haunt', [17, 19, -1.6], [17.6, 0, -1.5]),      # down on the ring and the pink bar wall, east up (the owner's FPV frame)
     'haunt-high':   ('haunt', [7, 30, 30], [7, 0, -2]),
     'moose-c1':     ('moose', [45, 1.6, -21], [-20, 4, -21]),     # the owner's corner photos (2026-11-19): NE, along Arrow Dr
     'moose-c2':     ('moose', [43, 1.3, 23], [32, 1.5, 12]),    # SE, over the tires

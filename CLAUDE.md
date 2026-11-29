@@ -1842,4 +1842,39 @@ on teal legs (the photo), `Climbing Wall Arch` + `Climbing Slab`. **Scale from t
 right beside the blue slide (x 2..11) and the teal tower ~24 m west of the blue slide, so the teal structure, swings, shed, big hemlock
 and the bed's west end all moved 8 m east (`X0` -8.8, `PX` -2, bed x -14.5..29.5, notch x 0.2..11.3). The line above this paragraph
 still gives the older positions for those. gapcheck 29/29. Check shot `haunt-photo` stands about where the Street View photo was taken.
+**Round five, same day** (owner, with three of his own top-down FPV frames): the grey climbing wall is back to the earlier shape he
+liked better (the arch east-west, its west leg sweeping down SOUTH into the slab), kept at its new place toward the school. The pink
+**Loop Wall** is not a zigzag: three straight sets of upright bars, 9 gaps each (4.5 m, half-metre gaps, rails at 0.3 and 2.0 m), in
+a T in line with the structure: two in one east-west line from the ring's west post to the **Low Deck**'s post, and one from their
+junction south to the tower's north-east post, fencing in an open space of wood chips north of the bridge ("we are missing this whole
+open space"). The ring therefore stands at (26, -6.1), the Low Deck at (15.5, -5.5), the Lone Platform at (12.4, -7.2). Blue posts
+stop at the top rail (ring posts 2.78 m, the junction post 2.06 m). Check shot `haunt-top` looks down on it, east up, like his frame.
+**Not built**: a pink arch climber with blue rungs lying in that open space (in his last frame).
+**Round six, same day** (the owner's own top-down FPV frame of the primary structure, rotated to match the `haunt-top` shot: "things
+were off quite a bit"). **This supersedes the walkway, satellite platforms and bar-wall positions above.** West of the tower there is
+one step deck (x 18.8) and then OPEN GROUND ~3.5 m wide, crossed only by the overhead **Track Beam** (step-deck post to the west deck's
+post). The west cluster runs north-south at x 14: the low north platform **Low Deck** (14, -3.7; 0.9 m) with the dark Arch Climber west
+off it, a low yellow walkway south to the **West Deck** (14, -1; 1.45 m; a pink arch ladder EAST off it into the open ground, a pink
+ladder south, a pink arch over it), and the **Blue Slide Deck** beside it (x 12.8) with the slide south. No Lone Platform any more. The
+**Pink Ring** stands at (23, -4.3), north of the bridge's east half. The pink bar wall is a T on the line z -4.3: ring's west post ->
+junction (18.8) -> west end post (16.0), and junction -> south to the step deck's north edge; the arched **Ring Trek** runs on from the
+west end post to the Low Deck's post. So the bars, the trek and the west cluster fence the open ground on three sides. The swing set
+is at x 0.5..9.5 (notch x -1.3..9.8). gapcheck 27/27.
+**Round seven, same day** (a second top-down frame, over the west end: "we're still missing part of the west structure … there's
+another over under rail"). **Supersedes round six's west cluster.** West of the open ground, east to west on the line z -1: the
+**Centre Deck** (x 14.6, 1.45 m: the pink arch ladder east off it, a black rock wall on its north face, the pink **Overhead Ladder**
+(over/under, 2.3 m) north to the **Low Deck** at (14.6, -3.7)), the arched pink **Rung Bridge** (over/under, a gap under it) west to
+the **West Deck** (x 11.8), and the **Blue Slide Deck** (x 10.6, slide south). The bar wall's west end post is at x 16.4. To make room
+the teal structure, swings (x -2.5..6.5), shed, hemlock and the bed's west end went 4.6 m back west (`X0` -13.4, `PX` -6.6, bed from
+x -19.1, notch -4.3..7.8). This disagrees with the satellite reading (blue slide ~4.3 m from the red one; here 9.4 m): the FPV frames
+were trusted for what connects to what, and the true spacing is open. gapcheck 27/27; the bot's Powerloop 3/3 on both new rails.
+**A better process for the next real place** (owner asked; docs/DESIGN-LOG.md 2026-11-29): plan first from above, then heights, then
+details; never model from walk-round video alone.
+**Round eight, same day** (a sharper satellite view and four more of the owner's flight videos; "missing the west section with the
+'S' over under"): the straight Track Beam and the short ring trek are gone; the **Ring Trek** is now the **S rail**: one overhead
+pink tube (2.42 m, 16 over/under segments, black rings hanging from it) S-shaped in plan from the step deck's north-west post
+(18.2, -1.6) out over the Low Deck to the new **Lone Platform** at (12, -5.4). **Known to be still off** (from the sharper satellite
+view, not yet built): the bed is an L (its west part narrower, the swings about 2 m further west), the pink bar line runs only
+~1.5-2 m north of the bridge, and the west cluster is likely more compact (the blue slide ~6 m west of the red one, not 9.4 m). The
+next step is a top-down plan for the owner to mark up, not another rebuild from footage.
 
