@@ -4,6 +4,40 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-11-29
+
+### Koolaid School Haunt, third reading: the climbing structures (owner, 2026-11-29)
+"Can you do one more pass for accuracy?", then "focus on the climbing structure." Taken as: the play structures themselves, not the
+surroundings. Read at half-second steps, four frames to a sheet, three times the size of the second pass. What was still wrong:
+- **Primary structure**: the tower is two bays deep (the red slide's bay stands south of the line; the bridge's south rail starts at
+  the tower's north-east post in every view from the south-east), its black rock wall is on the EAST face, and its north face has a
+  red portal over a black slotted climber. The bridge is about 3.4 m long (was 5.3) and clearly lower than the tower (1.3 m against
+  2.0 m; it was 1.46 against 1.9). The walkway west of the tower is LOW (0.9 m; it was 1.3), with a step deck at each end, and the blue
+  slide deck is as high as the tower. On the north side the straight beam runs between the two satellite platforms (both on tall
+  posts) and the ring trek runs from the tower to the nearer platform (before: both met at a free post). The ring stands straight
+  north of the east deck. The loop wall is a zigzag of three legs, not an L. Slides are shorter.
+- **Teal structure**: landing, slide deck and roofed tower stand in a line running NORTH (before: the tower stood east of the slide
+  deck); the west slide is a double one; the net hangs off the tower's west side; the climbing wall's arch stands east-west and the
+  slab comes out of its west leg to the south (before: the arch stood north-south).
+- **The bed**: the swing set stands between the structures on their own line with the trees right behind it, so the north curb steps
+  south there (the corner at 1:18 in the video), and the two structures are about 10 m nearer each other than they were.
+- **How scale was got this time**: bays of 1.2 m, the phone's field of view (how big a 2 m deck looks from the other structure), and
+  which thing hides which. **Decided by Claude**: a step between the bridge and the tower (the video does not show how a child gets
+  up the 0.7 m); no "under the deck" gaps where a climber or a panel closes the way through.
+- **Open**: the owner's read after flying it. If it is still off, a satellite view or three paced distances (bridge length, tower
+  to blue slide, structure to structure) would settle more than another pass over the same video.
+
+### Koolaid School Haunt, second reading of the video (owner, 2026-11-29)
+The owner flew it: the double slide "should be coming out of the yellow thing, like the other red slide", and asked for the video to be
+reviewed again. Read at 1.5 s steps with time stamps; the first pass (2.5 s steps, small tiles) had real mistakes: **both red slides
+leave the south side**; there is **one** swing set (three bays), not two (two tiles of one swing); **one** roofed tower on the teal
+structure, not two (the same roof in two tiles); its double slide runs north and the single one west; the ramp runs along its south
+side to a landing; the climbing wall is one piece (arch + slab); the overhead beam joins two low platforms; on the primary structure
+the north side has a loop wall, a ring trek, a straight beam and a dark arch climber, and the ring stands north-east; the chain-link
+fence runs along the trees, the path down the east side. Invented benches removed. Rails are drawn as bars now. **Lesson**: read a
+video at a second or so a frame with the time on each tile, and never count things across tile seams. **Open**: distances and heights
+are still by eye; the owner's next round of corrections.
+
 ## 2026-11-28
 
 ### A tower crane on Clappy Park (owner, 2026-11-28: "could you build a big realistic crane in clappy park?")
@@ -27,17 +61,6 @@ Climb, Juicy Rollback outside Rod's custom labels, the disarm tricks, Wall Stick
 rewinds, Eject Roll / Stellar Eject Roll, Knife Edge / Reverse / Ninja Star, Pole Dance, Power Split / Swap, Half Mavvy, Mavik's Loop,
 Anti Matty, Split Yaw, Rollani / Flipani / Immelloop, True Barani, Face Punch, Perch, Reverse Wall Ride, the tap rewinds). One pilot
 only: Matty Twister, 540 Half Matty, Orbits, Trippy Switch, Rollback, Whiplash, Splitback, Snapback, Cinnamon Roll.
-
-### Koolaid School Haunt, second reading of the video (owner, 2026-11-29)
-The owner flew it: the double slide "should be coming out of the yellow thing, like the other red slide", and asked for the video to be
-reviewed again. Read at 1.5 s steps with time stamps; the first pass (2.5 s steps, small tiles) had real mistakes: **both red slides
-leave the south side**; there is **one** swing set (three bays), not two (two tiles of one swing); **one** roofed tower on the teal
-structure, not two (the same roof in two tiles); its double slide runs north and the single one west; the ramp runs along its south
-side to a landing; the climbing wall is one piece (arch + slab); the overhead beam joins two low platforms; on the primary structure
-the north side has a loop wall, a ring trek, a straight beam and a dark arch climber, and the ring stands north-east; the chain-link
-fence runs along the trees, the path down the east side. Invented benches removed. Rails are drawn as bars now. **Lesson**: read a
-video at a second or so a frame with the time on each tile, and never count things across tile seams. **Open**: distances and heights
-are still by eye; the owner's next round of corrections.
 
 ### Koolaid School Haunt: a map from a phone video (owner, 2026-11-28)
 The owner sent a 2-minute walk round his school playground and asked for a map "modelled exactly after" it, "just for me right now".
