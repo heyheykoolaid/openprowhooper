@@ -921,3 +921,10 @@ against another roll. He said yes to requiring the Jump Rope first.
 The owner: "whenever i press to select another trick in the trick review, it won't let me select it or keep the option." The answer
 was being kept (the line above the buttons said so) but the list snapped back to "No, it was…". Now the list keeps showing what was
 picked. Open: if it still fails for him after this, it is something else (it could not be reproduced as a lost answer here).
+
+### 2026-11-29: Haunt, the S rail does not join the main structure
+Owner: the S-shaped bars had been "moved … into the rest of the structure where it's simply just not like that"; look closely at
+his full beans thursday video. Read from it (0:08, 0:42-0:48): the straight red overhead beam and the S rail are two things. The
+red beam runs from the low north platform to a lone platform; the S rail with rings stands over the open ground between the west
+cluster and a free post, the pink bar fence behind it. Built that way (round nine in CLAUDE.md); the bar fence got its uneven
+loop tops. Still open: exact positions (no scale in the video), the bed's L shape, the swing set ~2 m further west.

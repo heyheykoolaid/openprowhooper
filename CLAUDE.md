@@ -1877,4 +1877,10 @@ pink tube (2.42 m, 16 over/under segments, black rings hanging from it) S-shaped
 view, not yet built): the bed is an L (its west part narrower, the swings about 2 m further west), the pink bar line runs only
 ~1.5-2 m north of the bridge, and the west cluster is likely more compact (the blue slide ~6 m west of the red one, not 9.4 m). The
 next step is a top-down plan for the owner to mark up, not another rebuild from footage.
+**Round nine, same day** (owner: "you've … moved the s shaped bars into the rest of the structure where it's simply just not like that.
+closly examine full beans thursday video"; frames at 0:08, 0:42-0:48). **Supersedes round eight's S rail.** Two separate things: the
+straight red **Track Beam** (over/under, 2.4 m, a trolley handle) from the Low Deck's north-west post to the **Lone Platform**
+(10.6, -5.8); and the **Ring Trek** S rail (12 over/under segments, rings), which stands in the OPEN ground north of the line, from
+the Centre Deck's north-east post to a free **S Rail Post** at (18.7, -3.0), touching neither the tower nor the step deck, the bar
+fence behind it. The bar fence's sets are tall loops of uneven height (1.5-2.0 m), not a flat top rail. Positions still by eye.
 

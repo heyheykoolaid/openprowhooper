@@ -4630,25 +4630,30 @@
       }
       for (const z of [ZL - M, LB.z + M]) pipe(ol, v3(AX - M, 2.3, z), v3(AX + M, 2.3, z), 0.03, PB, NS);
 
-      // the S rail (owner, 2026-11-29: "missing the west section with the 'S' over under"; his flight videos): one overhead pink
-      // tube with rings hanging from it, S-shaped seen from above, from the step deck's north-west post out over the low
-      // platform to a lone platform in the north-west
-      const LP = v3(12.0, 0, -5.4);
+      // the red track beam (his "full beans thursday" video at 0:08): one straight overhead beam with a trolley handle from the low
+      // platform's north-west post out to the lone platform near the bed's north edge
+      const LP = v3(10.6, 0, -5.8);
       deck('Lone Platform', LP.x, LP.z, M, 0.55, 2.5, PB);
-      const ta = v3(18.2, 2.42, ZL - M),
-        tb = v3(LP.x + M, 2.42, LP.z + M),
+      const tk = bar('Track Beam', v3(LB.x - M, 2.4, LB.z - M), v3(LP.x + M, 2.4, LP.z + M), 0.05, 'slideRed');
+      pipe(tk, v3((LB.x + LP.x) / 2, 2.35, (LB.z + LP.z) / 2), v3((LB.x + LP.x) / 2, 2.12, (LB.z + LP.z) / 2), 0.015, 'climbBlack', ND);
+      // the S rail (owner, 2026-11-29: "you've … moved the s shaped bars into the rest of the structure where it's simply just not
+      // like that"; the same video at 0:42-0:48): an overhead tube with rings, S-shaped from above, standing in the OPEN ground north
+      // of the line: from the centre deck's north-east post east to a free post short of the tower, the bar fence behind it
+      polePost('S Rail Post', 18.7, -3.0, 2.6, PB);
+      const ta = v3(18.7, 2.42, -3.0),
+        tb = v3(AX + M, 2.42, ZL - M),
         SP = t => {
-          const w = 0.9 * Math.sin(t * 2 * Math.PI),
+          const w = 0.7 * Math.sin(t * 2 * Math.PI),
             dx = tb.x - ta.x,
             dz = tb.z - ta.z,
             L = Math.hypot(dx, dz);
           return v3(ta.x + dx * t + (-dz / L) * w, 2.42, ta.z + dz * t + (dx / L) * w);
         };
-      for (let i = 0; i < 16; i++) {
-        const p = SP(i / 16),
-          q = SP((i + 1) / 16),
+      for (let i = 0; i < 12; i++) {
+        const p = SP(i / 12),
+          q = SP((i + 1) / 12),
           rt = O('Ring Trek', 'overunder', { obstacle: { a: v3(p.x, 0, p.z), b: v3(q.x, 0, q.z), under: 2.37, over: 2.47 } });
-        pipe(rt, p, q, 0.035, PP, NS);
+        pipe(rt, p, q, 0.035, 'galv', NS);
         if (i % 2 === 1) {
           pipe(rt, p, v3(p.x, p.y - 0.42, p.z), 0.01, 'chain', ND);
           rt.vis.push({ shape: 'torus', c: v3(p.x, p.y - 0.5, p.z), r: 0.08, tube: 0.012, mat: 'climbBlack', axis: 'z' });
@@ -4686,8 +4691,13 @@
       const lw = O('Loop Wall', 'deco'),
         bars = (x0, z0, x1, z1) => {
           const P = (t, y) => v3(x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t);
-          for (const y of [0.3, 2.0]) pipe(lw, P(0, y), P(1, y), 0.022, PP, NS);
-          for (let i = 1; i < 9; i++) pipe(lw, P(i / 9, 0.3), P(i / 9, 2.0), 0.018, PP, NS);
+          const H = i => 1.5 + 0.5 * Math.abs(Math.sin(i * 0.7 + 0.4));
+          pipe(lw, P(0, 0.3), P(1, 0.3), 0.022, PP, NS);
+          for (let i = 0; i < 9; i++) {
+            pipe(lw, P(i / 9, H(i)), P((i + 1) / 9, H(i)), 0.02, PP, NS);
+            pipe(lw, P((i + 0.04) / 9, 0.3), P((i + 0.04) / 9, H(i)), 0.018, PP, NS);
+            pipe(lw, P((i + 0.96) / 9, 0.3), P((i + 0.96) / 9, H(i)), 0.018, PP, NS);
+          }
         };
       bars(RX - 0.9, RZ, JX, RZ);
       bars(JX, RZ, KX, RZ);
