@@ -3259,7 +3259,7 @@
       req: { tap: { face: 'bottom', surface: 'wall' } },
       draft: true
     },
-    { name: 'Ceiling Tap', pats: ['P+~180', 'P+~270'], req: { tap: { face: 'bottom', surface: 'ceiling' } }, draft: true },
+    { name: 'Ceiling Tap', pats: ['P+~180', 'P+~270'], req: { tap: { face: 'bottom', surface: 'ceiling' } } },
     {
       name: 'Downtown Tap',
       pats: ['R*~180 P-~360', 'R*~180 P+~90 P-~360', 'R*~180 P-~270'],
@@ -8759,6 +8759,8 @@
     return { tune: t, found };
   }
 
+  // Promoted out of draft once 3+ pilots confirmed real reps and confirmations outnumber rejections (owner, 2026-11-29):
+  // Trippy Spin (4 pilots, 28 yes / 4 no), Ceiling Tap (3 pilots, 10 / 0). The count: docs/DESIGN-LOG.md 2026-11-29.
   const EVENT_TRICKS_DRAFT = [
     'Rollback',
     'Juicy Rollback',
@@ -8778,7 +8780,6 @@
     'Burrito Roll',
     'Beginner Switch',
     'Orbits',
-    'Trippy Spin',
     'Trippy Switch',
     'Double Rolling Trippy Spin',
     'Cradle',
@@ -8907,7 +8908,7 @@
     ...new Set([
       ...OBSTACLE_TRICKS.map(t => t.name),
       ...OPEN_TRICKS.map(t => t.name),
-      ...CONTEXT_TRICKS.map(t => t.name),
+      ...CONTEXT_TRICKS.filter(t => t.draft).map(t => t.name),
       ...EVENT_TRICKS_DRAFT,
       'Maverick Loop',
       'Mavvy Roll',
@@ -8927,7 +8928,7 @@
   ];
   const DRAFT = new Set([
     ...OBSTACLE_TRICKS.filter(t => t.draft).map(t => t.name),
-    ...CONTEXT_TRICKS.map(t => t.name),
+    ...CONTEXT_TRICKS.filter(t => t.draft).map(t => t.name),
     ...EVENT_TRICKS_DRAFT
   ]);
   function hoverInfo(p) {

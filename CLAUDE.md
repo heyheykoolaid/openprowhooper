@@ -1960,3 +1960,7 @@ fewer than 3 people have labelled in the loaded label files, not yet answered; 8
 usual 3 a flight (one row per moment: the highest) and 40 in all; each opens with a note naming who said what (`q.note`). On all label
 history: 4 disagreements and 13 one-short moments (only 11 of 281 labelled flights have a second labeller); this week's flights carry
 1241 calls of draft tricks over 47 tricks, so these fill the queue's lower half until the second-pilot rows bring more labellers.
+**Promoting drafts** (owner, 2026-11-29: "yes please"): a trick comes off the draft list once **3 or more different people** have confirmed
+real reps of it (yes, a correction naming it, an added label; not bot flights, replicas or custom names) and confirmations outnumber
+rejections. First pass over all label history: Trippy Spin (4 pilots, 28 / 4) and Ceiling Tap (3, 10 / 0). `S.DRAFT` now takes a context
+trick only if it is marked `draft` (it took them all). Draft changes no call, only the marks, the calibration order and the queue's rows.

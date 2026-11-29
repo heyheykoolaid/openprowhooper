@@ -1014,3 +1014,12 @@ fewer than two pilots' examples, ranked near the top (like votes, 95), so other 
   game's own list, so they show until three pilots have labelled them. Measured: very few flights have two labellers yet (11 of 281), so
   disagreement and one-short rows are rare today; draft calls are plentiful (1241 this week). Open: whether lap and jump-rope tricks should
   come off the draft list (several pilots have confirmed them).
+- **Promoted out of draft** (owner, same day: "yes please"). Decided by Claude: the bar is **3 or more different people confirming real
+  reps** (a yes, a correction naming it or an added label; bot flights, replicas and custom names left out) **and more confirmations than
+  rejections**. Counted over every label file in the data repo: only **Trippy Spin** (4 pilots, 28 yes / 4 no) and **Ceiling Tap**
+  (3 pilots, 10 / 0) pass. Nearly there: Mavvelmann (2 pilots, but 13 yes / 42 no), Donkey Loop (2, 6 / 0), Mavani (2, 5 / 1), Double
+  Dutch (2, 5 / 15), Power Switch (2, 4 / 0), Jump Rope (2, 3 / 5), Cradle (2, 3 / 1). Orbits, Side Loop, Cinnamon Roll, Corner Climb,
+  Rollback and the disarm tricks have one pilot or none. Promotion changes no call: draft only marks the Tricktionary, the "new rule"
+  tag, the calibration order and the queue's draft rows (and keeps an obstacle trick out of the near-miss hint; Ceiling Tap is a tap,
+  which that hint already skips). The game's draft list now also honours a context trick's own mark (it took every context trick).
+  Open: re-count weekly; the next to cross are likely Donkey Loop, Power Switch, Mavani and Cradle once a third pilot labels them.
