@@ -13,7 +13,7 @@ VIEWS = {
     'warehouse':  ([-27, 9, 17], [6, 3, -6]),
     'playground': ([14, 9, 16], [-6, 1.5, -2]),
     'moose':      ([-22, 3.2, 10], [-34, 1.4, 0]),
-    'haunt':      ([34, 3.4, 9], [8, 1.2, -2]),
+    'haunt':      ([32, 3.2, 9.5], [10, 1.2, -3]),
     'ship':       ([-52, 17, -34], [4, 9, 2]),
     'murderdome': ([30, 13, 44], [-4, 1, 8]),
     'slackvegan': ([-34, 9, 15], [20, 9, 8]),   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
@@ -50,11 +50,16 @@ EXTRA = {
     'ship-rail':    ('ship', [36, 9.5, 4], [47, 6.5, 0]),
     'ship-roof':    ('ship', [-34, 21, 12], [-10, 17.5, -2]),
     'clappy-underpass': ('clappy', [18.5, 1.6, 6], [18, 2.6, -6]),
-    'haunt-a':      ('haunt', [31, 2.2, 6], [20, 1.5, -2]),
-    'haunt-an':     ('haunt', [22, 2.2, -10.5], [20, 1.5, -2]),
-    'haunt-sw':     ('haunt', [8, 1.8, -5], [-10, 1.6, 1]),
-    'haunt-b':      ('haunt', [-15, 2.0, 2], [-24, 1.4, -1]),
-    'haunt-bw':     ('haunt', [-31, 2.2, 5.5], [-22, 1.6, -1]),
+    'haunt-a':      ('haunt', [24, 1.6, 9], [22, 1.6, -1]),          # the owner's screenshot: the primary structure from the south
+    'haunt-ase':    ('haunt', [31.5, 1.7, 5], [24, 1.6, -2]),
+    'haunt-an':     ('haunt', [22, 1.8, -9.5], [21, 1.6, -2]),
+    'haunt-ane':    ('haunt', [30.5, 1.8, -8], [24, 1.8, -3]),
+    'haunt-aw':     ('haunt', [9, 1.7, 4], [16, 1.5, -2]),
+    'haunt-sw':     ('haunt', [4, 1.7, 2], [-8, 1.6, -4]),
+    'haunt-b':      ('haunt', [-12, 1.8, -1], [-22, 1.5, -2]),
+    'haunt-bs':     ('haunt', [-21, 1.8, 8], [-23, 1.4, 0]),
+    'haunt-bn':     ('haunt', [-23.5, 1.7, -8.6], [-22.5, 1.6, -1]),
+    'haunt-bw':     ('haunt', [-30.5, 1.8, 1.5], [-22, 1.6, -1]),
     'haunt-high':   ('haunt', [0, 30, 34], [0, 0, -4]),
     'moose-c1':     ('moose', [45, 1.6, -21], [-20, 4, -21]),     # the owner's corner photos (2026-11-19): NE, along Arrow Dr
     'moose-c2':     ('moose', [43, 1.3, 23], [32, 1.5, 12]),    # SE, over the tires

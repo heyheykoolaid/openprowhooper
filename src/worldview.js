@@ -1498,7 +1498,8 @@ function pipeMesh(a, b, r, mat, cone) {
     B = new THREE.Vector3(b.x, b.y, b.z),
     L = A.distanceTo(B);
   const seg = r < 0.02 ? 6 : r > 0.12 ? 16 : 10;
-  const g = cone ? new THREE.ConeGeometry(r, L, 12) : new THREE.CylinderGeometry(r, r, L, seg, 1, false);
+  const g = cone ? new THREE.ConeGeometry(r, L, cone === true ? 12 : cone) : new THREE.CylinderGeometry(r, r, L, seg, 1, false);
+  if (cone === 4) g.rotateY(Math.PI / 4); // a four-sided roof, square to the map's axes
   const uv = g.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, r * 20), uv.getY(i) * L * 1.5);
   const m = new THREE.Mesh(g, mat);

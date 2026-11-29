@@ -28,6 +28,17 @@ rewinds, Eject Roll / Stellar Eject Roll, Knife Edge / Reverse / Ninja Star, Pol
 Anti Matty, Split Yaw, Rollani / Flipani / Immelloop, True Barani, Face Punch, Perch, Reverse Wall Ride, the tap rewinds). One pilot
 only: Matty Twister, 540 Half Matty, Orbits, Trippy Switch, Rollback, Whiplash, Splitback, Snapback, Cinnamon Roll.
 
+### Koolaid School Haunt, second reading of the video (owner, 2026-11-29)
+The owner flew it: the double slide "should be coming out of the yellow thing, like the other red slide", and asked for the video to be
+reviewed again. Read at 1.5 s steps with time stamps; the first pass (2.5 s steps, small tiles) had real mistakes: **both red slides
+leave the south side**; there is **one** swing set (three bays), not two (two tiles of one swing); **one** roofed tower on the teal
+structure, not two (the same roof in two tiles); its double slide runs north and the single one west; the ramp runs along its south
+side to a landing; the climbing wall is one piece (arch + slab); the overhead beam joins two low platforms; on the primary structure
+the north side has a loop wall, a ring trek, a straight beam and a dark arch climber, and the ring stands north-east; the chain-link
+fence runs along the trees, the path down the east side. Invented benches removed. Rails are drawn as bars now. **Lesson**: read a
+video at a second or so a frame with the time on each tile, and never count things across tile seams. **Open**: distances and heights
+are still by eye; the owner's next round of corrections.
+
 ### Koolaid School Haunt: a map from a phone video (owner, 2026-11-28)
 The owner sent a 2-minute walk round his school playground and asked for a map "modelled exactly after" it, "just for me right now".
 Built as `haunt`, owner-only (in the carousel with the owner key). Read from frames: what is there and in what order; **not** read:
