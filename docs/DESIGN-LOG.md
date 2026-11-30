@@ -1042,3 +1042,16 @@ flights): 23 tricks with none (the disarm tricks, Juicy Rollback, Stall 360 Rewi
 Knife Edge, Ninja Star, Face Punch, Wall Stick, Pole Dance, True Barani, Flipani, Anti Matty, Immelloop, Stall 540 Half Matty Rewind,
 Maverick Tap Rewind, Power Switch Tap, Reverse Wall Ride, Beginner Switch, INVERTED); 31 with one person (mostly Rod's); 29 with two, one
 more pilot away. Open: the owner's pick of which to fly and label first.
+
+## 2026-11-30
+
+### The community learner was taking a day (owner asked what the polling was; then "Yes. All three.")
+The weekly run's session polled the same log line ("round 1: trying slower rolls count") every ten minutes for hours. Measured: with
+587 shared flights the old learner needed ~2 hours for its first pass and over 1.5 hours for each change it tries, so a day or more.
+**Built**: (1) only labelled or flagged flights (237) plus a fixed sample of 60 unlabelled ones; (2) worker threads, one per core;
+(3) a progress line every 25 flights. **Decided by Claude**: not dropping unlabelled flights entirely, because their calls are the
+"faint keeps" that stop a change from quietly removing calls nobody reviewed (the owner's rule that silence is never a "no", nor
+worthless); 60, chosen by a hash of the flight id, so every week compares on the same flights. **Checked**: same report as the old
+code on the same 12 flights; 15.5 -> 10 minutes on 2 cores. Expected on the full data: about half the flights and ~1.5-1.9x from
+threads, so roughly 3-4 times faster overall. **Open**: re-flying only the moments a change can touch (a change to rolls only near
+roll calls and labels), which could make each tried change 5-10 times faster again.

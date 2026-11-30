@@ -46,6 +46,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
     Double Flip that was a Half Matty; a 794 deg Double Roll over the tolerance.
 
 ## Later
+10b. **Community learner, per-trick windows**: re-fly only the moments a change can touch (2026-11-30; the sample and threads are done).
 11. **Training Room race modes** from the owner's brief (time attack, gate order randomizer, altitude restriction, precision penalty,
     endurance with no HUD): they need RaceGOW's timing in that room.
 12. **Toothpick frame** for Metal Craft's build (71 mm wheelbase, open 45 mm props), and fitting the 1003 motor and 45 mm props from

@@ -55,7 +55,9 @@ function consensus(votes) {
     }
   return out;
 }
-async function load(files) {
+// opts.only: a Set of flight ids to unpack and re-fly (the rest are skipped before their traces are unpacked: tools/community.js
+// splits the flights between worker threads); opts.noCap: leave the per-pilot cap to the caller (capEvidence over all runs)
+async function load(files, opts = {}) {
   const grades = [];
   const flights = new Map(), labelFiles = [];
   for (const f of files) { let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8'), globalThis.Sim && globalThis.Sim.canonReviver); } catch { continue; } if (!j || typeof j !== 'object') continue;
@@ -68,6 +70,7 @@ async function load(files) {
     } }
   const runs = [];
   for (const fl of flights.values()) {
+    if (opts.only && !opts.only.has(fl.id)) continue;
     if (fl.replica === false) continue;   // a bot replica that drifted away from the pilot's flight shows nothing about that trick
     let rows; try { rows = await FL.unpack(fl.trace); } catch { continue; } if (!Array.isArray(rows) || rows.length < 100) continue;
     const T0 = rows[0][0], T1 = rows[rows.length - 1][0], ev = [];
@@ -106,10 +109,14 @@ async function load(files) {
     for (const m of fl.missed) if (m && Number.isFinite(+m.t) && !covered(+m.t)) ev.push({ kind: 'miss', t: +m.t, w: W.q, author: fl.pilot, src: 'Q flag' });
     runs.push({ id: fl.id, pilot: fl.pilot, name: fl.name, map: fl.map, started: fl.started || null, src: fl.src, rows, world: worldOf(fl.map, fl.layout, fl.official), camTilt: fl.camTilt, own, ev, live: fl.events, T0, T1 });
   }
-  // a pilot may not carry more than W.cap labels' worth on any one trick
-  const per = {}; for (const r of runs) for (const e of r.ev) if (e.kind === 'want' || e.kind === 'not') { const k = e.author + '|' + e.name; (per[k] = per[k] || []).push(e); }
-  for (const list of Object.values(per)) { const tot = list.reduce((s, e) => s + e.w, 0); if (tot > W.cap) list.forEach(e => { e.w *= W.cap / tot; }); }
+  if (!opts.noCap) capEvidence(runs);
   return { runs, grades, nFlights: flights.size, nLabelFiles: labelFiles.length };
 }
 
-module.exports = { load, W, CONFIRM, consensus, who, str, worldOf, trustedBy };
+// a pilot may not carry more than W.cap labels' worth on any one trick (over every run at once)
+function capEvidence(runs) {
+  const per = {}; for (const r of runs) for (const e of r.ev) if (e.kind === 'want' || e.kind === 'not') { const k = e.author + '|' + e.name; (per[k] = per[k] || []).push(e); }
+  for (const list of Object.values(per)) { const tot = list.reduce((s, e) => s + e.w, 0); if (tot > W.cap) list.forEach(e => { e.w *= W.cap / tot; }); }
+}
+
+module.exports = { load, capEvidence, W, CONFIRM, consensus, who, str, worldOf, trustedBy };

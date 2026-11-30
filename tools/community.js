@@ -1,5 +1,5 @@
 // The community learner: what every pilot's flying teaches the detector, as one profile all games start from.
-//   node tools/community.js <data folders or files…> [--write] [--min-pilots=2] [--rounds=3] [--out=community]
+//   node tools/community.js <data folders or files…> [--write] [--min-pilots=2] [--rounds=3] [--out=community] [--jobs=N] [--plain=60|all]
 // Reads everything that comes in through the drop-offs (all of it untrusted: parsed as data, never run):
 //   pro-whooper-flight/1          live flights: the trace, every call with its Watcher confidence, F flags (call wrong)
 //                                 and Q flags (a trick was missed here)
@@ -28,7 +28,7 @@ args.filter(a => !a.startsWith('--')).forEach(walk);
 const profilePath = path.join(OUT, 'profile.json'), readProfile = () => { try { return JSON.parse(fs.readFileSync(profilePath, 'utf8')); } catch { return null; } };
 const NEUTRAL = { format: 'pro-whooper-community/1', learn: { tol: 0, rev: 0, crossBack: 0 }, floor: {} };
 
-const { load } = require('./evidence.js');
+const { load, capEvidence } = require('./evidence.js');
 // re-fly with the trick library as the game has it: its votes are part of every call's confidence
 try { S.setLibrary(JSON.parse(fs.readFileSync(path.join(ROOT, 'library', 'library.json'), 'utf8'))); } catch { /* no library yet */ }
 
@@ -93,22 +93,91 @@ function bench(profile) {
   catch { return null; } finally { try { fs.unlinkSync(tmp); } catch { /* gone */ } }
 }
 
-(async () => {
+// ---------- 2b. speed (owner, 2026-11-30): flights are re-flown on worker threads (--jobs, default every core), every labelled
+// or flagged flight is kept, and of the unlabelled ones a fixed sample (--plain=60, --plain=all for every one): their calls only
+// count as faint keeps (W.keep), so a sample still guards against a change that quietly drops or adds unreviewed calls.
+// The same sample every week (chosen by a hash of the flight id), whatever --jobs is, so runs compare.
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const JOBS = Math.max(1, +opt('jobs', require('os').cpus().length) || 1), PLAIN = opt('plain', '60');
+const hashId = id => { let h = 2166136261; for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
+// which flights there are, in the order load() meets them, which carry labels or flags, and how big each is (to share the work)
+function prescan(files) {
+  const order = [], seen = new Set(), size = new Map(), useful = new Set(), labelled = new Set();
+  for (const f of files) { let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { continue; } if (!j || typeof j !== 'object') continue;
+    const items = j.format === 'pro-whooper-telemetry-bundle/1' && Array.isArray(j.items) ? j.items.map(x => x && x.payload).filter(Boolean) : [j];
+    for (const p of items) {
+      const id = p.format === 'pro-whooper-flight/1' && typeof p.id === 'string' && p.trace && p.map !== 'training' ? p.id : p.format === 'pro-whooper-score/1' && typeof p.flight === 'string' && p.trace ? p.flight : null;
+      if (id && !seen.has(id)) { seen.add(id); order.push(id); size.set(id, JSON.stringify(p.trace).length);
+        if ((Array.isArray(p.events) && p.events.some(e => e && e.flagged)) || (Array.isArray(p.missed) && p.missed.length)) useful.add(id); }
+      if (p.format === 'pro-whooper-flight-labels/1' && typeof p.flight === 'string' && Array.isArray(p.labels) && p.labels.length) labelled.add(p.flight);
+    } }
+  for (const id of labelled) if (seen.has(id)) useful.add(id);
+  return { order, size, useful };
+}
+function choose(pre) {
+  const plainAll = pre.order.filter(id => !pre.useful.has(id)), n = PLAIN === 'all' ? plainAll.length : Math.max(0, +PLAIN || 0);
+  const plain = plainAll.slice().sort((a, b) => hashId(a) - hashId(b) || (a < b ? -1 : 1)).slice(0, n);
+  return { ids: new Set([...pre.useful, ...plain]), plain, plainAll: plainAll.length };
+}
+// the workers: each loads every file but unpacks and re-flies only its share; the main thread scores
+async function startFleet(files, pick, pre, log) {
+  const ids = pre.order.filter(id => pick.ids.has(id)), J = Math.min(JOBS, Math.max(1, ids.length)), share = Array.from({ length: J }, () => ({ ids: [], load: 0 }));
+  for (const id of ids.slice().sort((a, b) => pre.size.get(b) - pre.size.get(a))) { const s = share.reduce((m, x) => x.load < m.load ? x : m); s.ids.push(id); s.load += pre.size.get(id); }
+  const workers = share.map(s => new Worker(__filename, { workerData: { files, only: s.ids }, argv: process.argv.slice(2) }));
+  let seq = 0; const waits = new Map(); let prog = null;
+  const got = await Promise.all(workers.map(w => new Promise((res, rej) => {
+    w.on('error', e => { rej(e); for (const x of waits.values()) x.rej(e); });
+    w.on('message', m => { if (m.type === 'runs') res(m); else if (m.type === 'prog') { if (prog) prog(); } else if (m.type === 'done') { const x = waits.get(m.seq); x.parts.push(m.res); if (x.parts.length === workers.length) { waits.delete(m.seq); x.res(Object.assign({}, ...x.parts)); } } });
+  })));
+  const pos = new Map(pre.order.map((id, i) => [id, i])), runs = got.flatMap(g => g.runs).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+  capEvidence(runs);   // the per-pilot cap over every run at once, as load() does
+  const call = (cmd, profile, what) => new Promise((res, rej) => {
+    const k = ++seq, t = Date.now(); let n = 0;
+    prog = what ? () => { n++; if (n % 25 === 0 || n === runs.length) log(`    ${what}: ${n}/${runs.length} flights, ${((Date.now() - t) / 1000).toFixed(0)} s`); } : null;
+    waits.set(k, { parts: [], res: byId => res(runs.map(r => byId[r.id])), rej });
+    for (const w of workers) w.postMessage({ seq: k, cmd, profile });
+  });
+  return { runs, nFlights: pre.order.length, call, stop: () => workers.forEach(w => w.terminate()) };
+}
+function workerMain() {
+  (async () => {
+    const { runs } = await load(workerData.files, { only: new Set(workerData.only), noCap: true });
+    parentPort.postMessage({ type: 'runs', runs: runs.map(r => ({ id: r.id, pilot: r.pilot, name: r.name, map: r.map, started: r.started, src: r.src, ev: r.ev, T0: r.T0, T1: r.T1 })) });
+    parentPort.on('message', m => {
+      const res = {};
+      for (const r of runs) {
+        if (m.cmd === 'full') { const f = fly(r, m.profile, null); r.wins = windowsOf(r, f); res[r.id] = f; }
+        else if (m.cmd === 'fly') res[r.id] = fly(r, m.profile, r.wins);
+        else if (m.cmd === 'custom') res[r.id] = r.ev.filter(e => e.kind === 'custom').map(x => ({ name: x.name, label: x.label, author: x.author, toks: customToks(r, x) }));
+        parentPort.postMessage({ type: 'prog' });
+      }
+      parentPort.postMessage({ type: 'done', seq: m.seq, res });
+    });
+  })().catch(e => { throw e; });
+}
+function customToks(run, x) {
+  const Pr = S.TrickDetector.prototype, ft = Pr.finishTok, tk = []; Pr.finishTok = function (k) { const n0 = this.toks.length; ft.call(this, k); if (this.toks.length > n0) tk.push(this.toks[n0]); };
+  try { S.replayTrace(run.rows, { world: run.world, camTilt: run.camTilt, pilot: run.own, from: Math.max(run.T0, x.a - 1.5), to: x.b + 0.3, tail: 0.5, debug: false }); } finally { Pr.finishTok = ft; }
+  const T0 = run.rows[0][0]; return tk.filter(k => k.raw >= 60 && k.t1 + T0 > x.a - 0.3 && k.t0 + T0 < x.b + 0.3).map(k => `${k.ax}${k.dir > 0 ? '+' : '-'}${Math.round(k.raw / 45) * 45}${k.inv > k.n * 0.5 ? 'i' : ''}`).join(' ') || 'no rotation';
+}
+if (!isMainThread) workerMain();
+
+if (isMainThread) (async () => {
   const t0 = Date.now(), log = (...a) => process.stderr.write(a.join(' ') + '\n');
-  const { runs, nFlights } = await load(files);
+  const pre = prescan(files), pick = choose(pre), { runs, nFlights, call, stop } = await startFleet(files, pick, pre, log);
+  if (pick.plainAll > pick.plain.length) log(`  unlabelled flights: ${pick.plain.length} of ${pick.plainAll} (a fixed sample, --plain=${PLAIN}; --plain=all for every one)`);
   const before = { ...NEUTRAL, ...(readProfile() || {}) }, cur0 = S.setCommunity(before) || S.setCommunity(NEUTRAL);
   const evAll = runs.flatMap(r => r.ev), pilotsFlying = new Set(runs.map(r => r.pilot)), authors = new Set(evAll.filter(e => e.kind === 'want' || e.kind === 'not').flatMap(e => e.authors || [e.author]));
   log(`community: ${runs.length} flights (${nFlights} found), ${pilotsFlying.size} pilots flying, ${authors.size} labelling; ${evAll.length} pieces of evidence`);
   // full re-fly with the current profile: the baseline, and where else a rule change could matter
-  const full = runs.map((r, i) => { log(`  re-flying ${i + 1}/${runs.length} ${r.id}`); return fly(r, cur0, null); });
-  runs.forEach((r, i) => { r.wins = windowsOf(r, full[i]); });
-  const flyAll = c => runs.map(r => fly(r, c, r.wins)), base = flyAll(cur0);   // windowed like every candidate, so the comparison is fair
+  await call('full', cur0, 'full re-fly');   // each worker keeps its runs' windows (windowsOf) from this pass
+  const flyAll = (c, what) => call('fly', c, what), base = await flyAll(cur0, 'baseline');   // windowed like every candidate, so the comparison is fair
   const s0 = score(runs, base, base);
   let cur = clone(cur0), best = s0, flown = base; const changes = [], rejected = [];
   for (let round = 0; round < ROUNDS; round++) {
     let pick = null;
     for (const st of STEPS) { const cand = clone(cur); if (!st.step(cand)) continue;
-      log(`  round ${round + 1}: trying ${st.what}`); const f = flyAll(cand), sc = score(runs, f, base);
+      log(`  round ${round + 1}: trying ${st.what}`); const f = await flyAll(cand, `round ${round + 1}: ${st.what}`), sc = score(runs, f, base);
       const cost = sc.lostW + Math.max(0, sc.wrong - s0.wrong), ok = sc.value > best.value + 0.05 / CONFIRM && cost <= TRADE * sc.gainW + 1e-9;   // a trade, not a veto: labels are weights
       if (!ok) continue;
       if (sc.gainAuthors.size < MIN_P) { rejected.push(`${st.what}: helps ${[...sc.gainAuthors].join(', ') || 'nobody'} only (needs ${MIN_P} pilots)`); continue; }
@@ -133,16 +202,13 @@ function bench(profile) {
   let benchBefore = null, benchAfter = null;
   if (changes.length) { benchBefore = bench(cur0); benchAfter = bench(cur); if (benchBefore != null && benchAfter != null && benchAfter < benchBefore - 0.05) { changes.push(`REVERTED: benchmark fell ${benchBefore}% → ${benchAfter}%`); cur = clone(cur0); flown = base; best = s0; } }
   const after = score(runs, flown, base);
-  // custom tricks several pilots named: what was measured, and a draft pattern for a rule
+  // custom tricks several pilots named: what was measured (each worker re-flies its own runs' custom labels), and a draft pattern for a rule
   const customs = {};
-  runs.forEach((run, i) => { for (const x of run.ev.filter(e => e.kind === 'custom')) { const c = customs[x.name] || (customs[x.name] = { label: x.label, n: 0, authors: new Set(), toks: [] }); c.n++; c.authors.add(x.author);
-    const R = (() => { const Pr = S.TrickDetector.prototype, ft = Pr.finishTok, tk = []; Pr.finishTok = function (k) { const n0 = this.toks.length; ft.call(this, k); if (this.toks.length > n0) tk.push(this.toks[n0]); };
-      try { S.replayTrace(run.rows, { world: run.world, camTilt: run.camTilt, pilot: run.own, from: Math.max(run.T0, x.a - 1.5), to: x.b + 0.3, tail: 0.5, debug: false }); } finally { Pr.finishTok = ft; } return tk; })();
-    const T0 = run.rows[0][0]; c.toks.push(R.filter(k => k.raw >= 60 && k.t1 + T0 > x.a - 0.3 && k.t0 + T0 < x.b + 0.3).map(k => `${k.ax}${k.dir > 0 ? '+' : '-'}${Math.round(k.raw / 45) * 45}${k.inv > k.n * 0.5 ? 'i' : ''}`).join(' ') || 'no rotation'); } });
+  { const got = await call('custom', null, null); runs.forEach((run, i) => { for (const x of got[i] || []) { const c = customs[x.name] || (customs[x.name] = { label: x.label, n: 0, authors: new Set(), toks: [] }); c.n++; c.authors.add(x.author); c.toks.push(x.toks); } }); }
   // ---------- report
   const pct = (h, w) => w ? Math.round(h / w * 100) + '%' : '—', names = [...new Set([...Object.keys(s0.per), ...Object.keys(after.per)])].filter(n => (s0.per[n] || {}).want || (s0.per[n] || {}).not).sort((a, b) => ((s0.per[b] || {}).want || 0) - ((s0.per[a] || {}).want || 0));
   const kinds = {}; for (const e of evAll) { const k = e.src || e.kind; kinds[k] = (kinds[k] || 0) + 1; }
-  const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} flights from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
+  const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} flights${pick.plainAll > pick.plain.length ? ` (every labelled or flagged one, ${pick.plain.length} of ${pick.plainAll} unlabelled)` : ''} from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
     `Weighted agreement: **${pct(s0.hit, s0.want)} → ${pct(after.hit, after.want)}** of labelled tricks found; rejected calls still made: ${s0.wrong.toFixed(1)} → ${after.wrong.toFixed(1)} (weighted).`, ``,
     `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(benchBefore != null ? [``, `Benchmark (synthetic): ${benchBefore}% → ${benchAfter}%`] : []), ``,
     `## Held back (not enough pilots yet)`, ...(rejected.length || floorNotes.length ? [...rejected, ...floorNotes].map(x => `- ${x}`) : ['- nothing']), ``,
@@ -154,5 +220,6 @@ function bench(profile) {
   const profile = { format: 'pro-whooper-community/1', updated: new Date().toISOString().slice(0, 10), learn: cur.learn, ...(cur.rate ? { rate: cur.rate } : {}), ...(cur.air ? { air: cur.air } : {}), floor: cur.floor || {},
     stats: { flights: runs.length, pilots: pilotsFlying.size, labellers: authors.size, evidence: evAll.length, found: [+(s0.hit / (s0.want || 1)).toFixed(3), +(after.hit / (after.want || 1)).toFixed(3)], changes } };
   console.log(L.join('\n'));
+  stop();
   if (WRITE) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(profilePath, JSON.stringify(profile, null, 1) + '\n'); fs.writeFileSync(path.join(OUT, 'REPORT.md'), L.join('\n') + '\n'); log(`wrote ${path.relative(process.cwd(), profilePath)} and REPORT.md`); }
 })();

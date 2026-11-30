@@ -972,7 +972,11 @@ detector starts from it and `setPilot` puts the pilot's own profile on top (`mer
 tests run without it (null), except test/community.js. A change needs gains from 2+ pilots (pilots = chosen names), no
 lost confirmed trick, no returning rejected call, and no benchmark drop (`PW_COMMUNITY=file npm run bench`). The owner
 approves: a weekly scheduled task runs it and opens a pull request, and also works the to-do list (rule changes per
-"When asked to analyze the calibration data"). Takes ~12 min on 22 flights (2 cores).
+"When asked to analyze the calibration data"). **Speed** (owner, 2026-11-30: the weekly run sat for hours on one step with 587 flights):
+worker threads (`--jobs`, default every core; `startFleet` / `workerMain`), every labelled or flagged flight plus a fixed sample of
+unlabelled ones (`--plain=60`, `--plain=all`; chosen by a hash of the flight id, so the same each week; their calls only count as faint
+keeps), and a progress line every 25 flights per pass. Same report as the old serial run on the same flights (checked on 12); 1.5x on
+2 cores there. The per-pilot cap is applied over all runs in the main thread (`capEvidence` in tools/evidence.js; `load(files, { only, noCap })`).
 **Judge the community** (main menu, only when the pilot name is heyheykoolaid, like the Flight desk; `JG` in dropoff.js): today's posted leaderboard runs on the current map are re-flown;
 moments where the game now calls something else, no longer calls it, makes a new call, or is unsure (< 75%) are
 listed (not the pilot's own runs); each opens as a guest review of that one call. Its verdicts, like the Flight desk's, are
