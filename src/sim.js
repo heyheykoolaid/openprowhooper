@@ -8308,7 +8308,17 @@
     'Lifeboat Squeeze': 'Lifeboat Squeeze',
     'Chandelier Hoop': 'Chandelier Hoop',
     'Slide Tube': 'Slide Tube',
-    'Tunnel': 'Tunnel'
+    'Tunnel': 'Tunnel',
+    // Koolaid School Haunt's Hauntland and skate park (2026-11-30)
+    'Coaster Bay': 'Through the Coaster Supports',
+    'Coaster Station': 'Through the Coaster Station',
+    'Coaster Tunnel': 'Coaster Tunnel',
+    'Hauntland Gate': 'Through the Hauntland Gate',
+    'Ferris Wheel': 'Through the Ferris Wheel',
+    'Carousel': 'Through the Carousel',
+    'Shade Frame Bay': 'Through the Shade Frame',
+    'Full Pipe': 'Through the Full Pipe',
+    'Skate Wall Window': 'Skate Wall Window'
   };
   const GAP_PLACE =
     /^(under|through|into|out of|down)\b|\b(gap|tunnel|door|doors|doorway|window|arch|squeeze|run|hoop|tube|slot|grid|skylight|bay|alley|spine|pit|witness me|blood oath|top|side|gate|frame|ring)$/i;

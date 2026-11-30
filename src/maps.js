@@ -5052,6 +5052,683 @@
       string(v3(25.25, 3.1, -1.65), v3(33.6, 3.6, -3), 0.7);
       string(v3(4, 2.8, 18.15), v3(-15, 5.2, 20.6), 1.2);
     }
+    // ================= Hauntland and the skate park (owner, 2026-11-30: "an old abandoned theme park with a big creepy wooden
+    // rollercoaster, and elsewhere, a cool skate park section … don't interfere with the playground … all the helpers necessary
+    // for performing tricks, and proper gap names"). Added last, with its own random stream, so nothing above moves. Hauntland is
+    // east of the portable (x 40-91), the skate park south of the school (z 44-86).
+    {
+      const { slabOU } = parts(K);
+      let sd = 30111130;
+      const rn = () => {
+          sd = (sd * 1664525 + 1013904223) >>> 0;
+          return sd / 4294967296;
+        },
+        ra = (a, b) => a + (b - a) * rn();
+      // a straight member between two points (t: half its thickness)
+      const beam = (o, a, b, t, mat, opts = NS) => {
+        const dx = b.x - a.x,
+          dy = b.y - a.y,
+          dz = b.z - a.z,
+          hl = Math.hypot(dx, dz);
+        return box(
+          o,
+          v3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2),
+          v3(Math.hypot(hl, dy) / 2, t, t),
+          mat,
+          Math.atan2(-dz, dx),
+          0,
+          Math.atan2(dy, hl),
+          opts
+        );
+      };
+      const gapAt = (name, c, n, u, hu, hv) => O(name, 'gap', { gap: { c, n, hu, hv, u } });
+
+      // ---------------- The Splinter: a wooden out-and-back coaster. Station at x 54 (z 38-51), a lift north to 24 m, a turn,
+      // the first drop south, a camel hill, a turn, back north through the tunnel, a turn, south again, the brake run west.
+      const pts = [];
+      const L = (x0, z0, x1, z1, y0, y1, ease = true) => {
+        const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.25));
+        for (let i = pts.length ? 1 : 0; i <= n; i++) {
+          const t = i / n,
+            s = ease ? t * t * (3 - 2 * t) : t;
+          pts.push({ x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, y: y0 + (y1 - y0) * s });
+        }
+      };
+      const A = (cx, cz, r, a0, a1, y0, y1) => {
+        const n = Math.max(4, Math.ceil((Math.abs(a1 - a0) * r) / 0.25));
+        for (let i = 1; i <= n; i++) {
+          const t = i / n,
+            a = a0 + (a1 - a0) * t,
+            s = t * t * (3 - 2 * t);
+          pts.push({ x: cx + r * Math.cos(a), z: cz + r * Math.sin(a), y: y0 + (y1 - y0) * s });
+        }
+      };
+      const PI = Math.PI;
+      L(54, 51, 54, 38, 1.5, 1.5, false);
+      L(54, 38, 54, 35, 1.5, 2);
+      L(54, 35, 54, 0, 2, 24, false); // the lift hill
+      A(59.5, 0, 5.5, PI, 2 * PI, 24, 23.5);
+      L(65, 0, 65, 4, 23.5, 23);
+      L(65, 4, 65, 24, 23, 2); // the first drop
+      L(65, 24, 65, 34, 2, 13);
+      L(65, 34, 65, 42, 13, 3.5);
+      L(65, 42, 65, 45, 3.5, 4);
+      A(71.5, 45, 6.5, PI, 0, 4, 6);
+      L(78, 45, 78, 40, 6, 6);
+      L(78, 40, 78, 32, 6, 11);
+      L(78, 32, 78, 22, 11, 1.8);
+      L(78, 22, 78, 12, 1.8, 1.8); // the tunnel
+      L(78, 12, 78, 4, 1.8, 9);
+      L(78, 4, 78, 0, 9, 8);
+      A(83.5, 0, 5.5, PI, 2 * PI, 8, 7);
+      L(89, 0, 89, 8, 7, 5);
+      L(89, 8, 89, 18, 5, 9);
+      L(89, 18, 89, 30, 9, 3);
+      L(89, 30, 89, 51, 3, 3.5);
+      A(84, 51, 5, 0, PI / 2, 3.5, 2.5);
+      L(84, 56, 59, 56, 2.5, 1.6); // the brake run
+      A(59, 51, 5, PI / 2, PI, 1.6, 1.5);
+      pts.pop(); // back where it began
+      const cum = [0];
+      for (let i = 1; i <= pts.length; i++) {
+        const a = pts[i - 1],
+          b = pts[i % pts.length];
+        cum.push(cum[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
+      }
+      const TOT = cum[pts.length],
+        N = Math.round(TOT / 2.5),
+        S = [];
+      for (let i = 0, k = 0; i < N; i++) {
+        const d = (i * TOT) / N;
+        while (cum[k + 1] < d) k++;
+        const a = pts[k],
+          b = pts[(k + 1) % pts.length],
+          t = (d - cum[k]) / (cum[k + 1] - cum[k] || 1);
+        S.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
+      }
+      const inSt = p => p.x > 53 && p.x < 55 && p.z > 37.6 && p.z < 51.4,
+        inTu = p => p.x > 77 && p.x < 79 && p.z > 11.8 && p.z < 22.2,
+        nx = i => S[(i + 1) % N],
+        special = i => (inSt(S[i]) && inSt(nx(i)) ? 'st' : inTu(S[i]) && inTu(nx(i)) ? 'tu' : ''),
+        hd = i => Math.atan2(nx(i).z - S[i].z, nx(i).x - S[i].x),
+        angd = (u, v) => Math.abs(Math.atan2(Math.sin(u - v), Math.cos(u - v))),
+        tan = i => {
+          const a = S[(i - 1 + N) % N],
+            b = nx(i),
+            dx = b.x - a.x,
+            dz = b.z - a.z,
+            h = Math.hypot(dx, dz) || 1;
+          return [dx / h, dz / h];
+        };
+      // the car stalled two thirds up the lift, and how much higher it makes the track there
+      const CARZ = 11;
+      // the track: a timber deck with two steel rails, in sections of 2-3 bays; each section is an over/under along itself
+      const trackSeg = (o, a, b) => {
+        const dx = b.x - a.x,
+          dz = b.z - a.z,
+          hl = Math.hypot(dx, dz) || 1,
+          lx = -dz / hl,
+          lz = dx / hl;
+        box(
+          o,
+          v3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2),
+          v3(Math.hypot(hl, b.y - a.y) / 2 + 0.06, 0.1, 0.8),
+          'coasterDark',
+          Math.atan2(-dz, dx),
+          0,
+          Math.atan2(b.y - a.y, hl),
+          NS
+        );
+        for (const s of [-1, 1])
+          pipe(
+            o,
+            v3(a.x + lx * s * 0.55, a.y + 0.14, a.z + lz * s * 0.55),
+            v3(b.x + lx * s * 0.55, b.y + 0.14, b.z + lz * s * 0.55),
+            0.03,
+            'darkMetal',
+            {
+              noCollide: true
+            }
+          );
+      };
+      for (let i = 0; i < N; ) {
+        const sp = special(i);
+        let j = i + 1;
+        while (j < N && special(j) === sp && j - i < 3 && angd(hd(j), hd(i)) < (j - i === 1 ? 0.6 : 0.3)) j++;
+        const o = O('Coaster Track', sp ? 'deco' : 'overunder');
+        let lo = 1e9,
+          hi = -1e9,
+          car = false;
+        for (let k = i; k < j; k++) {
+          trackSeg(o, S[k], nx(k));
+          lo = Math.min(lo, S[k].y, nx(k).y);
+          hi = Math.max(hi, S[k].y, nx(k).y);
+          if (Math.abs(S[k].x - 54) < 0.5 && Math.abs(S[k].z - CARZ) < 3) car = true;
+        }
+        if (!sp) {
+          const a = S[i],
+            b = S[j % N];
+          o.obstacle = { a: v3(a.x, 0, a.z), b: v3(b.x, 0, b.z), under: lo - 0.24, over: hi + (car ? 1.3 : 0.22) };
+          if (lo > 10) o.obstacle.floor = lo - 9; // under a high track, unders count only within 9 m of it
+        }
+        i = j;
+      }
+      // the bents: two splayed timber legs under every sample, a cap under the deck, X-braced in panels of ~3 m; longitudinal
+      // ties on every third bay of the tall ones. The bays between bents are gaps (through the supports, sideways)
+      const bentP = [];
+      const bents = O('Coaster Supports', 'deco');
+      for (let i = 0; i < N; i++) {
+        const p = S[i];
+        if (inSt(p) || inTu(p) || p.y < 0.7) {
+          bentP.push(null);
+          continue;
+        }
+        const [tx, tz] = tan(i),
+          lx = -tz,
+          lz = tx,
+          top = p.y - 0.12,
+          wg = 1.0 + 0.085 * top,
+          P = (s, y) => {
+            const w = 1.0 + (wg - 1.0) * (1 - y / top);
+            return v3(p.x + lx * s * w, y, p.z + lz * s * w);
+          };
+        bentP.push(P);
+        for (const s of [-1, 1]) {
+          beam(bents, P(s, 0), P(s, top), 0.09, 'coasterWood');
+          const f = P(s, 0);
+          box(bents, v3(f.x, 0.1, f.z), v3(0.17, 0.1, 0.17), 'concrete', 0, 0, 0, NS);
+        }
+        beam(bents, P(-1, top - 0.1), P(1, top - 0.1), 0.08, 'coasterWood');
+        if (top > 3.2) {
+          const np = Math.ceil((top - 0.4) / 3.2),
+            ph = (top - 0.2) / np;
+          for (let k = 0; k < np; k++) {
+            const y0 = k ? k * ph : 0.35,
+              y1 = (k + 1) * ph - 0.2;
+            if (k) beam(bents, P(-1, y0), P(1, y0), 0.06, 'coasterWood');
+            beam(bents, P(-1, y0 + 0.08), P(1, y1), 0.04, 'coasterDark');
+            beam(bents, P(1, y0 + 0.08), P(-1, y1), 0.04, 'coasterDark');
+          }
+        }
+      }
+      for (let i = 0; i < N; i++) {
+        const P0 = bentP[i],
+          P1 = bentP[(i + 1) % N];
+        if (!P0 || !P1) continue;
+        const a = S[i],
+          b = nx(i),
+          top = Math.min(a.y, b.y) - 0.38;
+        if (i % 3 === 0 && top > 8)
+          for (const h of [6, 12, 18]) if (h < top - 1.5) for (const s of [-1, 1]) beam(bents, P0(s, h), P1(s, h), 0.05, 'coasterWood');
+        if (top < 2) continue;
+        const dx = b.x - a.x,
+          dz = b.z - a.z,
+          hl = Math.hypot(dx, dz);
+        if (hl < 1.2) continue;
+        gapAt(
+          'Coaster Bay',
+          v3((a.x + b.x) / 2, (0.1 + top) / 2, (a.z + b.z) / 2),
+          v3(-dz / hl, 0, dx / hl),
+          v3(dx / hl, 0, dz / hl),
+          hl / 2 - 0.3,
+          (top - 0.1) / 2
+        );
+      }
+      // the lift's chain, and the car that never made it to the top
+      const lift = O('Coaster Lift Chain', 'deco');
+      pipe(lift, v3(54, 2.12, 35), v3(54, 24.12, 0), 0.025, 'coasterRust', { noCollide: true });
+      {
+        const cy = 2 + (22 * (35 - CARZ)) / 35,
+          th = Math.atan2(22, 35),
+          car = O('Stalled Coaster Car', 'deco');
+        // on the deck: out along the track's normal (0, cos th, sin th); the lap bar a little behind its middle
+        box(car, v3(54, cy + 0.52 * Math.cos(th), CARZ + 0.52 * Math.sin(th)), v3(0.95, 0.42, 0.72), 'fadedRed', PI / 2, 0, th, NS);
+        box(
+          car,
+          v3(54, cy + 1.0 * Math.cos(th) - 0.3 * Math.sin(th), CARZ + 1.0 * Math.sin(th) + 0.3 * Math.cos(th)),
+          v3(0.06, 0.08, 0.64),
+          'darkMetal',
+          PI / 2,
+          0,
+          th,
+          NS
+        );
+      }
+      // two cars lying where they fell, between the lift and the drop
+      for (const [x, z, ry, rx] of [
+        [60.2, 30.5, 0.4, 1.35],
+        [59.4, 34.2, 2.1, 0.2]
+      ]) {
+        const fc = O('Fallen Coaster Car', 'deco');
+        box(fc, v3(x, rx > 1 ? 0.72 : 0.42, z), v3(0.95, 0.42, 0.72), rx > 1 ? 'fadedRed' : 'fadedBlue', ry, rx, 0);
+      }
+      // the station: a long roof on posts over the track, a boarding platform, its sign; flown through end to end
+      {
+        const st = O('Coaster Station', 'deco');
+        box(st, v3(54, 0.68, 44.5), v3(0.8, 0.68, 6.9), 'coasterDark', 0, 0, 0, NS); // the track's bed
+        box(st, v3(52.15, 0.6, 44.5), v3(0.95, 0.6, 6.9), 'oldWood', 0, 0, 0, NS); // the boarding platform
+        for (const x of [50.9, 57.1]) for (const z of [37.4, 44.5, 51.6]) polePost('Station Post', x, z, 4.48, 'coasterWood', 0.1);
+        slabOU('Coaster Station Roof', v3(54, 4.6, 44.5), v3(3.3, 0.12, 7.4), 'roofDark');
+        const fa = O('Coaster Station Sign', 'deco');
+        box(fa, v3(54, 5.15, 51.95), v3(3.0, 0.42, 0.04), 'coasterDark', 0, 0, 0, NS);
+        fa.vis.push({ shape: 'sign', c: v3(54, 5.15, 52.0), w: 5.6, h: 0.7, ry: 0, mat: 'signSplinter', alpha: true, glow: true });
+        for (const z of [38.1, 50.9]) gapAt('Coaster Station', v3(54, 3.08, z), v3(0, 0, 1), v3(1, 0, 0), 2.5, 1.33);
+      }
+      // the tunnel on the way back north: timber walls, a roof, dark inside
+      {
+        const tu = O('Coaster Tunnel', 'deco');
+        for (const x of [76.25, 79.75]) box(tu, v3(x, 2.35, 17), v3(0.15, 2.35, 5.2), 'coasterDark', 0, 0, 0, NS);
+        box(tu, v3(78, 0.8, 17), v3(1.35, 0.8, 5.2), 'coasterDark', 0, 0, 0, NS); // under the track
+        slabOU('Coaster Tunnel Roof', v3(78, 4.82, 17), v3(1.92, 0.12, 5.25), 'roofDark');
+        for (const z of [12.15, 21.85]) gapAt('Coaster Tunnel', v3(78, 3.38, z), v3(0, 0, 1), v3(1, 0, 0), 1.4, 1.2);
+      }
+
+      // ---------------- the gate, the ticket booth, the drop tower, the carousel, the Ferris wheel
+      {
+        const gt = O('Hauntland Gate', 'overunder', { obstacle: { a: v3(47, 0, 24.6), b: v3(47, 0, 32.4), under: 5.55, over: 6.28 } });
+        for (const z of [24.0, 33.0]) {
+          box(gt, v3(47, 3.2, z), v3(0.6, 3.2, 0.6), 'coasterDark');
+          pipe(gt, v3(47, 6.4, z), v3(47, 7.6, z), 0.5, 'coasterRust', { cone: 4, noCollide: true });
+        }
+        box(gt, v3(47, 5.9, 28.5), v3(0.3, 0.35, 3.9), 'coasterDark');
+        for (const [x, ry] of [
+          [46.68, -PI / 2],
+          [47.32, PI / 2]
+        ])
+          gt.vis.push({ shape: 'sign', c: v3(x, 5.9, 28.5), w: 7.2, h: 0.62, ry, mat: 'signHauntland', alpha: true, glow: true });
+        gapAt('Hauntland Gate', v3(47, 2.75, 28.5), v3(1, 0, 0), v3(0, 0, 1), 3.7, 2.65);
+        const tb = O('Ticket Booth', 'deco');
+        box(tb, v3(44.8, 1.2, 22), v3(0.8, 1.2, 1.1), 'fadedRed');
+        box(tb, v3(44.8, 2.5, 22), v3(1.05, 0.1, 1.35), 'coasterDark');
+        box(tb, v3(45.62, 1.45, 22), v3(0.02, 0.35, 0.6), 'litWindow', 0, 0, 0, { noCollide: true });
+      }
+      {
+        polePost('Drop Tower', 47.5, 14, 32, 'coasterRust', 0.55);
+        const dt = O('Drop Tower Seats', 'deco');
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * 2 * PI;
+          box(
+            dt,
+            v3(47.5 + 1.2 * Math.cos(a), 13.6, 14 + 1.2 * Math.sin(a)),
+            v3(0.32, 0.45, 0.3),
+            k % 2 ? 'fadedBlue' : 'fadedRed',
+            -a,
+            0,
+            0,
+            NS
+          );
+        }
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * 2 * PI;
+          box(dt, v3(47.5 + 0.7 * Math.cos(a), 13.9, 14 + 0.7 * Math.sin(a)), v3(0.13, 0.2, 0.3), 'darkMetal', -a, 0, 0, NS);
+        }
+        box(dt, v3(47.5, 32.3, 14), v3(0.9, 0.3, 0.9), 'darkMetal', 0, 0, 0, NS);
+        dt.vis.push({ shape: 'sphere', c: v3(47.5, 32.75, 14), r: 0.16, mat: 'bulbPink', glow: true });
+      }
+      {
+        const CX = 43,
+          CZ = 45;
+        const cb = O('Carousel', 'deco');
+        disc(cb, v3(CX, 0.25, CZ), 4.2, 0.2, 'coasterDark');
+        polePost('Carousel Pole', CX, CZ, 4.4, 'carouselGold', 0.32);
+        const cn = O('Carousel Canopy', 'overunder', {
+          round: { c: v3(CX, 0, CZ), r: 4.5, under: 4.3, over: 6.05 },
+          obstacle: { a: v3(CX - 4.5, 0, CZ), b: v3(CX + 4.5, 0, CZ), under: 4.3, over: 6.05 }
+        });
+        disc(cn, v3(CX, 4.45, CZ), 4.5, 0.07, 'fadedRed');
+        cn.vis.push({ shape: 'pipe', a: v3(CX, 4.5, CZ), b: v3(CX, 6.0, CZ), r: 4.6, mat: 'fadedRed', cone: 16 });
+        box(cn, v3(CX, 4.95, CZ), v3(2.2, 0.4, 2.2), 'fadedRed', 0, 0, 0, { noDraw: true });
+        box(cn, v3(CX, 5.55, CZ), v3(1.0, 0.25, 1.0), 'fadedRed', 0, 0, 0, { noDraw: true });
+        for (let k = 0; k < 16; k++) {
+          const a0 = (k / 16) * 2 * PI,
+            a1 = ((k + 1) / 16) * 2 * PI;
+          pipe(
+            cn,
+            v3(CX + 4.6 * Math.cos(a0), 4.42, CZ + 4.6 * Math.sin(a0)),
+            v3(CX + 4.6 * Math.cos(a1), 4.42, CZ + 4.6 * Math.sin(a1)),
+            0.05,
+            'carouselGold',
+            {
+              noCollide: true
+            }
+          );
+        }
+        const HC = ['hoodWhite', 'playTeal', 'playPink', 'hoodWhite'];
+        for (let k = 0; k < 8; k++) {
+          const a = ((k + 0.5) / 8) * 2 * PI,
+            x = CX + 3.3 * Math.cos(a),
+            z = CZ + 3.3 * Math.sin(a),
+            y = ra(1.05, 1.6),
+            ry = -a + PI / 2;
+          pipe(cb, v3(x, 0.45, z), v3(x, 4.38, z), 0.04, 'carouselGold', NS);
+          if (k === 5) continue; // its horse lies on the boards
+          box(cb, v3(x, y, z), v3(0.48, 0.16, 0.13), HC[k % 4], ry, 0, 0, NS);
+          box(cb, v3(x + 0.42 * Math.cos(ry), y + 0.25, z - 0.42 * Math.sin(ry)), v3(0.12, 0.2, 0.09), HC[k % 4], ry, 0, 0.5, NS);
+        }
+        box(cb, v3(CX + 2.6, 0.6, CZ - 1.5), v3(0.48, 0.13, 0.16), 'playTeal', 0.7, 0, 0, NS);
+        for (const s of [-1, 1]) gapAt('Carousel', v3(CX, 2.37, CZ + s * 1.75), v3(1, 0, 0), v3(0, 0, 1), 1.15, 1.8);
+      }
+      {
+        // the Ferris wheel, its axle along x: two rims of 24 tubes, 16 spokes each, 8 gondolas (the lowest one fell off)
+        const WX = 71.5,
+          WY = 10,
+          WZ = 8,
+          R = 8.5;
+        const fw = O('Ferris Wheel', 'overunder', {
+          obstacle: { a: v3(WX, 0, WZ - R - 0.1), b: v3(WX, 0, WZ + R + 0.1), under: 0.95, over: WY + R + 0.12 }
+        });
+        const rim = (a, x) => v3(x, WY + R * Math.sin(a), WZ + R * Math.cos(a));
+        for (const x of [WX - 0.55, WX + 0.55]) {
+          for (let k = 0; k < 24; k++) pipe(fw, rim((k / 24) * 2 * PI, x), rim(((k + 1) / 24) * 2 * PI, x), 0.08, 'wheelWhite', NS);
+          for (let k = 0; k < 16; k++) {
+            const a = (k / 16) * 2 * PI;
+            pipe(fw, v3(x, WY + 0.3 * Math.sin(a), WZ + 0.3 * Math.cos(a)), rim(a, x), 0.04, 'wheelWhite', NS);
+          }
+        }
+        pipe(fw, v3(WX - 1.35, WY, WZ), v3(WX + 1.35, WY, WZ), 0.25, 'darkMetal', NS);
+        for (const x of [WX - 1.35, WX + 1.35]) {
+          for (const s of [-1, 1]) beam(fw, v3(x, 0, WZ + s * 4.6), v3(x, WY, WZ), 0.14, 'wheelWhite');
+          beam(fw, v3(x, 4, WZ - 2.76), v3(x, 4, WZ + 2.76), 0.08, 'wheelWhite');
+        }
+        for (let k = 0; k < 8; k++) {
+          const a = -PI / 2 + PI / 8 + (k / 8) * 2 * PI;
+          if (k === 7) continue; // lying on the ground beside the wheel
+          const p = rim(a, WX),
+            tilt = k === 2 ? 0.35 : 0;
+          pipe(fw, v3(WX - 0.55, p.y, p.z), v3(WX + 0.55, p.y, p.z), 0.03, 'darkMetal', NS);
+          pipe(fw, v3(WX, p.y, p.z), v3(WX, p.y - 0.4, p.z + tilt * 0.4), 0.035, 'darkMetal', NS); // its hanger
+          box(fw, v3(WX, p.y - 0.75, p.z + tilt), v3(0.4, 0.4, 0.5), k % 2 ? 'fadedBlue' : 'fadedRed', 0, tilt, 0, NS);
+        }
+        const gd = O('Fallen Gondola', 'deco');
+        box(gd, v3(WX + 2.6, 0.4, WZ - 2.2), v3(0.4, 0.4, 0.5), 'fadedRed', 0.6, 0, 0.25);
+        for (let k = 0; k < 16; k++) {
+          const a = ((k + 0.5) / 16) * 2 * PI;
+          gapAt(
+            'Ferris Wheel',
+            v3(WX, WY + 5.5 * Math.sin(a), WZ + 5.5 * Math.cos(a)),
+            v3(1, 0, 0),
+            v3(0, Math.cos(a), -Math.sin(a)),
+            0.7,
+            1.1
+          );
+        }
+        gapAt('Under the Ferris Wheel', v3(WX, 0.6, WZ), v3(1, 0, 0), v3(0, 0, 1), 1.0, 0.5);
+      }
+
+      // ---------------- the skate park, south of the school: a pool-style bowl, a vert ramp, a mini ramp, a full pipe, a street
+      // section under a steel shade frame (stairs and handrail, rails, a funbox), a painted wall with a window, lights
+      const SK = NS;
+      // a quarter pipe across z0..z1: the transition rises from x0 toward x0 + dir * R, a vertical ext, coping; behind it a deck
+      // D deep on posts (left open under, a gap at each end, when open)
+      const qp = (o, x0, dir, z0, z1, R, ext, mat, D, deckName, open) => {
+        const w = (z1 - z0) / 2,
+          zc = (z0 + z1) / 2,
+          K6 = Math.max(4, Math.round(R * 2));
+        let prev = [x0, 0];
+        for (let k = 1; k <= K6; k++) {
+          const f = ((k / K6) * PI) / 2,
+            cur = [x0 + dir * R * Math.sin(f), R - R * Math.cos(f)],
+            fm = (((k - 0.5) / K6) * PI) / 2,
+            dx = Math.abs(cur[0] - prev[0]),
+            dy = cur[1] - prev[1];
+          box(
+            o,
+            v3((prev[0] + cur[0]) / 2 + dir * 0.06 * Math.sin(fm), (prev[1] + cur[1]) / 2 - 0.06 * Math.cos(fm), zc),
+            v3(Math.hypot(dx, dy) / 2 + 0.02, 0.06, w),
+            mat,
+            0,
+            0,
+            dir * Math.atan2(dy, dx),
+            SK
+          );
+          for (const s of [-1, 1]) {
+            const hgt = Math.min(prev[1], cur[1]);
+            if (hgt > 0.05)
+              box(o, v3((prev[0] + cur[0]) / 2, hgt / 2, zc + s * (w - 0.02)), v3(dx / 2, hgt / 2, 0.02), 'rampWood', 0, 0, 0, SK);
+          }
+          prev = cur;
+        }
+        const xc = x0 + dir * R,
+          top = R + ext;
+        box(o, v3(xc + dir * 0.06, top / 2, zc), v3(0.06, top / 2, w), mat, 0, 0, 0, SK);
+        pipe(o, v3(xc, top, z0), v3(xc, top, z1), 0.04, 'galv', SK);
+        const dk = deckName ? slabOU(deckName, v3(xc + dir * (0.12 + D / 2), top - 0.06, zc), v3(D / 2, 0.06, w), 'rampWood') : o;
+        if (!deckName) box(o, v3(xc + dir * (0.12 + D / 2), top - 0.06, zc), v3(D / 2, 0.06, w), 'rampWood', 0, 0, 0, SK);
+        const xb = xc + dir * (0.12 + D - 0.08);
+        for (const z of [z0 + 0.08, zc, z1 - 0.08]) pipe(dk, v3(xb, 0, z), v3(xb, top - 0.12, z), 0.05, 'darkMetal', SK);
+        if (!open) box(o, v3(xb + dir * 0.03, (top - 0.12) / 2, zc), v3(0.02, (top - 0.12) / 2, w), 'rampWood', 0, 0, 0, SK);
+        rail(dk, xb, zc, top, w, false, 'darkMetal', 0.5);
+        if (open)
+          for (const z of [z0 + 0.5, z1 - 0.5])
+            gapAt(
+              'Under the ' + deckName,
+              v3(xc + dir * (0.12 + D / 2), (top - 0.12) / 2, z),
+              v3(0, 0, 1),
+              v3(1, 0, 0),
+              D / 2 - 0.3,
+              (top - 0.12) / 2 - 0.12
+            );
+      };
+      // the vert ramp: 3 m transitions, 0.4 m of vert, decks open underneath
+      {
+        const vr = O('Vert Ramp', 'deco');
+        qp(vr, -4, 1, 48, 56, 3, 0.4, 'rampWood', 2.5, 'Vert Deck', true);
+        qp(vr, -8, -1, 48, 56, 3, 0.4, 'rampWood', 2.5, 'Vert Deck', true);
+      }
+      // the mini ramp
+      {
+        const mr = O('Mini Ramp', 'deco');
+        qp(mr, -10.5, 1, 73.5, 78.5, 1.2, 0.1, 'rampWood', 1.5, null, false);
+        qp(mr, -13.5, -1, 73.5, 78.5, 1.2, 0.1, 'rampWood', 1.5, null, false);
+      }
+      // the bowl: a round pool, its floor 4.3 m across the flat, 2 m transitions, coping at 2.2 m, a deck round it; a steel
+      // beam across it to loop
+      {
+        const BX = -27,
+          BZ = 62,
+          RF = 4.3,
+          RB = 2.0,
+          TOPB = 2.2,
+          RD = 8.6,
+          NB = 28;
+        const bw = O('Skate Bowl', 'deco');
+        for (let j = 0; j < NB; j++) {
+          const am = ((j + 0.5) / NB) * 2 * PI,
+            cx = Math.cos(am),
+            cz = Math.sin(am),
+            ryy = -am,
+            half = Math.sin(PI / NB) * 1.04;
+          let prev = [RF, 0];
+          for (let k = 1; k <= 5; k++) {
+            const f = ((k / 5) * PI) / 2,
+              fm = (((k - 0.5) / 5) * PI) / 2,
+              cur = [RF + RB * Math.sin(f), RB - RB * Math.cos(f)],
+              dr = cur[0] - prev[0],
+              dy = cur[1] - prev[1],
+              r = (prev[0] + cur[0]) / 2 + 0.06 * Math.sin(fm);
+            box(
+              bw,
+              v3(BX + r * cx, (prev[1] + cur[1]) / 2 - 0.06 * Math.cos(fm), BZ + r * cz),
+              v3(Math.hypot(dr, dy) / 2 + 0.02, 0.06, r * half + 0.02),
+              'poolPaint',
+              ryy,
+              0,
+              Math.atan2(dy, dr),
+              SK
+            );
+            prev = cur;
+          }
+          const rv = RF + RB + 0.06;
+          box(bw, v3(BX + rv * cx, TOPB / 2, BZ + rv * cz), v3(0.06, TOPB / 2, rv * half + 0.02), 'poolPaint', ryy, 0, 0, SK);
+          const rm = (RF + RB + 0.12 + RD) / 2;
+          box(
+            bw,
+            v3(BX + rm * cx, TOPB - 0.06, BZ + rm * cz),
+            v3((RD - RF - RB - 0.12) / 2, 0.06, RD * half + 0.02),
+            'skateConcrete',
+            ryy,
+            0,
+            0,
+            SK
+          );
+          box(
+            bw,
+            v3(BX + (RD - 0.08) * cx, (TOPB - 0.12) / 2, BZ + (RD - 0.08) * cz),
+            v3(0.08, (TOPB - 0.12) / 2, RD * half + 0.02),
+            'skateConcrete',
+            ryy,
+            0,
+            0,
+            SK
+          );
+          const a0 = (j / NB) * 2 * PI,
+            a1 = ((j + 1) / NB) * 2 * PI,
+            rc = RF + RB;
+          pipe(
+            bw,
+            v3(BX + rc * Math.cos(a0), TOPB, BZ + rc * Math.sin(a0)),
+            v3(BX + rc * Math.cos(a1), TOPB, BZ + rc * Math.sin(a1)),
+            0.045,
+            'galv',
+            SK
+          );
+        }
+        for (const s of [-1, 1]) {
+          const x = BX + s * (RD - 0.6);
+          pipe(bw, v3(x, TOPB, BZ), v3(x, 3.35, BZ), 0.08, 'coasterRust', SK);
+        }
+        bar('Bowl Beam', v3(BX - RD + 0.6, 3.45, BZ), v3(BX + RD - 0.6, 3.45, BZ), 0.1, 'coasterRust');
+      }
+      // the full pipe: a concrete tube 4.2 m inside, 9 m long, on cradles; flown through end to end
+      {
+        const FX = -27,
+          FY = 2.3,
+          RI2 = 2.1,
+          fp = O('Full Pipe', 'deco');
+        for (let k = 0; k < 20; k++) {
+          const th = ((k + 0.5) / 20) * 2 * PI,
+            rr2 = RI2 + 0.1;
+          box(
+            fp,
+            v3(FX + rr2 * Math.cos(th), FY + rr2 * Math.sin(th), 78.5),
+            v3(rr2 * Math.sin(PI / 20) * 1.06, 0.1, 4.5),
+            'skateConcrete',
+            0,
+            0,
+            th - PI / 2,
+            SK
+          );
+        }
+        for (const z of [75, 82]) for (const s of [-1, 1]) box(fp, v3(FX + s * 1.6, 0.35, z), v3(0.45, 0.35, 0.4), 'concrete', 0, 0, 0, SK);
+        for (const z of [74.3, 82.7]) gapAt('Full Pipe', v3(FX, FY, z), v3(0, 0, 1), v3(1, 0, 0), 1.4, 1.4);
+      }
+      // the street section under the shade frame: steel posts (poles), beams (over/unders), its four bays seen from above (gaps)
+      {
+        for (const x of [4, 11, 18]) for (const z of [60, 68, 76]) polePost('Shade Post', x, z, 4.72, 'darkMetal', 0.12);
+        for (const z of [60, 68, 76]) bar('Shade Beam', v3(3.8, 4.85, z), v3(18.2, 4.85, z), 0.1, 'darkMetal');
+        for (const x of [4, 11, 18]) bar('Shade Beam', v3(x, 5.07, 59.8), v3(x, 5.07, 76.2), 0.1, 'darkMetal');
+        for (const x of [7.5, 14.5])
+          for (const z of [64, 72]) gapAt('Shade Frame Bay', v3(x, 4.96, z), v3(0, 1, 0), v3(1, 0, 0), 3.3, 3.75);
+        // a raised plaza, five steps down its west side with a handrail, a rail along its north edge
+        const pz = O('Skate Plaza', 'deco');
+        box(pz, v3(14.7, 0.6, 68), v3(2.7, 0.6, 6), 'skateConcrete', 0, 0, 0, SK);
+        for (let k = 0; k < 5; k++) {
+          const t = 1.0 - 0.2 * k;
+          box(pz, v3(11.8 - 0.4 * k, t / 2, 64.5), v3(0.2, t / 2, 2), 'skateConcrete', 0, 0, 0, SK);
+        }
+        bar('Stair Handrail', v3(12.4, 2.1, 64.5), v3(10.0, 0.9, 64.5), 0.04, 'galv');
+        const hr = O('Stair Handrail Posts', 'deco');
+        for (const [x, y0, y1] of [
+          [12.3, 1.2, 2.05],
+          [11.0, 0.6, 1.4],
+          [10.1, 0.2, 0.92]
+        ])
+          pipe(hr, v3(x, y0, 64.5), v3(x, y1, 64.5), 0.03, 'galv', SK);
+        const pr = O('Plaza Rail', 'deco');
+        pipe(pr, v3(12.6, 1.7, 74.45), v3(17.0, 1.7, 74.45), 0.04, 'galv');
+        for (const x of [12.8, 16.8]) pipe(pr, v3(x, 0, 74.45), v3(x, 1.66, 74.45), 0.035, 'galv', SK);
+        const fb = O('Flat Bar', 'deco');
+        pipe(fb, v3(4.8, 0.45, 64.5), v3(9.2, 0.45, 64.5), 0.035, 'galv');
+        for (const x of [5.2, 8.8]) pipe(fb, v3(x, 0, 64.5), v3(x, 0.42, 64.5), 0.03, 'galv', SK);
+        const fx = O('Funbox', 'deco');
+        box(fx, v3(6.5, 0.3, 72), v3(1.2, 0.3, 2), 'rampWood', 0, 0, 0, SK);
+        for (const s of [-1, 1]) {
+          const ang = Math.atan2(0.6, 1.6);
+          box(fx, v3(6.5 + s * 2.0, 0.3, 72), v3(Math.hypot(1.6, 0.6) / 2, 0.04, 2), 'rampWood', 0, 0, -s * ang, SK);
+        }
+        pipe(fx, v3(5.3, 0.6, 70), v3(5.3, 0.6, 74), 0.03, 'galv', { noCollide: true });
+      }
+      // the wall along the south edge, painted both sides, a window through it
+      {
+        const wl = O('Skate Wall', 'deco'),
+          WZ2 = 85.1,
+          T = 0.13,
+          art = (names, w) =>
+            names.map((name, i) => ({
+              name,
+              x: (i + 0.5) / names.length + ra(-0.04, 0.04),
+              y: ra(1.25, 1.5),
+              h: Math.min(2.1, w / names.length - 0.4),
+              rot: ra(-0.05, 0.05)
+            }));
+        box(wl, v3(-12.5, 1.4, WZ2), v3(7.5, 1.4, T), 'skateConcrete', 0, 0, 0, {
+          noSurvey: true,
+          graffiti: 'north',
+          art: art(['rodfpv', 'roguemonkey', 'mopenguinz', 'heyhey'], 15)
+        });
+        box(wl, v3(3.5, 1.4, WZ2), v3(6.5, 1.4, T), 'skateConcrete', 0, 0, 0, {
+          noSurvey: true,
+          graffiti: 'north',
+          art: art(['alligatorman', 'byteme', 'clappy'], 13)
+        });
+        box(wl, v3(-4, 0.45, WZ2), v3(1, 0.45, T), 'skateConcrete', 0, 0, 0, NS);
+        box(wl, v3(-4, 2.45, WZ2), v3(1, 0.35, T), 'skateConcrete', 0, 0, 0, NS);
+        gapAt('Skate Wall Window', v3(-4, 1.5, WZ2), v3(0, 0, 1), v3(1, 0, 0), 0.9, 0.5);
+        const sh2 = O('Skate Shack', 'building', { tall: 2.6 });
+        box(sh2, v3(16, 1.3, 50), v3(2, 1.3, 1.5), 'shedGrey', 0, 0, 0, {
+          graffiti: 'west',
+          art: [{ name: 'ridgeripper', x: 0.5, y: 1.3, h: 1.6, rot: 0.04 }]
+        });
+        box(sh2, v3(16, 2.66, 50), v3(2.2, 0.06, 1.7), 'roofDark');
+      }
+      // lights (poles) and benches
+      for (const [x, z] of [
+        [-18, 50],
+        [3, 57],
+        [20, 82],
+        [-38, 80],
+        [-38, 52]
+      ]) {
+        polePost('Skate Light', x, z, 8, 'darkMetal', 0.13);
+        const lh = O('Skate Light Head', 'deco');
+        box(lh, v3(x, 8.05, z), v3(0.5, 0.1, 0.25), 'darkMetal', 0, 0, 0, { noCollide: true });
+        box(lh, v3(x, 7.93, z), v3(0.42, 0.02, 0.18), 'bulbWarm', 0, 0, 0, { noCollide: true, glow: true });
+      }
+      for (const [x, z, ry] of [
+        [-17.5, 46.5, 0],
+        [8.5, 46.5, 0],
+        [-36.5, 66, PI / 2]
+      ]) {
+        const bn = O('Skate Bench', 'deco');
+        box(bn, v3(x, 0.45, z), ry ? v3(0.25, 0.04, 1.0) : v3(1.0, 0.04, 0.25), 'oldWood');
+        for (const s of [-1, 1])
+          box(
+            bn,
+            ry ? v3(x, 0.21, z + s * 0.85) : v3(x + s * 0.85, 0.21, z),
+            ry ? v3(0.22, 0.21, 0.04) : v3(0.04, 0.21, 0.22),
+            'darkMetal',
+            0,
+            0,
+            0,
+            NS
+          );
+      }
+      // the ground: dry grass through Hauntland, a gravel path from the yard to the gate, concrete for the skate park
+      zones.push({ shape: 'zone', mat: 'dryGrass', c: v3(70, 0.004, 25), h: v3(26, 0, 36) });
+      zones.push({ shape: 'zone', mat: 'gravel', c: v3(41.2, 0.0058, 28.5), h: v3(8.9, 0, 1.2) });
+      zones.push({ shape: 'zone', mat: 'skateConcrete', c: v3(-9, 0.006, 65), h: v3(31, 0, 21) });
+      zones.push({ shape: 'zone', mat: 'asphalt', c: v3(0, 0.0058, 40.9), h: v3(3, 0, 3.1) });
+    }
     return K.done({
       look: 'lofi',
       id: 'haunt',
@@ -5059,7 +5736,7 @@
       theme: 'pnw',
       zones,
       spawn: { pos: v3(28, 0.03, 6.5), yaw: 0.9 },
-      bounds: { x: [-66, 66], z: [-48, 46] }
+      bounds: { x: [-66, 92], z: [-48, 88] }
     });
   }
 

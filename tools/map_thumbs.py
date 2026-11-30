@@ -67,6 +67,14 @@ EXTRA = {
     'haunt-photo':  ('haunt', [-33, 2.2, 20], [-2, 1.5, 3]),            # about where the Street View photo was taken (the school's car park)
     'haunt-top':    ('haunt', [17, 19, -1.6], [17.6, 0, -1.5]),      # down on the ring and the pink bar wall, east up (the owner's FPV frame)
     'haunt-plan':   ('haunt', [2, 60, 1.6], [2, 0, 1.5]),             # straight down, the forest side up: beside the satellite view
+    'haunt-park':   ('haunt', [40, 9, 30], [70, 8, 18]),                # Hauntland from the gate side: the coaster, the wheel, the drop tower
+    'haunt-coaster': ('haunt', [96, 26, 60], [66, 8, 18]),              # the Splinter from the south-east, high
+    'haunt-lift':   ('haunt', [57, 2, 44], [54, 14, 8]),                # up the lift hill from the station
+    'haunt-wheel':  ('haunt', [62, 3, 12], [71.5, 9, 8]),               # the Ferris wheel and the carousel's side of the park
+    'haunt-carousel': ('haunt', [36, 3, 52], [43, 2, 45]),
+    'haunt-skate':  ('haunt', [-8, 14, 38], [-8, 0, 66]),               # the skate park from above the school yard
+    'haunt-bowl':   ('haunt', [-18, 4, 58], [-27, 0.5, 63]),
+    'haunt-street': ('haunt', [0, 2.2, 64], [14, 1.2, 68]),
     'haunt-high':   ('haunt', [7, 30, 30], [7, 0, -2]),
     'moose-c1':     ('moose', [45, 1.6, -21], [-20, 4, -21]),     # the owner's corner photos (2026-11-19): NE, along Arrow Dr
     'moose-c2':     ('moose', [43, 1.3, 23], [32, 1.5, 12]),    # SE, over the tires

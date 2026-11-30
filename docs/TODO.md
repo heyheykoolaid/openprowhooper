@@ -94,6 +94,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Koolaid School Haunt** (public since 2026-11-29, in Slackvegan City's slot; lo-fi dusk, graffiti, string lights, neon; the drips
   were removed): one paced distance (red slide to red slide) would settle the scale; say if dusk is right, and whether Slackvegan
   comes back. A news line for pilots?
+- **Haunt's Hauntland and skate park** (built 2026-11-30): fly them. Say if the coaster's size, the creepiness and the skate park's
+  pieces are right; whether to put them in the daily K.W.A.D. pools (tools/kwadspots.js; it reshuffles the day's sets); whether
+  Hauntland should get real lights, fog or sounds; a ghost train on the coaster is possible but moving things need new physics.
 - **Fly Train's new drill loop** (2026-11-28): the verdicts, the ghost after 2 misses, slow motion after 4, three in a row, Next trick.
   Say whether the numbers feel right, whether CLOSE should end a streak, and whether the old step-by-step code can be deleted.
 - Fly the Feel Lab test card on the Fractal 65 / 75 and send the logs.

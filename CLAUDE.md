@@ -1935,6 +1935,27 @@ like the school (it still builds; tests, old flights and board runs re-fly on it
 K.W.A.D. set (`KWAD_SPOTS.haunt`: Swing Set, Pink Bridge, Overhead Beam, Track Beam, Pink Ring, Tower Roof; tools/kwadspots.js: every
 pool trick 3/3 on each); Slackvegan's spots stay in the table but nobody is offered the map.
 
+**Hauntland and the skate park** (owner, 2026-11-30: "an old abandoned theme park with a big creepy wooden rollercoaster, and elsewhere,
+a cool skate park … don't interfere with the playground … all the helpers … proper gap names"; the last block of `buildHaunt`, its own
+random stream, so the first 252 objects are identical; materials `coasterWood`, `coasterDark`, `coasterRust`, `wheelWhite`,
+`carouselGold`, `poolPaint`, `skateConcrete`, `rampWood`, `signHauntland`, `signSplinter` at the end of the pnw block; Haunt's ground
+plane is 480 m like Clappy's; bounds x [-66, 92], z [-48, 88], edges at x 117, z 113). **Hauntland** (x 40-91, z -6..57): *The Splinter*,
+a wooden out-and-back coaster ~330 m long, built from a path of straights and arcs (`L`, `A`) resampled every 2.5 m: the station at x 54
+(z 38-51, roof `Coaster Station Roof` over/under, `Station Post` poles), the lift north to 24 m (a `Stalled Coaster Car` on it), a turn,
+the first drop south (57 deg), a camel, a turn, back north through the `Coaster Tunnel` (x 78, z 12-22, roof over/under), a turn, south,
+the brake run west at z 56. The track is `Coaster Track` objects of 2-3 bays, each an over/under along itself (unders within 9 m of a
+track over 10 m up: `floor`); the bents are splayed X-braced timber (noSurvey), every bay between two bents a `Coaster Bay` gap flown
+sideways ("Through the Coaster Supports"). Beside it the `Ferris Wheel` (x 71.5, z 8, hub 10 m, an over/under; 16 gaps between its
+spokes and `Under the Ferris Wheel`), the `Carousel` (43, 45: `Carousel Pole`, `Carousel Canopy` round over/under, two gaps between the
+pole and the horses), the `Drop Tower` (47.5, 14; a 32 m pole, seats stuck at 13 m), the `Hauntland Gate` (x 47, an over/under and a gap)
+and a ticket booth. **The skate park** (x -40..22, z 44-86): the `Skate Bowl` (-27, 62; coping 2.2 m, a `Bowl Beam` over/under across it),
+the vert ramp (`Vert Deck`s over/unders, `Under the Vert Deck` gaps), a mini ramp, the `Full Pipe` (gaps at both mouths), the street
+section under a steel shade frame (`Shade Post` poles, `Shade Beam` over/unders, `Shade Frame Bay` flat gaps), `Skate Plaza` with five
+steps and a `Stair Handrail`, `Plaza Rail`, `Flat Bar`, `Funbox`, the `Skate Wall` (pilots' logos, `Skate Wall Window`), a shack,
+`Skate Light` poles, benches. Gap names in `GAP_NAMES`. The bot's Powerloop / Matty / Split S 3/3 on every new over/under; gapcheck
+169/169, floatcheck 0, clipcheck 0; test/maps.js. `addGraffiti` now takes `west`. Check shots `haunt-park`, `-coaster`, `-lift`,
+`-wheel`, `-carousel`, `-skate`, `-bowl`, `-street`. Not in K.W.A.D.; nothing moves (no train, the wheel stands still).
+
 ## RodFPV's reviews count like the owner's for the testing week (owner, 2026-11-29; `TRUSTED_REVIEWERS` / `trustedBy` in tools/evidence.js; test/consensus.js)
 "For this week of testing, give rods labels the same weight as me." His labels on his OWN runs already had the owner's weight (`W.own` 1,
 one voice of three); the only difference was reviews of other pilots' flights (the owner's signed ones: reviewer weight 1.5; anyone

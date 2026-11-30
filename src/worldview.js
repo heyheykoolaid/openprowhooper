@@ -1453,6 +1453,19 @@ function mats() {
     MAT.truckRed = P('#7e2e28', { metalness: 0.5, roughness: 0.4 });
     MAT.truckGrey = P('#8a8e90', { metalness: 0.5, roughness: 0.4 });
     MAT.truckBlue = P('#34485e', { metalness: 0.5, roughness: 0.4 });
+    // Koolaid School Haunt's Hauntland and skate park (owner, 2026-11-30). No random draws here (nothing after this moves)
+    MAT.coasterWood = std(TX.oldWood, { roughness: 0.95, color: 0xa89e90 });
+    MAT.coasterDark = std(TX.oldWood, { roughness: 0.95, color: 0x655c54 });
+    MAT.coasterRust = new THREE.MeshStandardMaterial({ color: 0x7c4a34, roughness: 0.85, metalness: 0.35 });
+    MAT.wheelWhite = new THREE.MeshStandardMaterial({ color: 0xcfc6b6, roughness: 0.7, metalness: 0.2 });
+    MAT.carouselGold = new THREE.MeshStandardMaterial({ color: 0xa8873e, roughness: 0.5, metalness: 0.55 });
+    MAT.poolPaint = new THREE.MeshStandardMaterial({ color: 0x86a9b4, roughness: 0.75 });
+    MAT.skateConcrete = new THREE.MeshStandardMaterial({ color: 0x9c978d, roughness: 0.85 });
+    MAT.rampWood = std(TX.oldWood, { roughness: 0.8, color: 0x9c8a6c });
+    const boardSign = (t, col, glow) =>
+      new THREE.MeshBasicMaterial({ map: signTex([t], col, glow, 1024, 128), toneMapped: false, transparent: true, depthWrite: false });
+    MAT.signHauntland = boardSign('HAUNTLAND', '#ff9a6a', '#8a2cff');
+    MAT.signSplinter = boardSign('THE SPLINTER', '#d8e86a', '#ff3a6a');
   }
   vaporMats();
   viceMats();
@@ -3561,7 +3574,7 @@ function buildScene() {
     playRoot.add(sun);
     playRoot.add(sun.target);
     // ground
-    const GS = NYC_ || PARK_ ? 480 : 240,
+    const GS = NYC_ || PARK_ || LOFI ? 480 : 240, // Haunt reaches x 117 with Hauntland (2026-11-30)
       gnd = new THREE.Mesh(
         world.groundCuts ? groundWithCuts(GS, world.groundCuts) : new THREE.PlaneGeometry(GS, GS),
         LAB ? MAT.labFloor : PNW ? MAT.grass : MAT.asphalt
@@ -3662,6 +3675,11 @@ function addGraffiti(v) {
     hh = h.y * 2;
     pos = new THREE.Vector3(v.c.x + h.x + e, v.c.y, v.c.z);
     rotY = Math.PI / 2;
+  } else if (v.graffiti === 'west') {
+    w = h.z * 2;
+    hh = h.y * 2;
+    pos = new THREE.Vector3(v.c.x - h.x - e, v.c.y, v.c.z);
+    rotY = -Math.PI / 2;
   } else if (v.graffiti === 'top') {
     w = h.x * 2;
     hh = h.z * 2;

@@ -1073,3 +1073,22 @@ piece between. **Done**: the set ends a metre before the ring; the pink piece mo
 between two blue posts, the second on the ring's edge. **Correction of my own**: on 2026-11-29 I read "its top" as the ring's north point
 and ran the set all the way to it, across the ring's footprint. Gaps, floating pieces and flicker checks unchanged; the bot's loops on
 the ring 3/3.
+
+### Haunt grows: Hauntland and a skate park (owner, 2026-11-30: "the koolaid haunt is a bit small … an old abandoned theme park with a big creepy wooden rollercoaster, and elsewhere, a cool skate park section … don't interfere with the playground … all the helpers necessary for performing tricks, and proper gap names")
+**Where**: Hauntland east of the portable (x 40-91, z -6 to 57), the skate park south of the school (x -40 to 22, z 44-86); the
+playground, school, portable, forest and every tree are unchanged (the first 252 objects are identical, checked by hash). The map's
+ground plane is now as large as Clappy's (it ended in view from the coaster). **Built**: *The Splinter*, a wooden out-and-back coaster
+about 320 m long: station, a lift to 24 m with a car stalled on it, a 57 degree first drop, camel hills, three turns, a tunnel, a brake
+run; splayed X-braced timber bents. Beside it a Ferris wheel (one gondola fallen off), a carousel (one horse down), a drop tower with
+its seats stuck at 13 m, the HAUNTLAND gate and a ticket booth. The skate park: a round pool-style bowl with a steel beam across it, a
+vert ramp with open decks, a mini ramp, a full pipe, a street section under a steel shade frame (stairs with a handrail, a plaza rail,
+a flat bar, a funbox), a painted wall with a window, a shack, lights, benches. **Helpers**: the track in 2-3 bay sections (each an
+over/under; high ones count unders within 9 m), the station and tunnel roofs, the gate, the carousel canopy, the Ferris wheel, the vert
+decks, shade beams, bowl beam, handrail, rails: the bot's Powerloop, Matty Flip and Split S 3/3 on every one. Poles: drop tower,
+carousel pole, station posts, shade posts, skate lights. 142 new gaps, all clear (gapcheck 169/169), each with a place name: Through the
+Coaster Supports (sideways between bents), Through the Coaster Station, Coaster Tunnel, Through the Hauntland Gate, Through the Ferris
+Wheel (between spokes), Under the Ferris Wheel, Through the Carousel, Under the Vert Deck, Through the Full Pipe, Skate Wall Window,
+Through the Shade Frame (from above). **Decided by Claude**: names, sizes and places (no reference given); the coaster's bents are
+braced in their own plane, so it is flown through sideways, not along under the track; nothing moves (the coaster has no train running,
+the wheel does not turn). Not in K.W.A.D. yet (owner's call: it reshuffles the day's sets).
+
