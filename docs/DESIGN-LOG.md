@@ -1055,3 +1055,12 @@ worthless); 60, chosen by a hash of the flight id, so every week compares on the
 code on the same 12 flights; 15.5 -> 10 minutes on 2 cores. Expected on the full data: about half the flights and ~1.5-1.9x from
 threads, so roughly 3-4 times faster overall. **Open**: re-flying only the moments a change can touch (a change to rolls only near
 roll calls and labels), which could make each tried change 5-10 times faster again.
+
+### The unlabelled sample rolls (owner, 2026-11-30: "would it make sense for the fixed 60 to be a rolling sample? rather than old flights?", then "I agree. Build it.")
+A fixed hash pick would drift toward months-old flights (old physics, old layouts, maps nobody can fly), and the sample's job is to
+guard how pilots fly now. A plain "latest 60" would lean on whoever flew most (RodFPV 74 and MoPenguinz 56 of 362 unlabelled flights).
+**Built**: the last 14 days before the newest flight in the data, maps not hidden only, at most 5 flights a pilot, picked in hash order.
+On today's data: 60 of 362 from 17 pilots, none on the hidden school or Slackvegan. **Decided by Claude**: the window counts back from
+the newest flight, not the clock, so the same data always gives the same sample; 14 days and 5 a pilot are first guesses
+(`--plain-days`, `--plain-per`). The report's headline numbers will drift a little week to week; each tried change is still compared
+with its own baseline on the same flights.

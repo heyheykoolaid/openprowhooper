@@ -1,5 +1,5 @@
 // The community learner: what every pilot's flying teaches the detector, as one profile all games start from.
-//   node tools/community.js <data folders or files…> [--write] [--min-pilots=2] [--rounds=3] [--out=community] [--jobs=N] [--plain=60|all]
+//   node tools/community.js <data folders or files…> [--write] [--min-pilots=2] [--rounds=3] [--out=community] [--jobs=N] [--plain=60|all] [--plain-days=14] [--plain-per=5]
 // Reads everything that comes in through the drop-offs (all of it untrusted: parsed as data, never run):
 //   pro-whooper-flight/1          live flights: the trace, every call with its Watcher confidence, F flags (call wrong)
 //                                 and Q flags (a trick was missed here)
@@ -94,30 +94,41 @@ function bench(profile) {
 }
 
 // ---------- 2b. speed (owner, 2026-11-30): flights are re-flown on worker threads (--jobs, default every core), every labelled
-// or flagged flight is kept, and of the unlabelled ones a fixed sample (--plain=60, --plain=all for every one): their calls only
-// count as faint keeps (W.keep), so a sample still guards against a change that quietly drops or adds unreviewed calls.
-// The same sample every week (chosen by a hash of the flight id), whatever --jobs is, so runs compare.
+// or flagged flight is kept, and of the unlabelled ones a sample (--plain=60, --plain=all for every one): their calls only count as
+// faint keeps (W.keep), so a sample still guards against a change that quietly drops or adds unreviewed calls. The sample rolls
+// (owner, same day: "a rolling sample, rather than old flights"): only flights from the last --plain-days (14) before the newest
+// flight in the data, only on maps pilots can fly now (not hidden), at most --plain-per (5) per pilot so one heavy week does not
+// fill it; picked in the order of a hash of the flight id, so the same data gives the same sample whatever --jobs is.
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const JOBS = Math.max(1, +opt('jobs', require('os').cpus().length) || 1), PLAIN = opt('plain', '60');
+const JOBS = Math.max(1, +opt('jobs', require('os').cpus().length) || 1), PLAIN = opt('plain', '60'), PLAIN_DAYS = +opt('plain-days', 14), PLAIN_PER = +opt('plain-per', 5);
 const hashId = id => { let h = 2166136261; for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
 // which flights there are, in the order load() meets them, which carry labels or flags, and how big each is (to share the work)
 function prescan(files) {
-  const order = [], seen = new Set(), size = new Map(), useful = new Set(), labelled = new Set();
+  const order = [], seen = new Set(), size = new Map(), useful = new Set(), labelled = new Set(), meta = new Map();
   for (const f of files) { let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { continue; } if (!j || typeof j !== 'object') continue;
     const items = j.format === 'pro-whooper-telemetry-bundle/1' && Array.isArray(j.items) ? j.items.map(x => x && x.payload).filter(Boolean) : [j];
     for (const p of items) {
       const id = p.format === 'pro-whooper-flight/1' && typeof p.id === 'string' && p.trace && p.map !== 'training' ? p.id : p.format === 'pro-whooper-score/1' && typeof p.flight === 'string' && p.trace ? p.flight : null;
       if (id && !seen.has(id)) { seen.add(id); order.push(id); size.set(id, JSON.stringify(p.trace).length);
+        const day = (/(\d{4}-\d\d-\d\d)/.exec(f) || [])[1] || (typeof p.started === 'string' ? p.started.slice(0, 10) : '');
+        meta.set(id, { day, map: typeof p.map === 'string' ? p.map : '', who: String(p.name || p.pilot || '?').trim().toLowerCase() });
         if ((Array.isArray(p.events) && p.events.some(e => e && e.flagged)) || (Array.isArray(p.missed) && p.missed.length)) useful.add(id); }
       if (p.format === 'pro-whooper-flight-labels/1' && typeof p.flight === 'string' && Array.isArray(p.labels) && p.labels.length) labelled.add(p.flight);
     } }
   for (const id of labelled) if (seen.has(id)) useful.add(id);
-  return { order, size, useful };
+  return { order, size, useful, meta };
 }
 function choose(pre) {
-  const plainAll = pre.order.filter(id => !pre.useful.has(id)), n = PLAIN === 'all' ? plainAll.length : Math.max(0, +PLAIN || 0);
-  const plain = plainAll.slice().sort((a, b) => hashId(a) - hashId(b) || (a < b ? -1 : 1)).slice(0, n);
-  return { ids: new Set([...pre.useful, ...plain]), plain, plainAll: plainAll.length };
+  const plainAll = pre.order.filter(id => !pre.useful.has(id));
+  if (PLAIN === 'all') return { ids: new Set([...pre.useful, ...plainAll]), plain: plainAll, plainAll: plainAll.length };
+  const n = Math.max(0, +PLAIN || 0), days = [...pre.meta.values()].map(m => m.day).filter(Boolean).sort(), last = days[days.length - 1];
+  const from = last ? new Date(Date.parse(last + 'T00:00:00Z') - PLAIN_DAYS * 864e5).toISOString().slice(0, 10) : '';
+  const open = id => { const m = pre.meta.get(id) || {}; const M = S.MAPS && S.MAPS[m.map]; return (!from || (m.day && m.day > from)) && (!m.map || (M && !M.hidden)); };
+  const per = new Map(), plain = [];
+  for (const id of plainAll.filter(open).sort((a, b) => hashId(a) - hashId(b) || (a < b ? -1 : 1))) {
+    if (plain.length >= n) break; const who = (pre.meta.get(id) || {}).who || '?', k = per.get(who) || 0;
+    if (k >= PLAIN_PER) continue; per.set(who, k + 1); plain.push(id); }
+  return { ids: new Set([...pre.useful, ...plain]), plain, plainAll: plainAll.length, pilots: per.size, from };
 }
 // the workers: each loads every file but unpacks and re-flies only its share; the main thread scores
 async function startFleet(files, pick, pre, log) {
@@ -165,7 +176,7 @@ if (!isMainThread) workerMain();
 if (isMainThread) (async () => {
   const t0 = Date.now(), log = (...a) => process.stderr.write(a.join(' ') + '\n');
   const pre = prescan(files), pick = choose(pre), { runs, nFlights, call, stop } = await startFleet(files, pick, pre, log);
-  if (pick.plainAll > pick.plain.length) log(`  unlabelled flights: ${pick.plain.length} of ${pick.plainAll} (a fixed sample, --plain=${PLAIN}; --plain=all for every one)`);
+  if (pick.plainAll > pick.plain.length) log(`  unlabelled flights: ${pick.plain.length} of ${pick.plainAll} (from ${pick.pilots} pilots, after ${pick.from}, maps flown now; --plain=all for every one)`);
   const before = { ...NEUTRAL, ...(readProfile() || {}) }, cur0 = S.setCommunity(before) || S.setCommunity(NEUTRAL);
   const evAll = runs.flatMap(r => r.ev), pilotsFlying = new Set(runs.map(r => r.pilot)), authors = new Set(evAll.filter(e => e.kind === 'want' || e.kind === 'not').flatMap(e => e.authors || [e.author]));
   log(`community: ${runs.length} flights (${nFlights} found), ${pilotsFlying.size} pilots flying, ${authors.size} labelling; ${evAll.length} pieces of evidence`);
@@ -208,7 +219,7 @@ if (isMainThread) (async () => {
   // ---------- report
   const pct = (h, w) => w ? Math.round(h / w * 100) + '%' : '—', names = [...new Set([...Object.keys(s0.per), ...Object.keys(after.per)])].filter(n => (s0.per[n] || {}).want || (s0.per[n] || {}).not).sort((a, b) => ((s0.per[b] || {}).want || 0) - ((s0.per[a] || {}).want || 0));
   const kinds = {}; for (const e of evAll) { const k = e.src || e.kind; kinds[k] = (kinds[k] || 0) + 1; }
-  const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} flights${pick.plainAll > pick.plain.length ? ` (every labelled or flagged one, ${pick.plain.length} of ${pick.plainAll} unlabelled)` : ''} from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
+  const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} flights${pick.plainAll > pick.plain.length ? ` (every labelled or flagged one; ${pick.plain.length} of ${pick.plainAll} unlabelled, recent, from ${pick.pilots} pilots)` : ''} from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
     `Weighted agreement: **${pct(s0.hit, s0.want)} → ${pct(after.hit, after.want)}** of labelled tricks found; rejected calls still made: ${s0.wrong.toFixed(1)} → ${after.wrong.toFixed(1)} (weighted).`, ``,
     `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(benchBefore != null ? [``, `Benchmark (synthetic): ${benchBefore}% → ${benchAfter}%`] : []), ``,
     `## Held back (not enough pilots yet)`, ...(rejected.length || floorNotes.length ? [...rejected, ...floorNotes].map(x => `- ${x}`) : ['- nothing']), ``,
