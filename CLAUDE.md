@@ -1949,6 +1949,10 @@ top-down frame at 25 s of Video_Project_153, where the fence's east leg runs on 
 3 m across (`RO` 1.5, was 1.2) with a 2.1 m opening (`RI` 1.05, was 0.5), 24 rungs, centred at (24.45, -5.1) (was (24, -6.2)); its posts
 stand outside it (`RO` + 0.3) and a third post holds its top point; the bar fence's east leg now runs from the junction (19.4, -6.2) to
 that top point (24.45, -6.65); the pink leg down is on its east side. Everything else in the T is as it was. Check shot `haunt-ring`.
+**Corrected 2026-11-30** (owner: "the loops extend too towards the pink circle … the pink bars … should be on the edge, with two blue poles
+on either side"; his frame at 25 s of Video_Project_153): the fence line meets the ring at its NORTH-WEST edge (`RWX`); the 9-loop set
+stops a metre short at a blue post (`LX`), and the short pink bar piece (`Pink Ladder`, no longer under the ring's centre) stands between
+that post and a second blue post on the ring's edge. No post under the top point any more.
 **Needs a second pilot** (owner, 2026-11-29: "add a needs a second pilot row"; `secondPilotSpans`, `SECOND_PILOTS` 2 in sim.js, the
 block before the row filter in `deskQueue` in dropoff.js; test/secondpilot.js): a pilot's own label covered its moment, so a trick only
 one person had ever labelled was never put to anyone else. Now a label naming a trick (not "not a trick") that fewer than 2 people have

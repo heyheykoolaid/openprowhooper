@@ -1064,3 +1064,12 @@ On today's data: 60 of 362 from 17 pilots, none on the hidden school or Slackveg
 the newest flight, not the clock, so the same data always gives the same sample; 14 days and 5 a pilot are first guesses
 (`--plain-days`, `--plain-per`). The report's headline numbers will drift a little week to week; each tried change is still compared
 with its own baseline on the same flights.
+
+### Haunt: where the bar fence meets the Pink Ring (owner, 2026-11-30, with a screenshot)
+"the loops extend too towards the pink circle? … the pink bars by the edge of the circle (placed in the center of the ring on the
+ground) … should be on the edge, with two blue poles on either side. the footage will confirm this." It did: his top-down frame at 25 s
+of Video_Project_153 shows the 9-loop set ending at a blue post short of the ring, meeting it at its north-west edge, with the short pink
+piece between. **Done**: the set ends a metre before the ring; the pink piece moved from under the ring's centre to that last metre,
+between two blue posts, the second on the ring's edge. **Correction of my own**: on 2026-11-29 I read "its top" as the ring's north point
+and ran the set all the way to it, across the ring's footprint. Gaps, floating pieces and flicker checks unchanged; the bot's loops on
+the ring 3/3.

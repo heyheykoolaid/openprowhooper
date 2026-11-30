@@ -4668,8 +4668,7 @@
         RO = 1.5,
         RI = 1.05,
         RM = (RO + RI) / 2,
-        RC = RZ - 0.4 + RO, // the ring's centre: its top (north) point sits on the fence line, a little north of it (the fence leg runs to it)
-        RT = RC - RO, // that top point
+        RC = RZ - 0.4 + RO, // the ring's centre: its north-west edge sits on the fence line, where the short pink piece meets it
         rg = O('Pink Ring', 'overunder', { obstacle: { a: v3(RX - RO, 0, RC), b: v3(RX + RO, 0, RC), under: 2.3, over: 2.42 } });
       rg.round = { c: v3(RX, 0, RC), r: RO, under: 2.3, over: 2.42 };
       for (let i = 0; i < 24; i++) {
@@ -4685,13 +4684,21 @@
         pipe(rg, v3(RX + s * (RO + 0.3), 2.75, RC), v3(RX + s * RM, 2.75, RC), 0.03, PB, NS);
         pipe(rg, v3(RX + s * RM, 2.75, RC), v3(RX + s * RM, 2.36, RC), 0.025, PB, NS);
       }
-      polePost('Ring Post', RX, RT - 0.05, 2.36, PB); // under the top point, where the fence leg meets it
+      // where the bar fence meets the ring (owner, 2026-11-30, with his frame at 25 s of Video_Project_153: "the loops extend too
+      // towards the pink circle … the pink bars … should be on the edge, with two blue poles on either side"): the fence line reaches the
+      // ring at its north-west edge; the last metre before it is the short pink bar piece between two blue posts, and the 9-loop set
+      // stops at the first of them
+      const RWX = RX - RO * Math.SQRT1_2 - 0.05, // the ring's north-west edge, on the fence line
+        LX = RWX - 1.05; // the short pink piece runs LX..RWX
+      polePost('Ring Post', RWX, RZ, 2.36, PB);
+      polePost('Ring Post', LX, RZ, 2.06, PB);
       pipe(rg, v3(RX + RO, 2.36, RC + 0.5), v3(RX + RO + 0.22, 2.12, RC + 0.5), 0.025, PP, NS);
       pipe(rg, v3(RX + RO + 0.22, 2.12, RC + 0.5), v3(RX + RO + 0.22, 0, RC + 0.5), 0.025, PP, NS);
-      const pl = O('Pink Ladder', 'deco');
-      pipe(pl, v3(RX - 0.9, 0.95, RC), v3(RX + 0.9, 0.95, RC), 0.02, PP, NS);
-      for (const s of [-1, 1]) pipe(pl, v3(RX + s * 0.2, 0, RC), v3(RX + s * 0.2, 0.95, RC), 0.02, PP, NS);
-      for (const y of [0.32, 0.63]) pipe(pl, v3(RX - 0.2, y, RC), v3(RX + 0.2, y, RC), 0.016, PP, NS);
+      const pl = O('Pink Ladder', 'deco'),
+        LM = (LX + RWX) / 2; // between the two posts, on the ring's edge
+      pipe(pl, v3(LX, 0.95, RZ), v3(RWX, 0.95, RZ), 0.02, PP, NS);
+      for (const s of [-1, 1]) pipe(pl, v3(LM + s * 0.2, 0, RZ), v3(LM + s * 0.2, 0.95, RZ), 0.02, PP, NS);
+      for (const y of [0.32, 0.63]) pipe(pl, v3(LM - 0.2, y, RZ), v3(LM + 0.2, y, RZ), 0.016, PP, NS);
       // ---- the pink bar wall (owner, 2026-11-29, from his own top-down FPV frames: "they line up with the rest of the structure, not
       // in a zigzag … three sets of those red bars with the 9 gaps … almost like a t-pattern", joined to it by the platforms): two
       // sets west from the junction to the Low Deck, one from the junction south to the tower, and one east to the ring's top point
@@ -4706,7 +4713,7 @@
             pipe(lw, P((i + 0.96) / 9, 0.3), P((i + 0.96) / 9, H(i)), 0.018, PP, NS);
           }
         };
-      bars(RX, RT - 0.05, JX, RZ);
+      bars(LX, RZ, JX, RZ);
       bars(JX, RZ, KX, RZ);
       bars(JX, RZ, JX, ZL - M - 0.05);
       polePost('Loop Wall Post', JX, RZ, 2.06, PB);
