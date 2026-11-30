@@ -1032,3 +1032,13 @@ Owner: "Agree with Rod's labels." **Done** by hand-added label files in the data
 and id, outside the relay's inbox), each turning his earlier answer into Rod's. **Decided by Claude**: a hand-added file now carries its
 own time (`at`), so it counts as his latest word in the pooling (before, files outside the inbox sorted as oldest). **Not changed**: the
 game's review queue reads only the relay's inbox, so it may still show today's moment as a disagreement until he answers it there.
+
+### 2026-11-29: Which tricks need labels (owner asked), and two fixes to the draft promotion
+Recounted every label file, this time counting corrections that name a trick as confirmations (the first count only took a "yes", so
+it undercounted: Rubik's Cube has 5 pilots, not 1). **Fixed**: the earlier promotion had dropped Trippy Spin and Ceiling Tap from the
+game's list of detectable tricks (the same edit touched both lists); restored, with a test. **Promoted** under the same bar (3+ people,
+more confirmations than rejections): Double Rolling Trippy Spin (3 pilots, 8 / 6). **Where labels are needed** (people confirming real
+flights): 23 tricks with none (the disarm tricks, Juicy Rollback, Stall 360 Rewind with 15 rejections and no yes, Knife Edge, Reverse
+Knife Edge, Ninja Star, Face Punch, Wall Stick, Pole Dance, True Barani, Flipani, Anti Matty, Immelloop, Stall 540 Half Matty Rewind,
+Maverick Tap Rewind, Power Switch Tap, Reverse Wall Ride, Beginner Switch, INVERTED); 31 with one person (mostly Rod's); 29 with two, one
+more pilot away. Open: the owner's pick of which to fly and label first.

@@ -34,4 +34,6 @@ check('the threshold is two pilots', S.SECOND_PILOTS === 2);
   m = S.queueMoments([L(10, 'Flip', 'RodFPV'), L(30, 'Roll', 'MoPenguinz')], 'x', near);
   check('labels at different moments are not compared', m.short.length === 0 && m.disagree.length === 0);
   check('draft tricks are known to the page', S.DRAFT instanceof Set && S.DRAFT.has('Corner Climb')); }
+// promoted tricks stay detectable (2026-11-29: promoting them once dropped Trippy Spin and Ceiling Tap from DETECTABLE)
+{ const D = new Set(S.DETECTABLE); check('promoted tricks are still detectable', ['Trippy Spin', 'Ceiling Tap', 'Double Rolling Trippy Spin'].every(n => D.has(n) && !S.DRAFT.has(n))); }
 console.log(`\n${ok}/${n} second-pilot checks`);

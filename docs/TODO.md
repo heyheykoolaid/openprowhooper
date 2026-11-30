@@ -59,7 +59,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 
 ## Watching (nothing to build; look at the data)
 - **Needs a second pilot** (2026-11-29): watch whether Rod's 31 one-pilot tricks get second labels this week, and whether 92 crowds out flags.
-- **Draft list** (2026-11-29): Trippy Spin and Ceiling Tap promoted (3+ pilots, more yes than no). Re-count weekly with the bar in DESIGN-LOG; closest: Donkey Loop, Power Switch, Mavani, Cradle (2 pilots each).
+- **Draft list** (2026-11-29): Trippy Spin, Ceiling Tap and Double Rolling Trippy Spin promoted (3+ pilots, more yes than no). Re-count weekly; two pilots each and no rejections: Donkey Loop, Power Switch, Half Mavvy, Side Loop, Stall Matty Rewind, Split Stall Matty Rewind, Mavani, Cradle.
 - **Inverted Yaw Tracking** (2026-11-27): rebuilt as a tracked pass with no confirmed real flight; needs the owner's (and others') labels.
 - **Official scoring rules** (2026-11-25): the streak by base value to x2, bumps between tricks ending it. Watch the board and pilots'
   comments; scores from before 2026-11-25 were made under the old rules.

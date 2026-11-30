@@ -8760,7 +8760,8 @@
   }
 
   // Promoted out of draft once 3+ pilots confirmed real reps and confirmations outnumber rejections (owner, 2026-11-29):
-  // Trippy Spin (4 pilots, 28 yes / 4 no), Ceiling Tap (3 pilots, 10 / 0). The count: docs/DESIGN-LOG.md 2026-11-29.
+  // Trippy Spin (4 pilots), Ceiling Tap (3), Double Rolling Trippy Spin (3, 8 yes / 6 no). The count: docs/DESIGN-LOG.md 2026-11-29.
+  // Promoted tricks stay in DETECTABLE by name below.
   const EVENT_TRICKS_DRAFT = [
     'Rollback',
     'Juicy Rollback',
@@ -8781,7 +8782,6 @@
     'Beginner Switch',
     'Orbits',
     'Trippy Switch',
-    'Double Rolling Trippy Spin',
     'Cradle',
     'Whiplash',
     'Pole Dance',
@@ -8908,8 +8908,10 @@
     ...new Set([
       ...OBSTACLE_TRICKS.map(t => t.name),
       ...OPEN_TRICKS.map(t => t.name),
-      ...CONTEXT_TRICKS.filter(t => t.draft).map(t => t.name),
+      ...CONTEXT_TRICKS.map(t => t.name),
       ...EVENT_TRICKS_DRAFT,
+      'Trippy Spin',
+      'Double Rolling Trippy Spin',
       'Maverick Loop',
       'Mavvy Roll',
       'Beginner Matty',
