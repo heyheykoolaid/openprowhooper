@@ -1153,3 +1153,7 @@ Skittle badges; which piece first.
   on rows that pay cred; build on what exists (badges, challenges, library examples, ghosts, the Flight Viewer); identity stays soft,
   which is fine because data is weighted and cred is cosmetic. **Still open**: spend or earn, alongside or instead of the Skittles,
   which piece first.
+- **Owner's answers to the three open questions, same day**: levels unlock things (a **trophy case**, no shop, nothing spent); **one
+  reputation**: cred is it, and cred earns the Skittles (each new Skittle tier unlocked by cred, so the review-count badges fold into
+  cred); **first piece**: the personal trick library with levels from other pilots' confirmations. Nothing built yet. Open for the build:
+  how many confirmations per level, what each level unlocks, how today's review counts carry over into cred.

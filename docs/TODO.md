@@ -60,9 +60,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 17. **Trick intent from stick shape** (snap, hold, release), to cut false calls after bumps and recoveries.
 18. **Review Hub**: a "withdraw a sent verdict" note if wanted. The "incomplete" grade waits (owner chose "crash" first).
 
-18a. **Pilot progression** (owner, 2026-12-01; DESIGN-LOG): personal trick library with levels from others' confirmations, cred
-    (cosmetic, never a label weight, settled weekly from the pooled answers), Trick Pioneer, featured clip, weekly spotlight, trick ghosts.
-    Waiting on the owner's choices (spend or earn, badges, which first).
+18a. **Pilot progression** (owner, 2026-12-01; DESIGN-LOG): agreed: cred is the one reputation (cosmetic, never a label weight,
+    settled weekly from the pooled answers) and earns the Skittle tiers; trick levels unlock a trophy case (nothing spent). First piece:
+    the personal trick library, levels from other pilots' confirmations. Then Trick Pioneer, featured clip, weekly spotlight, trick ghosts.
 
 ## Watching (nothing to build; look at the data)
 - **Needs a second pilot** (2026-11-29): watch whether Rod's 31 one-pilot tricks get second labels this week, and whether 92 crowds out flags.
