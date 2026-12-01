@@ -197,7 +197,7 @@ function fvBarState() {
   if (b) b.textContent = FV.playing ? '⏸' : '▶';
   for (const x of document.querySelectorAll('#fvBar .fvSp')) x.classList.toggle('on', +x.dataset.s === FV.speed);
   const c = $('#fvCam');
-  if (c) c.textContent = camMode === 'fpv' ? 'FPV' : 'CHASE';
+  if (c) c.textContent = RCAM.names[camMode] || 'CHASE';
   const st = $('#fvSticks');
   if (st) st.classList.toggle('on', stickUI.on);
 }
@@ -344,7 +344,7 @@ document.addEventListener('click', e => {
     FV.playing = !FV.playing;
   }
   if (a === 'sp') FV.speed = +b.dataset.s;
-  if (a === 'cam') camMode = camMode === 'fpv' ? 'chase' : 'fpv';
+  if (a === 'cam') (camMode = rcamNext(camMode)), rcamReset();
   if (a === 'sticks') {
     stickUI.on = !stickUI.on;
     store.set('ui.sticks', stickUI.on);
@@ -389,7 +389,7 @@ addEventListener('keydown', e => {
   } else if (c === 'BracketLeft' || c === 'BracketRight') {
     const k = FV_SPEEDS.indexOf(FV.speed);
     FV.speed = FV_SPEEDS[Math.max(0, Math.min(FV_SPEEDS.length - 1, (k < 0 ? 2 : k) + (c === 'BracketRight' ? 1 : -1)))];
-  } else if (c === 'KeyC') camMode = camMode === 'fpv' ? 'chase' : 'fpv';
+  } else if (c === 'KeyC') (camMode = rcamNext(camMode)), rcamReset();
   else if (c === 'KeyV') {
     stickUI.on = !stickUI.on;
     store.set('ui.sticks', stickUI.on);

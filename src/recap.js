@@ -763,11 +763,19 @@ function renderRecapBar() {
     ${recap.review ? '<div class="rcLegend"><span><i style="background:#9aa0ad"></i>not reviewed</span><span><i style="background:#9aa0ad;box-shadow:0 0 0 2px #ffd34d"></i>not reviewed · unsure or flagged</span><span><i style="background:#35d07f"></i>approved</span><span><i style="background:#ff9a3d"></i>corrected</span><span><i style="background:#ff5a4d"></i>not a trick</span><span><i style="background:#5ab0ff"></i>added by you</span></div>' : ''}
     <div class="rcRow"><button data-rc="prev" title="Previous trick ([)">⏮</button><button data-rc="back" title="Back 1 s (←)">−1s</button><button data-rc="fb" title="Back one frame (,)">◂</button><button data-rc="toggle" id="rcPlay" class="primary" title="Play / pause (Space)">⏸</button><button data-rc="ff" title="Forward one frame (.)">▸</button><button data-rc="fwd" title="Forward 1 s (→)">+1s</button><button data-rc="next" title="Next trick (])">⏭</button>
       <select id="rcSpeed" title="Playback speed">${[0.1, 0.25, 0.5, 1, 2].map(v => `<option value="${v}" ${p.speed === v ? 'selected' : ''}>${v}×</option>`).join('')}</select>
-      <button data-rc="loop" id="rcLoop" title="Repeat the selected trick instead of playing on (L)">⟲ loop</button><button data-rc="zin" title="Zoom the timeline in (+ or mouse wheel)">🔍＋</button><button data-rc="zout" title="Zoom out (−)">🔍−</button><button data-rc="cam" title="Camera (C)">📷</button><span id="rcTime"></span>
+      <button data-rc="loop" id="rcLoop" title="Repeat the selected trick instead of playing on (L)">⟲ loop</button><button data-rc="zin" title="Zoom the timeline in (+ or mouse wheel)">🔍＋</button><button data-rc="zout" title="Zoom out (−)">🔍−</button><button data-rc="cam" title="Camera (C): FPV, smooth FPV, chase, cine, tripod, orbit (drag to turn, wheel to zoom)">📷 ${RCAM.names[recap.cam] || 'FPV'}</button><span id="rcTime"></span>
       ${recap.review ? '<button data-rc="add" class="add" title="Add a trick the game missed, at the playhead (A)">＋ Add trick here</button>' : ''}</div>
     <div class="rcRow"><b>Clips</b><button data-rc="split" title="Cut the replay in two at the red line (S)">✂ Split here</button><button data-rc="in" title="Trim the start of the clip to the red line (I)">[ In</button><button data-rc="out" title="Trim the end of the clip to the red line (O)">Out ]</button>
       <span class="note">${C ? `clip ${recap.clipSel + 1} of ${recap.clips.length} · ${fmtT(C.a - T0)} → ${fmtT(C.b - T0)} · ${(C.b - C.a).toFixed(1)} s · drag its ends to trim` : recap.clips.length > 1 ? 'click a clip on the bottom strip to select it' : sel ? 'no clip picked: export uses the selected trick' : 'move the red line and Split, then pick a clip'}</span>
-      ${C ? '<button data-rc="clipdel" title="Throw this clip away (the rest stay)">🗑 Clip</button>' : ''}${recap.clips.length > 1 || C ? '<button data-rc="clipclear" title="Back to one uncut run">Reset</button>' : ''}<button data-rc="exportclip" class="primary" title="Record the clip from this camera, at this speed, as a video file">⬇ Export video</button><span id="rcRecMsg" class="note"></span>
+      ${C ? '<button data-rc="clipdel" title="Throw this clip away (the rest stay)">🗑 Clip</button>' : ''}${recap.clips.length > 1 || C ? '<button data-rc="clipclear" title="Back to one uncut run">Reset</button>' : ''}<select id="rcFmt" title="The video's shape: 16:9 for YouTube, 9:16 for Shorts / Reels / TikTok, 1:1 square">${[
+        '16:9',
+        '9:16',
+        '1:1'
+      ]
+        .map(f => `<option ${store.get('clipFmt', '16:9') === f ? 'selected' : ''}>${f}</option>`)
+        .join(
+          ''
+        )}</select><button data-rc="exportclip" class="primary" title="Record the clip from this camera, at this speed, as a video file">⬇ Export video</button><span id="rcRecMsg" class="note"></span>
       <label class="chk" style="margin-left:auto"><input type="checkbox" id="rcReview" ${recap.review ? 'checked' : ''}> SKITTLES mode</label><button data-rc="close">${recap.review ? 'Done' : 'Close'}</button></div>
     ${recap.review ? `<div class="rcRow rcSel">${selBox}</div>${sel && sel.e ? tellApart([sel.e.name, sel.e.actual], true) : sel && sel.f ? tellApart([sel.f.actual], true) : ''}` : ''}`;
   recapBarState();
@@ -1265,8 +1273,9 @@ function recapRecStart() {
     return;
   }
   const cv = document.createElement('canvas');
-  cv.width = 1280;
-  cv.height = 720;
+  // the shape to share in: 16:9 (YouTube), 9:16 (Shorts, Reels, TikTok: the middle of the picture), 1:1
+  const fmt = store.get('clipFmt', '16:9');
+  [cv.width, cv.height] = fmt === '9:16' ? [1080, 1920] : fmt === '1:1' ? [1080, 1080] : [1920, 1080];
   const ctx = cv.getContext('2d');
   const mime = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m =>
     MediaRecorder.isTypeSupported(m)
@@ -1277,7 +1286,7 @@ function recapRecStart() {
   }
   let recorder;
   try {
-    recorder = new MediaRecorder(cv.captureStream(60), { mimeType: mime, videoBitsPerSecond: 10e6 });
+    recorder = new MediaRecorder(cv.captureStream(60), { mimeType: mime, videoBitsPerSecond: 14e6 });
   } catch {
     msg('This browser cannot record video here.');
     return;
@@ -1315,6 +1324,15 @@ function recapRecStart() {
       } catch {}
     }
     msg(ok ? `Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB)` : 'Could not save the video here.');
+    // on phones and some desktops the browser can hand the file straight to an app (Discord, YouTube, Messages...)
+    try {
+      const file = new File([blob], name, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        recap.shareFile = file;
+        const m = $('#rcRecMsg');
+        if (m) m.insertAdjacentHTML('beforeend', ' <button data-rc="shareclip" class="primary">↗ Share…</button>');
+      }
+    } catch {}
   };
   p.t = c.a;
   p.playing = true;
@@ -1358,27 +1376,33 @@ function recapRecFrame() {
   const now = recap.events.filter(e => p.t >= e.t - 0.15 && p.t <= e.t + 1.4 && !(e.verdict === 'no' && e.actual === 'not a trick'));
   ctx.textBaseline = 'top';
   ctx.lineJoin = 'round';
-  let y = 28;
+  const u = Math.min(W, H) / 720; // overlays sized for 720p, scaled to the shape chosen
+  let y = H > W ? H * 0.12 : 28 * u;
   for (const e of now) {
     const name = e.verdict === 'no' && e.actual ? e.actual : e.name;
-    ctx.font = "44px 'Bungee', Impact, sans-serif";
-    ctx.lineWidth = 8;
+    let fs = 44 * u;
+    ctx.font = `${Math.round(fs)}px 'Bungee', Impact, sans-serif`;
+    while (fs > 16 && ctx.measureText(name).width > W - 72 * u) {
+      fs *= 0.9;
+      ctx.font = `${Math.round(fs)}px 'Bungee', Impact, sans-serif`;
+    }
+    ctx.lineWidth = 8 * u;
     ctx.strokeStyle = '#111';
-    ctx.strokeText(name, 36, y);
+    ctx.strokeText(name, 36 * u, y);
     ctx.fillStyle = '#fff';
-    ctx.fillText(name, 36, y);
-    y += 56;
+    ctx.fillText(name, 36 * u, y);
+    y += 56 * u;
   }
   const st = $('#recapSticks');
-  if (st && st.width) ctx.drawImage(st, 28, H - 28 - 110, 238, 110);
-  ctx.font = '600 18px system-ui, sans-serif';
+  if (st && st.width) ctx.drawImage(st, 28 * u, H - (28 + 110) * u - (H > W ? H * 0.1 : 0), 238 * u, 110 * u);
+  ctx.font = `600 ${Math.round(18 * u)}px system-ui, sans-serif`;
   ctx.textAlign = 'right';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 4 * u;
   ctx.strokeStyle = '#000a';
   const tag = `Open Pro Whooper${pilotName() ? ' · ' + pilotName() : ''}${p.speed !== 1 ? ' · ' + p.speed + '×' : ''}`;
-  ctx.strokeText(tag, W - 24, H - 40);
+  ctx.strokeText(tag, W - 24 * u, H - 40 * u - (H > W ? H * 0.1 : 0));
   ctx.fillStyle = '#fff';
-  ctx.fillText(tag, W - 24, H - 40);
+  ctx.fillText(tag, W - 24 * u, H - 40 * u - (H > W ? H * 0.1 : 0));
   ctx.textAlign = 'left';
 }
 function recapJump(dir) {
@@ -1524,8 +1548,14 @@ document.addEventListener('click', e => {
         renderRecapBar();
         return;
       }
+      if (a === 'shareclip') {
+        if (recap.shareFile) navigator.share({ files: [recap.shareFile], title: 'Open Pro Whooper clip' }).catch(() => {});
+        return;
+      }
       if (a === 'cam') {
-        recap.cam = recap.cam === 'fpv' ? 'chase' : 'fpv';
+        recap.cam = rcamNext(recap.cam);
+        rcamReset();
+        e.target.closest('[data-rc]').textContent = '📷 ' + RCAM.names[recap.cam];
         return;
       }
       if (recap.rec && a !== 'exportclip') return; // hands off while a clip is recording
@@ -2355,3 +2385,7 @@ function quickReplicaLine() {
     s = r.filter(e => e.replica.faithful && e.replica.same).length;
   return `<p class="note">The bot re-flew ${r.length === 1 ? 'it' : `all ${r.length}`} with your own stick inputs from the same spot: ${f} stayed with your flight${f ? `, and the game called the same thing on ${s} of ${f}` : ''}.${tel.on && f ? ' Those go to the project as bot runs for training and checking.' : ''}</p>`;
 }
+
+addEventListener('change', e => {
+  if (e.target.id === 'rcFmt') store.set('clipFmt', e.target.value);
+});

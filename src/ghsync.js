@@ -194,6 +194,14 @@ function openOptions() {
     <label class="chk big"><input type="checkbox" id="optBloom" ${BLOOM.on ? 'checked' : ''}> Neon glow on the Vaporwave School</label>
     <label class="chk big"><input type="checkbox" id="optShadows" ${PERF.shadows ? 'checked' : ''}> Shadows <small>(off is much lighter on slower computers)</small></label>
     <label class="chk big"><input type="checkbox" id="optFx" ${PERF.fx ? 'checked' : ''}> Screen effects <small>(vignette and scanlines)</small></label>
+    <label title="How the FPV picture looks: a wide lens, an analog camera's soft colour and grain, or an HD digital feed. Only the picture changes, never the flight.">Camera look <select id="optLook">${[
+      ['analog', 'Analog'],
+      ['hd', 'HD digital'],
+      ['clean', 'Clean']
+    ]
+      .map(([v, l]) => `<option value="${v}" ${LOOK.mode === v ? 'selected' : ''}>${l}</option>`)
+      .join('')}</select></label>
+    <label class="chk big"><input type="checkbox" id="optBreakup" ${LOOK.breakup ? 'checked' : ''}> Video breakup <small>(the picture fades to snow far away or behind buildings, like a real video link)</small></label>
     <label class="chk big"><input type="checkbox" id="optDetW" ${store.get('detWorker', true) ? 'checked' : ''}> Trick detection on its own core <small>(smoother on slower computers; untick if tricks stop being called, then tell us)</small></label>
     <label class="chk big"><input type="checkbox" id="optLowLat" ${store.get('lowLatency', false) ? 'checked' : ''}> Low-latency display <small>(about a frame less input lag where the browser supports it; may tear; applies after a reload)</small></label>
     <label title="The map's lamps as real lights. Each one costs frame rate everywhere on screen (More Warehouse has 11). Auto drops to Few if the first seconds of flying run under 50 fps.">Map lights <select id="optLights">${[
@@ -282,6 +290,8 @@ document.addEventListener('change', e => {
     PERF.fx = e.target.checked;
     store.set('screenFx', PERF.fx);
   }
+  if (e.target.id === 'optLook') lookSet(e.target.value);
+  if (e.target.id === 'optBreakup') lookSet(null, e.target.checked);
   if (e.target.id === 'optDetW') {
     store.set('detWorker', e.target.checked);
     if (e.target.checked) {

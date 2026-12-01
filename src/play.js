@@ -62,6 +62,113 @@ function initAudio() {
   ns.connect(airBp);
   airBp.connect(airG);
   airG.connect(master);
+  // ---- the rest of the sound (owner, 2026-12-01: "6"): the blade-pass whine each motor really makes (it hardens under load),
+  // prop wash as a fluttering rumble, wind that rises in pitch with speed, and one shared noise source for hits and pass-bys
+  SND.noise = buf;
+  SND.whBp = actx.createBiquadFilter();
+  SND.whBp.type = 'bandpass';
+  SND.whBp.frequency.value = 2400;
+  SND.whBp.Q.value = 0.7;
+  SND.whG = actx.createGain();
+  SND.whG.gain.value = 0.55;
+  SND.whBp.connect(SND.whG);
+  SND.whG.connect(master);
+  for (let i = 0; i < 4; i++) {
+    const o = actx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = 800;
+    const g = actx.createGain();
+    g.gain.value = 0;
+    o.connect(g);
+    g.connect(SND.whBp);
+    o.start();
+    SND.wh.push(o);
+    SND.whGs.push(g);
+  }
+  const wlp = actx.createBiquadFilter();
+  wlp.type = 'lowpass';
+  wlp.frequency.value = 260;
+  wlp.Q.value = 0.8;
+  SND.washG = actx.createGain();
+  SND.washG.gain.value = 0;
+  ns.connect(wlp);
+  wlp.connect(SND.washG);
+  SND.washG.connect(master);
+  SND.washLfo = actx.createOscillator();
+  SND.washLfo.frequency.value = 11;
+  SND.washLfoG = actx.createGain();
+  SND.washLfoG.gain.value = 0;
+  SND.washLfo.connect(SND.washLfoG);
+  SND.washLfoG.connect(SND.washG.gain);
+  SND.washLfo.start();
+  SND.windBp = bp; // the old speed noise becomes wind: its pitch now rises with speed
+}
+const SND = { wh: [], whGs: [], noise: null, hitAt: 0, prevC: false, seen: new WeakSet(), lastRpm: 0 };
+// a hit on anything: a plastic duct's knock, sharper on hard things, duller on the ground; with the props turning, a short
+// buzz of blades touching too. Played from the physics loop, at most every 70 ms.
+function audioHit(imp, ground) {
+  if (!actx || !SND.noise) return;
+  const now = actx.currentTime;
+  if (now - SND.hitAt < 0.07 || imp < 0.35) return;
+  SND.hitAt = now;
+  const a = Math.min(1, imp / 6),
+    src = actx.createBufferSource();
+  src.buffer = SND.noise;
+  const bp = actx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = ground ? 380 + Math.random() * 120 : 900 + Math.random() * 700;
+  bp.Q.value = ground ? 1.2 : 2.5;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.25 + 1.1 * a, now + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06 + 0.1 * a);
+  src.connect(bp);
+  bp.connect(g);
+  g.connect(window._master);
+  src.start(now, Math.random() * 0.8);
+  src.stop(now + 0.2);
+  const rpm = drone.armed ? (Math.max(...drone.motorW.map(Math.abs)) * 60) / (2 * Math.PI) : 0;
+  if (rpm > 3000) {
+    const o = actx.createOscillator(),
+      og = actx.createGain(),
+      f = Math.min(900, (rpm / 60) * 0.25);
+    o.type = 'square';
+    o.frequency.setValueAtTime(f, now);
+    o.frequency.exponentialRampToValueAtTime(f * 0.6, now + 0.05);
+    og.gain.setValueAtTime(0.06 + 0.12 * a, now);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    o.connect(og);
+    og.connect(window._master);
+    o.start(now);
+    o.stop(now + 0.07);
+  }
+}
+// the air going past something close: through a gap, under a bar, past a pole (from the detector's passes)
+function audioWhoosh(speed) {
+  if (!actx || !SND.noise || speed < 3) return;
+  const now = actx.currentTime,
+    a = Math.min(1, (speed - 3) / 9),
+    src = actx.createBufferSource();
+  src.buffer = SND.noise;
+  const bp = actx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.Q.value = 1.4;
+  bp.frequency.setValueAtTime(500, now);
+  bp.frequency.exponentialRampToValueAtTime(1600 + 1400 * a, now + 0.12);
+  bp.frequency.exponentialRampToValueAtTime(400, now + 0.35);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.12 + 0.35 * a, now + 0.1);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+  src.connect(bp);
+  bp.connect(g);
+  g.connect(window._master);
+  src.start(now, Math.random() * 0.5);
+  src.stop(now + 0.42);
+}
+function audioContact() {
+  if (drone.contactThisStep && (!SND.prevC || drone.lastImpact > 1.2)) audioHit(drone.lastImpact || 0, drone.contactGround);
+  SND.prevC = drone.contactThisStep;
 }
 // Crash sounds: a dull thud for everyone... except one pilot.
 let audioWasCrashed = false;
@@ -244,7 +351,43 @@ function updateAudio() {
     airBp.frequency.setTargetAtTime(350 + 900 * k, t, 0.04);
     airG.gain.setTargetAtTime(drone.armed ? 0.02 + 0.2 * k * k : 0, t, 0.04);
   }
-  noiseG.gain.setTargetAtTime(Math.min(0.25, S.len(drone.vel) * 0.012 + drone.washLevel * 0.15), t, 0.05);
+  const sp = S.len(drone.vel);
+  noiseG.gain.setTargetAtTime(Math.min(0.22, sp * 0.011), t, 0.05);
+  if (SND.windBp) SND.windBp.frequency.setTargetAtTime(500 + sp * 120, t, 0.08);
+  if (SND.wh.length) {
+    // blade pass: rpm x blades; the filter opens and the whine grows with each motor's load (its current over the average)
+    let mean = 0;
+    for (let i = 0; i < 4; i++) mean += Math.abs(drone.motorI ? drone.motorI[i] : 0);
+    mean = mean / 4 || 1;
+    let rpmMax = 0;
+    for (let i = 0; i < 4; i++) {
+      const rpm = (Math.abs(drone.motorW[i]) * 60) / (2 * Math.PI),
+        k = Math.min(1, rpm / params.stats.rpmMax),
+        ld = drone.motorI ? Math.min(2, Math.abs(drone.motorI[i]) / mean) : 1;
+      rpmMax = Math.max(rpmMax, rpm);
+      SND.wh[i].frequency.setTargetAtTime(Math.max(40, (rpm / 60) * blades), t, 0.012);
+      SND.whGs[i].gain.setTargetAtTime(drone.armed ? (0.006 + 0.03 * k * k) * (0.7 + 0.3 * ld) : 0, t, 0.02);
+    }
+    const kk = Math.min(1, rpmMax / params.stats.rpmMax);
+    SND.whBp.frequency.setTargetAtTime(1400 + 3200 * kk, t, 0.04);
+    // prop wash: the quad sinking into its own air, a low rumble that flutters
+    const w = drone.armed ? Math.min(1, drone.washLevel || 0) : 0;
+    SND.washG.gain.setTargetAtTime(w * 0.35, t, 0.05);
+    SND.washLfoG.gain.setTargetAtTime(w * 0.25, t, 0.05);
+    SND.washLfo.frequency.setTargetAtTime(8 + 10 * w, t, 0.1);
+    if (mode === 'fly' && detector) {
+      for (const c of detector.crossLog || [])
+        if (!SND.seen.has(c)) {
+          SND.seen.add(c);
+          if (c.kind !== 'O') audioWhoosh(sp);
+        }
+      for (const ps of detector.passes || [])
+        if (!SND.seen.has(ps)) {
+          SND.seen.add(ps);
+          audioWhoosh(sp);
+        }
+    }
+  }
 }
 
 // ============================================================ HUD
@@ -1132,6 +1275,7 @@ function frame(now) {
       } // judged after the frame is drawn (detFlush)
       if (lateTrick && drone.contactThisStep) lateBumpCheck();
       if (drone.contactThisStep) betweenBumpCheck();
+      if (actx) audioContact();
       if (bumpWait) betweenBumpTick();
       invTick(DT);
       if (drone.contactThisStep && CAT.ids.has(drone.contactOwner)) catHit(); // Slackvegan's bodega cat
@@ -1175,7 +1319,12 @@ function frame(now) {
     passFeed();
     stickHud(rc);
     if (race.on) raceHud();
-  } else if (actx && mode !== 'viewer') for (const g of gains) g.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+  } else if (actx && mode !== 'viewer') {
+    for (const g of gains.concat(SND.whGs)) g.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+    if (SND.washG) SND.washG.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+    if (airG) airG.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+    if (noiseG) noiseG.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+  }
   if (mode === 'judge') judgeStep(dt);
   if (mode !== 'fly') detFlush(now);
   if (mode === 'editor') {
@@ -1204,6 +1353,7 @@ function frame(now) {
     propGroups[i].visible = w < 2500;
   }
   // cameras
+  rcamRestore();
   let cam;
   if (mode === 'menu') {
     const t = (now / 1000) * 0.08,
@@ -1233,6 +1383,8 @@ function frame(now) {
     const tgt = new THREE.Vector3(drone.pos.x, drone.pos.y, drone.pos.z);
     judge.lookS = judge.lookS ? judge.lookS.lerp(tgt, 1 - Math.exp(-dt * 5)) : tgt.clone();
     chaseCam.lookAt(judge.lookS);
+  } else if (rcamOn()) {
+    cam = rcamApply(dt); // the replay cameras (replaycam.js): smooth FPV, cine, tripod, orbit
   } else if ((mode === 'judge' ? judge.cam : camMode) === 'fpv') {
     cam = fpvCam;
     const cp = S.add(drone.pos, S.qrot(drone.q, droneLens || params.camPos));
@@ -1275,6 +1427,8 @@ function frame(now) {
   renderer.render(scene, cam);
   if (BLOOM.on && (race.on || world.theme === 'vapor' || world.theme === 'vice' || world.theme === 'dusk' || world.theme === 'nyc'))
     bloomRender(cam); // racing: the gates' LEDs glow
+  if (mode === 'fly') lookSignal(Math.min(0.1, dt || 0.016));
+  lookRender(cam, dt); // the FPV camera's look (fpvlook.js): lens, analog / HD character, rolling shutter, breakup
   if (PERF.fx) fxRender();
   if (pf) tR = performance.now() - rT0;
   if (detQ.length) {
@@ -1391,6 +1545,7 @@ function gfxPreset(kind) {
   store.set('bloom', BLOOM.on);
   PERF.fx = !low;
   store.set('screenFx', PERF.fx);
+  lookSet(low ? 'clean' : 'analog');
   PERF.lights = low ? 'few' : 'auto';
   store.set('mapLights', PERF.lights);
   PERF.lightsAuto = null;

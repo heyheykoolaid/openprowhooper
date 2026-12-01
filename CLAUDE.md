@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `hub.js`, `challenge.js`, `viewer.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -2019,3 +2019,28 @@ history: 4 disagreements and 13 one-short moments (only 11 of 281 labelled fligh
 real reps of it (yes, a correction naming it, an added label; not bot flights, replicas or custom names) and confirmations outnumber
 rejections. First pass over all label history: Trippy Spin (4 pilots), Ceiling Tap (3), Double Rolling Trippy Spin (3, 8 / 6); count corrections that name the trick as confirmations. Promoted tricks must stay in `DETECTABLE` (test/secondpilot.js). `S.DRAFT` now takes a context
 trick only if it is marked `draft` (it took them all). Draft changes no call, only the marks, the calibration order and the queue's rows.
+
+## The FPV camera's look, replay cameras and sound (owner, 2026-12-01: "1, 3 and 6", from "what do other sims do better")
+**Camera look** (src/fpvlook.js, `LOOK`, `lookRender` / `lookSignal` / `lookBlocked`, `lookSet`; Options → Graphics → Camera look, Video
+breakup; `store 'camLook'` 'analog' (default) | 'hd' | 'clean', `store 'camBreakup'` on; Low graphics sets Clean): only when the camera
+drawn is the FPV one (flying, the replay player and Flight Viewer in FPV / smooth FPV). After the scene and its glow the finished frame is
+copied to a texture (`copyFramebufferToTexture`) and drawn back through one shader, before the vignette: a barrel lens normalised at the
+corner (analog k 0.16, HD 0.1), rolling shutter (rows shifted by the camera-frame yaw / pitch rate x a ~10 ms (analog) or 6 ms (HD)
+readout), analog: line jitter, softer and weaker colour, grain, tearing and rolling bands as the link weakens, snow when gone; HD: a hint
+of colour fringe, 16 px blocks frozen as it weakens, black when gone. **Breakup** only while flying: range from where the quad was last
+armed (+1.5 m, the pilot) fades from 90 to 230 m (HD 80-190), and metres of solid between the pilot and the quad (`lookBlocked`: segment
+against every collider's box, then sampled with `primDist`; foliage a quarter, the map's edge walls nothing) from 0.6 to 6 m (HD 4), with
+short random dropouts when already weak. Numbers are first guesses. Nothing here touches the physics, the detector or the trace.
+**Replay cameras** (src/replaycam.js, `RCAM`, `rcamApply` / `rcamNext` / `rcamRestore` / `rcamReset`): C or 📷 in the replay player and the
+Flight Viewer steps FPV, Smooth FPV (rotation eased ~0.12 s), Chase, Cine (behind and above the line of flight, eased, never rolling),
+Tripod (stands off to the side, turns and zooms to keep the quad a steady size, moves when 32 m away), Orbit (drag to turn, wheel to zoom,
+follows). A seek of over 3 m snaps instead of easing. While flying, C still toggles FPV / chase. **Export** (`recapRecStart`): 16:9
+(1920 x 1080), 9:16 (1080 x 1920, the middle of the picture) or 1:1 (`#rcFmt`, `store 'clipFmt'`), 14 Mb/s; overlays scaled to the shape,
+long trick names shrunk to fit; recorded from whichever camera is on, with the camera look; where the browser can share files (phones,
+some desktops) a ↗ Share… button hands the file to another app (`navigator.share`).
+**Sound** (play.js `SND`, `audioHit`, `audioWhoosh`, `audioContact`): on top of the old soft motor tone and rushing air: each motor's real
+blade-pass whine (rpm x blades, sawtooth through a band-pass that opens with rpm; louder on the motor working hardest, from `motorI`), prop
+wash as a fluttering low rumble (`washLevel`), wind whose pitch rises with speed, a knock on every hit (from the physics loop: a new
+contact, or a hard one; duller on the ground; a short blade buzz with the props turning; at most every 70 ms), and a whoosh for each pass
+under or through something or past a pole (the detector's passes, at over 3 m/s). The crash thud (and RidgeRipper's) is unchanged. All of
+it falls silent outside flying. Not heard here (headless browser): the mix is a first guess for the owner's ears.

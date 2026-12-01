@@ -1180,3 +1180,12 @@ many menus); (3) replay cameras and clip sharing (free and smoothed cameras, a s
 (start with racing board ghosts, then free fly together); (6) sound (motor whine, prop wash, hits); (7) photoreal places (photogrammetry:
 heavy for a browser). Where ours leads: trick recognition and scoring, physics fitted to real whoop Blackbox logs, a free browser game,
 the community labelling loop. Open: the owner's pick.
+- **Owner, same day: "let's tackle 1, 3 and 6"** (first said 1, 2 and 6, then: "the first 10 minutes is gonna be a toughy"; the first
+  flight checklist begun for 2 was thrown away). **Built**: (1) the FPV camera look: Analog (default), HD digital or Clean in Options:
+  a wide lens, an analog camera's softer colour, grain and line jitter or HD's cleaner picture, rolling shutter on fast turns, and video
+  breakup far away or behind buildings (snow for analog, frozen blocks then black for HD; can be turned off); only the picture changes.
+  (3) six replay cameras in the replay player and the Flight Viewer (FPV, smooth FPV, chase, cine, tripod, orbit) and export in 16:9,
+  9:16 or square with a Share button where the browser can. (6) sound: each motor's blade whine, prop wash rumble, wind, knocks on hits,
+  whooshes through gaps and past poles. **Decided by Claude**: Analog as the default look (the owner's whoops are analog); the range and
+  blockage numbers; Low graphics turns the look off. **Open**: how it sounds to the owner (not audible here), the breakup distances,
+  whether Clean or HD should be the default for new pilots, the first ten minutes (2) for another day.
