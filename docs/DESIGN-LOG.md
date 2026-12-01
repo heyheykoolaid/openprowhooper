@@ -1240,3 +1240,9 @@ it. **Decided by Claude**: one colour per model (no textures: files stay small e
 no Draco or separate-file glTF (a .glb is one file); the hide is soft (the file stays, "show" brings it back); thumbnails are made in the
 pilot's browser, not by the relay. **Open**: textures; importing whole scenes as several pieces (now one model = one piece); whether the
 owner's Hide should also cover trick challenges' style rename / price. Redeploy the relay.
+
+### The Map Editor button moves into Maps (owner, 2026-12-01)
+"can you move the map editor button into the map section? can you make sure this is visible to everyone now? (ofc the obvious ability to
+edit official maps)" **Done**: ✎ Map Editor sits beside Back on the Maps screen, on every tab, for every pilot; it is off the main menu.
+It opens the map you are on: on an official map the editor shows it locked with "Make my own map"; only the owner (name + owner key)
+gets the Official map mode and Publish. Checked as a non-owner in a browser.

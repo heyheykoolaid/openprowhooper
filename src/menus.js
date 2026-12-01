@@ -281,11 +281,6 @@ function ownerMenus() {
     const b = $(sel);
     if (b) b.classList.toggle('hide', !own);
   }
-  {
-    // the Map Editor is every pilot's (owner, 2026-12-01, with the helper overlay)
-    const b = $('#mainMenu [data-act="mapedit"]');
-    if (b) b.classList.remove('hide');
-  }
 }
 // a shared flight is packed and sent BEFORE the next one starts (no stutter in the air)
 function startFly(withSession) {

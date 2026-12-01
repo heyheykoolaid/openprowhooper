@@ -2046,7 +2046,7 @@ under or through something or past a pole (the detector's passes, at over 3 m/s)
 it falls silent outside flying. Not heard here (headless browser): the mix is a first guess for the owner's ears.
 
 ## The Map Editor's helpers and tools (owner, 2026-12-01: "I like all of your ideas on the editor. Let's party."; src/mehelpers.js, test/helpers.js)
-**Open to every pilot** (`ownerMenus` no longer hides it; the editor's click no longer asks `ghMenus`). Official maps stay locked; pilots
+**Open to every pilot** (`ownerMenus` no longer hides it; the editor's click no longer asks `ghMenus`). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
 edit their own maps as before. **The layout's `helpers`** (still `pro-whooper-mapedit/1`, an optional field; maps.js `cleanHelpers`, the
 relay's identical `cleanHelpers` in tools/dropoff-worker.mjs, both in test/helpers.js; carried by map codes, sharing, publishing and
 tools/mapcode.js): `set` { "<piece key>#<i>" | "add:<n>#<i>": { ob, rd, gp, off } } replaces the hand-tagged over/under (`ob`), round
