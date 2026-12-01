@@ -2345,7 +2345,9 @@
     '540 Half Matty Stall Rewind': 'Stall 540 Half Matty Rewind',
     'Dive': 'Building Dive',
     'Facepunch': 'Face Punch',
-    'Blindflip': 'Blind Loop'
+    'Blindflip': 'Blind Loop',
+    // a pilot's own name for it (custom-trick labels, 2026-11-30 community run: 4 labels read as missed while the game called Rubik's Cube)
+    'Rubiks Cube': "Rubik's Cube"
   };
   const ALIAS_SKIP = new Set([
     'by',

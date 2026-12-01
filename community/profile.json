@@ -1,6 +1,6 @@
 {
  "format": "pro-whooper-community/1",
- "updated": "2026-11-23",
+ "updated": "2026-12-01",
  "learn": {
   "tol": 0,
   "rev": 0,
@@ -8,31 +8,33 @@
  },
  "floor": {
   "Eject Roll": 0.5,
-  "Yaw Spin": 0.6,
+  "Yaw Spin": 0.7,
   "Flip": 0.5,
   "Double Dutch": 0.6,
   "Juicy Flick": 0.7,
   "Mavvelmann": 0.5,
   "Stall 360 Rewind": 0.6,
-  "Maverick Loop": 0.6
+  "Maverick Loop": 0.6,
+  "Roll": 0.6,
+  "Split S": 0.6,
+  "Inverted Rewind": 0.5,
+  "Segmented Flips/Rolls": 0.5
  },
  "stats": {
-  "flights": 304,
-  "pilots": 18,
-  "labellers": 7,
-  "evidence": 741,
+  "flights": 309,
+  "pilots": 21,
+  "labellers": 12,
+  "evidence": 1199,
   "found": [
-   0.587,
-   0.587
+   0.572,
+   0.572
   ],
   "changes": [
-   "Yaw Spin needs 60% Watcher confidence (drops 2 rejected calls, 13 unreviewed)",
-   "Flip needs 50% Watcher confidence (drops 3 rejected calls, 6 unreviewed)",
-   "Double Dutch needs 60% Watcher confidence (drops 5 rejected calls, 53 unreviewed)",
-   "Juicy Flick needs 70% Watcher confidence (drops 5 rejected calls, 32 unreviewed)",
-   "Mavvelmann needs 50% Watcher confidence (drops 10 rejected calls, 27 unreviewed)",
-   "360 Stall Rewind needs 60% Watcher confidence (drops 7 rejected calls, 18 unreviewed)",
-   "Maverick Loop needs 60% Watcher confidence (drops 8 rejected calls, 6 unreviewed)"
+   "Roll needs 60% Watcher confidence (drops 18 rejected calls, 81 unreviewed)",
+   "Split S needs 60% Watcher confidence (drops 2 rejected calls, 15 unreviewed)",
+   "Yaw Spin needs 70% Watcher confidence (drops 4 rejected calls, 32 unreviewed)",
+   "Inverted Rewind needs 50% Watcher confidence (drops 5 rejected calls, 7 unreviewed)",
+   "Segmented Flips/Rolls needs 50% Watcher confidence (drops 2 rejected calls, 2 unreviewed)"
   ]
  }
 }
