@@ -101,41 +101,12 @@ function bench(profile) {
 // fill it; picked in the order of a hash of the flight id, so the same data gives the same sample whatever --jobs is.
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const JOBS = Math.max(1, +opt('jobs', require('os').cpus().length) || 1), PLAIN = opt('plain', '60'), PLAIN_DAYS = +opt('plain-days', 14), PLAIN_PER = +opt('plain-per', 5);
-const hashId = id => { let h = 2166136261; for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
-// which flights there are, in the order load() meets them, which carry labels or flags, and how big each is (to share the work)
-function prescan(files) {
-  const order = [], seen = new Set(), size = new Map(), useful = new Set(), labelled = new Set(), meta = new Map();
-  for (const f of files) { let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { continue; } if (!j || typeof j !== 'object') continue;
-    const items = j.format === 'pro-whooper-telemetry-bundle/1' && Array.isArray(j.items) ? j.items.map(x => x && x.payload).filter(Boolean) : [j];
-    for (const p of items) {
-      const id = p.format === 'pro-whooper-flight/1' && typeof p.id === 'string' && p.trace && p.map !== 'training' ? p.id : p.format === 'pro-whooper-score/1' && typeof p.flight === 'string' && p.trace ? p.flight : null;
-      if (id && !seen.has(id)) { seen.add(id); order.push(id); size.set(id, JSON.stringify(p.trace).length);
-        const day = (/(\d{4}-\d\d-\d\d)/.exec(f) || [])[1] || (typeof p.started === 'string' ? p.started.slice(0, 10) : '');
-        meta.set(id, { day, map: typeof p.map === 'string' ? p.map : '', who: String(p.name || p.pilot || '?').trim().toLowerCase() });
-        if ((Array.isArray(p.events) && p.events.some(e => e && e.flagged)) || (Array.isArray(p.missed) && p.missed.length)) useful.add(id); }
-      if (p.format === 'pro-whooper-flight-labels/1' && typeof p.flight === 'string' && Array.isArray(p.labels) && p.labels.length) labelled.add(p.flight);
-    } }
-  for (const id of labelled) if (seen.has(id)) useful.add(id);
-  return { order, size, useful, meta };
-}
-function choose(pre) {
-  const plainAll = pre.order.filter(id => !pre.useful.has(id));
-  if (PLAIN === 'all') return { ids: new Set([...pre.useful, ...plainAll]), plain: plainAll, plainAll: plainAll.length };
-  const n = Math.max(0, +PLAIN || 0), days = [...pre.meta.values()].map(m => m.day).filter(Boolean).sort(), last = days[days.length - 1];
-  const from = last ? new Date(Date.parse(last + 'T00:00:00Z') - PLAIN_DAYS * 864e5).toISOString().slice(0, 10) : '';
-  const open = id => { const m = pre.meta.get(id) || {}; const M = S.MAPS && S.MAPS[m.map]; return (!from || (m.day && m.day > from)) && (!m.map || (M && !M.hidden)); };
-  const per = new Map(), plain = [];
-  for (const id of plainAll.filter(open).sort((a, b) => hashId(a) - hashId(b) || (a < b ? -1 : 1))) {
-    if (plain.length >= n) break; const who = (pre.meta.get(id) || {}).who || '?', k = per.get(who) || 0;
-    if (k >= PLAIN_PER) continue; per.set(who, k + 1); plain.push(id); }
-  return { ids: new Set([...pre.useful, ...plain]), plain, plainAll: plainAll.length, pilots: per.size, from };
-}
+const { prescan, choose: chooseIn, share } = require('./fleet.js'), progress = require('./progress.js');
+const choose = pre => chooseIn(pre, { plain: PLAIN, days: PLAIN_DAYS, per: PLAIN_PER, maps: S.MAPS });
 // the workers: each loads every file but unpacks and re-flies only its share; the main thread scores
 async function startFleet(files, pick, pre, log) {
-  const ids = pre.order.filter(id => pick.ids.has(id)), J = Math.min(JOBS, Math.max(1, ids.length)), share = Array.from({ length: J }, () => ({ ids: [], load: 0 }));
-  for (const id of ids.slice().sort((a, b) => pre.size.get(b) - pre.size.get(a))) { const s = share.reduce((m, x) => x.load < m.load ? x : m); s.ids.push(id); s.load += pre.size.get(id); }
-  const workers = share.map(s => new Worker(__filename, { workerData: { files, only: s.ids }, argv: process.argv.slice(2) }));
-  let seq = 0; const waits = new Map(); let prog = null;
+  const workers = share(pre, pick.ids, JOBS).map(s => new Worker(__filename, { workerData: { files, only: s.ids }, argv: process.argv.slice(2) }));
+  let seq = 0, passes = 0; const waits = new Map(); let prog = null;
   const got = await Promise.all(workers.map(w => new Promise((res, rej) => {
     w.on('error', e => { rej(e); for (const x of waits.values()) x.rej(e); });
     w.on('message', m => { if (m.type === 'runs') res(m); else if (m.type === 'prog') { if (prog) prog(); } else if (m.type === 'done') { const x = waits.get(m.seq); x.parts.push(m.res); if (x.parts.length === workers.length) { waits.delete(m.seq); x.res(Object.assign({}, ...x.parts)); } } });
@@ -144,7 +115,9 @@ async function startFleet(files, pick, pre, log) {
   capEvidence(runs);   // the per-pilot cap over every run at once, as load() does
   const call = (cmd, profile, what) => new Promise((res, rej) => {
     const k = ++seq, t = Date.now(); let n = 0;
-    prog = what ? () => { n++; if (n % 25 === 0 || n === runs.length) log(`    ${what}: ${n}/${runs.length} flights, ${((Date.now() - t) / 1000).toFixed(0)} s`); } : null;
+    if (what) passes++;
+    const pn = passes;
+    prog = what ? () => { n++; progress({ step: 'community', pass: `pass ${pn} · ${what}`, done: n, total: runs.length }, n === runs.length); if (n % 25 === 0 || n === runs.length) log(`    ${what}: ${n}/${runs.length} flights, ${((Date.now() - t) / 1000).toFixed(0)} s`); } : null;
     waits.set(k, { parts: [], res: byId => res(runs.map(r => byId[r.id])), rej });
     for (const w of workers) w.postMessage({ seq: k, cmd, profile });
   });
@@ -175,6 +148,7 @@ if (!isMainThread) workerMain();
 
 if (isMainThread) (async () => {
   const t0 = Date.now(), log = (...a) => process.stderr.write(a.join(' ') + '\n');
+  progress({ step: 'community', pass: 'loading the flights', done: 0, total: 0 }, true);
   const pre = prescan(files), pick = choose(pre), { runs, nFlights, call, stop } = await startFleet(files, pick, pre, log);
   if (pick.plainAll > pick.plain.length) log(`  unlabelled flights: ${pick.plain.length} of ${pick.plainAll} (from ${pick.pilots} pilots, after ${pick.from}, maps flown now; --plain=all for every one)`);
   const before = { ...NEUTRAL, ...(readProfile() || {}) }, cur0 = S.setCommunity(before) || S.setCommunity(NEUTRAL);
@@ -211,6 +185,7 @@ if (isMainThread) (async () => {
       if (pick && (cur.floor[name] || 0) < pick.f) { cur.floor[name] = pick.f; changes.push(`${name} needs ${Math.round(pick.f * 100)}% Watcher confidence (drops ${pick.n} rejected call${pick.n > 1 ? 's' : ''}, ${pick.plain} unreviewed)`); } } }
   // last guard: the synthetic benchmark must not drop
   let benchBefore = null, benchAfter = null;
+  if (changes.length) progress({ step: 'community', pass: 'checking the synthetic benchmark', done: 0, total: 0 }, true);
   if (changes.length) { benchBefore = bench(cur0); benchAfter = bench(cur); if (benchBefore != null && benchAfter != null && benchAfter < benchBefore - 0.05) { changes.push(`REVERTED: benchmark fell ${benchBefore}% → ${benchAfter}%`); cur = clone(cur0); flown = base; best = s0; } }
   const after = score(runs, flown, base);
   // custom tricks several pilots named: what was measured (each worker re-flies its own runs' custom labels), and a draft pattern for a rule

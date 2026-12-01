@@ -10,10 +10,16 @@
 // chosen name: owner, 2026-11-19, all within the game) for the knowledge bot (Judge the Bot, src/maneuvers.js fromLibrary).
 // --check re-flies every shared flight with the new library and reports the "maybe" calls it would make (and how many
 // of them land on a trick a pilot labelled), plus a leave-one-out score of the library against itself.
+// --check re-flies the flights on worker threads (--jobs, default every core) and, like tools/community.js, only every labelled or
+// flagged flight plus a rolling sample of unlabelled ones (--plain=60, --plain-days=14, --plain-per=5; --plain=all for every flight):
+// only labels can say whether a maybe call was right or wrong (2026-12-01).
 const fs = require('fs'), path = require('path');
 const { load, W, CONFIRM } = require('./evidence.js'); const S = globalThis.Sim;
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const { prescan, choose, share } = require('./fleet.js'), progress = require('./progress.js');
 const ROOT = path.join(__dirname, '..'), args = process.argv.slice(2), opt = (k, d) => { const a = args.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const OUT = path.resolve(opt('out', path.join(ROOT, 'library'))), WRITE = args.includes('--write'), CHECK = args.includes('--check');
+const JOBS = Math.max(1, +opt('jobs', require('os').cpus().length) || 1), PLAIN = opt('plain', '60'), PLAIN_DAYS = +opt('plain-days', 14), PLAIN_PER = +opt('plain-per', 5);
 const files = []; const walk = p => { if (!fs.existsSync(p)) return; const st = fs.statSync(p); if (st.isDirectory()) { for (const f of fs.readdirSync(p)) if (f !== '.git') walk(path.join(p, f)); } else if (p.endsWith('.json')) files.push(p); };
 args.filter(a => !a.startsWith('--')).forEach(walk);
 const log = (...a) => process.stderr.write(a.join(' ') + '\n');
@@ -106,8 +112,29 @@ async function challengeExamples(files) {
     notes.push(`${c.name}: ${seen.size} example${seen.size === 1 ? '' : 's'} (by ${c.by}, passed by ${c.passed.join(', ')})`); }
   return { out, notes };
 }
-(async () => {
+// a worker: loads only its share of the flights, re-flies each with the new library, says which maybe calls landed where
+function workerMain() {
+  (async () => {
+    S.setLibrary(workerData.lib);
+    const { runs } = await load(workerData.files, { only: new Set(workerData.only), noCap: true });   // the cap changes weights only, never which label is where
+    const res = {};
+    for (const r of runs) {
+      const Rr = S.replayTrace(r.rows, { world: r.world, camTilt: r.camTilt, pilot: r.own, debug: false });
+      res[r.id] = Rr.maybes.map(m => {
+        const off = m.t - m.at, a = m.t0 + off, b = m.t1 + off;
+        const hit = r.ev.some(x => x.kind === 'want' && x.name === m.name && b >= x.a - 0.7 && a <= x.b + 0.7);
+        const wrong = !hit && r.ev.some(x => (x.kind === 'want' || x.kind === 'not') && b >= x.a - 0.7 && a <= x.b + 0.7);
+        return [m.name, hit ? 1 : wrong ? 2 : 0];
+      });
+      parentPort.postMessage({ type: 'prog' });
+    }
+    parentPort.postMessage({ type: 'done', res });
+  })().catch(e => { throw e; });
+}
+if (!isMainThread) workerMain();
+else (async () => {
   const t0 = Date.now();
+  progress({ step: 'library', pass: 'building the library from the demos and the labels', done: 0, total: 0 }, true);
   const { out: demos, notes } = demoExamples();
   const { runs } = await load(files);
   S.setLibrary({ format: 'pro-whooper-library/1', examples: [] });   // an empty library switches on the detector's library ear (libTick) for the re-flights
@@ -131,12 +158,22 @@ async function challengeExamples(files) {
     ...tricks.map(([t, b]) => { const k = loo[t]; return `| ${t} | ${b.demo ? '✓' : ''} | ${b.pos - (b.demo ? 1 : 0)} | ${b.pilots.size} | ${b.neg} | ${b.trusted ? '✓' : ''} | ${k ? `${k.ok}/${k.n}` : '—'} | ${k ? Object.entries(k.conf).map(([n, c]) => `${n}×${c}`).join(', ') : ''} |`; }),
     ``, ...(notes.length ? ['Demo clips left out: ' + notes.join('; ')] : []), ...(chx.notes.length ? ['', 'Confirmed trick challenges (custom tricks): ' + chx.notes.join('; ')] : [])];
   if (CHECK) {   // what the library would do live: re-fly every shared flight with it and count the maybe calls
-    log('checking: re-flying every flight with the library…'); let n = 0, hit = 0, wrong = 0; const per = {};
-    for (const r of runs) { const Rr = S.replayTrace(r.rows, { world: r.world, camTilt: r.camTilt, pilot: r.own, debug: false });
-      for (const m of Rr.maybes) { const off = m.t - m.at, a = m.t0 + off, b = m.t1 + off; n++; const k = per[m.name] || (per[m.name] = { n: 0, hit: 0, wrong: 0 }); k.n++;
-        if (r.ev.some(x => x.kind === 'want' && x.name === m.name && b >= x.a - 0.7 && a <= x.b + 0.7)) { hit++; k.hit++; }
-        else if (r.ev.some(x => (x.kind === 'want' || x.kind === 'not') && b >= x.a - 0.7 && a <= x.b + 0.7)) { wrong++; k.wrong++; } } }
-    R.push('', `## Maybe calls on the shared flights`, `${n} maybe calls in ${runs.length} flights: ${hit} on a trick a pilot labelled as that trick, ${wrong} where a pilot labelled something else, ${n - hit - wrong} where nobody labelled anything.`, '',
+    const pre = prescan(files), pick = choose(pre, { plain: PLAIN, days: PLAIN_DAYS, per: PLAIN_PER, maps: S.MAPS }), parts = share(pre, pick.ids, JOBS), total = pick.ids.size;
+    log(`checking: re-flying ${total} flights with the library on ${parts.length} thread${parts.length > 1 ? 's' : ''}` + (pick.plainAll > pick.plain.length ? ` (every labelled or flagged one; ${pick.plain.length} of ${pick.plainAll} unlabelled)…` : '…'));
+    let done = 0; const tc = Date.now();
+    progress({ step: 'library', pass: 're-flying the flights with the new library', done: 0, total }, true);
+    const got = await Promise.all(parts.map(p => new Promise((res, rej) => {
+      const w = new Worker(__filename, { workerData: { files, only: p.ids, lib }, argv: process.argv.slice(2) });
+      w.on('error', rej);
+      w.on('message', m => {
+        if (m.type === 'prog') { done++; progress({ step: 'library', pass: 're-flying the flights with the new library', done, total }, done === total); if (done % 25 === 0 || done === total) log(`    ${done}/${total} flights, ${((Date.now() - tc) / 1000).toFixed(0)} s`); }
+        else if (m.type === 'done') { res(m.res); w.terminate(); }
+      });
+    })));
+    const byId = Object.assign({}, ...got); let n = 0, hit = 0, wrong = 0; const per = {};
+    for (const id of pre.order) for (const [name, cls] of byId[id] || []) { n++; const k = per[name] || (per[name] = { n: 0, hit: 0, wrong: 0 }); k.n++; if (cls === 1) { hit++; k.hit++; } else if (cls === 2) { wrong++; k.wrong++; } }
+    const sample = pick.plainAll > pick.plain.length ? ` (every labelled or flagged flight, and ${pick.plain.length} of ${pick.plainAll} unlabelled ones: a recent sample from ${pick.pilots} pilots)` : '';
+    R.push('', `## Maybe calls on the shared flights`, `${n} maybe calls in ${total} flights${sample}: ${hit} on a trick a pilot labelled as that trick, ${wrong} where a pilot labelled something else, ${n - hit - wrong} where nobody labelled anything.`, '',
       ...Object.entries(per).sort((a, b) => b[1].n - a[1].n).map(([t, k]) => `- ${t}: ${k.n} (${k.hit} right, ${k.wrong} wrong, ${k.n - k.hit - k.wrong} unlabelled)`));
   }
   R.push('', `${((Date.now() - t0) / 1000).toFixed(0)} s.`);

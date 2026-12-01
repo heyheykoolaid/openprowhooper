@@ -987,6 +987,25 @@ The screen is a carousel of maps like the board's (`JG.view`, arrows, dots, ← 
 on that map's official layout (`jgWorld`, built when it is not the one loaded) and listed per map (`JG.byMap`); opening a
 moment on another map (or with a community/own map loaded) asks, reloads into it (`store 'judgePending'`) and opens it there.
 
+## The weekly run on the owner's PC (owner, 2026-12-01; tools/weekly.js, weekly-run.cmd, tools/fleet.js, tools/progress.js)
+The owner's PC (Windows, Ryzen 5 5600X, 12 threads, 32 GB; the repos in `C:\opw\openprowhooper` and `C:\opw\openprowhooper-data`)
+can take the heavy part of the weekly run (the cloud took ~9 h on 2 cores). **weekly-run.cmd** (double-click; CRLF by `.gitattributes`)
+starts `node tools/weekly.js`: a local page at http://127.0.0.1:47321 (this computer only: other Host headers get 403) with a Start
+button, options (library, community, threads left free for flying, below-normal priority on by default) and four steps with bars: git pull
+of both folders (`--ff-only`; first `git checkout -- library community`, so reports from an earlier run never block it), `tools/library.js
+<data> --write --check --jobs=N`, `tools/community.js <data> --write --jobs=N`, then the four reports copied to `C:\opw\results\<local
+date>_<hhmm>\` (`library-library.json`, `library-REPORT.md`, `community-profile.json`, `community-REPORT.md`, `run.json` with the
+commits and step times) and the game folder put back. Stop kills the step and puts the folder back. The tools report through
+**tools/progress.js** (`PW_PROGRESS` = a file the runner reads twice a second: step, pass, flights done of how many); each step shows its
+time and last time's (`results/last-times.json`). Nothing is sent or committed: Claude stages the results folder through the device
+bridge (`C:\opw` connected to the chat) and does the PR work in the cloud. PowerShell needed `Set-ExecutionPolicy -Scope CurrentUser
+RemoteSigned` for npm (the .cmd does not). **library.js --check** now re-flies on worker threads (`--jobs`) and only every labelled or
+flagged flight plus the community learner's rolling sample of unlabelled ones (`--plain` 60 / `--plain-days` 14 / `--plain-per` 5,
+`--plain=all` for every flight; only labels can say right or wrong): on the owner's PC the old check took 1 h 50 min on one core; with
+`--plain=all --jobs=2` it gives the same report as before (checked on two days of data). **tools/fleet.js** holds `prescan` / `choose` /
+`share`, moved out of community.js (the same flights chosen on the full data). Tested end to end on Linux with a small data copy (pull,
+library, a community pass, Stop, save); **not yet run on Windows**.
+
 ## The trick library (tools/library.js, library/, `LIBRARY` in src/sim.js) — docs/DATA.md
 Real examples of every trick for the detector to compare moves against. **The Tricktionary demo GIFs are the reference**
 (the pilot: the GIFs define the tricks; the text descriptions are too literal for sloppiness, scale and nuance): weight 3,

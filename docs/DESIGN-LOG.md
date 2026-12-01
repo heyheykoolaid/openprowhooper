@@ -1114,3 +1114,14 @@ the bridge." **Built**: a bronze plaque, THE ROLLBACK BRIDGE, in honour of RodFP
 the footbridge's north rail at the west end, facing the deck. Drawn only: nothing collides, no trick or gap changes. **Decided by
 Claude**: the wording, the bridge's name, the spot (the end the plaza's stairs reach). Open: Rod's own say on the wording.
 
+### The progress window, built (owner, same day: "Can you start building out the application to make this process easier for me?")
+The library check on the PC took 1 h 50 min and gave the same library as the cloud run that morning (only 3 new flights), so the owner
+skipped the community learner for today. **Built**: weekly-run.cmd to double-click, which opens a page in the browser on his PC: Start,
+four steps with bars and times (update both folders, rebuild the library, the community learner, save the results), Stop, and a
+"tell Claude the weekly run is done" at the end; the results go to C:\opw\results\<date>, and the game folder is put back so the next
+update is never blocked. The library's check now runs on all threads and on labelled flights plus a recent sample of unlabelled ones,
+like the community learner. **Decided by Claude**: a page in the browser served by Node rather than a separate app (nothing new to
+install: Node is there already); 4 threads left free and low priority by default, so he can fly while it runs; nothing is sent or
+committed by the PC, Claude reads the results folder. **Open**: the first real run on Windows; whether the weekly scheduled task should
+then just read the PC's results instead of running in the cloud.
+
