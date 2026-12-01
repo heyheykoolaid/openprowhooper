@@ -32,7 +32,9 @@ const ME_ASSETS = {
 };
 const ME_SAME = { Bar: 'Over/Under Bar', Shrubs: 'Shrub' }; // map pieces that are an asset under another name (for Duplicate)
 const meEmpty = () => ({ format: 'pro-whooper-mapedit/1', map: MAP_ID, moved: {}, removed: [], added: [] });
-const meHas = E => !!E && (Object.keys(E.moved || {}).length > 0 || (E.removed || []).length > 0 || (E.added || []).length > 0);
+const meHas = E =>
+  !!E &&
+  (Object.keys(E.moved || {}).length > 0 || (E.removed || []).length > 0 || (E.added || []).length > 0 || !!S.cleanHelpers(E.helpers));
 function meClean(E) {
   // a layer from a file or storage: only known fields, sane numbers, known assets
   const n = (v, d, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d),
@@ -59,6 +61,8 @@ function meClean(E) {
         ry: n(a.ry, 0, -3600, 3600),
         s: n(a.s, 1, 0.1, 10)
       });
+  const H = S.cleanHelpers(E.helpers);
+  if (H) out.helpers = H;
   if (Array.isArray(E.groups))
     out.groups = E.groups
       .slice(0, 500)
@@ -167,7 +171,8 @@ async function meShareMap() {
     at: new Date().toISOString(),
     moved: ME.E.moved,
     removed: ME.E.removed,
-    added: ME.E.added
+    added: ME.E.added,
+    helpers: ME.E.helpers
   };
   let ok = false,
     why = '';
@@ -261,7 +266,8 @@ async function meCodeOf(E, name) {
       moved: E.moved,
       removed: E.removed,
       added: E.added,
-      groups: E.groups
+      groups: E.groups,
+      helpers: E.helpers
     }),
     z = await meZip(new TextEncoder().encode(j), CompressionStream);
   let bin = '';
@@ -326,7 +332,7 @@ async function mePasteCode() {
     return;
   } // a shared map becomes a new map of the pilot's
   if (meHas(ME.E) && !confirm('Replace your official draft with the layout in this code? (Undo brings yours back.)')) return;
-  mePush();
+  mePush('Paste map code');
   ME.E = meClean(got.E);
   ME.E.map = MAP_ID;
   ME.sel.clear();
@@ -356,7 +362,8 @@ async function mePublishRelay() {
         by: pilotName(),
         moved: E.moved,
         removed: E.removed,
-        added: E.added
+        added: E.added,
+        helpers: E.helpers
       })
     });
     ok = r.ok;
@@ -497,8 +504,10 @@ function meApply(p, d, dr, ds) {
   m.s = +Math.max(0.1, Math.min(10, m.s * ds)).toFixed(3);
   if (!m.dx && !m.dy && !m.dz && !m.ry && m.s === 1) delete ME.E.moved[p.key];
 }
-function mePush() {
-  ME.undo.push(JSON.stringify(ME.E));
+// every change is a step with a name (the History list in the side panel can go back to any of them)
+function mePush(label) {
+  ME.undo.push({ s: JSON.stringify(ME.E), l: label || ME.nextLabel || 'Edit', at: Date.now() });
+  ME.nextLabel = null;
   if (ME.undo.length > 150) ME.undo.shift();
   ME.redo = [];
 }
@@ -507,16 +516,19 @@ function meCommit() {
   meRebuild(false);
   mePanels();
 }
-function meUndo() {
-  if (!ME.undo.length) return;
-  ME.redo.push(JSON.stringify(ME.E));
-  ME.E = JSON.parse(ME.undo.pop());
-  meCommit();
+function meUndo(n = 1, quiet) {
+  for (let i = 0; i < n && ME.undo.length; i++) {
+    const u = ME.undo.pop();
+    ME.redo.push({ s: JSON.stringify(ME.E), l: u.l, at: u.at });
+    ME.E = JSON.parse(u.s);
+  }
+  if (!quiet) meCommit();
 }
 function meRedo() {
   if (!ME.redo.length) return;
-  ME.undo.push(JSON.stringify(ME.E));
-  ME.E = JSON.parse(ME.redo.pop());
+  const r = ME.redo.pop();
+  ME.undo.push({ s: JSON.stringify(ME.E), l: r.l, at: r.at });
+  ME.E = JSON.parse(r.s);
   meCommit();
 }
 
@@ -587,12 +599,17 @@ function meLibrary() {
 function meLibList() {
   const q = (ME.q || '').trim().toLowerCase(),
     cat = S.assetCatalog(),
-    groups = [...Object.entries(ME_ASSETS), ...Object.entries(cat).map(([m, l]) => ['From ' + (S.MAPS[m] ? S.MAPS[m].title : m), l])];
+    groups = [
+      ...(typeof meXLibGroups === 'function' ? meXLibGroups() : []),
+      ...Object.entries(ME_ASSETS),
+      ...Object.entries(cat).map(([m, l]) => ['From ' + (S.MAPS[m] ? S.MAPS[m].title : m), l])
+    ],
+    favs = store.get('meFav', []);
   const html = groups
     .map(([g, list]) => {
       const L = list.filter(a => !q || a.toLowerCase().includes(q) || g.toLowerCase().includes(q));
       return L.length
-        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(a)}"><img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}><span>${esc(a)}</span></button>`).join('')}</div>`
+        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(a)}"><img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}><span>${esc(a)}</span><i class="meFav ${favs.includes(a) ? 'on' : ''}" data-mefav="${esc(a)}" title="Favourite">★</i></button>`).join('')}</div>`
         : '';
     })
     .join('');
@@ -692,6 +709,8 @@ function mePanels() {
     selH = `<h4>${esc(p.name)}${p.addIdx != null ? ' <small>(added)</small>' : E.moved[p.key] ? ' <small>(moved)</small>' : ''}</h4><div class="meFields">${f('x', pv.x, 0.1)}${f('z', pv.z, 0.1)}${f('height', pv.y, 0.1)}${f('turn °', xf.ry, 1)}${f('scale', xf.s, 0.05)}</div>
       <div class="row"><button data-me="dup" title="D">Duplicate</button><button data-me="del" title="Delete">Remove</button>${p.addIdx == null && E.moved[p.key] ? '<button data-me="reset1">Put back</button>' : ''}</div>`;
   } else if (ps.length > 1) selH = `<h4>${ps.length} pieces picked</h4><div class="row"><button data-me="del">Remove all</button></div>`;
+  if (ps.length) selH += meXSelTools(ps); // align, space evenly, array
+  if (HV && HV.sel) selH = meXHelperPanel();
   const R = ME.ref;
   const own = ghMenus(),
     pub = mePublished();
@@ -722,6 +741,7 @@ function mePanels() {
       ${mine.length ? `<p class="note">Your maps from ${baseT}: ${mine.map(m => `<b>${esc(m.name)}</b>`).join(', ')}. Pick one in Maps (main menu) to fly or edit it.</p>` : ''}</div>`
       : `<p class="note"><b>${esc(MY_MAP.name)}</b> · your map, based on ${baseT}. Saved as you go, in this browser.</p><div class="row"><button data-me="sharemap" class="primary" title="List it with ${baseT} in Maps for every pilot, with your pilot name">${MY_MAP.shared ? 'Share the update' : 'Share with the community'}</button><button data-me="renamemap">Rename</button></div><div class="row"><button data-me="delmap" class="ghost">Delete map</button><button data-me="officialmap" class="ghost">Back to the official map</button></div>${MY_MAP.shared ? `<p class="note">Shared ${esc(new Date(MY_MAP.shared).toLocaleString())}. Changes since then stay yours until you share the update.</p>` : ''}`;
   el.innerHTML = `<h3>MAP EDITOR <small>${esc(world.title || MAP_ID)}</small></h3>${modeH}${ownH}${ME.locked ? '' : selH}
+    ${meXSections()}
     <h4>Layout</h4><p class="note">${nMoved} moved · ${E.removed.length} removed · ${E.added.length} added${world.edits && world.edits.lost ? ` · <span class="bad">${world.edits.lost} no longer match the map</span>` : ''}. ${ME.official ? 'A draft, kept in this browser until you publish.' : ME.locked ? 'The official layout.' : 'Saved as you go, in this browser.'}</p>
     <div class="row"><button data-me="copycode" title="The whole layout as one line of text to paste anywhere">Copy map code</button><button data-me="pastecode" title="Load a layout someone shared as a map code">Paste map code</button></div>
     <div class="row"><button data-me="export">Export</button><button data-me="import">Import…</button><button data-me="resetall" class="ghost">Reset map</button></div>
@@ -756,6 +776,7 @@ function meToolbar() {
     `<span class="sep"></span><button data-me="undo" ${ME.undo.length ? '' : 'disabled'} title="Ctrl+Z">↶ Undo</button><button data-me="redo" ${ME.redo.length ? '' : 'disabled'} title="Ctrl+Y">↷ Redo</button>` +
     `<span class="sep"></span><button data-me="copy" title="Ctrl+C">Copy</button><button data-me="paste" title="Ctrl+V: at the mouse">Paste</button><button data-me="dup" title="D or Ctrl+D">Duplicate</button><button data-me="group" title="Ctrl+G">Group</button><button data-me="ungroup" title="Ctrl+Shift+G">Ungroup</button><button data-me="del" title="Delete">Delete</button>` +
     `<span class="sep"></span><button data-me="top" title="T">Top view</button>` +
+    meXToolbar() +
     (ME.place ? `<span class="mePlacing">placing <b>${esc(ME.place)}</b> · click the ground · Esc stops</span>` : '');
 }
 function meHint() {
@@ -837,6 +858,7 @@ function mapEditFrame(dt) {
   }
   const cam = meCamera();
   meGizUpdate(cam);
+  meXTick(dt, cam); // helper overlay, measure line
   droneMesh.visible = false;
   renderer.render(scene, cam);
   droneMesh.visible = true;
@@ -975,18 +997,19 @@ canvas.addEventListener('mousedown', e => {
     return;
   }
   if (ME.place) {
-    const f = meFloor(e);
+    const f = meXPlaceAt(e) || meFloor(e);
     if (!f) return;
-    mePush();
+    mePush('Place ' + ME.place);
     const v = ME.vary;
     ME.E.added.push({
       asset: ME.place,
       x: +f.x.toFixed(2),
-      y: 0,
+      y: +Math.max(0, f.y || 0).toFixed(2),
       z: +f.z.toFixed(2),
       ry: v ? Math.round(Math.random() * 360) : Math.round(((((ME.cam.yaw * 180) / Math.PI) % 360) + 360) % 360),
       s: v ? +(0.85 + Math.random() * 0.3).toFixed(2) : 1
     });
+    meXRecent(ME.place);
     if (!e.shiftKey) {
       ME.place = null;
       meLibrary();
@@ -1094,6 +1117,7 @@ addEventListener('mousemove', e => {
     else {
       const f = meFloor(e, D.y0);
       if (f && D.f0) D.d.set(+(f.x - D.f0.x).toFixed(2), 0, +(f.z - D.f0.z).toFixed(2));
+      if (f && D.f0) D.d.y = meXSnapDY(D); // surface snap: set down on whatever is under it
     }
   }
   if (D.kind === 'rotate') {
@@ -1109,7 +1133,7 @@ addEventListener('mouseup', () => {
   const D = ME.drag;
   ME.drag = null;
   if (D.items && D.moved) {
-    mePush();
+    mePush((D.giz ? D.giz.mode : D.kind) === 'rotate' ? 'Turn' : (D.giz ? D.giz.mode : D.kind) === 'scale' ? 'Scale' : 'Move');
     for (const it of D.items) meApply(it.p, D.d, D.dr, D.ds);
     meCommit();
   }
@@ -1129,14 +1153,14 @@ canvas.addEventListener('contextmenu', e => {
 function meNudge(dr, ds) {
   const ps = [...ME.sel].map(mePiece).filter(Boolean);
   if (!ps.length) return;
-  mePush();
+  mePush(dr ? 'Turn' : 'Scale');
   for (const p of ps) meApply(p, new THREE.Vector3(), dr, ds);
   meCommit();
 }
 function meDelete() {
   const ps = [...ME.sel].map(mePiece).filter(Boolean);
   if (!ps.length) return;
-  mePush();
+  mePush('Remove ' + (ps.length > 1 ? ps.length + ' pieces' : ps[0].name));
   const adds = ps
     .filter(p => p.addIdx != null)
     .map(p => p.addIdx)
@@ -1152,6 +1176,7 @@ function meDelete() {
       };
     ME.E.groups = ME.E.groups.map(G => G.filter(i => !gone.has(i)).map(shift)).filter(G => G.length > 1);
   }
+  meXRenumber(adds); // helpers set on added pieces follow their new numbers
   for (const p of ps)
     if (p.addIdx == null) {
       delete ME.E.moved[p.key];
@@ -1168,7 +1193,7 @@ function meDuplicate() {
     if (!asset) continue;
     const pv = mePivot(p),
       xf = meXf(p);
-    if (!made.length) mePush();
+    if (!made.length) mePush('Duplicate');
     ME.E.added.push({ asset, x: +(pv.x + 1.5).toFixed(2), y: +pv.y.toFixed(2), z: +(pv.z + 1.5).toFixed(2), ry: xf.ry, s: xf.s });
     made.push('add:' + (ME.E.added.length - 1));
   }
@@ -1193,7 +1218,7 @@ function meGroup() {
     flash('<b>PICK 2 OR MORE</b><small>Shift- or Ctrl-click pieces, then Group</small>', 'near');
     return;
   }
-  mePush();
+  mePush('Group');
   ME.E.groups = (ME.E.groups || []).map(G => G.filter(i => !ids.includes(i))).filter(G => G.length > 1);
   ME.E.groups.push(ids);
   meCommit();
@@ -1203,7 +1228,7 @@ function meUngroup() {
   const ids = [...ME.sel];
   const before = (ME.E.groups || []).length;
   if (!before) return;
-  mePush();
+  mePush('Ungroup');
   ME.E.groups = ME.E.groups.filter(G => !G.some(i => ids.includes(i)));
   meCommit();
   if (ME.E.groups.length < before) flash('<b>UNGROUPED</b>');
@@ -1234,7 +1259,7 @@ function mePaste() {
   }
   C.n++;
   const at = ME.mouseFloor ? ME.mouseFloor.clone() : C.at.clone().add(new THREE.Vector3(2 * C.n, 0, 2 * C.n));
-  mePush();
+  mePush('Paste');
   const made = [];
   for (const it of C.items) {
     ME.E.added.push({
@@ -1346,8 +1371,8 @@ addEventListener('keyup', e => {
 document.addEventListener('click', e => {
   if (mode !== 'mapedit') {
     const b = e.target.closest('[data-act="mapedit"]');
-    if (b && (ghMenus() || b.id === 'pauseMapEdit')) {
-      // the Map Editor is the owner's for now (2026-11-19)
+    if (b) {
+      // every pilot's since 2026-12-01 (it was the owner's from 2026-11-19)
       const job = mode === 'paused' ? telCapture('mapedit') : null;
       if (job) procFlight(job, openMapEditor);
       else openMapEditor();
@@ -1455,13 +1480,13 @@ document.addEventListener('click', e => {
   if (k === 'reset1') {
     const p = mePiece([...ME.sel][0]);
     if (p) {
-      mePush();
+      mePush('Put back');
       delete ME.E.moved[p.key];
       meCommit();
     }
   }
   if (k === 'resetall' && confirm('Put every piece of this map back where it was and remove everything you added?')) {
-    mePush();
+    mePush('Reset map');
     ME.E = meEmpty();
     ME.sel.clear();
     meCommit();
@@ -1506,7 +1531,7 @@ document.addEventListener('change', e => {
     const pv = mePivot(p),
       xf = meXf(p),
       f = t.dataset.mefield;
-    mePush();
+    mePush('Change ' + f);
     if (f === 'x') meApply(p, new THREE.Vector3(v - pv.x, 0, 0), 0, 1);
     if (f === 'z') meApply(p, new THREE.Vector3(0, 0, v - pv.z), 0, 1);
     if (f === 'height') meApply(p, new THREE.Vector3(0, v - pv.y, 0), 0, 1);
@@ -1533,7 +1558,7 @@ document.addEventListener('change', e => {
         meNewMap(j.name || 'Imported ' + (world.baseTitle || MAP_ID), j);
         return;
       }
-      mePush();
+      mePush('Import');
       ME.E = meClean(j);
       ME.E.map = MAP_ID;
       ME.sel.clear();

@@ -275,11 +275,15 @@ function ownerMenus() {
   }
   /* Judge the community and the Flight desk are retired from the menus (owner, 2026-11-28): the Review Hub's Community / All flights / Review queue open the same things */ for (const sel of [
     '#mainMenu [data-act="tools"]',
-    '#mainMenu [data-act="race"]',
-    '#mainMenu [data-act="mapedit"]'
+    '#mainMenu [data-act="race"]'
   ]) {
     const b = $(sel);
     if (b) b.classList.toggle('hide', !own);
+  }
+  {
+    // the Map Editor is every pilot's (owner, 2026-12-01, with the helper overlay)
+    const b = $('#mainMenu [data-act="mapedit"]');
+    if (b) b.classList.remove('hide');
   }
 }
 // a shared flight is packed and sent BEFORE the next one starts (no stutter in the air)

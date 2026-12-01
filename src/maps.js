@@ -5754,7 +5754,7 @@
   // line and heights, round crowns, gaps, poles, lights, wall normals); the Surveyor runs afterwards, as on any map.
   // A piece is an object with everything made together with it (kit together()), and any shape-less gap or tag object
   // right after it (a frame's opening). Map edges and the Surveyor's own virtual objects are never pieces.
-  const editable = o => o && o.kind !== 'edge' && !o.auto && !o.removed;
+  const editable = o => o && o.kind !== 'edge' && !o.auto && !o.removed && !o.helperAdd;
   function mapPieces(w) {
     const out = [],
       byGrp = new Map();
@@ -5959,6 +5959,155 @@
     'House': (K, N) => N.house(0, 0, 10, 8, 0, 'houseSage'),
     'Pickup': (K, N) => N.truck(0, 0, 0, 'truckGrey')
   };
+  // ---- trick helpers in a layer (owner, 2026-12-01: the editor's helper overlay with handles). `E.helpers` (optional):
+  //   set: { "<piece key>#<i>": { ob: {a, b, under, over, floor?}, rd: {c, r, under, over}, gp: {c, n, u, hu, hv, round?}, off: 1 } }
+  //        the hand-tagged helpers of the i-th object of a piece, replaced (or turned off), in the map's own coordinates before
+  //        the layer's moves, so they travel with the piece when it is moved later;
+  //   add: [ { k: 'ou', name, a, b, under, over, floor? } | { k: 'gap', name, c, n, u, hu, hv } ]  helpers of their own, in place;
+  //   autoOff: [ "O:<name>@x,z" | "G:<name>@x,z" ]  the Surveyor's automatic helpers turned off (found again within 0.6 m).
+  // Points are [x, y, z]. Kept small and clamped; tools/dropoff-worker.mjs cleans the same way (test/helpers.js holds them alike).
+  function cleanHelpers(H) {
+    if (!H || typeof H !== 'object') return null;
+    const n = (v, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : null),
+      P = a =>
+        Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(+v))
+          ? a.map(v => +Math.max(-2000, Math.min(2000, +v)).toFixed(3))
+          : null,
+      D = a => {
+        const q = P(a);
+        if (!q) return null;
+        const L = Math.hypot(...q);
+        return L > 1e-6 ? q.map(v => +(v / L).toFixed(5)) : null;
+      },
+      nm = v => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').slice(0, 60) : '');
+    const ob = o => {
+        if (!o || typeof o !== 'object') return null;
+        const a = P(o.a),
+          b = P(o.b),
+          under = n(o.under, -50, 300),
+          over = n(o.over, -50, 300);
+        if (!a || !b || under == null || over == null || over < under) return null;
+        const r = { a, b, under, over },
+          f = n(o.floor, -50, 300);
+        if (f != null && f < under) r.floor = f;
+        return r;
+      },
+      rd = o => {
+        if (!o || typeof o !== 'object') return null;
+        const c = P(o.c),
+          r = n(o.r, 0.05, 60),
+          under = n(o.under, -50, 300),
+          over = n(o.over, -50, 300);
+        return c && r != null && under != null && over != null && over >= under ? { c, r, under, over } : null;
+      },
+      gp = o => {
+        if (!o || typeof o !== 'object') return null;
+        const c = P(o.c),
+          nn = D(o.n),
+          u = D(o.u),
+          hu = n(o.hu, 0.03, 60),
+          hv = n(o.hv, 0.03, 60);
+        if (!c || !nn || !u || hu == null || hv == null) return null;
+        const g = { c, n: nn, u, hu, hv };
+        if (o.round) g.round = 1;
+        return g;
+      };
+    const out = { set: {}, add: [], autoOff: [] };
+    for (const [k, v] of Object.entries(H.set && typeof H.set === 'object' ? H.set : {}).slice(0, 3000)) {
+      if (typeof k !== 'string' || k.length > 100 || !v || typeof v !== 'object') continue;
+      const e = {};
+      if (v.off) e.off = 1;
+      const a = ob(v.ob),
+        b = rd(v.rd),
+        c = gp(v.gp);
+      if (a) e.ob = a;
+      if (b) e.rd = b;
+      if (c) e.gp = c;
+      if (Object.keys(e).length) out.set[k] = e;
+    }
+    for (const v of (Array.isArray(H.add) ? H.add : []).slice(0, 2000)) {
+      if (!v || typeof v !== 'object') continue;
+      if (v.k === 'ou') {
+        const o = ob(v);
+        if (o) out.add.push({ k: 'ou', name: nm(v.name) || 'Over/Under', ...o });
+      } else if (v.k === 'gap') {
+        const g = gp(v);
+        if (g) out.add.push({ k: 'gap', name: nm(v.name) || 'Gap', ...g });
+      }
+    }
+    for (const k of (Array.isArray(H.autoOff) ? H.autoOff : []).slice(0, 3000))
+      if (typeof k === 'string' && k.length <= 100) out.autoOff.push(k);
+    return Object.keys(out.set).length || out.add.length || out.autoOff.length ? out : null;
+  }
+  S.cleanHelpers = cleanHelpers;
+  const V3 = a => v3(a[0], a[1], a[2]);
+  // the hand-tagged helpers a layer sets (in applyMapEdits, before its moves)
+  function setHelpers(w, H, find, applied) {
+    for (const [key, e] of Object.entries(H.set)) {
+      if (key.startsWith('add:')) continue; // a piece this layer adds: set where it is made (helperOn)
+      const m = /^(.*)#(\d+)$/.exec(key),
+        p = m && find(m[1]),
+        o = p && w.objs[p.ids[+m[2]]];
+      if (!o) {
+        applied.lost++;
+        continue;
+      }
+      helperOn(o, e);
+      applied.helpers++;
+    }
+  }
+  function helperOn(o, e) {
+    if (e.off) {
+      delete o.obstacle;
+      delete o.round;
+      if (o.gap) delete o.gap;
+      o.helperOff = true;
+    }
+    if (e.ob)
+      o.obstacle = {
+        a: V3(e.ob.a),
+        b: V3(e.ob.b),
+        under: e.ob.under,
+        over: e.ob.over,
+        ...(e.ob.floor != null ? { floor: e.ob.floor } : {})
+      };
+    if (e.rd) o.round = { c: V3(e.rd.c), r: e.rd.r, under: e.rd.under, over: e.rd.over };
+    if (e.gp) o.gap = { c: V3(e.gp.c), n: V3(e.gp.n), u: V3(e.gp.u), hu: e.gp.hu, hv: e.gp.hv, ...(e.gp.round ? { round: true } : {}) };
+  }
+  // the helpers a layer adds (at the end of applyMapEdits: never part of a piece)
+  function addHelpers(w, H, K) {
+    H.add.forEach((h, i) => {
+      const extra =
+        h.k === 'ou'
+          ? { obstacle: { a: V3(h.a), b: V3(h.b), under: h.under, over: h.over, ...(h.floor != null ? { floor: h.floor } : {}) } }
+          : { gap: { c: V3(h.c), n: V3(h.n), u: V3(h.u), hu: h.hu, hv: h.hv, ...(h.round ? { round: true } : {}) } };
+      const o = K.O(h.name, h.k === 'ou' ? 'overunder' : 'gap', extra);
+      o.helperAdd = true;
+      o.helperIdx = i;
+    });
+  }
+  // the key of one of the Surveyor's automatic helpers, and turning them off (after the Surveyor: closeIn)
+  const autoKey = o => {
+    const c = o.gap ? o.gap.c : o.obstacle ? v3((o.obstacle.a.x + o.obstacle.b.x) / 2, 0, (o.obstacle.a.z + o.obstacle.b.z) / 2) : null;
+    return c ? (o.gap ? 'G:' : 'O:') + o.name + '@' + c.x.toFixed(1) + ',' + c.z.toFixed(1) : null;
+  };
+  S.autoHelperKey = autoKey;
+  function autoOff(w) {
+    const L = (w.__autoOff || []).map(k => /^([OG]):(.*)@(-?[\d.]+),(-?[\d.]+)$/.exec(k)).filter(Boolean);
+    delete w.__autoOff;
+    if (!L.length) return;
+    for (const o of w.objs) {
+      if (!o.auto || o.removed) continue;
+      const k = autoKey(o),
+        m = k && /^([OG]):(.*)@(-?[\d.]+),(-?[\d.]+)$/.exec(k);
+      if (m && L.some(q => q[1] === m[1] && q[2] === m[2] && Math.hypot(+q[3] - +m[3], +q[4] - +m[4]) < 0.6)) {
+        delete o.obstacle;
+        delete o.gap;
+        o.removed = true;
+        o.helperOff = true;
+      }
+    }
+  }
   // apply a layer to a freshly built map (before the Surveyor)
   function applyMapEdits(w, E) {
     if (!E || typeof E !== 'object') return w;
@@ -5988,7 +6137,12 @@
         }
       return best;
     };
-    const applied = { moved: 0, removed: 0, added: 0, lost: 0 };
+    const applied = { moved: 0, removed: 0, added: 0, lost: 0, helpers: 0 };
+    const H = cleanHelpers(E.helpers);
+    if (H) {
+      setHelpers(w, H, find, applied);
+      if (H.autoOff.length) w.__autoOff = (w.__autoOff || []).concat(H.autoOff);
+    }
     for (const [key, e] of Object.entries(E.moved || {}).slice(0, 5000)) {
       const p = find(key);
       if (!p || !e) {
@@ -6043,6 +6197,14 @@
       make(K, N);
       const made = w.objs.slice(n0),
         g = made.length > 1 ? made[0].id : null;
+      if (H)
+        made.forEach((o, j) => {
+          const e = H.set['add:' + ai + '#' + j];
+          if (e) {
+            helperOn(o, e); // in the asset's own coordinates, before it is set in place
+            applied.helpers++;
+          }
+        });
       for (const o of made) {
         o.added = true;
         o.addIdx = ai;
@@ -6057,6 +6219,7 @@
       }
       applied.added++;
     });
+    if (H && H.add.length) addHelpers(w, H, K);
     const all = [];
     for (const o of w.objs)
       for (const p of o.prims) {
@@ -6388,6 +6551,7 @@
     EDGE_UP = 40,
     EDGE_MIN_H = 60;
   function closeIn(w) {
+    autoOff(w);
     deflicker(w);
     let x0 = Infinity,
       x1 = -Infinity,

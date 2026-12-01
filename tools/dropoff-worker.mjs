@@ -45,7 +45,7 @@ const KEYS = {
   labels: ['format', 'build', 'flight', 'started', 'pilot', 'name', 'labels'],
   feedback: ['format', 'at', 'build', 'category', 'text', 'name', 'context'],
   video: ['format', 'build', 'duration', 'video', 'analysis', 'frames', 'marks', 'detected', 'labels', 'name', 'pilot', 'profile'],   // measured camera motion + marks + labels (never the video or its file name)
-  map: ['format', 'build', 'name', 'by', 'pilot', 'base', 'at', 'moved', 'removed', 'added'],   // a pilot's own map, shared by their click: a layer over an official map
+  map: ['format', 'build', 'name', 'by', 'pilot', 'base', 'at', 'moved', 'removed', 'added', 'helpers'],   // a pilot's own map, shared by their click: a layer over an official map
   score: ['format', 'build', 'name', 'pilot', 'score', 'map', 'mode', 'flight', 'totals', 'sheet', 'events', 'camTilt', 'camFov', 'craft', 'trace'],
   track: ['format', 'id', 'name', 'by', 'pilot', 'build', 'tags', 'preset', 'section', 'venue', 'lighting', 'laps', 'route', 'elements', 'created', 'updated'],   // a RaceGOW track a pilot shares (the game cleans it again: RG.cleanTrack)
   racetime: ['format', 'build', 'name', 'pilot', 'track', 'trackName', 'lap', 'ghost', 'craft'],
@@ -108,7 +108,7 @@ function clean(kind, p) {
     // names the list can show as they are, a pilot id, which official map it is built on, and only the layer's own fields
     const nameOk = v => str(v, 40) && /^[A-Za-z0-9_.,'!&()+ -]{1,40}$/.test(v) && v.trim().length > 0;
     if (!nameOk(out.name) || !str(out.by, 24) || !/^[A-Za-z0-9_. -]{2,24}$/.test(out.by) || !str(out.pilot, 40) || !/^[a-z0-9]{6,40}$/.test(out.pilot) || !str(out.base, 24) || !/^[a-z0-9-]{1,24}$/.test(out.base)) return null;
-    const L = cleanLayer(out); if (!L || !optStr(out.at, 40) || JSON.stringify(out).length > 400000) return null; Object.assign(out, L);
+    const L = cleanLayer(out); if (!L || !optStr(out.at, 40) || JSON.stringify(out).length > 400000) return null; out.helpers = undefined; Object.assign(out, L);
   } else if (kind === 'track') {
     // names a list can show as they are, a pilot id, and elements that are plain data: known shapes only, numbers and short words
     const nameOk = v => str(v, 40) && /^[A-Za-z0-9_.,'!&()+ -]{1,40}$/.test(v) && v.trim().length > 0, word = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(v);
@@ -152,8 +152,33 @@ function cleanLayer(p) {
   if (!M || typeof M !== 'object' || Array.isArray(M) || Object.keys(M).length > 5000 || !Object.entries(M).every(([k, m]) => k.length <= 80 && m && typeof m === 'object' && ['dx', 'dy', 'dz', 'ry', 's'].every(f => m[f] === undefined || num(m[f])) && Object.keys(m).length <= 5)) return null;
   if (!Array.isArray(R) || R.length > 5000 || !R.every(k => str(k, 80))) return null;
   if (!Array.isArray(A) || A.length > 3000 || !A.every(a => a && typeof a === 'object' && str(a.asset, 40) && ['x', 'y', 'z', 'ry', 's'].every(f => a[f] === undefined || num(a[f])) && Object.keys(a).length <= 6)) return null;
-  return { moved: Object.fromEntries(Object.entries(M).map(([k, m]) => [k, { dx: +m.dx || 0, dy: +m.dy || 0, dz: +m.dz || 0, ry: +m.ry || 0, s: m.s === undefined ? 1 : +m.s }])),
+  const out = { moved: Object.fromEntries(Object.entries(M).map(([k, m]) => [k, { dx: +m.dx || 0, dy: +m.dy || 0, dz: +m.dz || 0, ry: +m.ry || 0, s: m.s === undefined ? 1 : +m.s }])),
     removed: R.slice(), added: A.map(a => ({ asset: a.asset, x: +a.x || 0, y: +a.y || 0, z: +a.z || 0, ry: +a.ry || 0, s: a.s === undefined ? 1 : +a.s })) };
+  const H = cleanHelpers(p.helpers); if (H) out.helpers = H;
+  return out;
+}
+// trick helpers in a layer (the Map Editor's helper overlay, 2026-12-01): the same cleaning as src/maps.js cleanHelpers (test/helpers.js)
+function cleanHelpers(H) {
+  if (!H || typeof H !== 'object') return null;
+  const n = (v, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : null),
+    P = a => (Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(+v)) ? a.map(v => +Math.max(-2000, Math.min(2000, +v)).toFixed(3)) : null),
+    D = a => { const q = P(a); if (!q) return null; const L = Math.hypot(...q); return L > 1e-6 ? q.map(v => +(v / L).toFixed(5)) : null; },
+    nm = v => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').slice(0, 60) : '');
+  const ob = o => { if (!o || typeof o !== 'object') return null; const a = P(o.a), b = P(o.b), under = n(o.under, -50, 300), over = n(o.over, -50, 300);
+      if (!a || !b || under == null || over == null || over < under) return null; const r = { a, b, under, over }, f = n(o.floor, -50, 300); if (f != null && f < under) r.floor = f; return r; },
+    rd = o => { if (!o || typeof o !== 'object') return null; const c = P(o.c), r = n(o.r, 0.05, 60), under = n(o.under, -50, 300), over = n(o.over, -50, 300);
+      return c && r != null && under != null && over != null && over >= under ? { c, r, under, over } : null; },
+    gp = o => { if (!o || typeof o !== 'object') return null; const c = P(o.c), nn = D(o.n), u = D(o.u), hu = n(o.hu, 0.03, 60), hv = n(o.hv, 0.03, 60);
+      if (!c || !nn || !u || hu == null || hv == null) return null; const g = { c, n: nn, u, hu, hv }; if (o.round) g.round = 1; return g; };
+  const out = { set: {}, add: [], autoOff: [] };
+  for (const [k, v] of Object.entries(H.set && typeof H.set === 'object' ? H.set : {}).slice(0, 3000)) {
+    if (typeof k !== 'string' || k.length > 100 || !v || typeof v !== 'object') continue;
+    const e = {}; if (v.off) e.off = 1; const a = ob(v.ob), b = rd(v.rd), c = gp(v.gp); if (a) e.ob = a; if (b) e.rd = b; if (c) e.gp = c; if (Object.keys(e).length) out.set[k] = e; }
+  for (const v of (Array.isArray(H.add) ? H.add : []).slice(0, 2000)) { if (!v || typeof v !== 'object') continue;
+    if (v.k === 'ou') { const o = ob(v); if (o) out.add.push({ k: 'ou', name: nm(v.name) || 'Over/Under', ...o }); }
+    else if (v.k === 'gap') { const g = gp(v); if (g) out.add.push({ k: 'gap', name: nm(v.name) || 'Gap', ...g }); } }
+  for (const k of (Array.isArray(H.autoOff) ? H.autoOff : []).slice(0, 3000)) if (typeof k === 'string' && k.length <= 100) out.autoOff.push(k);
+  return Object.keys(out.set).length || out.add.length || out.autoOff.length ? out : null;
 }
 // ---- review badges (owner, 2026-11-20): one review per decided moment a pilot sends (a ✓, ✗, correction or named added trick,
 // own runs and other pilots' alike; undecided touches never count), one per second of one flight however often it is re-sent.
@@ -461,4 +486,4 @@ async function handle(request, env, fetchImpl = fetch) {
   return r.ok ? reply(200, 'ok') : reply(502, 'could not store it');
 }
 export default { fetch: (request, env) => handle(request, env) };
-export { badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapFile, cleanLayer, trackFile, lapFile, lapsFrom };
+export { badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapFile, cleanLayer, cleanHelpers, trackFile, lapFile, lapsFrom };

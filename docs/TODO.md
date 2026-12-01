@@ -81,6 +81,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Feel**: the real Air65 measured quicker and springier than the sim (its feedforward). Fit it once a test-card log is in.
 
 ## Waiting on the owner
+- **Map Editor helpers and tools** (built 2026-12-01, the editor open to every pilot): try the overlay, handles, Fly it, the checks,
+  snap / measure / array. Redeploy the relay so shared maps keep their helpers. Say if opening it to everyone was too soon.
 - **Camera look, replay cameras, sound** (built 2026-12-01): fly with Analog / HD / Clean and breakup; listen (motor whine, wash,
   hits, whooshes: the mix is a guess); try the six replay cameras and a 9:16 export. Next from that list: the first ten minutes.
 - Prop load (2026-11-27): fly "Logged Air65 load" (Advanced physics → Feel). Default or not? It matches the logs' rpm, hover and current, but

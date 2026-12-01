@@ -1424,6 +1424,9 @@ function frame(now) {
   if (world.belts) beltTick(Math.min(0.1, dt || 0.016));
   meowTick(Math.min(0.1, dt || 0.016));
   kwadMarkSync(performance.now() / 1000);
+  if (mode === 'fly')
+    meXFlyTick(Math.min(0.1, dt || 0.016)); // test-flying a layout: the helper overlay (mehelpers.js)
+  else if (HV) HV.grp.visible = false;
   renderer.render(scene, cam);
   if (BLOOM.on && (race.on || world.theme === 'vapor' || world.theme === 'vice' || world.theme === 'dusk' || world.theme === 'nyc'))
     bloomRender(cam); // racing: the gates' LEDs glow

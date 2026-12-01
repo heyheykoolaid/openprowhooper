@@ -1206,3 +1206,13 @@ undo history list, a "Make trickable" checklist like RaceGOW's "Make raceable" (
 no air, flicker), and opening it to every pilot once it is solid. Open: the owner's pick and order.
 - **Owner, same day: "turn off the analog effects by default. default should be clean."** Done: Clean is the default; Analog and HD
   are choices in Options; Normal graphics no longer switches the look on.
+- **Owner, same day: "I like all of your ideas on the editor. Let's party."** **Built**: all of A, B and C. The helper overlay with
+  handles (over/unders, crowns, gaps, poles, the Surveyor's dashed), edits saved in the layout as helper changes, added helpers and
+  automatic ones turned off (old layouts load unchanged; the relay keeps them when a map is shared or published); ✈ Fly it (the bot's
+  Powerloop, Matty Flip and Split S on the picked helper, judged by the game); the gap opening check; ✓ Check the map; the overlay in
+  test flights lighting up what was passed; surface snapping, a measure tape, line up / same height / space evenly, array copies, favourite
+  and recent assets, a named History. **The Map Editor is open to every pilot** (it was owner-only); official maps stay locked.
+  **Decided by Claude**: editing an automatic helper turns it into the pilot's own (a copy) and switches the automatic one off; a pole is
+  its trunk, so it has no handles (move or scale the piece); the checks look only at what the pilot changed or added, so the old maps'
+  known quirks are not listed. **Open**: the owner's go with it by hand; whether opening it to everyone is too soon ("once it is solid").
+  **Redeploy the relay** so shared and published maps keep their helpers.

@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -455,7 +455,7 @@ local hosts (name, builds, tune moved; owner key and token not).
   quad drawn by WebGL after the frame (`fxRender` in play.js; Options → Screen effects, `store 'screenFx'`); the filter is
   gone. Keep CSS filters, blend modes and backdrop-filter off anything that covers the game view.
 
-## The Map Editor (src/mapedit.js; the edit layer in maps.js) — the owner only for now (2026-11-19: main menu → Map Editor shows for heyheykoolaid, like Tools & labs; `ownerMenus`)
+## The Map Editor (src/mapedit.js, src/mehelpers.js; the edit layer in maps.js) — every pilot's since 2026-12-01 (owner-only 2026-11-19..12-01)
 A layout is a layer over the generated map (`pro-whooper-mapedit/1`: `moved` { key: { dx, dy, dz, ry°, s } }, `removed`
 [key], `added` [{ asset, x, y, z, ry, s }]), kept per map in `store 'mapEdits'` and applied at start-up (`MAP_EDITS` in
 game.js → `S.setMapEdits` → every `S.MAPS[id].build()` runs `applyMapEdits` before the Surveyor and `closeIn`). A piece
@@ -2044,3 +2044,31 @@ wash as a fluttering low rumble (`washLevel`), wind whose pitch rises with speed
 contact, or a hard one; duller on the ground; a short blade buzz with the props turning; at most every 70 ms), and a whoosh for each pass
 under or through something or past a pole (the detector's passes, at over 3 m/s). The crash thud (and RidgeRipper's) is unchanged. All of
 it falls silent outside flying. Not heard here (headless browser): the mix is a first guess for the owner's ears.
+
+## The Map Editor's helpers and tools (owner, 2026-12-01: "I like all of your ideas on the editor. Let's party."; src/mehelpers.js, test/helpers.js)
+**Open to every pilot** (`ownerMenus` no longer hides it; the editor's click no longer asks `ghMenus`). Official maps stay locked; pilots
+edit their own maps as before. **The layout's `helpers`** (still `pro-whooper-mapedit/1`, an optional field; maps.js `cleanHelpers`, the
+relay's identical `cleanHelpers` in tools/dropoff-worker.mjs, both in test/helpers.js; carried by map codes, sharing, publishing and
+tools/mapcode.js): `set` { "<piece key>#<i>" | "add:<n>#<i>": { ob, rd, gp, off } } replaces the hand-tagged over/under (`ob`), round
+(`rd`) or gap (`gp`) of the i-th object of a piece, in the map's own coordinates before the layer's moves (so it travels with the piece;
+`setHelpers` before the moves, an added asset's in its own frame where it is made: `helperOn`), `off` removes its tags (the Surveyor may
+then make an automatic one, which can be turned off too); `add` [{ k: 'ou' | 'gap', name, … }] are helpers of their own (`addHelpers`,
+objects with `helperAdd`, never part of a piece); `autoOff` ["O:<name>@x,z" | "G:…"] turns off the Surveyor's (`S.autoHelperKey`, matched
+within 0.6 m, after the Surveyor in `closeIn`). `w.edits.helpers` counts them. Points [x, y, z], clamped. **The overlay** (◈ Helpers in the
+toolbar or the side panel, H; `store 'meHelpers'`; `HV` is a `var` with guards because mapedit.js runs first): every over/under (yellow
+under line, blue over line, white ends, a faint fill), round over/under (two rings), gap (frame or circle, a double arrow through it), pole
+(as the detector finds them), the Surveyor's dashed; toggles per kind (`store 'meHelpShow'`); drawn within ~1.6 x the camera distance.
+Click near a line to pick it (screen distance, a capturing mousedown before the piece picker). **Handles**: an over/under's two ends (on
+the ground plane), under / over / floor heights (on an upright plane facing the camera); a crown's centre, radius and heights; a gap's
+centre (Alt: height), corner (width / height) and facing (turns it about the vertical; flat gaps have none); Shift snaps; numbers in the
+side panel too. Editing the Surveyor's helper makes it the pilot's (copied into `add`, the automatic one turned off). Turn off / Put back /
+Delete; Del removes the picked helper; Esc lets go before the editor would close. **✈ Fly it**: the bot's Powerloop, Matty Flip and Split S,
+3 seeds each, on that object (renamed for the moment so `MV.make` picks it), judged by the game: "3 of 3 called here", or what it called
+instead. **Check the opening** (gaps; tools/gapcheck.js's rule). **✓ Check the map**: in what the pilot changed or added: gaps over 15 %
+blocked (Surveyor gaps over 50 %), over/unders too low or filled underneath or over 6 m deep, floating pieces, pieces running into others;
+a click focuses and picks it. **Test flights** show the overlay round the quad and light each helper white as the detector logs a pass.
+**Tools**: ⤓ Snap (`store 'meSnap'`, on: placing sets an asset on the surface clicked; dragging sets pieces down on what is under them),
+📏 Measure (M: two clicks, metres, feet, across and up), Line up ↔ / ↕, Same height, Space evenly, Array copies (count, step, along its
+facing / x / z, or a ring), ★ favourite assets and Recent (`store 'meFav'`, `'meRecent'`), and a **History** list (every undo step has a
+name: `mePush(label)`; `ME.undo` holds { s, l, at }; a click goes back to before it). Checked in a headless browser (pick, drag the over
+height and an end, Fly it 3/3 on Moose's swing set, the checks, array, measure, Esc); not used by hand yet.
