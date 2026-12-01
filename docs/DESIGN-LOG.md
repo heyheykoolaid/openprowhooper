@@ -1165,3 +1165,8 @@ Skittle badges; which piece first.
   (no one loses a Skittle; Skittles are never lost); still 1 cred per decided moment sent, plus at the weekly settlement +1 when the
   consensus matches you, +2 when others confirm a trick you labelled, +1 for a second-opinion / draft row, +2 for a confirmed Q flag;
   nothing taken away. Open: the owner's yes and the numbers.
+- **Where to start** (owner asked): Claude's order: (1) a dry run in the weekly run on real labels (levels, Pioneer, cred bonuses into one
+  shipped file, results shown to the owner before anything is visible); (2) the trophy case, read-only; (3) cred as the Skittle currency
+  on the relay (base 1 per decided answer + weekly bonuses; redeploy); (4) hide earlier answers on paying queue rows, together with (3);
+  (5) featured clips, name colours, names on Show me; (6) the weekly spotlight and the trick ghost library. Pilots grouped by name.
+  **Pinned by the owner** ("let's just put a pin in this for now"): nothing to build until he picks it up.

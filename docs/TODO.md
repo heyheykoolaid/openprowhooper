@@ -62,7 +62,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 
 18a. **Pilot progression** (owner, 2026-12-01; DESIGN-LOG): agreed: cred is the one reputation (cosmetic, never a label weight,
     settled weekly from the pooled answers) and earns the Skittle tiers; trick levels unlock a trophy case (nothing spent). First piece:
-    the personal trick library, levels from other pilots' confirmations. Then Trick Pioneer, featured clip, weekly spotlight, trick ghosts.
+    the personal trick library, levels from other pilots' confirmations, starting with a dry run on real labels. **Pinned**
+    by the owner 2026-12-01. Then Trick Pioneer, featured clip, weekly spotlight, trick ghosts.
 
 ## Watching (nothing to build; look at the data)
 - **Needs a second pilot** (2026-11-29): watch whether Rod's 31 one-pilot tricks get second labels this week, and whether 92 crowds out flags.
