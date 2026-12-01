@@ -1265,3 +1265,12 @@ darker; snow on the ground; whether the lamps should really light the ground on 
   distracting and draw kinda far through objects." Built: the outline boxes are gone; a soft green haze of drifting puffs round the object,
   hidden behind walls like scenery, fading out from 16 to 30 m; the floating letter stays, no longer seen through walls. Open: whether the
   letter should still show through walls from afar (it used to, which helped find the object), and how strong the haze should be.
+
+### Haunt's slides count, and which big tricks need examples (owner, 2026-12-01)
+- "it looks like the slides don't count as over under objects and gaps, can you correct that?" Right: the Surveyor skips sloped things.
+  Built: over/unders along each of the five slides where they stand 0.75 m or more off the ground, and a gap under each one where
+  there is room to fly. **Decided by Claude**: a double slide counts as one object; the low run-out is not an over/under (no room under it).
+- "what're the big tricks we need more examples on?" Counted from every label file: of the tricks worth 300+ points, none has 3
+  people confirming it. Nobody has confirmed Power Switch Tap, Ninja Star, Pole Dance, Stall 540 Half Matty Rewind, True Barani or Juicy
+  Rollback; Flipani, Maverick Tap Rewind, Immelmatt, Forani, Matty Roll, Cubik's Rube, Juicy Tornado and the disarm tricks have one person;
+  Rollani, Inverted 360 Powerloop, Donkey Loop, Cube Eject, Loop to Matty, Mavani, Half Mavvy and others are one person short.

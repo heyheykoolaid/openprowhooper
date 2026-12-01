@@ -1978,6 +1978,11 @@ steps and a `Stair Handrail`, `Plaza Rail`, `Flat Bar`, `Funbox`, the `Skate Wal
 169/169, floatcheck 0, clipcheck 0; test/maps.js. `addGraffiti` now takes `west`. Check shots `haunt-park`, `-coaster`, `-lift`,
 `-wheel`, `-carousel`, `-skate`, `-bowl`, `-street`. Not in K.W.A.D.; nothing moves (no train, the wheel stands still).
 
+**The slides count** (owner, 2026-12-01: "the slides don't count as over under objects and gaps"; the block before `K.done` in
+`buildHaunt`, `SLIDES` recorded by `slide()`): sloped, so the Surveyor skipped them. Each slide (a double one as one) gets over/unders
+named after it along its length in ~1.3 m pieces where it is 0.75 m up or more (under = its height there, over = 0.25 m above its
+top), and an `Under the <slide>` gap flown through sideways where it has 0.55 m of air, split round the post under it. The bot's
+Powerloop / Matty Flip / Split S are called on all five slides 3/3; gapcheck 182/182; test/maps.js.
 **Haunt's winter night, two storeys, lamps** (owner, 2026-12-01: "double stack this structure, and the big pipe, too … the half pipe also
 looks like it's glitching in the ground. the map needs more street lamps", then "a hazy low overhang of clouds, with some brief windows
 through to the peaks above … a locked in winter night vibe"): the shade frame's posts run to 9.6 m with a second frame of beams

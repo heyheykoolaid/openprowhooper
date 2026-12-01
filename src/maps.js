@@ -4371,7 +4371,9 @@
       }
     };
     // a slide from (x, y, z) running `len` along the ground in direction d (+x, -x, +z, -z), wavy = two slopes; hw = half width
+    const SLIDES = []; // every slide, for its over/unders and the gap under it (added at the end of the map)
     const slide = (o, x, y, z, d, len, mat, hw = 0.3, wavy = false) => {
+      SLIDES.push({ o, x, y, z, d, len, hw, wavy });
       const segs = wavy
         ? [
             [0, 0.42, y, y * 0.5],
@@ -5808,6 +5810,83 @@
       zones.push({ shape: 'zone', mat: 'gravel', c: v3(41.2, 0.0058, 28.5), h: v3(8.9, 0, 1.2) });
       zones.push({ shape: 'zone', mat: 'skateConcrete', c: v3(-9, 0.006, 65), h: v3(31, 0, 21) });
       zones.push({ shape: 'zone', mat: 'asphalt', c: v3(0, 0.0058, 40.9), h: v3(3, 0, 3.1) });
+    }
+    // ================= the slides count (owner, 2026-12-01: "the slides don't count as over under objects and gaps"): sloped, so the
+    // Surveyor skips them. Added last, so every object above keeps its key. Each slide (a double one as one) gets over/unders along
+    // it in pieces of about 1.3 m where it is 0.75 m up or more (its height there, rails 0.21 m over it), and a gap under it, flown
+    // through sideways, where there is 0.55 m of air, split round any post under it.
+    {
+      const groups = new Map();
+      for (const S of SLIDES) {
+        if (!groups.has(S.o)) groups.set(S.o, []);
+        groups.get(S.o).push(S);
+      }
+      for (const [o, L] of groups) {
+        const S = L[0],
+          ax = S.d[1] === 'x',
+          sg = S.d[0] === '+' ? 1 : -1,
+          segs = S.wavy
+            ? [
+                [0, 0.42, S.y, S.y * 0.5],
+                [0.42, 0.62, S.y * 0.5, S.y * 0.42],
+                [0.62, 1, S.y * 0.42, 0.22]
+              ]
+            : [[0, 1, S.y, 0.22]];
+        const h = u => {
+          const f = u / S.len;
+          for (const [f0, f1, y0, y1] of segs) if (f <= f1 + 1e-9) return y0 + ((y1 - y0) * (f - f0)) / (f1 - f0);
+          return 0.22;
+        };
+        const cr = L.map(q => (ax ? q.z : q.x)),
+          lo = Math.min(...L.map((q, i) => cr[i] - q.hw)),
+          hi = Math.max(...L.map((q, i) => cr[i] + q.hw)),
+          mid = (lo + hi) / 2,
+          half = (hi - lo) / 2,
+          st = ax ? S.x : S.z,
+          P = (u, y = 0) => (ax ? v3(st + sg * u, y, mid) : v3(mid, y, st + sg * u));
+        const span = (ok, step = 0.05) => {
+          const out = [];
+          let a = null;
+          for (let u = 0; u <= S.len + 1e-9; u += step) {
+            if (ok(u)) {
+              if (a === null) a = u;
+            } else if (a !== null) {
+              out.push([a, u - step]);
+              a = null;
+            }
+          }
+          if (a !== null) out.push([a, S.len]);
+          return out;
+        };
+        // over/unders
+        for (const [a, b] of span(u => h(u) >= 0.75)) {
+          const n = Math.max(1, Math.round((b - a) / 1.3));
+          for (let i = 0; i < n; i++) {
+            const u0 = a + ((b - a) * i) / n,
+              u1 = a + ((b - a) * (i + 1)) / n,
+              y0 = Math.min(h(u0), h(u1)),
+              y1 = Math.max(h(u0), h(u1));
+            O(o.name, 'overunder', { obstacle: { a: P(u0), b: P(u1), under: y0 - 0.05, over: y1 + 0.25 } });
+          }
+        }
+        // posts under it (vertical capsules of the slide's own object, not its foot)
+        const posts = [];
+        for (const p of o.prims || [])
+          if (p.type === 'capsule' && Math.abs(p.a.x - p.b.x) < 0.01 && Math.abs(p.a.z - p.b.z) < 0.01) {
+            const u = sg * ((ax ? p.a.x : p.a.z) - st),
+              c = ax ? p.a.z : p.a.x;
+            if (u > 0 && u < S.len && c > lo - 0.1 && c < hi + 0.1) posts.push(u);
+          }
+        for (const [a, b] of span(u => u >= 0.3 && h(u) - 0.03 >= 0.55 && !posts.some(q => Math.abs(q - u) < 0.12))) {
+          if (b - a < 0.4) continue;
+          const top = Math.min(h(a), h(b)) - 0.14,
+            c = P((a + b) / 2, top / 2);
+          O('Under the ' + o.name, 'gap', {
+            gap: { c, n: ax ? v3(0, 0, 1) : v3(1, 0, 0), hu: (b - a) / 2, hv: top / 2 - 0.02, u: ax ? v3(1, 0, 0) : v3(0, 0, 1) }
+          });
+        }
+        void half;
+      }
     }
     return K.done({
       look: 'lofi',
