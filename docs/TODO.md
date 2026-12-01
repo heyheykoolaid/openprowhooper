@@ -47,7 +47,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 
 ## Later
 10a. ~~**A progress window for the weekly run on the owner's PC**~~ built 2026-12-01 (weekly-run.cmd, tools/weekly.js; the library's
-    check on threads with a sample). Open: the first run on Windows; turn the weekly scheduled task's prompt into "read C:\\opw\\results".
+    check on threads with a sample). Open: the first run on Windows; turn the weekly scheduled task's prompt into "read C:\opw\results".
 10b. **Community learner, per-trick windows**: re-fly only the moments a change can touch (2026-11-30; the sample and threads are done).
 11. **Training Room race modes** from the owner's brief (time attack, gate order randomizer, altitude restriction, precision penalty,
     endurance with no HUD): they need RaceGOW's timing in that room.
