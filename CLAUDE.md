@@ -1691,11 +1691,13 @@ flat octagons inside the drawn cone (`buildSlackvegan`, the walk-up roof block).
 **K.W.A.D. tricks are clickable** (Toasty, via the owner; `kwadDef` in game.js, `.kwDef`): on the pause menu's and the daily board's
 K.W.A.D. list a click on a trick opens its difficulty, points and definition under the row, with "📖 in the Tricktionary" (opens it
 searched to that trick; Back returns to the pause menu) and its prowhooper.com page. The in-flight list (`#kwadList`) is not clickable.
-**K.W.A.D. objects glow** (mistawintaz, owner "Yup!", 2026-11-26; `KM`, `kmBounds`, `kwadMarkSync` in play.js, `__pw.kwadMark`): while flying (not
-racing, not in review) every piece named for an open A / D letter has a pulsing acid-green box round its colliders' bounds (bright where
-in sight, faint through walls, a soft additive fill, bloom layer 1) and the letter floating over it (no sky beam, all 10 % more
-see-through: owner, 2026-11-27);
-it goes when the letter is taken. Drawn only, rebuilt when the set, the map or the taken letters change. **The boxes fade with distance** (owner, 2026-11-27: "you shouldn't be able to see them on the east side … it's okay to show the letter"; `kmFade`, `KM_NEAR` 22 m, `KM_FAR` 40 m from the drone to the box's edge, every map); the letter always shows.
+**K.W.A.D. objects glow** (mistawintaz, owner "Yup!", 2026-11-26; `KM`, `kmBounds`, `kmPuffTex`, `kwadMarkSync` in play.js,
+`__pw.kwadMark`): while flying (not racing, not in review) every piece named for an open A / D letter sits in a **soft green cloud**
+(owner, 2026-12-01: "a glowing transparent 'cloud' that highlighted the area"; the box outlines before it were distracting and showed far
+through walls): 5-14 puffs of a soft round sprite spread through its colliders' bounds, normal blending (additive went white over bright
+skies), drifting and breathing slowly, depth-tested like the scenery, and the letter floating over it (depth-tested too); it goes when the
+letter is taken. Drawn only, rebuilt when the set, the map or the taken letters change. The cloud fades with distance (`kmFade`,
+`KM_NEAR` 16 m, `KM_FAR` 30 m to the bounds' edge); the letter does not.
 
 ## Inverted Yaw Tracking is a tracked pass (owner, 2026-11-27, after headmazta's tutorial; `iyTrack`, `trackTargets`, `IYT_*` in sim.js, in `uhTick`; test/iyt.js)
 Owner: "it's focused on tracking an object as you pass by it while inverted". (The video itself could not be played from the workspace;
@@ -1944,6 +1946,7 @@ five flat paint puddles, six strings of bulbs (`bulbWarm` / `bulbPink` / `bulbTe
 swing set, the Lone Platform, the blue slide deck, the tower, the east deck, the portable and the big hemlock; school windows are lit
 (`litWindow`). Every over/under, gap, pole and collider is as before (148 / 27 / 188; gapcheck 27/27, floatcheck 0, clipcheck 0).
 Check shots `haunt-mural`, `haunt-drips`. Not built: the skate corner (owner: no), music, chalk on the asphalt.
+**The string lights light the yard** (owner, 2026-12-01: "a bit gloomy … more light coming from the string lights"): each string has a warm point light at its middle, two on the long one by the big hemlock (`String Light Glow`, 7 in all, drawn light only: Map lights Auto drops to a few on slow machines), and the night's sky fill is 1.7 (was 1.45).
 Same day (owner: "be my guest"): the neon HEYHEY is bare letters (`signTex(..., clear)`: no backing board), and the school, portable
 and shed are quiet lap siding (`siding` in the pnw block; the speckled plastic texture tiled into blotches on big walls).
 **The drips are gone** (owner, same day: "i don't like the drip, remove it"): no drips, beads, eave paint or puddles, and no drip

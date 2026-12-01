@@ -69,7 +69,8 @@ window.__pw.kwadMark = {
       n: KM.parts.length,
       vis: !!(KM.grp && KM.grp.visible),
       shown: KM.parts.filter(m => m.visible).length,
-      letters: KM.parts.filter(m => m.isSprite && m.visible).length
+      letters: KM.parts.filter(m => m.userData.letter && m.visible).length,
+      obj: () => ['A', 'D'].map(L => score.kw[L] && score.kw[L].obj)
     };
   }
 };

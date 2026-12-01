@@ -3746,7 +3746,7 @@ function buildScene() {
         new THREE.HemisphereLight(
           LOFI ? 0x8ea4d0 : NYC_ ? 0xffd8b4 : IND ? 0xdfe6f0 : PNW ? 0xb8cfe6 : PARK_ ? 0xb4c8e4 : 0xa9c0e0,
           LOFI ? 0x2a3040 : NYC_ ? 0x6a5244 : IND ? 0x6a645a : PNW ? 0x74684e : PARK_ ? 0x7d6a52 : 0x5a4532,
-          (LOFI ? 1.45 : NYC_ ? 1.7 : IND ? 1.9 : PNW ? 2.1 : PARK_ ? 1.2 : 0.9) * LIFT
+          (LOFI ? 1.7 : NYC_ ? 1.7 : IND ? 1.9 : PNW ? 2.1 : PARK_ ? 1.2 : 0.9) * LIFT
         )
       ); /* Clappy: the shade lifted (owner, 2026-11-27) */ // Moose: brighter sky fill and ground bounce, so the shade under the cedars stays readable for trippies (owner, 2026-11-19)
     // Moose: a clear winter afternoon, low sun from the south-west (the owner's photos from the four corners, 2026-11-19)

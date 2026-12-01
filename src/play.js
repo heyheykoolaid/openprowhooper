@@ -633,13 +633,29 @@ function kmBounds(o) {
 }
 // the box round a K.W.A.D. object fades out with distance (owner, 2026-11-27: "you shouldn't be able to see them on the east side"):
 // full within KM_NEAR of the box's edge, gone by KM_FAR; the floating letter always shows
-const KM_NEAR = 22,
-  KM_FAR = 40;
+const KM_NEAR = 16,
+  KM_FAR = 30;
 function kmFade(c, r) {
   const p = drone && drone.pos;
   if (!p) return 1;
   const d = Math.max(0, Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - r);
   return d <= KM_NEAR ? 1 : d >= KM_FAR ? 0 : 1 - (d - KM_NEAR) / (KM_FAR - KM_NEAR);
+}
+let kmPuff = null;
+function kmPuffTex() {
+  if (kmPuff) return kmPuff;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d'),
+    gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(0.7, 'rgba(255,255,255,0.15)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  kmPuff = new THREE.CanvasTexture(cv);
+  return kmPuff;
 }
 function kwadMarkSync(t) {
   const open =
@@ -654,7 +670,7 @@ function kwadMarkSync(t) {
       KM.grp.traverse(m => {
         if (m.geometry) m.geometry.dispose();
         if (m.material) {
-          if (m.material.map) m.material.map.dispose();
+          if (m.material.map && m.material.map !== kmPuff) m.material.map.dispose();
           m.material.dispose();
         }
       });
@@ -671,39 +687,41 @@ function kwadMarkSync(t) {
         for (const o of objs) {
           const b = kmBounds(o);
           if (b.isEmpty()) continue;
-          b.expandByScalar(0.08);
+          // a soft glowing cloud round the object (owner, 2026-12-01: "more like a glowing transparent 'cloud' that highlighted the
+          // area"; the box outlines were distracting and showed far through walls): puffs of a soft round sprite spread through the
+          // object's bounds, depth-tested like the scenery (hidden behind walls), drifting and breathing slowly
           const sz = b.getSize(new THREE.Vector3()),
             c = b.getCenter(new THREE.Vector3()),
-            eg = new THREE.EdgesGeometry(new THREE.BoxGeometry(sz.x, sz.y, sz.z));
-          const near = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0xc6ff3a, transparent: true, opacity: 0.85 })),
-            far = new THREE.LineSegments(
-              eg.clone(),
-              new THREE.LineBasicMaterial({ color: 0xc6ff3a, transparent: true, opacity: 0.25, depthTest: false, depthWrite: false })
+            rr = sz.length() / 2,
+            pr = Math.min(4, Math.max(1.1, Math.cbrt(sz.x * sz.y * sz.z) * 0.7)),
+            n = Math.max(5, Math.min(14, Math.round((sz.x * sz.z) / (pr * pr)) + 4));
+          let sd = 7 + [...o.name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, objs.indexOf(o) + 1);
+          const rn = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
+          for (let i = 0; i < n; i++) {
+            const sp = new THREE.Sprite(
+              new THREE.SpriteMaterial({
+                map: kmPuffTex(),
+                color: 0xc6ff3a,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                blending: THREE.NormalBlending
+              })
             );
-          near.position.copy(c);
-          far.position.copy(c);
-          far.renderOrder = 901;
-          near.layers.enable(1);
-          const fill = new THREE.Mesh(
-            new THREE.BoxGeometry(sz.x, sz.y, sz.z),
-            new THREE.MeshBasicMaterial({
-              color: 0xc6ff3a,
-              transparent: true,
-              opacity: 0.126,
-              depthWrite: false,
-              blending: THREE.AdditiveBlending,
-              side: THREE.DoubleSide
-            })
-          );
-          fill.position.copy(c);
-          fill.userData.km = 0.126;
-          const rr = sz.length() / 2;
-          for (const m of [near, far, fill]) {
-            m.userData.c = c.clone();
-            m.userData.r = rr;
+            const p0 = new THREE.Vector3(c.x + (rn() - 0.5) * sz.x, c.y + (rn() - 0.4) * sz.y, c.z + (rn() - 0.5) * sz.z),
+              s0 = pr * (1.6 + rn() * 1.2);
+            sp.position.copy(p0);
+            sp.scale.set(s0, s0, 1);
+            sp.layers.enable(1);
+            Object.assign(sp.userData, {
+              c: c.clone(),
+              r: rr,
+              km: 0.32,
+              puff: { p0, s0, ph: rn() * 6.28, sp: 0.25 + rn() * 0.3, d: pr * 0.35 }
+            });
+            KM.grp.add(sp);
+            KM.parts.push(sp);
           }
-          KM.grp.add(near, far, fill);
-          KM.parts.push(near, far, fill);
           if (!top || c.y + sz.y / 2 > top.y) top = new THREE.Vector3(c.x, b.max.y, c.z);
         }
         if (!top) continue;
@@ -721,12 +739,11 @@ function kwadMarkSync(t) {
         g.fillText(L, 64, 70);
         const tex = new THREE.CanvasTexture(cv);
         tex.colorSpace = THREE.SRGBColorSpace;
-        const sp = new THREE.Sprite(
-          new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false })
-        );
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.9, depthWrite: false }));
         sp.position.set(top.x, top.y + 1.4, top.z);
         sp.scale.set(1.3, 1.3, 1);
         sp.renderOrder = 902;
+        sp.userData.letter = 1;
         KM.grp.add(sp);
         KM.parts.push(sp);
       }
@@ -734,12 +751,21 @@ function kwadMarkSync(t) {
   }
   if (KM.grp) {
     KM.grp.visible = true;
-    const k = 0.6 + 0.4 * Math.sin(t * 4);
     for (const m of KM.parts) {
-      const base = m.isSprite ? 0.9 : m.userData.km || (m.material.depthTest === false ? 0.25 : 0.85);
-      /* 10 % more see-through (owner, 2026-11-27) */ const fd = m.userData.c ? kmFade(m.userData.c, m.userData.r) : 1;
+      const fd = m.userData.c ? kmFade(m.userData.c, m.userData.r) : 1;
       m.visible = fd > 0.01;
-      m.material.opacity = base * (m.isSprite ? 1 : k) * fd;
+      const q = m.userData.puff;
+      if (q) {
+        const w = Math.sin(t * q.sp + q.ph);
+        m.position.set(
+          q.p0.x + q.d * Math.sin(t * q.sp * 0.7 + q.ph * 2),
+          q.p0.y + q.d * 0.5 * w,
+          q.p0.z + q.d * Math.cos(t * q.sp * 0.6 + q.ph)
+        );
+        const sc = q.s0 * (1 + 0.12 * w);
+        m.scale.set(sc, sc, 1);
+        m.material.opacity = m.userData.km * (0.75 + 0.25 * Math.sin(t * 1.6 + q.ph)) * fd;
+      } else m.material.opacity = 0.9 * (m.userData.letter ? 1 : fd);
     }
   }
 }

@@ -5050,6 +5050,13 @@
             ball(D, v3(p.x, p.y - 0.05, p.z), 0.04, BULBS[bk++ % 4], { noCollide: true, glow: true });
           }
         }
+        // real warm light from each string (owner, 2026-12-01, with the winter night: "a bit gloomy … more light coming from the
+        // string lights"): one point light at the middle of a short string, two along a long one; drawn light only (Map lights in
+        // Options: Auto drops to a few on slow machines)
+        for (const t of L > 9 ? [0.3, 0.7] : [0.5]) {
+          const p = P(t);
+          O('String Light Glow', 'deco', { light: v3(p.x, p.y, p.z), lightColor: 0xffc890, lightPower: 16, lightRange: 13, float: true });
+        }
       };
       string(v3(-20.8, 4.7, 3.6), v3(-13.05, 2.5, 5.05), 0.5);
       string(v3(-13.05, 2.5, 5.05), v3(-8.3, 2.9, 3.6), 0.35);

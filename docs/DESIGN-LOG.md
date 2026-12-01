@@ -1257,3 +1257,11 @@ night: deep blue sky, moonlight, a cloud deck 58 m up with windows to the moon a
 Claude**: which "half pipe" (both ramps had the fault, both fixed); lamp spots (clear ground only); the lamps glow but give no real light
 (real lights cost frame rate); the snow; the moon over Mt Begbie; the string lights, neon and lit windows kept. **Open**: brighter or
 darker; snow on the ground; whether the lamps should really light the ground on fast machines.
+
+## 2026-12-01 — Haunt's string lights, and K.W.A.D. clouds
+- Owner: the winter night is "a bit gloomy … more light coming from the string lights". Each string now casts warm light (7 point lights:
+  one per string, two on the long one), and the sky fill went up a little. Decided.
+- Owner: "what if K.W.A.D. objectives were more like a glowing transparent 'cloud' that highlighted the area? the current ones are kind of
+  distracting and draw kinda far through objects." Built: the outline boxes are gone; a soft green haze of drifting puffs round the object,
+  hidden behind walls like scenery, fading out from 16 to 30 m; the floating letter stays, no longer seen through walls. Open: whether the
+  letter should still show through walls from afar (it used to, which helped find the object), and how strong the haze should be.
