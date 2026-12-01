@@ -1274,3 +1274,13 @@ darker; snow on the ground; whether the lamps should really light the ground on 
   people confirming it. Nobody has confirmed Power Switch Tap, Ninja Star, Pole Dance, Stall 540 Half Matty Rewind, True Barani or Juicy
   Rollback; Flipani, Maverick Tap Rewind, Immelmatt, Forani, Matty Roll, Cubik's Rube, Juicy Tornado and the disarm tricks have one person;
   Rollani, Inverted 360 Powerloop, Donkey Loop, Cube Eject, Loop to Matty, Mavani, Half Mavvy and others are one person short.
+
+### The Options screen (owner asked, 2026-12-01: "needs some serious love … the text is really hard to read, and the options aren't grouped well"; nothing built)
+Read: one long scroll; every checkbox label is a whole sentence in Bungee (a chunky all-caps display font) with its explanation in
+small grey mono beside it; "Graphics" holds 13 unrelated things (graphics, performance, the detector worker, K.W.A.D. glow, "maybe"
+guesses, the what-counted list); a stray note ("Turn it off if the game runs slowly on that map") sits under the wrong option; the
+community learner's numbers are a wall of text for pilots; Controls / Garage settings live on other screens. **Proposed**: tabs down
+the side (Pilot & sharing, Sound, Graphics, Camera, Gameplay / HUD, Performance, Advanced, Owner); one row per setting: a short
+plain label in the body font, the control on the right, one line of help under it in a readable size; Bungee only for headings;
+presets (Low / Normal / High) at the top of Graphics with the detail below a "More" fold; search box; "Back to defaults" per tab; the
+learner's report folded away; the GPU warning as a banner at the top when hardware acceleration is off. Open: the owner's go.
