@@ -1125,3 +1125,26 @@ install: Node is there already); 4 threads left free and low priority by default
 committed by the PC, Claude reads the results folder. **Open**: the first real run on Windows; whether the weekly scheduled task should
 then just read the PC's results instead of running in the cloud.
 
+
+### Pilot progression and cred (owner, 2026-12-01; discussion, nothing built)
+Owner's pitch: every trick a pilot lands and labels goes into a **personal trick library**; labelling it cleanly again, or having
+other pilots verify it, **levels the trick up**; unlockables are profile flair, titles, name colours, trick badges and a **featured clip**
+per trick; **Trick Pioneer** for the first to cleanly land and document a new variation; a weekly **community spotlight** on the best
+labelled clips; a **ghost library** other pilots can download and fly against; and **cred**, a soft currency earned by recording, testing
+and correctly labelling tricks (or having labels upvoted). Claude's view, offered for the owner to decide:
+- **Cred is never a label weight.** If cred made a pilot's labels count more, the reward would feed the data it rewards. Labels keep
+  their weights (docs/DATA.md); cred is cosmetic only.
+- **"Correct" is the pooled answer of other people, never the game's call.** Paying for agreeing with the detector would teach pilots to
+  rubber-stamp it, and the disagreements are what fix it. Cred is settled when a moment's consensus forms (3 people, `CONFIRM`), in the
+  weekly run, like badges.json; being in the minority earns nothing but costs nothing (silence is never a no; a no is not a fine).
+- **Pay most for what the data lacks**: a second or third opinion on a moment (the queue's rows), a missed trick (Q) others confirm, the
+  first labels of a draft trick. A self-label alone puts the trick in your library at its lowest level; levels come from others.
+- **Anchoring**: queue rows now say who labelled what before you answer. Fine for helping; with cred riding on agreement it invites
+  copying. Hide the earlier answers until you have answered, on rows that pay cred.
+- **Pieces that exist already**: the trick ladder (Train rungs, this browser only), review badges (Skittles by moments reviewed, counted
+  on the relay), Trick challenges (creator + 2 confirms = live: already a pioneer moment), library examples flown by the bot with the
+  pilot's name ("A real flight: X's confirmed Y"), RaceGOW ghosts, the Flight Viewer (a clip can be replayed in the engine, no video).
+- **Identity is a typed name plus a browser's pilot id**: anyone can type any name. Keep the stakes cosmetic; counted on the relay by
+  name and id together, as the badges are.
+**Open (owner)**: whether cred is spent (unlocks bought) or only earned (levels unlock things); whether it replaces or sits beside the
+Skittle badges; which piece first.
