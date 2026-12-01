@@ -36,4 +36,6 @@ check('the threshold is two pilots', S.SECOND_PILOTS === 2);
   check('draft tricks are known to the page', S.DRAFT instanceof Set && S.DRAFT.has('Corner Climb')); }
 // promoted tricks stay detectable (2026-11-29: promoting them once dropped Trippy Spin and Ceiling Tap from DETECTABLE)
 { const D = new Set(S.DETECTABLE); check('promoted tricks are still detectable', ['Trippy Spin', 'Ceiling Tap', 'Double Rolling Trippy Spin'].every(n => D.has(n) && !S.DRAFT.has(n))); }
+// a pilot's own spelling names the same trick (2026-11-30: "Rubiks Cube" labels read as missed Rubik's Cubes)
+check('"Rubiks Cube" is Rubik\'s Cube', S.canonTrick('Rubiks Cube') === "Rubik's Cube" && JSON.parse('{"actual":"Rubiks Cube"}', S.canonReviver).actual === "Rubik's Cube");
 console.log(`\n${ok}/${n} second-pilot checks`);
