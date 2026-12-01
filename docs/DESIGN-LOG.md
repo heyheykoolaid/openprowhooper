@@ -1148,3 +1148,8 @@ and correctly labelling tricks (or having labels upvoted). Claude's view, offere
   name and id together, as the badges are.
 **Open (owner)**: whether cred is spent (unlocks bought) or only earned (levels unlock things); whether it replaces or sits beside the
 Skittle badges; which piece first.
+- **Owner's answers, same day (principles agreed; still nothing to build)**: cred is cosmetic; "correct" means the weighted, averaged
+  answer of people over time, never the game's call and never one player's veto; pay most for what the data lacks; hide earlier answers
+  on rows that pay cred; build on what exists (badges, challenges, library examples, ghosts, the Flight Viewer); identity stays soft,
+  which is fine because data is weighted and cred is cosmetic. **Still open**: spend or earn, alongside or instead of the Skittles,
+  which piece first.
