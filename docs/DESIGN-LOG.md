@@ -1104,4 +1104,5 @@ one file to double-click (pulls both repos, runs the library and the community l
 they go (step, flights done of how many, time so far, time left); a little page in the browser with a bar per step and a clear "done, tell
 Claude" at the end. library.js's check needs a progress count first (today it prints one line and goes quiet). **Open**: build it when
 the owner says.
-
+- Same day: why the library's check runs on one core (a plain loop: only community.js was split onto worker threads, 2026-11-30).
+  Owner: "add that to the to do list with the handy dandy application." **Decided**: built together with the progress window.
