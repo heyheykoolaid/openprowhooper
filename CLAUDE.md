@@ -1509,8 +1509,9 @@ camera tilt/FOV and rates type at the end of the run, plus `atStart` when they c
 map and over time, what pilots really fly with (first read: every pilot lowered weight to 75-90%; two cut prop wash hard).
 
 ## Options (owner, 2026-12-01: "needs some serious love … hard to read … not grouped well"; `openOptions`, `OPT`, `optRow`, `optFilter` in ghsync.js; `.opt*` / `.oRow` CSS)
-Tabs down the side (`OPT_TABS`: Pilot & sharing, Sound, Graphics, Camera, HUD & gameplay, Performance, What the game learned, Owner
-(owner only); `store 'optTab'`), a search box over every row (`data-q`), one row per setting: a short label and one line of help in the
+Tabs down the side (`OPT_TABS`: Pilot & sharing, Sound, Graphics, Camera, HUD & gameplay, Performance, Owner (owner only); the
+"What the game learned" tab was taken out the same day, owner: "remove this menu": `learnHtml` is no longer shown anywhere, the
+learning itself is unchanged; `store 'optTab'`), a search box over every row (`data-q`), one row per setting: a short label and one line of help in the
 system font, the control on the right (checkboxes drawn as switches, `input.oSw`; a click anywhere on the row toggles it); Bungee only
 in headings. The hardware-acceleration warning is a banner on Graphics and Performance. "Back to defaults" per tab sets each control's
 `data-def` and fires its ordinary change / input handler. Every control keeps its old id, so the handlers are unchanged;

@@ -1287,3 +1287,5 @@ learner's report folded away; the GPU warning as a banner at the top when hardwa
 - **Built** (owner, same day: "do it."): the tabs, rows, switches, search, banner and per-tab defaults as proposed. **Decided by Claude**:
   "Neon glow on the Vaporwave School" is just "Neon glow" (it lights every map's neon); Pilot & sharing also links to Garage and
   Controls; nothing in what any setting does changed.
+- Same day (owner, with a screenshot of the tab: "remove this menu from the options"): the "What the game learned" tab is gone. The
+  learning still runs; pilots no longer see the report or the "Forget what was learned" button. Open: whether Forget should live elsewhere.

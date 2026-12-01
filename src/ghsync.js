@@ -190,7 +190,6 @@ const OPT_TABS = [
   ['camera', 'Camera'],
   ['hud', 'HUD & gameplay'],
   ['perf', 'Performance'],
-  ['learn', 'What the game learned'],
   ['owner', 'Owner']
 ];
 function optRow(label, help, ctl, opts = {}) {
@@ -212,7 +211,7 @@ function openOptions() {
     train.pausedForList = true;
   }
   const own = nameOwner();
-  if (OPT.tab === 'owner' && !own) OPT.tab = 'pilot';
+  if ((OPT.tab === 'owner' && !own) || !OPT_TABS.some(([k]) => k === OPT.tab)) OPT.tab = 'pilot';
   const resCur = PERF.resAuto ? 'auto' : [1, 0.85, 0.7, 0.5].find(v => Math.abs(PERF.res - v) < 0.01) || 1;
   const gpuBanner = GPU_SOFT
     ? `<div class="oBanner"><b>Your graphics card isn't being used.</b> The browser has hardware acceleration off, so the game draws slowly on the
@@ -299,7 +298,6 @@ function openOptions() {
       ${optRow('Trick detection on its own core', 'Smoother on slower computers. Untick it if tricks stop being called, then tell us.', optChk('optDetW', store.get('detWorker', true), true), { chk: 1 })}
       ${optRow('Low-latency display', 'About a frame less input lag where the browser supports it. May tear. Applies after a reload.', optChk('optLowLat', store.get('lowLatency', false), false), { chk: 1 })}
       <p class="oNote">Map lights and resolution are under Graphics.</p>`,
-    learn: `<div id="learnBox">${learnHtml()}</div>`,
     owner: own
       ? `<h3>Owner</h3><div class="row"><input id="optOwnerKey" type="password" placeholder="${store.get('ownerKey', '') ? 'owner key saved' : 'owner key'}" autocomplete="off"><button data-owner="save">Save</button>${store.get('ownerKey', '') ? '<button data-owner="forget" class="ghost">Forget</button>' : ''}</div><p class="oNote" id="ownerMsg">${ownerStatus()}</p>
       <div id="ghSection" class="${ghMenus() ? '' : 'hide'}">
