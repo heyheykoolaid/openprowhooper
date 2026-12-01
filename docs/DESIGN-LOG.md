@@ -1216,3 +1216,19 @@ no air, flicker), and opening it to every pilot once it is solid. Open: the owne
   its trunk, so it has no handles (move or scale the piece); the checks look only at what the pilot changed or added, so the old maps'
   known quirks are not listed. **Open**: the owner's go with it by hand; whether opening it to everyone is too soon ("once it is solid").
   **Redeploy the relay** so shared and published maps keep their helpers.
+
+### Official maps stay the owner's; where custom maps live and are found (owner asked, 2026-12-01; discussion, nothing built)
+"can we make it so that no one can change the official maps aside from making their own versions within the map editor? how can we sort
+out where custom maps are stored/found?" **Answer to the first**: it already holds, in three locks: the editor is locked on an official or
+community map (the view moves, nothing else; "Make my own map" makes a copy), the Official map mode only opens with the owner key
+(`meMode` checks `ghMenus`), and publishing goes through the relay, which checks the owner key itself (`POST /official`), or GitHub with a
+token that can write to the repo. Opening the editor to everyone did not change any of that. The one soft spot: a pilot who edits their
+own browser's storage can change what THEIR copy of an official map looks like, and board scores are client-reported anyway (as before).
+**The second**: today a pilot's own maps live only in that browser (`store 'myMaps'`; they travel with the domain move, but not to another
+device, and clearing the browser loses them), and are found only from the editor's note: the Maps carousel stopped listing community and
+own maps on 2026-11-19. Shared maps sit on the relay (maps/community/<base>/) but nobody can browse them. **Proposed**: the Maps screen
+with three tabs: Official (the carousel as now), **My maps** (a card each: thumbnail, the map it is built on, last edited, Fly / Edit /
+Rename / Share / Copy code / Download / Delete), **Community** (every shared map across all bases: name, pilot, base, date, a thumbnail,
+filter by base map and search; Fly, Make my own copy); the owner can hide a shared map from the list with the owner key (like trick
+challenges' `/chmod`); a small top-down thumbnail made when a map is saved or shared; "Download all my maps" / import as a backup.
+**Open**: the owner's go and which parts first.
