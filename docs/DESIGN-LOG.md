@@ -1189,3 +1189,18 @@ the community labelling loop. Open: the owner's pick.
   whooshes through gaps and past poles. **Decided by Claude**: Analog as the default look (the owner's whoops are analog); the range and
   blockage numbers; Low graphics turns the look off. **Open**: how it sounds to the owner (not audible here), the breakup distances,
   whether Clean or HD should be the default for new pilots, the first ten minutes (2) for another day.
+
+### The Map Editor: more robust, and a helper overlay with handles (owner asked, 2026-12-01; discussion, nothing built)
+Owner: "how can we make our editor more robust and in line with other sims editors, if not, even improve upon them? could our editor
+also have 'helper' overlay button, which shows you the geometry of all the helpers placed within the world, and those helpers have
+handles on them that allow you to adjust them?" **Proposed** (Claude): (A) the helper overlay: every trick helper drawn in the editor and
+in test flights: over/under lines with their under and over bands, round over/unders, gaps as frames with an arrow for the way through,
+poles, wall faces, low gaps, the Surveyor's automatic ones (dashed) apart from hand-placed ones, K.W.A.D. objects; click one to see what it
+is and what made it; handles to drag the line's ends, the two heights, a gap's corners and facing, a pole's radius; changes saved in the
+layout as helper overrides and added helpers (a new part of `pro-whooper-mapedit`), so pieces and helpers stay separate and old layouts
+still load. (B) checks that prove it: the gap checker live on the selected gap, and a "fly it" button where the bot flies a Powerloop /
+Matty / Split S on the selected helper and says whether it is called (no other sim can tell a builder that a trick will count); in test
+flights the "what counted" list highlights the helper just passed. (C) the editor itself, from what Velocidrone and Liftoff builders
+expect: surface snapping and an align / distribute / measure tool, array duplicate along a line or arc, recent and favourite assets, an
+undo history list, a "Make trickable" checklist like RaceGOW's "Make raceable" (floating pieces, overlaps, blocked gaps, over/unders with
+no air, flicker), and opening it to every pilot once it is solid. Open: the owner's pick and order.
