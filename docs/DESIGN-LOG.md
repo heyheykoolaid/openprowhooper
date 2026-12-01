@@ -1092,3 +1092,16 @@ Through the Shade Frame (from above). **Decided by Claude**: names, sizes and pl
 braced in their own plane, so it is flown through sideways, not along under the track; nothing moves (the coaster has no train running,
 the wheel does not turn). Not in K.W.A.D. yet (owner's call: it reshuffles the day's sets).
 
+## 2026-12-01
+
+### The weekly run on the owner's PC, and a progress window for it (owner asked; nothing built)
+The cloud run took ~9 hours on 2 cores and twice hit the 6.3 GB memory cap; the owner's PC (Ryzen 5 5600X, 12 threads, 32 GB, the repos
+in C:\opw) can take the heavy part. From this chat Claude can see C:\opw but has no command line there, so for now the owner runs the two
+node steps in PowerShell himself and Claude reads the results from the folder (PowerShell needed `Set-ExecutionPolicy -Scope CurrentUser
+RemoteSigned` for npm). Whether a scheduled task that requires the computer gets a command line is not known yet. Then the owner: "could we
+ever make a nice little application for me that shows me the progress with bars and whatnot? you don't have to do it now". **Proposed**:
+one file to double-click (pulls both repos, runs the library and the community learner in order); the tools write a small status file as
+they go (step, flights done of how many, time so far, time left); a little page in the browser with a bar per step and a clear "done, tell
+Claude" at the end. library.js's check needs a progress count first (today it prints one line and goes quiet). **Open**: build it when
+the owner says.
+

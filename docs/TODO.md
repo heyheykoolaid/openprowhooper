@@ -46,6 +46,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
     Double Flip that was a Half Matty; a 794 deg Double Roll over the tolerance.
 
 ## Later
+10a. **A progress window for the weekly run on the owner's PC** (2026-12-01): one double-click file, a status file from the tools,
+    a browser page with a bar per step. When the owner asks.
 10b. **Community learner, per-trick windows**: re-fly only the moments a change can touch (2026-11-30; the sample and threads are done).
 11. **Training Room race modes** from the owner's brief (time attack, gate order randomizer, altitude restriction, precision penalty,
     endurance with no HUD): they need RaceGOW's timing in that room.
