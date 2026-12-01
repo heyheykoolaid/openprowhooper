@@ -1106,3 +1106,11 @@ Claude" at the end. library.js's check needs a progress count first (today it pr
 the owner says.
 - Same day: why the library's check runs on one core (a plain loop: only community.js was split onto worker threads, 2026-11-30).
   Owner: "add that to the to do list with the handy dandy application." **Decided**: built together with the progress window.
+
+### A plaque for RodFPV on Clappy's footbridge (owner, 2026-12-01)
+Asked who Claude's favourite pilot was, Claude named RodFPV (230 decided labels in a week, 14 tricks labelled for the first time, Rollback
+and Juicy Rollback written from his labels, three map fixes). Owner: "ROD is the goat", then "You gotta give our homeboy Rod a plaque on
+the bridge." **Built**: a bronze plaque, THE ROLLBACK BRIDGE, in honour of RodFPV, who flew the first Rollbacks here, November 2026, on
+the footbridge's north rail at the west end, facing the deck. Drawn only: nothing collides, no trick or gap changes. **Decided by
+Claude**: the wording, the bridge's name, the spot (the end the plaza's stairs reach). Open: Rod's own say on the wording.
+

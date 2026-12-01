@@ -1956,6 +1956,12 @@ steps and a `Stair Handrail`, `Plaza Rail`, `Flat Bar`, `Funbox`, the `Skate Wal
 169/169, floatcheck 0, clipcheck 0; test/maps.js. `addGraffiti` now takes `west`. Check shots `haunt-park`, `-coaster`, `-lift`,
 `-wheel`, `-carousel`, `-skate`, `-bowl`, `-street`. Not in K.W.A.D.; nothing moves (no train, the wheel stands still).
 
+**The Rollback Bridge plaque** (owner, 2026-12-01: "You gotta give our homeboy Rod a plaque on the bridge"): a bronze plaque on Clappy's
+footbridge (`Rollback Bridge Plaque`, the last object before the zones in `buildClappy`; a drawn-only `sign`, `MAT.rodPlaque` drawn on a
+canvas at the end of `parkMats`, no random draws) on the north rail at the west end, between two railing posts, facing the deck: "THE
+ROLLBACK BRIDGE / in honour of RodFPV / who flew the first Rollbacks here / NOVEMBER 2026". Every other Clappy object identical (hash).
+Check shot `clappy-plaque`.
+
 ## RodFPV's reviews count like the owner's for the testing week (owner, 2026-11-29; `TRUSTED_REVIEWERS` / `trustedBy` in tools/evidence.js; test/consensus.js)
 "For this week of testing, give rods labels the same weight as me." His labels on his OWN runs already had the owner's weight (`W.own` 1,
 one voice of three); the only difference was reviews of other pilots' flights (the owner's signed ones: reviewer weight 1.5; anyone

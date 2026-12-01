@@ -67,6 +67,7 @@ EXTRA = {
     'haunt-photo':  ('haunt', [-33, 2.2, 20], [-2, 1.5, 3]),            # about where the Street View photo was taken (the school's car park)
     'haunt-top':    ('haunt', [17, 19, -1.6], [17.6, 0, -1.5]),      # down on the ring and the pink bar wall, east up (the owner's FPV frame)
     'haunt-plan':   ('haunt', [2, 60, 1.6], [2, 0, 1.5]),             # straight down, the forest side up: beside the satellite view
+    'clappy-plaque': ('clappy', [15.6, 5.75, -2.6], [13.95, 5.6, -4.12]),    # RodFPV's plaque on the footbridge (2026-12-01)
     'haunt-park':   ('haunt', [40, 9, 30], [70, 8, 18]),                # Hauntland from the gate side: the coaster, the wheel, the drop tower
     'haunt-coaster': ('haunt', [96, 26, 60], [66, 8, 18]),              # the Splinter from the south-east, high
     'haunt-lift':   ('haunt', [57, 2, 44], [54, 14, 8]),                # up the lift hill from the station

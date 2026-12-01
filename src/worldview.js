@@ -3299,6 +3299,35 @@ function parkMats() {
       metalness: 0.1
     });
   }
+  // RodFPV's plaque on the footbridge (owner, 2026-12-01: "You gotta give our homeboy Rod a plaque on the bridge"). No random draws
+  {
+    const [c, g] = cnv(768, 256);
+    const gr = g.createLinearGradient(0, 0, 768, 256);
+    gr.addColorStop(0, '#8a6232');
+    gr.addColorStop(0.5, '#a87a40');
+    gr.addColorStop(1, '#6e4c26');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 768, 256);
+    g.strokeStyle = '#e8c88a';
+    g.lineWidth = 6;
+    g.strokeRect(14, 14, 740, 228);
+    g.lineWidth = 2;
+    g.strokeRect(26, 26, 716, 204);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const line = (t, y, font) => {
+      g.font = font;
+      g.fillStyle = 'rgba(40,24,8,0.75)';
+      g.fillText(t, 386, y + 3);
+      g.fillStyle = '#f6e2b0';
+      g.fillText(t, 384, y);
+    };
+    line('THE ROLLBACK BRIDGE', 70, "bold 50px Georgia, 'Times New Roman', serif");
+    line('in honour of  RodFPV', 132, "italic 38px Georgia, 'Times New Roman', serif");
+    line('who flew the first Rollbacks here', 178, "26px Georgia, 'Times New Roman', serif");
+    line('NOVEMBER 2026', 216, "bold 20px Georgia, 'Times New Roman', serif");
+    MAT.rodPlaque = new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.45, metalness: 0.55 });
+  }
 }
 // the city round the block: low blocks past the map's edge, towers beyond, hazy; clouds in the sky (drawn behind everything)
 function parkBackdrop() {

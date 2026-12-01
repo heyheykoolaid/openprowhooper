@@ -1983,6 +1983,12 @@
         box(sk, v3(18.6, 1.16, -50), v3(0.8, 0.06, 1.55), 'rubberBlack', 0, 0, 0, { ...NCc, ...NSc });
       }
     }
+    // ---- RodFPV's plaque (owner, 2026-12-01: "You gotta give our homeboy Rod a plaque on the bridge"): bronze, on the north rail at the
+    // footbridge's west end, between two railing posts, facing the deck. Drawn only, added last: nothing else moves, nothing collides.
+    {
+      const pq = O('Rollback Bridge Plaque', 'deco');
+      pq.vis.push({ shape: 'sign', c: v3(13.95, 5.62, -4.12), w: 1.5, h: 0.5, ry: 0, mat: 'rodPlaque' });
+    }
     const zones = [
       park.zone,
       { shape: 'zone', mat: 'asphalt', c: v3(0, 0.004, 0), h: v3(23, 0, 23) },
