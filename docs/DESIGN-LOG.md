@@ -1246,3 +1246,14 @@ owner's Hide should also cover trick challenges' style rename / price. Redeploy 
 edit official maps)" **Done**: ✎ Map Editor sits beside Back on the Maps screen, on every tab, for every pilot; it is off the main menu.
 It opens the map you are on: on an official map the editor shows it locked with "Make my own map"; only the owner (name + owner key)
 gets the Official map mode and Publish. Checked as a non-owner in a browser.
+
+### Haunt: two storeys, stacked pipes, lamps, and a winter night (owner, 2026-12-01)
+With a screenshot of the skate park's shade frame: "can you double stack this structure, and the big pipe, too? the half pipe also looks
+like it's glitching in the ground. the map needs more street lamps." Then: "a hazy low overhang of clouds, with some brief windows
+through to the peaks above … a locked in winter night vibe". **Done**: the shade frame has a second storey of beams 4.9 m up (over/unders;
+unders of the top frame count from the lower frame up), a second full pipe sits on the first, the vert and mini ramps stand on a thin
+floor so their bottom boards no longer flicker in the ground, and 22 street lamps stand round the map. The lo-fi dusk became a winter
+night: deep blue sky, moonlight, a cloud deck 58 m up with windows to the moon and the snowy peaks, haze and light snowfall. **Decided by
+Claude**: which "half pipe" (both ramps had the fault, both fixed); lamp spots (clear ground only); the lamps glow but give no real light
+(real lights cost frame rate); the snow; the moon over Mt Begbie; the string lights, neon and lit windows kept. **Open**: brighter or
+darker; snow on the ground; whether the lamps should really light the ground on fast machines.

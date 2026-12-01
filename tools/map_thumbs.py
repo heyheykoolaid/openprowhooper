@@ -76,6 +76,10 @@ EXTRA = {
     'haunt-skate':  ('haunt', [-8, 14, 38], [-8, 0, 66]),               # the skate park from above the school yard
     'haunt-bowl':   ('haunt', [-18, 4, 58], [-27, 0.5, 63]),
     'haunt-street': ('haunt', [0, 2.2, 64], [14, 1.2, 68]),
+    'haunt-shade':  ('haunt', [-4, 3.5, 60], [11, 6, 68]),              # the two-storey shade frame and the stacked full pipes
+    'haunt-pipes':  ('haunt', [-27, 3, 66], [-27, 5, 79]),
+    'haunt-sky':    ('haunt', [0, 4, 20], [-60, 40, 70]),               # the cloud deck, the moon and Mt Begbie in a window
+    'haunt-lamps':  ('haunt', [-30, 3, 14], [10, 2, 18]),
     'haunt-high':   ('haunt', [7, 30, 30], [7, 0, -2]),
     'moose-c1':     ('moose', [45, 1.6, -21], [-20, 4, -21]),     # the owner's corner photos (2026-11-19): NE, along Arrow Dr
     'moose-c2':     ('moose', [43, 1.3, 23], [32, 1.5, 12]),    # SE, over the tires

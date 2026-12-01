@@ -5466,14 +5466,17 @@
       const SK = NS;
       // a quarter pipe across z0..z1: the transition rises from x0 toward x0 + dir * R, a vertical ext, coping; behind it a deck
       // D deep on posts (left open under, a gap at each end, when open)
+      // (owner, 2026-12-01: "the half pipe … looks like it's glitching in the ground": the transitions used to start at y 0, their
+      // first boards half under the ground; now they stand on a flat floor RL thick laid between the two sides)
+      const RL = 0.08;
       const qp = (o, x0, dir, z0, z1, R, ext, mat, D, deckName, open) => {
         const w = (z1 - z0) / 2,
           zc = (z0 + z1) / 2,
           K6 = Math.max(4, Math.round(R * 2));
-        let prev = [x0, 0];
+        let prev = [x0, RL];
         for (let k = 1; k <= K6; k++) {
           const f = ((k / K6) * PI) / 2,
-            cur = [x0 + dir * R * Math.sin(f), R - R * Math.cos(f)],
+            cur = [x0 + dir * R * Math.sin(f), RL + R - R * Math.cos(f)],
             fm = (((k - 0.5) / K6) * PI) / 2,
             dx = Math.abs(cur[0] - prev[0]),
             dy = cur[1] - prev[1];
@@ -5495,7 +5498,7 @@
           prev = cur;
         }
         const xc = x0 + dir * R,
-          top = R + ext;
+          top = RL + R + ext;
         box(o, v3(xc + dir * 0.06, top / 2, zc), v3(0.06, top / 2, w), mat, 0, 0, 0, SK);
         pipe(o, v3(xc, top, z0), v3(xc, top, z1), 0.04, 'galv', SK);
         const dk = deckName ? slabOU(deckName, v3(xc + dir * (0.12 + D / 2), top - 0.06, zc), v3(D / 2, 0.06, w), 'rampWood') : o;
@@ -5520,12 +5523,14 @@
         const vr = O('Vert Ramp', 'deco');
         qp(vr, -4, 1, 48, 56, 3, 0.4, 'rampWood', 2.5, 'Vert Deck', true);
         qp(vr, -8, -1, 48, 56, 3, 0.4, 'rampWood', 2.5, 'Vert Deck', true);
+        box(vr, v3(-6, RL / 2, 52), v3(2.02, RL / 2, 4), 'rampWood', 0, 0, 0, SK);
       }
       // the mini ramp
       {
         const mr = O('Mini Ramp', 'deco');
         qp(mr, -10.5, 1, 73.5, 78.5, 1.2, 0.1, 'rampWood', 1.5, null, false);
         qp(mr, -13.5, -1, 73.5, 78.5, 1.2, 0.1, 'rampWood', 1.5, null, false);
+        box(mr, v3(-12, RL / 2, 76), v3(1.52, RL / 2, 2.5), 'rampWood', 0, 0, 0, SK);
       }
       // the bowl: a round pool, its floor 4.3 m across the flat, 2 m transitions, coping at 2.2 m, a deck round it; a steel
       // beam across it to loop
@@ -5605,36 +5610,62 @@
         }
         bar('Bowl Beam', v3(BX - RD + 0.6, 3.45, BZ), v3(BX + RD - 0.6, 3.45, BZ), 0.1, 'coasterRust');
       }
-      // the full pipe: a concrete tube 4.2 m inside, 9 m long, on cradles; flown through end to end
+      // the full pipe: a concrete tube 4.2 m inside, 9 m long, on cradles; flown through end to end. Two of them stacked (owner,
+      // 2026-12-01: "double stack … the big pipe, too"), the upper one on concrete saddles on the lower
       {
         const FX = -27,
-          FY = 2.3,
           RI2 = 2.1,
-          fp = O('Full Pipe', 'deco');
-        for (let k = 0; k < 20; k++) {
-          const th = ((k + 0.5) / 20) * 2 * PI,
-            rr2 = RI2 + 0.1;
-          box(
-            fp,
-            v3(FX + rr2 * Math.cos(th), FY + rr2 * Math.sin(th), 78.5),
-            v3(rr2 * Math.sin(PI / 20) * 1.06, 0.1, 4.5),
-            'skateConcrete',
-            0,
-            0,
-            th - PI / 2,
-            SK
-          );
+          RO2 = RI2 + 0.2;
+        for (const [FY, name] of [
+          [2.3, 'Full Pipe'],
+          [2.3 + 2 * RO2 + 0.05, 'Upper Full Pipe']
+        ]) {
+          const fp = O(name, 'deco');
+          for (let k = 0; k < 20; k++) {
+            const th = ((k + 0.5) / 20) * 2 * PI,
+              rr2 = RI2 + 0.1;
+            box(
+              fp,
+              v3(FX + rr2 * Math.cos(th), FY + rr2 * Math.sin(th), 78.5),
+              v3(rr2 * Math.sin(PI / 20) * 1.06, 0.1, 4.5),
+              'skateConcrete',
+              0,
+              0,
+              th - PI / 2,
+              SK
+            );
+          }
+          for (const z of [74.3, 82.7]) gapAt('Full Pipe', v3(FX, FY, z), v3(0, 0, 1), v3(1, 0, 0), 1.4, 1.4);
         }
-        for (const z of [75, 82]) for (const s of [-1, 1]) box(fp, v3(FX + s * 1.6, 0.35, z), v3(0.45, 0.35, 0.4), 'concrete', 0, 0, 0, SK);
-        for (const z of [74.3, 82.7]) gapAt('Full Pipe', v3(FX, FY, z), v3(0, 0, 1), v3(1, 0, 0), 1.4, 1.4);
+        const cr = O('Full Pipe Cradles', 'deco');
+        for (const z of [75, 82]) for (const s of [-1, 1]) box(cr, v3(FX + s * 1.6, 0.35, z), v3(0.45, 0.35, 0.4), 'concrete', 0, 0, 0, SK);
+        // saddles between the two tubes, where they curve apart at x +-1.6
+        const yLo = 2.3 + Math.sqrt(RO2 * RO2 - 1.6 * 1.6),
+          yHi = 2.3 + 2 * RO2 + 0.05 - Math.sqrt(RO2 * RO2 - 1.6 * 1.6);
+        for (const z of [75, 82])
+          for (const s of [-1, 1])
+            box(cr, v3(FX + s * 1.75, (yLo + yHi) / 2, z), v3(0.4, (yHi - yLo) / 2 + 0.1, 0.4), 'concrete', 0, 0, 0, SK);
       }
       // the street section under the shade frame: steel posts (poles), beams (over/unders), its four bays seen from above (gaps)
       {
-        for (const x of [4, 11, 18]) for (const z of [60, 68, 76]) polePost('Shade Post', x, z, 4.72, 'darkMetal', 0.12);
-        for (const z of [60, 68, 76]) bar('Shade Beam', v3(3.8, 4.85, z), v3(18.2, 4.85, z), 0.1, 'darkMetal');
-        for (const x of [4, 11, 18]) bar('Shade Beam', v3(x, 5.07, 59.8), v3(x, 5.07, 76.2), 0.1, 'darkMetal');
-        for (const x of [7.5, 14.5])
-          for (const z of [64, 72]) gapAt('Shade Frame Bay', v3(x, 4.96, z), v3(0, 1, 0), v3(1, 0, 0), 3.3, 3.75);
+        // two storeys (owner, 2026-12-01: "can you double stack this structure"): the posts run on up to a second frame of beams
+        // 4.9 m above the first; unders of the upper beams count only from the lower frame up (obstacle.floor)
+        for (const x of [4, 11, 18]) for (const z of [60, 68, 76]) polePost('Shade Post', x, z, 9.62, 'darkMetal', 0.12);
+        for (const [y, fl, nm] of [
+          [4.85, 0, 'Shade Beam'],
+          [9.75, 5.3, 'Upper Shade Beam']
+        ]) {
+          for (const z of [60, 68, 76]) {
+            const o = bar(nm, v3(3.8, y, z), v3(18.2, y, z), 0.1, 'darkMetal');
+            if (fl) o.obstacle.floor = fl;
+          }
+          for (const x of [4, 11, 18]) {
+            const o = bar(nm, v3(x, y + 0.22, 59.8), v3(x, y + 0.22, 76.2), 0.1, 'darkMetal');
+            if (fl) o.obstacle.floor = fl;
+          }
+          for (const x of [7.5, 14.5])
+            for (const z of [64, 72]) gapAt('Shade Frame Bay', v3(x, y + 0.11, z), v3(0, 1, 0), v3(1, 0, 0), 3.3, 3.75);
+        }
         // a raised plaza, five steps down its west side with a handrail, a rail along its north edge
         const pz = O('Skate Plaza', 'deco');
         box(pz, v3(14.7, 0.6, 68), v3(2.7, 0.6, 6), 'skateConcrete', 0, 0, 0, SK);
@@ -5709,6 +5740,42 @@
         const lh = O('Skate Light Head', 'deco');
         box(lh, v3(x, 8.05, z), v3(0.5, 0.1, 0.25), 'darkMetal', 0, 0, 0, { noCollide: true });
         box(lh, v3(x, 7.93, z), v3(0.42, 0.02, 0.18), 'bulbWarm', 0, 0, 0, { noCollide: true, glow: true });
+      }
+      // street lamps round the rest of the map (owner, 2026-12-01: "the map needs more street lamps"): each on clear ground (no
+      // collider within 1.6 m up to 9 m, checked when placed), an arm out to a lamp head that glows (drawn light, no real light)
+      for (const [x, z, ry] of [
+        [-26, 16, 0],
+        [-12, 16, 0],
+        [2, 16, 0],
+        [16, 16, 0],
+        [-36, 24, PI / 2],
+        [-36, 36, PI / 2],
+        [33.2, 8, PI],
+        [33.2, 22, PI],
+        [40, 30, 0],
+        [56.6, -7.4, 0],
+        [79.5, -8, 0],
+        [86, 46, PI],
+        [64.7, 58.7, 0],
+        [44, 56, 0],
+        [4, 42, 0],
+        [-8, 44, 0],
+        [-28, 45, 0],
+        [-46, -6, PI / 2],
+        [-48, 18, PI / 2],
+        [-52, 44, PI / 2],
+        [24, 64, PI],
+        [-40, 66, PI / 2]
+      ]) {
+        polePost('Street Lamp', x, z, 6.6, 'darkMetal', 0.08);
+        const lh = O('Street Lamp Head', 'deco'),
+          ax = Math.cos(ry),
+          az = -Math.sin(ry),
+          hx = x + ax * 1.1,
+          hz = z + az * 1.1;
+        pipe(lh, v3(x, 6.5, z), v3(hx, 6.62, hz), 0.035, 'darkMetal', { noCollide: true });
+        box(lh, v3(hx, 6.6, hz), v3(0.32, 0.07, 0.18), 'darkMetal', ry, 0, 0, { noCollide: true });
+        box(lh, v3(hx, 6.52, hz), v3(0.26, 0.015, 0.13), 'bulbWarm', ry, 0, 0, { noCollide: true, glow: true });
       }
       for (const [x, z, ry] of [
         [-17.5, 46.5, 0],

@@ -1553,16 +1553,22 @@ function pnwBackdrop(lofi) {
   // each other, and the snow met its peak, the far-off depth buffer flickered): each mountain simply paints over the ones
   // behind it, and everything nearer (the ground plane, the map) is drawn later and paints over them all.
   const ridge = col => new THREE.MeshBasicMaterial({ color: col, fog: false, depthTest: false, depthWrite: false }),
-    snow = new THREE.MeshBasicMaterial({ color: lofi ? 0xf7cfdc : 0xe4e9ee, fog: false, depthTest: false, depthWrite: false });
+    snow = new THREE.MeshBasicMaterial({ color: lofi ? 0xb9c6dc : 0xe4e9ee, fog: false, depthTest: false, depthWrite: false });
   const peaks = [],
     add = (ang, R, h, r, col, snowy) => peaks.push({ ang, R, h, r, col, snowy });
   for (let i = 0; i < 34; i++) {
     const a = (i / 34) * Math.PI * 2 + rnd() * 0.12,
       R = 210 + rnd() * 50;
-    add(a, R, 55 + rnd() * 45, 50 + rnd() * 30, (lofi ? [0x6a5a98, 0x7c68aa, 0x594a86] : [0x5e7470, 0x6a7f7c, 0x566a68])[i % 3], false);
+    add(a, R, 55 + rnd() * 45, 50 + rnd() * 30, (lofi ? [0x1f2738, 0x252f44, 0x1b2232] : [0x5e7470, 0x6a7f7c, 0x566a68])[i % 3], false);
   }
-  add(Math.atan2(170, -150), 245, 150, 60, lofi ? 0x8a78b4 : 0x7a8c92, true); // Mt Begbie, south-west
-  add(Math.atan2(-60, 230), 250, 120, 70, lofi ? 0x8070ac : 0x6f8288, true); // Mt Mackenzie, east
+  add(Math.atan2(170, -150), 245, 150, 60, lofi ? 0x34405a : 0x7a8c92, true); // Mt Begbie, south-west
+  add(Math.atan2(-60, 230), 250, 120, 70, lofi ? 0x303b54 : 0x6f8288, true); // Mt Mackenzie, east
+  if (lofi) {
+    // the night: more snowy peaks all round, tall enough to stand above the cloud deck where it opens
+    add(Math.atan2(-200, -60), 255, 135, 55, 0x2e3950, true);
+    add(Math.atan2(80, 240), 250, 125, 60, 0x2c374e, true);
+    add(Math.atan2(-140, 180), 258, 140, 55, 0x313c55, true);
+  }
   peaks.sort((a, b) => b.R - a.R);
   let order = -3000;
   for (const { ang, R, h, r, col, snowy } of peaks) {
@@ -3505,6 +3511,131 @@ function parkBackdrop() {
   PARK.petals = pts;
   PARK.pv = { pv, spawn, R };
 }
+// Koolaid School Haunt's winter night (owner, 2026-12-01: "a hazy low overhang of clouds, with some brief windows through to the
+// peaks above … a locked in winter night vibe"). Drawn only: a cloud deck 58 m up over the whole map (soft, fogged into the haze
+// toward the horizon, with holes: a few of them where the moon and the big peaks are), the moon behind it, and light snow falling
+// round the quad. Nothing collides, nothing is in the physics or the detector.
+const HNT = { t: 0, deck: null, snow: null, sv: null };
+function hauntNight() {
+  const S = 1024,
+    SIZE = 640,
+    Y = 58,
+    [c, g] = cnv(S, S);
+  const px = (x, z) => [((x + SIZE / 2) / SIZE) * S, ((z + SIZE / 2) / SIZE) * S];
+  g.fillStyle = 'rgba(0,0,0,0)';
+  g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 900; i++) {
+    const x = rnd() * S,
+      y = rnd() * S,
+      r = 20 + rnd() * 70,
+      gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const a = 0.18 + rnd() * 0.22;
+    gr.addColorStop(0, `rgba(255,255,255,${a})`);
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  // windows: where the moon and the big peaks are seen from the middle of the map, and a few more at random
+  const dir = (x, z, elev) => {
+    const L = Math.hypot(x, z),
+      d = (Y - 2) / Math.tan(elev);
+    return [(x / L) * d, (z / L) * d];
+  };
+  const holes = [
+    [...dir(-150, 170, 0.62), 22],
+    [...dir(-150, 170, 0.53), 26],
+    [...dir(230, -60, 0.43), 28],
+    [...dir(-60, -200, 0.47), 24],
+    [...dir(240, 80, 0.44), 22],
+    [...dir(180, -140, 0.47), 22]
+  ];
+  for (let i = 0; i < 9; i++) holes.push([(rnd() - 0.5) * 360, (rnd() - 0.5) * 360, 10 + rnd() * 16]);
+  g.globalCompositeOperation = 'destination-out';
+  for (const [x, z, r] of holes) {
+    const [cx, cy] = px(x, z),
+      rr = (r / SIZE) * S,
+      gr = g.createRadialGradient(cx, cy, rr * 0.25, cx, cy, rr);
+    gr.addColorStop(0, 'rgba(0,0,0,1)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr);
+  }
+  g.globalCompositeOperation = 'source-over';
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const deck = new THREE.Mesh(
+    new THREE.PlaneGeometry(SIZE, SIZE),
+    new THREE.MeshBasicMaterial({ map: tex, color: 0x6d7892, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+  );
+  deck.rotation.x = Math.PI / 2;
+  deck.position.set(0, Y, 20);
+  deck.renderOrder = -1000;
+  playRoot.add(deck);
+  HNT.deck = deck;
+  // the moon, behind the deck in its window
+  const [mc, mg] = cnv(128, 128),
+    mgr = mg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  mgr.addColorStop(0, 'rgba(235,242,255,1)');
+  mgr.addColorStop(0.32, 'rgba(225,235,255,1)');
+  mgr.addColorStop(0.38, 'rgba(170,190,230,0.35)');
+  mgr.addColorStop(1, 'rgba(120,140,200,0)');
+  mg.fillStyle = mgr;
+  mg.fillRect(0, 0, 128, 128);
+  const mt = new THREE.CanvasTexture(mc);
+  mt.colorSpace = THREE.SRGBColorSpace;
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: mt, fog: false, depthWrite: false, transparent: true }));
+  const md = new THREE.Vector3(-150, 0, 170).normalize();
+  moon.position.set(md.x * 270, 270 * Math.tan(0.62), 20 + md.z * 270);
+  moon.scale.set(40, 40, 1);
+  moon.renderOrder = -2500;
+  playRoot.add(moon);
+  // light snow round the quad: 1400 flakes in a 50 m box that follows it
+  const N = 1400,
+    pos = new Float32Array(N * 3),
+    sv = [];
+  for (let i = 0; i < N; i++) {
+    pos[i * 3] = (rnd() - 0.5) * 50;
+    pos[i * 3 + 1] = rnd() * 30;
+    pos[i * 3 + 2] = (rnd() - 0.5) * 50;
+    sv.push({ vy: 0.6 + rnd() * 0.7, ph: rnd() * 6.3, sw: 0.15 + rnd() * 0.35 });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const [fc, fg] = cnv(32, 32),
+    fgr = fg.createRadialGradient(16, 16, 0, 16, 16, 16);
+  fgr.addColorStop(0, 'rgba(255,255,255,1)');
+  fgr.addColorStop(1, 'rgba(255,255,255,0)');
+  fg.fillStyle = fgr;
+  fg.fillRect(0, 0, 32, 32);
+  const ft = new THREE.CanvasTexture(fc);
+  const snow = new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({ map: ft, size: 0.09, color: 0xe8eefc, transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  snow.frustumCulled = false;
+  playRoot.add(snow);
+  HNT.snow = snow;
+  HNT.sv = sv;
+}
+function hauntTick(dt) {
+  if (!HNT.snow) return;
+  HNT.t += dt;
+  const t = HNT.t;
+  if (HNT.deck) HNT.deck.material.map.offset.set((t * 0.0006) % 1, (t * 0.00025) % 1); // the deck drifts slowly
+  const c = (typeof drone !== 'undefined' && drone && drone.pos) || { x: 0, y: 0, z: 0 };
+  HNT.snow.position.set(c.x, Math.max(0, c.y - 12), c.z);
+  const a = HNT.snow.geometry.attributes.position;
+  for (let i = 0; i < a.count; i++) {
+    const p = HNT.sv[i];
+    let y = a.getY(i) - p.vy * dt,
+      x = a.getX(i) + Math.sin(t * 0.8 + p.ph) * p.sw * dt + 0.25 * dt,
+      z = a.getZ(i) + Math.cos(t * 0.6 + p.ph) * p.sw * 0.6 * dt;
+    if (y < 0) y += 30;
+    if (x > 25) x -= 50;
+    a.setXYZ(i, x, y, z);
+  }
+  a.needsUpdate = true;
+}
 function parkTick(dt) {
   PARK.t += dt;
   const t = PARK.t;
@@ -3577,12 +3708,13 @@ function buildScene() {
       gr.addColorStop(0.74, '#b8705a');
       gr.addColorStop(1, '#5a4a48');
     } else if (LOFI) {
-      gr.addColorStop(0, '#2c2a62');
-      gr.addColorStop(0.36, '#6b4f9a');
-      gr.addColorStop(0.55, '#e08fb4');
-      gr.addColorStop(0.66, '#ffb884');
-      gr.addColorStop(0.75, '#c9809a');
-      gr.addColorStop(1, '#3f3656');
+      // a locked-in winter night (owner, 2026-12-01; was a lo-fi dusk): deep blue above, a cold haze at the horizon
+      gr.addColorStop(0, '#070b18');
+      gr.addColorStop(0.38, '#141c33');
+      gr.addColorStop(0.55, '#2a3550');
+      gr.addColorStop(0.64, '#3b4762');
+      gr.addColorStop(0.74, '#2a3244');
+      gr.addColorStop(1, '#151922');
     } else if (PNW) {
       gr.addColorStop(0, '#4f86c6');
       gr.addColorStop(0.42, '#8fb6dc');
@@ -3612,17 +3744,18 @@ function buildScene() {
     else
       playRoot.add(
         new THREE.HemisphereLight(
-          LOFI ? 0xd2bcf0 : NYC_ ? 0xffd8b4 : IND ? 0xdfe6f0 : PNW ? 0xb8cfe6 : PARK_ ? 0xb4c8e4 : 0xa9c0e0,
-          LOFI ? 0x7a5e78 : NYC_ ? 0x6a5244 : IND ? 0x6a645a : PNW ? 0x74684e : PARK_ ? 0x7d6a52 : 0x5a4532,
-          (LOFI ? 1.85 : NYC_ ? 1.7 : IND ? 1.9 : PNW ? 2.1 : PARK_ ? 1.2 : 0.9) * LIFT
+          LOFI ? 0x8ea4d0 : NYC_ ? 0xffd8b4 : IND ? 0xdfe6f0 : PNW ? 0xb8cfe6 : PARK_ ? 0xb4c8e4 : 0xa9c0e0,
+          LOFI ? 0x2a3040 : NYC_ ? 0x6a5244 : IND ? 0x6a645a : PNW ? 0x74684e : PARK_ ? 0x7d6a52 : 0x5a4532,
+          (LOFI ? 1.45 : NYC_ ? 1.7 : IND ? 1.9 : PNW ? 2.1 : PARK_ ? 1.2 : 0.9) * LIFT
         )
       ); /* Clappy: the shade lifted (owner, 2026-11-27) */ // Moose: brighter sky fill and ground bounce, so the shade under the cedars stays readable for trippies (owner, 2026-11-19)
     // Moose: a clear winter afternoon, low sun from the south-west (the owner's photos from the four corners, 2026-11-19)
     const sun = new THREE.DirectionalLight(
-      LOFI ? 0xffa878 : NYC_ ? 0xffb066 : PNW ? 0xffe2bc : 0xffcf98,
-      (LOFI ? 2.4 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
+      LOFI ? 0xc4d6ff : NYC_ ? 0xffb066 : PNW ? 0xffe2bc : 0xffcf98,
+      (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
-    if (LOFI) sun.position.set(-48, 13, 26);
+    if (LOFI)
+      sun.position.set(-34, 30, 39); // the moon, low in the south-west over Mt Begbie
     else if (NYC_) sun.position.set(-62, 17, 9);
     else if (PNW) sun.position.set(-26, 17, 30);
     else sun.position.set(-30, 22, 18);
@@ -3694,8 +3827,9 @@ function buildScene() {
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
   if (PNW) {
-    scene.fog = new THREE.Fog(LOFI ? 0xc3a2c8 : 0xc6d4de, LOFI ? 55 : 60, LOFI ? 210 : 220);
+    scene.fog = new THREE.Fog(LOFI ? 0x283042 : 0xc6d4de, LOFI ? 35 : 60, LOFI ? 175 : 220);
     pnwBackdrop(LOFI);
+    if (LOFI) hauntNight();
   }
   if (NYC_) {
     scene.fog = new THREE.Fog(0xd8b08a, 55, 230);

@@ -1975,6 +1975,20 @@ steps and a `Stair Handrail`, `Plaza Rail`, `Flat Bar`, `Funbox`, the `Skate Wal
 169/169, floatcheck 0, clipcheck 0; test/maps.js. `addGraffiti` now takes `west`. Check shots `haunt-park`, `-coaster`, `-lift`,
 `-wheel`, `-carousel`, `-skate`, `-bowl`, `-street`. Not in K.W.A.D.; nothing moves (no train, the wheel stands still).
 
+**Haunt's winter night, two storeys, lamps** (owner, 2026-12-01: "double stack this structure, and the big pipe, too … the half pipe also
+looks like it's glitching in the ground. the map needs more street lamps", then "a hazy low overhang of clouds, with some brief windows
+through to the peaks above … a locked in winter night vibe"): the shade frame's posts run to 9.6 m with a second frame of beams
+(`Upper Shade Beam` over/unders, `obstacle.floor` 5.3, so unders count only from the lower frame up; upper `Shade Frame Bay` gaps); an
+`Upper Full Pipe` sits on concrete saddles on the Full Pipe (its own `Full Pipe` gaps); the vert and mini ramps stand on a flat 8 cm floor
+(`RL` in `qp`: their first boards used to start under the ground); 22 `Street Lamp` poles (6.6 m, an arm and a glowing head, no real
+light) placed on clear ground round the yard, the path, Hauntland, the skate park and the woods' edge. **The look** is now a winter night
+(`look` still 'lofi'; `LOFI` in `buildScene`, `pnwBackdrop(lofi)`, `hauntNight` / `hauntTick` in worldview.js, called from play.js): a deep
+blue sky, cold moonlight from the south-west, blue-grey fog 35-175 m, dark ridges with pale snow and three more snowy peaks; a cloud deck
+58 m up over the whole map (a canvas of soft blobs with holes, fogged into the haze toward the horizon, drifting), its windows where the
+moon and the big peaks are seen from the middle of the map; the moon behind it; light snow (1400 flakes in a 50 m box round the quad).
+Drawn only. The string lights, neon and lit windows stay. The thumbnail was re-shot. Check shots `haunt-shade`, `haunt-pipes`,
+`haunt-sky`, `haunt-lamps`. The 'lo-fi dusk' text above is the old look.
+
 **The Rollback Bridge plaque** (owner, 2026-12-01: "You gotta give our homeboy Rod a plaque on the bridge"): a bronze plaque on Clappy's
 footbridge (`Rollback Bridge Plaque`, the last object before the zones in `buildClappy`; a drawn-only `sign`, `MAT.rodPlaque` drawn on a
 canvas at the end of `parkMats`, no random draws) on the north rail at the west end, between two railing posts, facing the deck: "THE
