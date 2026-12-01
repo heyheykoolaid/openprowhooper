@@ -1157,3 +1157,11 @@ Skittle badges; which piece first.
   reputation**: cred is it, and cred earns the Skittles (each new Skittle tier unlocked by cred, so the review-count badges fold into
   cred); **first piece**: the personal trick library with levels from other pilots' confirmations. Nothing built yet. Open for the build:
   how many confirmations per level, what each level unlocks, how today's review counts carry over into cred.
+- **Levels agreed** (owner: "i agree"): 1 = you labelled it, 2 = one other pilot confirmed, 3 = three people (full weight). Asked what
+  Claude thinks for unlocks and the carryover; **proposed**: per trick, a card in the trophy case: L1 an outline with the date first
+  landed, L2 in colour and usable as that trick's featured clip (a Flight Viewer replay), L3 foil, eligible as a named "real flight" in
+  Show me; collection milestones by L3 count give titles and name colours, a whole prowhooper.com category at L3 gives its title
+  (e.g. Matty Master); Pioneer = the first 3 people whose confirmed reps make a trick L3. Cred: today's review count carries over 1:1
+  (no one loses a Skittle; Skittles are never lost); still 1 cred per decided moment sent, plus at the weekly settlement +1 when the
+  consensus matches you, +2 when others confirm a trick you labelled, +1 for a second-opinion / draft row, +2 for a confirmed Q flag;
+  nothing taken away. Open: the owner's yes and the numbers.
