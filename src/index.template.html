@@ -463,6 +463,35 @@ body.rcWide #recapBar { right: 12px; }
 .mapCardPic{aspect-ratio:16/9;background:#1a1d24 center/cover no-repeat}.mapCardBody{padding:8px 10px;display:flex;flex-direction:column;gap:4px}
 .mapCardBody small{opacity:.75}.mapCardBody .row{flex-wrap:wrap;gap:4px}.mapCardBody button{padding:4px 9px;font-size:12px}
 .meModelTile{background:linear-gradient(135deg,#3a4a5a,#1d2630)}
+
+/* Options (owner, 2026-12-01): tabs down the side, one plain row per setting */
+.opt { display: grid; grid-template-columns: 210px 1fr; gap: 22px; align-items: start; }
+.optNav { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; }
+.optNav input[type=search] { width: 100%; box-sizing: border-box; padding: 8px 10px; font: 14px system-ui, sans-serif; background: #0e0d0c; color: #eee; border: 1px solid #3a3630; margin-bottom: 6px; }
+.optNav button { text-align: left; font: 600 15px system-ui, -apple-system, 'Segoe UI', sans-serif; padding: 10px 12px; background: transparent; color: #d8d0c0; border: 1px solid transparent; box-shadow: none; transform: none; text-transform: none; letter-spacing: 0; }
+.optNav button:hover { background: #ffffff10; color: #fff; }
+.optNav button.on { background: #2a2620; color: #fff; border-color: #4a443a; border-left: 4px solid var(--acid); }
+.optMain { min-height: 560px; } .optMain section h3 { margin: 0 0 10px; font-size: 18px; } .optMain section h3 ~ h3 { margin-top: 22px; }
+.optMain.searching section h3 { margin-top: 14px; }
+.oRow { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 12px 14px; margin: 0; border-bottom: 1px solid #ffffff12; font: 15px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f2ede4; cursor: default; }
+label.oRow { cursor: pointer; } label.oRow:hover { background: #ffffff08; }
+.oTxt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.oTxt b { font-weight: 600; font-size: 15px; color: #fff; }
+.oTxt small { font-size: 13.5px; color: #b8b0a2; line-height: 1.4; }
+.oCtl { flex: none; display: flex; align-items: center; }
+.oCtl select, .oCtl input[type=text], .oCtl input:not([type]) { font: 14px system-ui, sans-serif; padding: 7px 10px; min-width: 160px; background: #0e0d0c; color: #fff; border: 1px solid #4a443a; }
+.oCtl input[type=range] { width: 200px; }
+input.oSw { appearance: none; -webkit-appearance: none; width: 46px; height: 26px; border-radius: 13px; background: #4a453e; position: relative; cursor: pointer; transition: background .15s; margin: 0; flex: none; }
+input.oSw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #e9e4da; transition: left .15s; }
+input.oSw:checked { background: var(--acid); } input.oSw:checked::after { left: 23px; background: #111; }
+input.oSw:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.oNote { font: 13.5px/1.5 system-ui, sans-serif; color: #b8b0a2; margin: 10px 14px; }
+.oBanner { background: #3a1712; border: 1px solid #a8433a; border-left: 5px solid #ff6b5b; color: #ffe0da; padding: 12px 14px; margin: 0 0 12px; font: 14px/1.5 system-ui, sans-serif; } .oBanner b { color: #fff; }
+.oPresets { display: flex; gap: 10px; margin: 0 0 8px; } .oPresets button { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; } .oPresets button small { font: 12.5px system-ui, sans-serif; opacity: .75; text-transform: none; }
+.oFoot { margin: 16px 14px 4px; }
+.optMain .optExplain { margin: 10px 14px; } .optMain .row { margin: 8px 14px; }
+.optMain #learnBox p, .optMain #ghSection p { font: 13.5px/1.5 system-ui, sans-serif; color: #c9c1b2; }
+@media (max-width: 760px) { .opt { grid-template-columns: 1fr; } .optNav { position: static; flex-direction: row; flex-wrap: wrap; } .optNav input[type=search] { flex-basis: 100%; } .oRow { flex-wrap: wrap; } }
 </style>
 <!--THREE-->
 <script>
@@ -607,7 +636,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <div id="mapOther" class="hide"></div>
   <p id="mapNote" class="note">← → or swipe to look through the maps. Choosing a map reloads the game into it. A run in progress ends (and is shared first, if sharing is on).</p>
 </div></div>
-<div id="optionsScreen" class="screen hide"><div class="panel" style="max-width:860px">
+<div id="optionsScreen" class="screen hide"><div class="panel" style="max-width:1000px">
   <div class="topbar"><h2>Options</h2><button data-act="optclose">Back</button></div><div id="optBody"></div></div></div>
 
 <div id="deskScreen" class="screen hide"><div class="panel" style="max-width:1000px" id="deskPanel"></div></div>

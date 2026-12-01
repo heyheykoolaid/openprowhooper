@@ -1284,3 +1284,6 @@ the side (Pilot & sharing, Sound, Graphics, Camera, Gameplay / HUD, Performance,
 plain label in the body font, the control on the right, one line of help under it in a readable size; Bungee only for headings;
 presets (Low / Normal / High) at the top of Graphics with the detail below a "More" fold; search box; "Back to defaults" per tab; the
 learner's report folded away; the GPU warning as a banner at the top when hardware acceleration is off. Open: the owner's go.
+- **Built** (owner, same day: "do it."): the tabs, rows, switches, search, banner and per-tab defaults as proposed. **Decided by Claude**:
+  "Neon glow on the Vaporwave School" is just "Neon glow" (it lights every map's neon); Pilot & sharing also links to Garage and
+  Controls; nothing in what any setting does changed.

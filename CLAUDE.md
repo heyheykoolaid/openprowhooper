@@ -1508,6 +1508,14 @@ camera tilt/FOV and rates type at the end of the run, plus `atStart` when they c
 `recap.feel0`). Older flights have the same values in `tune`. `node tools/feel.js <data folder>` prints, per pilot, per
 map and over time, what pilots really fly with (first read: every pilot lowered weight to 75-90%; two cut prop wash hard).
 
+## Options (owner, 2026-12-01: "needs some serious love … hard to read … not grouped well"; `openOptions`, `OPT`, `optRow`, `optFilter` in ghsync.js; `.opt*` / `.oRow` CSS)
+Tabs down the side (`OPT_TABS`: Pilot & sharing, Sound, Graphics, Camera, HUD & gameplay, Performance, What the game learned, Owner
+(owner only); `store 'optTab'`), a search box over every row (`data-q`), one row per setting: a short label and one line of help in the
+system font, the control on the right (checkboxes drawn as switches, `input.oSw`; a click anywhere on the row toggles it); Bungee only
+in headings. The hardware-acceleration warning is a banner on Graphics and Performance. "Back to defaults" per tab sets each control's
+`data-def` and fires its ordinary change / input handler. Every control keeps its old id, so the handlers are unchanged;
+`telOptionsHtml` in dropoff.js is no longer used (the Pilot tab builds the same controls).
+
 ## Map codes (Map Editor: "Copy map code" / "Paste map code"; tools/mapcode.js)
 A layout as one line: `PWMAP1-<map>-<deflated JSON, base64url>` (a few hundred characters for ordinary edits). Pasting one
 goes through `meClean` like a layout file (known fields, clamped numbers, library assets only) into the personal layout,

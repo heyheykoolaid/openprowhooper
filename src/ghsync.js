@@ -179,58 +179,130 @@ function renderGhStatus() {
             : ghState.last || `ready → ${gh.owner}/${gh.repo}`
           : 'not set up';
 }
+// ---- Options (owner, 2026-12-01: "needs some serious love … hard to read … not grouped well"): tabs down the side, one plain row
+// per setting (label, one line of help, the control on the right), Bungee only for headings. Every control keeps its old id, so the
+// change / input / click handlers below are unchanged. `data-def` on a control is its default for "Back to defaults".
+const OPT = { tab: store.get('optTab', 'pilot'), q: '' };
+const OPT_TABS = [
+  ['pilot', 'Pilot & sharing'],
+  ['sound', 'Sound'],
+  ['graphics', 'Graphics'],
+  ['camera', 'Camera'],
+  ['hud', 'HUD & gameplay'],
+  ['perf', 'Performance'],
+  ['learn', 'What the game learned'],
+  ['owner', 'Owner']
+];
+function optRow(label, help, ctl, opts = {}) {
+  const q = (label + ' ' + (help || ''))
+    .toLowerCase()
+    .replace(/<[^>]*>/g, '')
+    .replace(/"/g, '');
+  const tag = opts.chk ? 'label' : 'div';
+  return `<${tag} class="oRow${opts.wide ? ' wide' : ''}" data-q="${q}"${opts.title ? ` title="${opts.title}"` : ''}><span class="oTxt"><b>${label}</b>${help ? `<small>${help}</small>` : ''}</span><span class="oCtl">${ctl}</span></${tag}>`;
+}
+const optChk = (id, on, def) => `<input type="checkbox" class="oSw" id="${id}" ${on ? 'checked' : ''} data-def="${def ? 1 : 0}">`;
+function optSel(id, list, cur, def) {
+  return `<select id="${id}" data-def="${def}">${list.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+}
 function openOptions() {
   show('#optionsScreen');
   if (mode === 'fly') {
     mode = 'paused';
     train.pausedForList = true;
   }
-  $('#optBody').innerHTML = `
-    <h3>Sound</h3>
-    <label>Motor sound<input id="optVol" type="range" min="0" max="1" step="0.01" value="${store.get('vol', 0.25)}"></label>
-    <label>Music<input id="optMusic" type="range" min="0" max="1" step="0.01" value="${music.el.volume}"></label>
-    <h3>Graphics</h3>
-    <div class="row"><button data-gfx="low" title="Shadows, glow and screen effects off, 4 map lights, render resolution 70%">Low graphics (slower computers)</button><button data-gfx="normal" class="ghost" title="Shadows, glow and screen effects on, map lights Auto, resolution Auto">Normal graphics</button></div>
-    <label class="chk big"><input type="checkbox" id="optBloom" ${BLOOM.on ? 'checked' : ''}> Neon glow on the Vaporwave School</label>
-    <label class="chk big"><input type="checkbox" id="optShadows" ${PERF.shadows ? 'checked' : ''}> Shadows <small>(off is much lighter on slower computers)</small></label>
-    <label class="chk big"><input type="checkbox" id="optFx" ${PERF.fx ? 'checked' : ''}> Screen effects <small>(vignette and scanlines)</small></label>
-    <label title="How the FPV picture looks: a wide lens, an analog camera's soft colour and grain, or an HD digital feed. Only the picture changes, never the flight.">Camera look <select id="optLook">${[
-      ['clean', 'Clean'],
-      ['analog', 'Analog'],
-      ['hd', 'HD digital']
-    ]
-      .map(([v, l]) => `<option value="${v}" ${LOOK.mode === v ? 'selected' : ''}>${l}</option>`)
-      .join('')}</select></label>
-    <label class="chk big"><input type="checkbox" id="optBreakup" ${LOOK.breakup ? 'checked' : ''}> Video breakup <small>(the picture fades to snow far away or behind buildings, like a real video link)</small></label>
-    <label class="chk big"><input type="checkbox" id="optDetW" ${store.get('detWorker', true) ? 'checked' : ''}> Trick detection on its own core <small>(smoother on slower computers; untick if tricks stop being called, then tell us)</small></label>
-    <label class="chk big"><input type="checkbox" id="optLowLat" ${store.get('lowLatency', false) ? 'checked' : ''}> Low-latency display <small>(about a frame less input lag where the browser supports it; may tear; applies after a reload)</small></label>
-    <label title="The map's lamps as real lights. Each one costs frame rate everywhere on screen (More Warehouse has 11). Auto drops to Few if the first seconds of flying run under 50 fps.">Map lights <select id="optLights">${[
-      ['auto', 'Auto'],
-      ['full', 'Full'],
-      ['few', 'Few (4)'],
-      ['off', 'Off']
-    ]
-      .map(([v, l]) => `<option value="${v}" ${PERF.lights === v ? 'selected' : ''}>${l}</option>`)
-      .join('')}</select></label>
-    <label>Render resolution <select id="optRes"><option value="auto" ${PERF.resAuto ? 'selected' : ''}>Auto (drops when the frame rate does)</option>${[
-      [1, '100%'],
-      [0.85, '85%'],
-      [0.7, '70%'],
-      [0.5, '50%']
-    ]
-      .map(([v, l]) => `<option value="${v}" ${!PERF.resAuto && Math.abs(PERF.res - v) < 0.01 ? 'selected' : ''}>${l}</option>`)
-      .join('')}</select></label>
-    <p class="note">Graphics card: ${esc(GPU || 'unknown')}${GPU_SOFT ? ' — <b style="color:#ff8b7d">the browser is drawing without your graphics card (hardware acceleration is off)</b>: Chrome / Edge: Settings → System → "Use graphics acceleration when available", then relaunch. Firefox: Settings → General → Performance.' : ''}</p>
-    <label class="chk big" title="Frame rate, where the time goes (physics, trick detection, drawing, the rest), draw calls, resolution and memory"><input type="checkbox" id="optPerf" ${PERF.on ? 'checked' : ''}> Performance overlay <small>(F3)</small></label>
-    <label class="chk big" title="A green outline and the letter over the objects named for today's A and D, until you take the letter"><input type="checkbox" id="optKwGlow" ${store.get('kwadGlow', true) ? 'checked' : ''}> Highlight today's K.W.A.D. objects</label>
-    <label class="chk big" title="The trick library's guesses (never scored) always wait for you in SKITTLES mode; this also shows them on screen while you fly"><input type="checkbox" id="optMaybe" ${store.get('maybeFlash', false) ? 'checked' : ''}> Show "maybe" guesses while flying</label>
-    <p class="note">Turn it off if the game runs slowly on that map.</p>
-    <label class="chk big"><input type="checkbox" id="optPass" ${passUI.on ? 'checked' : ''}> Show what counted while flying (over / under / gap / pole) — Z</label>
-    <h3>Sharing data with the project</h3>
-    ${telOptionsHtml()}
-    <div id="learnBox">${learnHtml()}</div>
-    ${nameOwner() ? `<h3>Owner</h3><div class="row"><input id="optOwnerKey" type="password" placeholder="${store.get('ownerKey', '') ? 'owner key saved' : 'owner key'}" autocomplete="off"><button data-owner="save">Save</button>${store.get('ownerKey', '') ? '<button data-owner="forget" class="ghost">Forget</button>' : ''}</div><p class="note" id="ownerMsg">${ownerStatus()}</p>` : ''}
-    <div id="ghSection" class="${ghMenus() ? '' : 'hide'}">
+  const own = nameOwner();
+  if (OPT.tab === 'owner' && !own) OPT.tab = 'pilot';
+  const resCur = PERF.resAuto ? 'auto' : [1, 0.85, 0.7, 0.5].find(v => Math.abs(PERF.res - v) < 0.01) || 1;
+  const gpuBanner = GPU_SOFT
+    ? `<div class="oBanner"><b>Your graphics card isn't being used.</b> The browser has hardware acceleration off, so the game draws slowly on the
+       processor. Chrome / Edge: Settings → System → "Use graphics acceleration when available", then restart the browser. Firefox: Settings →
+       General → Performance.</div>`
+    : '';
+  const sec = {
+    pilot: `<h3>Pilot</h3>
+      <div class="oRow wide"><span class="oTxt"><b>Pilot name</b><small>Shown on the board and with anything you share.</small></span><span class="oCtl"><input id="optPilotName" maxlength="24" value="${esc(pilotName())}" onkeydown="event.stopPropagation()"></span></div>
+      ${optRow('Share flight telemetry', 'Send your runs to the project, so the trick rules can be tuned to real flying.', `<input type="checkbox" class="oSw" id="telOn" ${tel.on ? 'checked' : ''}>`, { chk: 1 })}
+      ${optRow('Let other pilots review your runs', "They see the replay, your pilot name and the game's calls, and say what each trick was.", `<input type="checkbox" class="oSw" id="reviewOkOn" ${reviewOkOn() ? 'checked' : ''}>`, { chk: 1 })}
+      <details class="optExplain"><summary>What is sent, why, and what is not</summary>
+        <p><b>What:</b> when a Free Fly or Session run ends: the flight path and attitude, your sticks and throttle, every trick the game called (and how sure it was), your F / Q flags, and your craft, rates and camera tilt. About 30–80 KB a minute; runs under ${TEL.minSeconds} seconds and RaceGOW laps are skipped.</p>
+        <p><b>Why:</b> real flying is what the trick rules are tuned against. Tricks you confirm also become examples in the trick library everyone's game compares moves against (only how the quad turned, never your name or the flight itself).</p>
+        <p><b>Not sent:</b> no e-mail or device details, never any access token. Runs carry your pilot name and a random id made in this browser (<code>${esc(tel.pilot || 'made when you turn this on')}</code>).</p>
+      </details>
+      <p class="oNote" id="telStatus"></p>
+      <div class="row"><button id="telExport" class="ghost">Save waiting flights as a file</button><button id="telForget" class="ghost">Delete flights kept here</button><button id="telCollect" class="ghost hide">Download everything in the project database</button></div>
+      <h3>More settings</h3>
+      <div class="row"><button data-act="garage" class="ghost">Garage & Tune ▸</button><button data-act="controls" class="ghost">Controls / Radio ▸</button></div>`,
+    sound: `<h3>Sound</h3>
+      ${optRow('Motor sound', 'The whoop: motors, wind, hits.', `<input id="optVol" type="range" min="0" max="1" step="0.01" value="${store.get('vol', 0.25)}" data-def="0.25">`)}
+      ${optRow('Music', 'byTe_me Radio and the built-in track.', `<input id="optMusic" type="range" min="0" max="1" step="0.01" value="${music.el.volume}" data-def="0.25">`)}`,
+    graphics: `<h3>Graphics</h3>${gpuBanner}
+      <div class="oPresets"><button data-gfx="low" title="Shadows, glow and screen effects off, 4 map lights, resolution 70%">Low<small>slower computers</small></button><button data-gfx="normal" title="Shadows, glow and screen effects on, map lights Auto, resolution Auto">Normal<small>the full look</small></button></div>
+      ${optRow('Shadows', 'Turning them off is much lighter on slower computers.', optChk('optShadows', PERF.shadows, true), { chk: 1 })}
+      ${optRow('Neon glow', 'The glow round neon and lit signs.', optChk('optBloom', BLOOM.on, true), { chk: 1 })}
+      ${optRow('Screen effects', 'Vignette and scanlines.', optChk('optFx', PERF.fx, true), { chk: 1 })}
+      ${optRow(
+        'Map lights',
+        'Lamps that really light the map. Each one costs frame rate; Auto drops to a few if flying runs under 50 fps.',
+        optSel(
+          'optLights',
+          [
+            ['auto', 'Auto'],
+            ['full', 'Full'],
+            ['few', 'Few (4)'],
+            ['off', 'Off']
+          ],
+          PERF.lights,
+          'auto'
+        )
+      )}
+      ${optRow(
+        'Render resolution',
+        'Lower is faster and softer. Auto drops it when the frame rate does.',
+        optSel(
+          'optRes',
+          [
+            ['auto', 'Auto'],
+            [1, '100%'],
+            [0.85, '85%'],
+            [0.7, '70%'],
+            [0.5, '50%']
+          ],
+          resCur,
+          'auto'
+        )
+      )}
+      <p class="oNote">Graphics card: ${esc(GPU || 'unknown')}</p>`,
+    camera: `<h3>Camera</h3>
+      ${optRow(
+        'Camera look',
+        'How the FPV picture looks. Only the picture changes, never the flight.',
+        optSel(
+          'optLook',
+          [
+            ['clean', 'Clean'],
+            ['analog', 'Analog'],
+            ['hd', 'HD digital']
+          ],
+          LOOK.mode,
+          'clean'
+        )
+      )}
+      ${optRow('Video breakup', 'With Analog or HD: the picture breaks up far away or behind buildings, like a real video link.', optChk('optBreakup', LOOK.breakup, true), { chk: 1 })}
+      <p class="oNote">Camera tilt, field of view and showing the frame in FPV are in the Garage.</p>`,
+    hud: `<h3>HUD & gameplay</h3>
+      ${optRow("Highlight today's K.W.A.D. objects", "A soft green cloud and the letter over the objects for today's A and D, until you take the letter.", optChk('optKwGlow', store.get('kwadGlow', true), true), { chk: 1 })}
+      ${optRow('Show what counted while flying', 'Each over, under, gap and pole pass as the game logs it. Key: Z.', optChk('optPass', passUI.on, true), { chk: 1 })}
+      ${optRow('Show "maybe" guesses while flying', "The trick library's guesses (never scored). They always wait for you in SKITTLES mode.", optChk('optMaybe', store.get('maybeFlash', false), false), { chk: 1 })}`,
+    perf: `<h3>Performance</h3>${gpuBanner}
+      ${optRow('Performance overlay', 'Frame rate and where the time goes. Key: F3.', optChk('optPerf', PERF.on, false), { chk: 1 })}
+      ${optRow('Trick detection on its own core', 'Smoother on slower computers. Untick it if tricks stop being called, then tell us.', optChk('optDetW', store.get('detWorker', true), true), { chk: 1 })}
+      ${optRow('Low-latency display', 'About a frame less input lag where the browser supports it. May tear. Applies after a reload.', optChk('optLowLat', store.get('lowLatency', false), false), { chk: 1 })}
+      <p class="oNote">Map lights and resolution are under Graphics.</p>`,
+    learn: `<div id="learnBox">${learnHtml()}</div>`,
+    owner: own
+      ? `<h3>Owner</h3><div class="row"><input id="optOwnerKey" type="password" placeholder="${store.get('ownerKey', '') ? 'owner key saved' : 'owner key'}" autocomplete="off"><button data-owner="save">Save</button>${store.get('ownerKey', '') ? '<button data-owner="forget" class="ghost">Forget</button>' : ''}</div><p class="oNote" id="ownerMsg">${ownerStatus()}</p>
+      <div id="ghSection" class="${ghMenus() ? '' : 'hide'}">
     <label class="chk big"><input type="checkbox" id="ghEnabled" ${gh.enabled ? 'checked' : ''}> Upload calibration data to GitHub</label>
     <details class="optExplain"><summary>What it does, why, and what is not sent</summary>
       <p><b>What it does:</b> when you fly <i>Trick Calibration</i>, every rep you confirm is recorded — the flight path and rotations, your ✓/✗ labels, what the trick detector decided, and your craft and tune. With this on, those recordings are uploaded to the project repo <code>${gh.owner}/${gh.repo}</code> in the <code>calibration/</code> folder: one file each time a trick reaches 5 reps, and the whole session when a round is finished (or when you press ↑ Upload).</p>
@@ -251,9 +323,71 @@ function openOptions() {
         <li>Set an expiry, generate, paste it here. It's kept in this browser only — never in the game file, exports or uploads.</li></ol></details>
       <p class="note">Uploading works from the standalone game file or a hosted copy. The preview inside Claude blocks connections to other sites.</p>
     </div>
-    </div>`;
+    `
+      : ''
+  };
+  const tabs = OPT_TABS.filter(([k]) => k !== 'owner' || own);
+  $('#optBody').innerHTML = `<div class="opt">
+    <nav class="optNav"><input id="optSearch" type="search" placeholder="Search settings" value="${esc(OPT.q)}" onkeydown="event.stopPropagation()">
+      ${tabs.map(([k, l]) => `<button data-opttab="${k}" class="${OPT.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>
+    <div class="optMain">${tabs.map(([k]) => `<section data-ot="${k}" class="${OPT.tab === k ? '' : 'hide'}">${sec[k]}${['sound', 'graphics', 'camera', 'hud', 'perf'].includes(k) ? `<div class="oFoot"><button class="ghost" data-optdef="${k}">Back to defaults</button></div>` : ''}</section>`).join('')}</div>
+  </div>`;
+  if (OPT.q) optFilter();
   telRenderStatus();
 }
+function optFilter() {
+  const q = OPT.q.trim().toLowerCase(),
+    main = $('#optionsScreen .optMain');
+  if (!main) return;
+  main.classList.toggle('searching', !!q);
+  for (const s of main.querySelectorAll('section')) {
+    if (!q) {
+      s.classList.toggle('hide', s.dataset.ot !== OPT.tab);
+      for (const r of s.querySelectorAll('[data-q]')) r.classList.remove('hide');
+      continue;
+    }
+    let any = false;
+    for (const r of s.querySelectorAll('[data-q]')) {
+      const hit = q.split(/\s+/).every(w => r.dataset.q.includes(w));
+      r.classList.toggle('hide', !hit);
+      any = any || hit;
+    }
+    s.classList.toggle('hide', !any);
+  }
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'optSearch') return;
+  OPT.q = e.target.value;
+  optFilter();
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-opttab],[data-optdef]');
+  if (!t || !t.closest('#optionsScreen')) return;
+  if (t.dataset.opttab) {
+    OPT.tab = t.dataset.opttab;
+    OPT.q = '';
+    store.set('optTab', OPT.tab);
+    const s = $('#optSearch');
+    if (s) s.value = '';
+    for (const b of document.querySelectorAll('#optionsScreen [data-opttab]')) b.classList.toggle('on', b === t);
+    optFilter();
+    return;
+  }
+  // back to defaults: set each control in that tab to its data-def and let the ordinary handlers apply it
+  for (const el of document.querySelectorAll(`#optionsScreen section[data-ot="${t.dataset.optdef}"] [data-def]`)) {
+    const d = el.dataset.def;
+    if (el.type === 'checkbox') {
+      if (el.checked === (d === '1')) continue;
+      el.checked = d === '1';
+    } else {
+      if (String(el.value) === d) continue;
+      el.value = d;
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  flash('<b>BACK TO DEFAULTS</b>', 'near');
+});
 document.addEventListener('change', e => {
   if (e.target.id === 'telOn') telSet(e.target.checked);
   if (e.target.id === 'optKwGlow') store.set('kwadGlow', e.target.checked);
