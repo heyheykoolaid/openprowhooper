@@ -52,6 +52,7 @@ function openMaps() {
     <div class="mapDots">${maps.map((m, k) => `<button data-mapdot="${k}" title="${esc(m.title)}" aria-label="${esc(m.title)}"></button>`).join('')}</div>`;
   // community maps are no longer listed here (owner, 2026-11-19); commMapsHtml / commMapsLoad stay for later
   mapCarGo(mapCar.i);
+  mapsRender();
 }
 // ---- community maps per official map: the pilot's own first ("by you"), then other pilots' (newest of each)
 const COMM = { lists: {}, at: {} };
@@ -107,7 +108,7 @@ async function commMapsLoad(base) {
           x && typeof x.id === 'string' && /^[A-Za-z0-9_.-]{10,200}$/.test(x.id) && typeof x.name === 'string' && typeof x.by === 'string'
       )
       .slice(0, 100)
-      .map(x => ({ id: x.id, name: x.name.slice(0, 40), by: x.by.slice(0, 24), pilot: String(x.pilot || '') }));
+      .map(x => ({ id: x.id, name: x.name.slice(0, 40), by: x.by.slice(0, 24), pilot: String(x.pilot || ''), at: +x.at || 0 }));
     COMM.at[base] = Date.now();
   } catch {
     if (!Array.isArray(COMM.lists[base])) COMM.lists[base] = 'err';

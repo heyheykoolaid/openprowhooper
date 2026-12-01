@@ -43,6 +43,22 @@ const near = (a, b, e = 1e-3) => Math.abs(a - b) < e;
   const logged = det.crossLog.some(c => c.kind === 'G' && c.obj === g.id);
   check('the detector logs a pass through a gap the pilot added', logged === true, String(logged));
   S.setMapEdits('moose', null);
+
+  // imported models (owner, 2026-12-01): cleaned the same in the game and the relay, placed as "model:<id>", solid where their boxes are
+  const { cleanModels, mapHidden } = await import('../tools/dropoff-worker.mjs');
+  const b64 = a => Buffer.from(a.buffer).toString('base64');
+  const V = new Int16Array([-100, 0, -100, 100, 0, -100, 100, 200, 100, -100, 200, 100]), I = new Uint16Array([0, 1, 2, 0, 2, 3]);
+  const models = { mtest1234: { name: 'Ramp <x>', v: b64(V), i: b64(I), col: '#AABBCC', b: [[0, 100, 0, 100, 100, 100], [1, 2, 3], [0, 0, 0, -1, 2, 2]] }, bad: { v: 'x', i: 'y' }, mzz99: { name: 'n', v: '!!', i: 'AA' } };
+  check('the relay cleans imported models exactly as the game does', JSON.stringify(cleanModels(models)) === JSON.stringify(S.cleanModels(models)) && JSON.stringify(cleanModels(null)) === JSON.stringify(S.cleanModels(null)));
+  const cm = S.cleanModels(models);
+  check('a model keeps its geometry and good boxes; bad ids, bad data and bad boxes go; names lose < >', Object.keys(cm).join() === 'mtest1234' && cm.mtest1234.b.length === 1 && cm.mtest1234.name === 'Ramp x' && cm.mtest1234.col === '#aabbcc');
+  S.setMapEdits('moose', { moved: {}, removed: [], added: [{ asset: 'model:mtest1234', x: 3, y: 0, z: 4, ry: 90, s: 2 }, { asset: 'model:nothere', x: 0, y: 0, z: 0, ry: 0, s: 1 }], models: cm });
+  const wm = S.MAPS.moose.build(), mo = wm.objs.find(x => x.added && x.name === 'Ramp x');
+  check('a placed model is an object with its collision boxes, moved, turned and scaled', !!mo && mo.prims.length === 1 && (() => { const q = mo.prims[0]; const c = q.c || q.center || q.pos; return c && near(c.x, 3, 0.05) && near(c.y, 2, 0.05) && near(c.z, 4, 0.05); })(), mo && JSON.stringify(mo.prims[0]).slice(0, 160));
+  check('… drawn from the layer\'s model, and a model asset with no model is skipped', !!(wm.models && wm.models.mtest1234) && !wm.objs.some(x => x.added && /nothere/.test(x.name || '')) && mo.vis.some(v => v.shape === 'model' && v.mid === 'mtest1234' && v.s === 2));
+  S.setMapEdits('moose', null);
+  const id = '1764000000000.abcdef12.TXk.QmVu';
+  check('the newest hide / show of a shared map wins', mapHidden([id + '~hide~1764000000100.json', id + '~show~1764000000200.json']).size === 0 && mapHidden([id + '~show~1764000000100.json', id + '~hide~1764000000200.json']).has(id));
   console.log(`\n${pass}/${total} helper checks`);
   process.exitCode = pass === total ? 0 : 1;
 })();

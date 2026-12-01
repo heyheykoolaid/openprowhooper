@@ -1231,4 +1231,12 @@ with three tabs: Official (the carousel as now), **My maps** (a card each: thumb
 Rename / Share / Copy code / Download / Delete), **Community** (every shared map across all bases: name, pilot, base, date, a thumbnail,
 filter by base map and search; Fly, Make my own copy); the owner can hide a shared map from the list with the owner key (like trick
 challenges' `/chmod`); a small top-down thumbnail made when a map is saved or shared; "Download all my maps" / import as a backup.
-**Open**: the owner's go and which parts first.
+**Owner**: "let er rip, papi, get er all done plus the extras. some editors allow you to import map geometry, can we do that too?"
+**Built the same day**: all of the above (Maps tabs, My maps cards, Community browser with filter / search / copy, owner Hide via
+`/mapmod`, pictures on close and share, backup and import) plus **Import model…** in the editor: .glb / .gltf (embedded) / .obj / .stl,
+20,000 triangles, sized in metres, Z or Y up, a colour, and collision Detailed (surface on a grid merged into ≤ 500 boxes) / One box /
+None; stored in the layout, so it saves, shares, copies and re-flies like everything else, and the Surveyor finds over/unders and gaps on
+it. **Decided by Claude**: one colour per model (no textures: files stay small enough to share through the relay; ~700 KB of models a map);
+no Draco or separate-file glTF (a .glb is one file); the hide is soft (the file stays, "show" brings it back); thumbnails are made in the
+pilot's browser, not by the relay. **Open**: textures; importing whole scenes as several pieces (now one model = one piece); whether the
+owner's Hide should also cover trick challenges' style rename / price. Redeploy the relay.

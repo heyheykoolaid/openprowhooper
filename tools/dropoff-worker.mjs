@@ -45,7 +45,7 @@ const KEYS = {
   labels: ['format', 'build', 'flight', 'started', 'pilot', 'name', 'labels'],
   feedback: ['format', 'at', 'build', 'category', 'text', 'name', 'context'],
   video: ['format', 'build', 'duration', 'video', 'analysis', 'frames', 'marks', 'detected', 'labels', 'name', 'pilot', 'profile'],   // measured camera motion + marks + labels (never the video or its file name)
-  map: ['format', 'build', 'name', 'by', 'pilot', 'base', 'at', 'moved', 'removed', 'added', 'helpers'],   // a pilot's own map, shared by their click: a layer over an official map
+  map: ['format', 'build', 'name', 'by', 'pilot', 'base', 'at', 'moved', 'removed', 'added', 'helpers', 'models', 'thumb'],   // a pilot's own map, shared by their click: a layer over an official map
   score: ['format', 'build', 'name', 'pilot', 'score', 'map', 'mode', 'flight', 'totals', 'sheet', 'events', 'camTilt', 'camFov', 'craft', 'trace'],
   track: ['format', 'id', 'name', 'by', 'pilot', 'build', 'tags', 'preset', 'section', 'venue', 'lighting', 'laps', 'route', 'elements', 'created', 'updated'],   // a RaceGOW track a pilot shares (the game cleans it again: RG.cleanTrack)
   racetime: ['format', 'build', 'name', 'pilot', 'track', 'trackName', 'lap', 'ghost', 'craft'],
@@ -108,7 +108,8 @@ function clean(kind, p) {
     // names the list can show as they are, a pilot id, which official map it is built on, and only the layer's own fields
     const nameOk = v => str(v, 40) && /^[A-Za-z0-9_.,'!&()+ -]{1,40}$/.test(v) && v.trim().length > 0;
     if (!nameOk(out.name) || !str(out.by, 24) || !/^[A-Za-z0-9_. -]{2,24}$/.test(out.by) || !str(out.pilot, 40) || !/^[a-z0-9]{6,40}$/.test(out.pilot) || !str(out.base, 24) || !/^[a-z0-9-]{1,24}$/.test(out.base)) return null;
-    const L = cleanLayer(out); if (!L || !optStr(out.at, 40) || JSON.stringify(out).length > 400000) return null; out.helpers = undefined; Object.assign(out, L);
+    const L = cleanLayer(out); if (!L || !optStr(out.at, 40) || JSON.stringify(out).length > 950000) return null; out.helpers = undefined; out.models = undefined; Object.assign(out, L);
+    if (out.thumb !== undefined && !(typeof out.thumb === 'string' && out.thumb.length <= 60000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(out.thumb))) out.thumb = undefined;
   } else if (kind === 'track') {
     // names a list can show as they are, a pilot id, and elements that are plain data: known shapes only, numbers and short words
     const nameOk = v => str(v, 40) && /^[A-Za-z0-9_.,'!&()+ -]{1,40}$/.test(v) && v.trim().length > 0, word = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(v);
@@ -155,7 +156,23 @@ function cleanLayer(p) {
   const out = { moved: Object.fromEntries(Object.entries(M).map(([k, m]) => [k, { dx: +m.dx || 0, dy: +m.dy || 0, dz: +m.dz || 0, ry: +m.ry || 0, s: m.s === undefined ? 1 : +m.s }])),
     removed: R.slice(), added: A.map(a => ({ asset: a.asset, x: +a.x || 0, y: +a.y || 0, z: +a.z || 0, ry: +a.ry || 0, s: a.s === undefined ? 1 : +a.s })) };
   const H = cleanHelpers(p.helpers); if (H) out.helpers = H;
+  const Mo = cleanModels(p.models); if (Mo) out.models = Mo;
+  if (A.some(a => /^model:/.test(a.asset) && !(Mo && Mo[a.asset.slice(6)]))) out.added = out.added.filter(a => !/^model:/.test(a.asset) || (Mo && Mo[a.asset.slice(6)]));
   return out;
+}
+// imported models in a layout (the Map Editor's import, 2026-12-01): the same cleaning as src/maps.js cleanModels (test/helpers.js)
+function cleanModels(M) {
+  if (!M || typeof M !== 'object' || Array.isArray(M)) return null;
+  const B64 = /^[A-Za-z0-9+/]*={0,2}$/, out = {}; let tot = 0;
+  for (const [id, m] of Object.entries(M).slice(0, 12)) {
+    if (!/^m[a-z0-9]{4,16}$/.test(id) || !m || typeof m !== 'object') continue;
+    if (typeof m.v !== 'string' || typeof m.i !== 'string' || !m.v || !m.i || m.v.length > 220000 || m.i.length > 220000) continue;
+    if (!B64.test(m.v) || !B64.test(m.i)) continue;
+    tot += m.v.length + m.i.length; if (tot > 700000) break;
+    const b = (Array.isArray(m.b) ? m.b : []).slice(0, 600).filter(q => Array.isArray(q) && q.length === 6 && q.every(x => Number.isInteger(x) && Math.abs(x) <= 40000) && q[3] > 0 && q[4] > 0 && q[5] > 0);
+    out[id] = { name: (typeof m.name === 'string' ? m.name.replace(/[\u0000-\u001f<>]/g, '').slice(0, 40) : '') || 'Model', v: m.v, i: m.i, col: typeof m.col === 'string' && /^#[0-9a-f]{6}$/i.test(m.col) ? m.col.toLowerCase() : '#9a9a9a', b };
+  }
+  return Object.keys(out).length ? out : null;
 }
 // trick helpers in a layer (the Map Editor's helper overlay, 2026-12-01): the same cleaning as src/maps.js cleanHelpers (test/helpers.js)
 function cleanHelpers(H) {
@@ -212,9 +229,14 @@ const unb64u = s => { try { return new TextDecoder().decode(Uint8Array.from(atob
 // is the file names, newest of each pilot's map name only
 const mapFile = (p, now) => `${now}.${p.pilot}.${b64u(p.name)}.${b64u(p.by)}.json`;
 const MAP_ID_RE = /^(\d{10,16})\.([a-z0-9]{6,40})\.([A-Za-z0-9_-]{1,60})\.([A-Za-z0-9_-]{1,40})$/;
-function mapsFrom(names) { const seen = new Set(), out = [];
+// the owner hides a shared map from the list (POST /mapmod): maps-mod/<base>/<map id>~<hide|show>~<time>.json, newest of each id wins
+function mapHidden(mods) { const last = new Map();
+  const L = (mods || []).filter(x => x.endsWith('.json')).map(x => /^(.+)~(hide|show)~(\d{10,16})$/.exec(x.slice(0, -5))).filter(m => m && MAP_ID_RE.test(m[1])).sort((a, b) => +a[3] - +b[3]);   // oldest first: the newest word on each map wins
+  for (const m of L) last.set(m[1], m[2]);
+  return new Set([...last].filter(([, op]) => op === 'hide').map(([id]) => id)); }
+function mapsFrom(names, mods) { const seen = new Set(), out = [], hid = mapHidden(mods);
   for (const n of names.filter(x => x.endsWith('.json')).map(x => x.slice(0, -5)).sort().reverse()) { const m = MAP_ID_RE.exec(n); if (!m) continue; const name = unb64u(m[3]), by = unb64u(m[4]);
-    if (!name || !by || seen.has(m[2] + '|' + name)) continue; seen.add(m[2] + '|' + name); out.push({ id: n, name, by, pilot: m[2], at: +m[1] }); if (out.length >= 200) break; }
+    if (!name || !by || seen.has(m[2] + '|' + name)) continue; seen.add(m[2] + '|' + name); if (hid.has(n)) continue; out.push({ id: n, name, by, pilot: m[2], at: +m[1] }); if (out.length >= 200) break; }
   return out; }
 const mapsCache = new Map();   // base -> { at, body }
 async function mapList(request, env, fetchImpl, reply) {
@@ -224,7 +246,9 @@ async function mapList(request, env, fetchImpl, reply) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown'; if (!(await bump(env, `mip:${ip}:${Math.floor(Date.now() / 3600000)}`, 3600, 240))) return reply(429, 'slow down');
   let names = []; try { const r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/maps/community/${base}?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`, { headers: { 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' } });
     if (r.ok) { const L = await r.json(); if (Array.isArray(L)) names = L.filter(x => x && x.type === 'file' && typeof x.name === 'string').map(x => x.name); } else if (r.status !== 404) return c ? json(c.body) : reply(502, 'could not list maps'); } catch { return c ? json(c.body) : reply(502, 'could not list maps'); }
-  const body = JSON.stringify({ base, maps: mapsFrom(names) }); if (mapsCache.size > 40) mapsCache.clear(); mapsCache.set(base, { at: Date.now(), body }); return json(body);
+  let mods = []; try { const r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/maps-mod/${base}?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`, { headers: { 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' } });
+    if (r.ok) { const L = await r.json(); if (Array.isArray(L)) mods = L.filter(x => x && x.type === 'file' && typeof x.name === 'string').map(x => x.name); } } catch { /* no hidden maps then */ }
+  const body = JSON.stringify({ base, maps: mapsFrom(names, mods) }); if (mapsCache.size > 40) mapsCache.clear(); mapsCache.set(base, { at: Date.now(), body }); return json(body);
 }
 async function oneMap(request, env, fetchImpl, reply) {
   const u = new URL(request.url), base = u.searchParams.get('base') || '', id = u.searchParams.get('id') || '';
@@ -320,6 +344,20 @@ async function challengeMod(request, env, fetchImpl, reply, origin, allowed) {
   const path = `challenge-mod/${j.id}~${j.op}~${val}~${Date.now()}.json`, body = JSON.stringify({ id: j.id, op: j.op, value: val, at: new Date().toISOString() });
   let r; try { r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, { method: 'PUT', headers: { 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' }, body: JSON.stringify({ message: `challenge: ${j.op}`, content: btoa(body), branch: env.GITHUB_BRANCH || 'main' }) }); } catch { return reply(502, 'could not reach GitHub'); }
   if (!r.ok) return reply(502, `GitHub said ${r.status}`); chCache = null; return reply(200, 'ok');
+}
+// POST /mapmod { key, base, id, op: hide | show }: the owner hiding (or bringing back) a shared map in the community list
+async function mapMod(request, env, fetchImpl, reply, origin, allowed) {
+  if (!allowed.includes(origin)) return reply(403, 'not from the game');
+  if (!env.OWNER_KEY) return reply(503, 'owner key not set up: add the secret OWNER_KEY in Cloudflare');
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown', hour = Math.floor(Date.now() / 3600000), text = await request.text(); if (text.length > 4000) return reply(413, 'too large');
+  let j; try { j = JSON.parse(text); } catch { return reply(400, 'not JSON'); }
+  if (!j || typeof j !== 'object' || typeof j.key !== 'string' || !j.key || j.key.length > 200) return reply(400, 'bad request');
+  const tries = mem.get(`okey:${ip}:${hour}`); if (tries && tries.n >= 5) return reply(429, 'too many wrong keys: wait an hour');
+  if (!(await sameKey(j.key, env.OWNER_KEY))) { await bump(env, `okey:${ip}:${hour}`, 3600, 1e9); return reply(403, 'wrong owner key'); }
+  if (typeof j.base !== 'string' || !/^[a-z0-9-]{1,24}$/.test(j.base) || typeof j.id !== 'string' || !MAP_ID_RE.test(j.id) || !['hide', 'show'].includes(j.op)) return reply(400, 'bad request');
+  const path = `maps-mod/${j.base}/${j.id}~${j.op}~${Date.now()}.json`, body = JSON.stringify({ base: j.base, id: j.id, op: j.op, at: new Date().toISOString() });
+  let r; try { r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, { method: 'PUT', headers: { 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' }, body: JSON.stringify({ message: `map: ${j.op}`, content: btoa(body), branch: env.GITHUB_BRANCH || 'main' }) }); } catch { return reply(502, 'could not reach GitHub'); }
+  if (!r.ok) return reply(502, `GitHub said ${r.status}`); mapsCache.delete(j.base); return reply(200, 'ok');
 }
 const scoreFile = (p, now) => `${String(p.score).padStart(8, '0')}-${p.map}-${b64u(p.name)}-${p.pilot}-${now}.json`;
 // file names of one day's folder -> the board: each pilot's best run per map, highest first
@@ -459,6 +497,7 @@ async function handle(request, env, fetchImpl = fetch) {
   if (request.method !== 'POST') return reply(405, 'POST only');
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/official')) return official(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/chmod')) return challengeMod(request, env, fetchImpl, reply, origin, allowed);
+  if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/mapmod')) return mapMod(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/owner')) return ownerCheck(request, env, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/desk')) return deskApi(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/review')) return deskApi(request, env, fetchImpl, reply, origin, allowed, true);
@@ -486,4 +525,4 @@ async function handle(request, env, fetchImpl = fetch) {
   return r.ok ? reply(200, 'ok') : reply(502, 'could not store it');
 }
 export default { fetch: (request, env) => handle(request, env) };
-export { badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapFile, cleanLayer, cleanHelpers, trackFile, lapFile, lapsFrom };
+export { badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapHidden, mapFile, cleanLayer, cleanHelpers, cleanModels, trackFile, lapFile, lapsFrom };

@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -2072,3 +2072,24 @@ a click focuses and picks it. **Test flights** show the overlay round the quad a
 facing / x / z, or a ring), ★ favourite assets and Recent (`store 'meFav'`, `'meRecent'`), and a **History** list (every undo step has a
 name: `mePush(label)`; `ME.undo` holds { s, l, at }; a click goes back to before it). Checked in a headless browser (pick, drag the over
 height and an end, Fly it 3/3 on Moose's swing set, the checks, array, measure, Esc); not used by hand yet.
+
+## Maps: Official / My maps / Community, and imported models (owner, 2026-12-01: "let er rip … plus the extras … import map geometry"; src/mapsui.js, src/meimport.js; test/helpers.js)
+**Maps has three tabs** (`MAPS_UI`, `mapsRender`, `store 'mapsTab'`): **Official** (the carousel; nobody changes these: the editor stays locked on
+them), **My maps** (the pilot's own maps, `store 'myMaps'`, this browser only: a card each with its picture, the map it is built on, the
+number of changes, edited / shared dates; Fly, Edit (reloads into it and opens the editor: `store 'meOpenPending'`), Rename, Share (the
+same `meShareMap(m)` the editor uses, now for any of them), Copy code, Download, Delete; **⬇ Download all my maps** / **⬆ Import maps…**:
+`pro-whooper-mymaps/1`, or a single layout file; nothing is replaced, duplicates skipped) and **Community** (every shared map of every map
+in the rotation, the relay's `GET /maps?base=` per map; filter by map and a search over names and pilots; Fly, **Make my own copy** (into My
+maps); the owner (owner key) has **Hide**: `POST /mapmod` writes `maps-mod/<base>/<id>~hide|show~<time>.json`, the newest word on a map
+wins (`mapHidden`), the file stays). **Pictures**: `meXSnapshot` renders the map from above once when the editor closes and before a share
+(320 x 180 webp, at most 60 KB, `m.thumb`), sent as `thumb` with a shared map; the Community tab fetches each card's picture as it scrolls
+into view (`mapsThumbGet`, kept in `store 'commThumbs'`, 60). **Import model…** (the editor's asset panel; `meImportFile`, `impBuild`): a
+.glb, .gltf with embedded buffers, .obj or .stl, read in the browser (no Draco / meshopt, no separate files), at most 20,000 triangles; the
+pilot sets the name, the longest side in metres (guessed from the units: mm / cm / m), which way is up (Z for STL) and colour, and the
+collision: **Detailed** (the surface laid on a grid that coarsens until it fits, merged into at most 500 boxes), **One box** or **None**.
+Stored in the layout's **`models`** { id: { name, v: base64 Int16 cm, i: base64 Uint16, col, b: [[cx cy cz hx hy hz] cm] } } (`cleanModels`
+in maps.js and the relay, identical; 12 models, ~700 KB a map; ids `m…`), placed as asset `model:<id>` (moved, turned, scaled like any
+asset; drawn by `visMesh` shape 'model', one geometry per model; a model asset with no model is skipped). The Surveyor finds over/unders and
+low gaps on its boxes like on anything else (a 2 m STL arch: 2 gaps, 2 over/unders), the helper overlay adds more. Map codes carry models
+(`ME_CODE` up to 1.5 M characters). Checked in a headless browser (import an STL arch, place, solid, picture, My maps, Import maps);
+glTF / OBJ only by code; not used by hand. **Redeploy the relay** (models, thumb, /mapmod).

@@ -51,8 +51,10 @@ function meClean(E) {
       };
   for (const k of (Array.isArray(E.removed) ? E.removed : []).slice(0, 5000))
     if (typeof k === 'string' && k.length < 80) out.removed.push(k);
+  const Mo = S.cleanModels(E.models);
+  if (Mo) out.models = Mo;
   for (const a of (Array.isArray(E.added) ? E.added : []).slice(0, 3000))
-    if (a && S.ASSETS.includes(a.asset))
+    if (a && (S.ASSETS.includes(a.asset) || (Mo && typeof a.asset === 'string' && /^model:/.test(a.asset) && Mo[a.asset.slice(6)])))
       out.added.push({
         asset: a.asset,
         x: n(a.x, 0, -500, 500),
@@ -138,9 +140,14 @@ function meLeaveMyMap() {
 // share the pilot's own map with every pilot: listed with its official map in Maps (the relay files it as
 // maps/community/<base>/…; tools/dropoff-worker.mjs). The pilot's own click every time; what goes out: the map's name, the
 // pilot's name and id, the official map it is built on and its layer (moves, removals, library pieces). Nothing else.
-async function meShareMap() {
-  if (!MY_MAP) return;
-  const name = MY_MAP.name,
+// m: one of the pilot's own maps (from the editor: the one open; from Maps → My maps: any of them, by its saved layout)
+async function meShareMap(m = MY_MAP) {
+  if (!m) return;
+  const inEd = mode === 'mapedit' && m === MY_MAP,
+    E = inEd ? ME.E : m.E,
+    base = m.base || MAP_ID,
+    baseTitle = (S.MAPS[base] && S.MAPS[base].title) || base;
+  const name = m.name,
     by = pilotName();
   if (!lbBase()) {
     flash('<b>SHARING NEEDS THE ONLINE GAME</b><small>copy the map code instead</small>', 'warn');
@@ -154,12 +161,15 @@ async function meShareMap() {
     flash('<b>PICK A PILOT NAME FIRST</b><small>Options → pilot name (letters, numbers, . _ - and spaces)</small>', 'warn');
     return;
   }
-  if (!meHas(ME.E)) {
-    flash('<b>NOTHING TO SHARE YET</b><small>this map is still the same as ' + esc(world.baseTitle || MAP_ID) + '</small>', 'near');
+  if (!meHas(E)) {
+    flash('<b>NOTHING TO SHARE YET</b><small>this map is still the same as ' + esc(baseTitle) + '</small>', 'near');
     return;
   }
-  if (!confirm(`Share "${name}" with every pilot? It will be listed with ${world.baseTitle || MAP_ID} in Maps, by ${by}.`)) return;
-  meSave();
+  if (!confirm(`Share "${name}" with every pilot? It will be listed in Maps → Community, built on ${baseTitle}, by ${by}.`)) return;
+  if (inEd) {
+    meSave();
+    await meXSnapshot(m);
+  }
   procShow('Sharing your map…', `${name} · by ${by}`, 0.3);
   const payload = {
     format: 'pro-whooper-map/1',
@@ -167,12 +177,14 @@ async function meShareMap() {
     name,
     by,
     pilot: telPilot(),
-    base: MAP_ID,
+    base,
     at: new Date().toISOString(),
-    moved: ME.E.moved,
-    removed: ME.E.removed,
-    added: ME.E.added,
-    helpers: ME.E.helpers
+    moved: E.moved,
+    removed: E.removed,
+    added: E.added,
+    helpers: E.helpers,
+    models: E.models,
+    thumb: m.thumb
   };
   let ok = false,
     why = '';
@@ -188,17 +200,14 @@ async function meShareMap() {
     why = 'the drop-off could not be reached';
   }
   if (ok) {
-    MY_MAP.shared = new Date().toISOString();
+    m.shared = new Date().toISOString();
     store.set('myMaps', MY_MAPS);
-    procShow(
-      procThanks(),
-      `"${name}" is listed with ${world.baseTitle || MAP_ID} in Maps for every pilot (it can take a minute to appear).`,
-      1
-    );
+    procShow(procThanks(), `"${name}" is in Maps → Community for every pilot (it can take a minute to appear).`, 1);
   } else procShow('Not shared', `${why || 'the drop-off said no'}. Your map is safe here; try again later, or copy the map code.`, 1);
   await new Promise(res => setTimeout(res, 2200));
   procHide();
-  mePanels();
+  if (mode === 'mapedit') mePanels();
+  else if (typeof mapsRender === 'function') mapsRender();
 }
 const meLockedHint = () => flash(`<b>OFFICIAL MAP</b><small>it can't be changed · make your own map from it (right panel)</small>`, 'near');
 // ---- the official map (owner only: pilot name heyheykoolaid, and a GitHub token that can write to the game repo)
@@ -234,7 +243,7 @@ function meMode(official) {
 // ---- map codes: a whole layout as one short line to paste anywhere (Discord, a message), e.g. PWMAP1-moose-eNq…
 // The layer (moved / removed / added) as JSON, deflated, base64url. Reading one goes through meClean like a layout file:
 // only known fields and library assets, numbers clamped. A code never carries anything that runs.
-const ME_CODE = /^PWMAP1-([a-z0-9_]{1,24})-([A-Za-z0-9_-]{4,200000})$/;
+const ME_CODE = /^PWMAP1-([a-z0-9_]{1,24})-([A-Za-z0-9_-]{4,1500000})$/;
 async function meZip(bytes, Stream) {
   const st = new Stream('deflate-raw'),
     w = st.writable.getWriter();
@@ -258,21 +267,22 @@ async function meZip(bytes, Stream) {
   }
   return out;
 }
-async function meCodeOf(E, name) {
+async function meCodeOf(E, name, base = MAP_ID) {
   const j = JSON.stringify({
       format: 'pro-whooper-mapedit/1',
-      map: MAP_ID,
+      map: base,
       name: name ? String(name).slice(0, 40) : undefined,
       moved: E.moved,
       removed: E.removed,
       added: E.added,
       groups: E.groups,
-      helpers: E.helpers
+      helpers: E.helpers,
+      models: E.models
     }),
     z = await meZip(new TextEncoder().encode(j), CompressionStream);
   let bin = '';
   for (let i = 0; i < z.length; i += 0x8000) bin += String.fromCharCode.apply(null, z.subarray(i, i + 0x8000));
-  return `PWMAP1-${MAP_ID}-` + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `PWMAP1-${base}-` + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 async function meCodeRead(str) {
   const m = ME_CODE.exec(
@@ -563,6 +573,7 @@ function closeMapEditor(to) {
   ME.drag = null;
   ME.place = null;
   meSave();
+  if (MY_MAP && !ME.official && typeof meXSnapshot === 'function') meXSnapshot(MY_MAP);
   if (to !== 'fly' && ME.official) {
     ME.official = false;
     S.setOfficialEdits(MAP_ID, mePublished());
@@ -593,6 +604,7 @@ function meLibrary() {
   $('#meLib').innerHTML =
     `<h3>ASSETS</h3><input id="meQ" type="search" placeholder="search ${S.ASSETS.length} assets…" value="${esc(ME.q || '')}" autocomplete="off">
     <label class="chk" title="Each one placed gets a random turn and a size from 85 to 115% (trees look planted, not stamped)"><input type="checkbox" id="meVary" ${ME.vary ? 'checked' : ''}> vary turn &amp; size</label>
+    <div class="row"><button data-me="importmodel" title="A .glb, .gltf, .obj or .stl file: placed like any asset, solid, saved with your map">⬆ Import model…</button></div>
     <div id="meLibList"></div><p class="note">Click an asset, then click the ground to place it. Hold Shift to keep placing. Esc stops.</p>`;
   meLibList();
 }
@@ -600,6 +612,7 @@ function meLibList() {
   const q = (ME.q || '').trim().toLowerCase(),
     cat = S.assetCatalog(),
     groups = [
+      ...meImportGroup(),
       ...(typeof meXLibGroups === 'function' ? meXLibGroups() : []),
       ...Object.entries(ME_ASSETS),
       ...Object.entries(cat).map(([m, l]) => ['From ' + (S.MAPS[m] ? S.MAPS[m].title : m), l])
@@ -609,7 +622,7 @@ function meLibList() {
     .map(([g, list]) => {
       const L = list.filter(a => !q || a.toLowerCase().includes(q) || g.toLowerCase().includes(q));
       return L.length
-        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(a)}"><img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}><span>${esc(a)}</span><i class="meFav ${favs.includes(a) ? 'on' : ''}" data-mefav="${esc(a)}" title="Favourite">★</i></button>`).join('')}</div>`
+        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(meAssetLabel(a))}">${/^model:/.test(a) ? '<img alt="" class="meModelTile">' : `<img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}>`}<span>${esc(meAssetLabel(a))}</span><i class="meFav ${favs.includes(a) ? 'on' : ''}" data-mefav="${esc(a)}" title="Favourite">★</i></button>`).join('')}</div>`
         : '';
     })
     .join('');

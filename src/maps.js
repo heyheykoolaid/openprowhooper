@@ -5860,6 +5860,10 @@
       if (v.r != null) n.r = v.r * s;
       if (v.th != null) n.th = v.th * s;
       if (v.euler) n.euler = [v.euler[0], v.euler[1] + ry, v.euler[2]];
+      if (v.shape === 'model') {
+        n.ry = (v.ry || 0) + ry;
+        n.s = (v.s || 1) * s;
+      }
       return n;
     });
     if (o.obstacle)
@@ -6040,6 +6044,43 @@
     return Object.keys(out.set).length || out.add.length || out.autoOff.length ? out : null;
   }
   S.cleanHelpers = cleanHelpers;
+  // ---- imported models in a layout (owner, 2026-12-01: "some editors allow you to import map geometry"; src/meimport.js). `E.models`
+  //   { "<id>": { name, v: base64 Int16 x y z in cm, i: base64 Uint16 triangle indices, col: '#rrggbb', b: [[cx, cy, cz, hx, hy, hz]…] cm } }
+  // drawn from v / i (worldview.js, shape 'model'), solid as the boxes b (the importer makes them; none = drawn only). Placed like any
+  // asset: an `added` entry whose asset is "model:<id>". Clamped and size-capped here and in the relay (cleanModels, test/helpers.js).
+  const B64 = /^[A-Za-z0-9+/]*={0,2}$/;
+  function cleanModels(M) {
+    if (!M || typeof M !== 'object' || Array.isArray(M)) return null;
+    const out = {};
+    let tot = 0;
+    for (const [id, m] of Object.entries(M).slice(0, 12)) {
+      if (!/^m[a-z0-9]{4,16}$/.test(id) || !m || typeof m !== 'object') continue;
+      if (typeof m.v !== 'string' || typeof m.i !== 'string' || !m.v || !m.i || m.v.length > 220000 || m.i.length > 220000) continue;
+      if (!B64.test(m.v) || !B64.test(m.i)) continue;
+      tot += m.v.length + m.i.length;
+      if (tot > 700000) break;
+      const b = (Array.isArray(m.b) ? m.b : [])
+        .slice(0, 600)
+        .filter(
+          q =>
+            Array.isArray(q) &&
+            q.length === 6 &&
+            q.every(x => Number.isInteger(x) && Math.abs(x) <= 40000) &&
+            q[3] > 0 &&
+            q[4] > 0 &&
+            q[5] > 0
+        );
+      out[id] = {
+        name: (typeof m.name === 'string' ? m.name.replace(/[\u0000-\u001f<>]/g, '').slice(0, 40) : '') || 'Model',
+        v: m.v,
+        i: m.i,
+        col: typeof m.col === 'string' && /^#[0-9a-f]{6}$/i.test(m.col) ? m.col.toLowerCase() : '#9a9a9a',
+        b
+      };
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  S.cleanModels = cleanModels;
   const V3 = a => v3(a[0], a[1], a[2]);
   // the hand-tagged helpers a layer sets (in applyMapEdits, before its moves)
   function setHelpers(w, H, find, applied) {
@@ -6185,9 +6226,22 @@
         (a, b) => a + (b - a) * rnd(),
         rnd
       ); /* reseeded per asset: every library tree looks the same each time, and natural */
-    if ((Array.isArray(E.added) ? E.added : []).some(a => a && !ASSETS[a.asset])) catalog();
+    const MODELS = cleanModels(E.models);
+    if (MODELS) w.models = Object.assign(w.models || {}, MODELS);
+    const modelOf = a => {
+      const m = a && typeof a.asset === 'string' && /^model:(m[a-z0-9]{4,16})$/.exec(a.asset),
+        M = m && MODELS && MODELS[m[1]];
+      if (!M) return null;
+      return K2 => {
+        const o = K2.O(M.name, 'deco');
+        for (const q of M.b)
+          K2.box(o, v3(q[0] / 100, q[1] / 100, q[2] / 100), v3(q[3] / 100, q[4] / 100, q[5] / 100), 'concrete', 0, 0, 0, { noDraw: true });
+        o.vis.push({ shape: 'model', mid: m[1], c: v3(0, 0, 0), ry: 0, s: 1 });
+      };
+    };
+    if ((Array.isArray(E.added) ? E.added : []).some(a => a && !ASSETS[a.asset] && !/^model:/.test(String(a.asset)))) catalog();
     (Array.isArray(E.added) ? E.added : []).slice(0, 3000).forEach((a, ai) => {
-      const make = ASSETS[a && a.asset];
+      const make = ASSETS[a && a.asset] || modelOf(a);
       if (!make) {
         applied.lost++;
         return;

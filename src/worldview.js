@@ -1699,7 +1699,59 @@ function visMesh(v, art) {
     m.position.set(v.c.x, v.c.y, v.c.z);
     m.rotation.set(v.rx || 0, v.ry || 0, 0, 'YXZ');
   } // a flat picture (a neon sign, a flag): its texture once across it
+  else if (v.shape === 'model') {
+    // an imported model (src/meimport.js): its geometry from the layout, one colour
+    const M = (world.models || {})[v.mid];
+    const G = M && modelGeo(v.mid, M);
+    if (G) {
+      m = new THREE.Mesh(G, modelMat(M.col));
+      m.position.set(v.c.x, v.c.y, v.c.z);
+      m.rotation.y = v.ry || 0;
+      m.scale.setScalar(v.s || 1);
+    }
+  }
   return m || null;
+}
+const MODEL_GEO = new Map(),
+  MODEL_MAT = new Map();
+function b64bytes(s) {
+  const b = atob(s),
+    a = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  return a;
+}
+function modelGeo(id, M) {
+  const k = id + '|' + M.v.length + '|' + M.i.length;
+  if (MODEL_GEO.has(k)) return MODEL_GEO.get(k);
+  let g = null;
+  try {
+    const vb = b64bytes(M.v),
+      ib = b64bytes(M.i),
+      P = new Int16Array(vb.buffer, 0, Math.floor(vb.length / 6) * 3),
+      I = new Uint16Array(ib.buffer, 0, Math.floor(ib.length / 6) * 3),
+      n = P.length / 3,
+      pos = new Float32Array(P.length);
+    for (let i = 0; i < P.length; i++) pos[i] = P[i] / 100;
+    const idx = new Uint32Array(I.length);
+    for (let i = 0; i < I.length; i++) idx[i] = I[i] < n ? I[i] : 0;
+    g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g = g.toNonIndexed(); // flat shading: hard edges read well on low-poly models
+    g.computeVertexNormals();
+  } catch {
+    g = null;
+  }
+  MODEL_GEO.set(k, g);
+  return g;
+}
+function modelMat(col) {
+  if (!MODEL_MAT.has(col))
+    MODEL_MAT.set(
+      col,
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide })
+    );
+  return MODEL_MAT.get(col);
 }
 // Decals (owner, 2026-11-27: "ensure that textures aren't sitting inside of the object model, and just on its surface"): paint, paving,
 // petals, shop windows and signs lie a few millimetres on another face. The FPV camera's near plane is 4 mm, so the depth buffer cannot
