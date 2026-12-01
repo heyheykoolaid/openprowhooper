@@ -1170,3 +1170,13 @@ Skittle badges; which piece first.
   on the relay (base 1 per decided answer + weekly bonuses; redeploy); (4) hide earlier answers on paying queue rows, together with (3);
   (5) featured clips, name colours, names on Show me; (6) the weekly spotlight and the trick ghost library. Pilots grouped by name.
   **Pinned by the owner** ("let's just put a pin in this for now"): nothing to build until he picks it up.
+
+### What other sims do better (owner asked, 2026-12-01; discussion, nothing built)
+Answered from general knowledge (no lookups; current versions not checked) of Liftoff (and its Micro Drones), Velocidrone, Tryp FPV,
+Uncrashed, DRL Sim. Claude's list, best value first: (1) the FPV camera's look (analog / HD video character, lens, breakup near walls,
+rolling shutter): cheap and most of what "feels real" in a whoop; (2) a guided first ten minutes (missions / lessons; ours: Train hidden,
+many menus); (3) replay cameras and clip sharing (free and smoothed cameras, a share-ready export: clips are how sims spread);
+(4) community content tools for everyone (track / map workshops; ours: both editors owner-only, community maps off); (5) multiplayer
+(start with racing board ghosts, then free fly together); (6) sound (motor whine, prop wash, hits); (7) photoreal places (photogrammetry:
+heavy for a browser). Where ours leads: trick recognition and scoring, physics fitted to real whoop Blackbox logs, a free browser game,
+the community labelling loop. Open: the owner's pick.
