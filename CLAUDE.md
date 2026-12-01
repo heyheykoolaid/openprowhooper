@@ -2022,7 +2022,7 @@ trick only if it is marked `draft` (it took them all). Draft changes no call, on
 
 ## The FPV camera's look, replay cameras and sound (owner, 2026-12-01: "1, 3 and 6", from "what do other sims do better")
 **Camera look** (src/fpvlook.js, `LOOK`, `lookRender` / `lookSignal` / `lookBlocked`, `lookSet`; Options → Graphics → Camera look, Video
-breakup; `store 'camLook'` 'analog' (default) | 'hd' | 'clean', `store 'camBreakup'` on; Low graphics sets Clean): only when the camera
+breakup; `store 'camLook'` 'clean' (default: owner, 2026-12-01) | 'analog' | 'hd', `store 'camBreakup'` on; Low graphics sets Clean): only when the camera
 drawn is the FPV one (flying, the replay player and Flight Viewer in FPV / smooth FPV). After the scene and its glow the finished frame is
 copied to a texture (`copyFramebufferToTexture`) and drawn back through one shader, before the vignette: a barrel lens normalised at the
 corner (analog k 0.16, HD 0.1), rolling shutter (rows shifted by the camera-frame yaw / pitch rate x a ~10 ms (analog) or 6 ms (HD)

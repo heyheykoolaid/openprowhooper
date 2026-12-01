@@ -1545,7 +1545,7 @@ function gfxPreset(kind) {
   store.set('bloom', BLOOM.on);
   PERF.fx = !low;
   store.set('screenFx', PERF.fx);
-  lookSet(low ? 'clean' : 'analog');
+  if (low) lookSet('clean');
   PERF.lights = low ? 'few' : 'auto';
   store.set('mapLights', PERF.lights);
   PERF.lightsAuto = null;

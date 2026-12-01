@@ -3,9 +3,9 @@
 // crawls with noise, its rows are read out one after another (a fast yaw leans the picture: rolling shutter), and when the
 // signal is weak or blocked the picture breaks up. Drawn by the GPU after the frame (the finished frame is copied to a texture
 // and drawn back through one shader), only in the FPV view; the flight, the physics and every call are untouched.
-// Options → Graphics → Camera look: Analog (default), HD digital, Clean; Video breakup on / off. Low graphics = Clean.
+// Options → Graphics → Camera look: Clean (default; owner, 2026-12-01), Analog, HD digital; Video breakup on / off. Low graphics = Clean.
 const LOOK = {
-  mode: store.get('camLook', 'analog'),
+  mode: store.get('camLook', 'clean'),
   breakup: store.get('camBreakup', true),
   tex: null,
   w: 0,

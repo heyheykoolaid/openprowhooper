@@ -195,9 +195,9 @@ function openOptions() {
     <label class="chk big"><input type="checkbox" id="optShadows" ${PERF.shadows ? 'checked' : ''}> Shadows <small>(off is much lighter on slower computers)</small></label>
     <label class="chk big"><input type="checkbox" id="optFx" ${PERF.fx ? 'checked' : ''}> Screen effects <small>(vignette and scanlines)</small></label>
     <label title="How the FPV picture looks: a wide lens, an analog camera's soft colour and grain, or an HD digital feed. Only the picture changes, never the flight.">Camera look <select id="optLook">${[
+      ['clean', 'Clean'],
       ['analog', 'Analog'],
-      ['hd', 'HD digital'],
-      ['clean', 'Clean']
+      ['hd', 'HD digital']
     ]
       .map(([v, l]) => `<option value="${v}" ${LOOK.mode === v ? 'selected' : ''}>${l}</option>`)
       .join('')}</select></label>

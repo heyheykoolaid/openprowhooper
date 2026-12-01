@@ -1204,3 +1204,5 @@ flights the "what counted" list highlights the helper just passed. (C) the edito
 expect: surface snapping and an align / distribute / measure tool, array duplicate along a line or arc, recent and favourite assets, an
 undo history list, a "Make trickable" checklist like RaceGOW's "Make raceable" (floating pieces, overlaps, blocked gaps, over/unders with
 no air, flicker), and opening it to every pilot once it is solid. Open: the owner's pick and order.
+- **Owner, same day: "turn off the analog effects by default. default should be clean."** Done: Clean is the default; Analog and HD
+  are choices in Options; Normal graphics no longer switches the look on.
