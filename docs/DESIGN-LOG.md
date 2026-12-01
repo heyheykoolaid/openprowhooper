@@ -1289,3 +1289,13 @@ learner's report folded away; the GPU warning as a banner at the top when hardwa
   Controls; nothing in what any setting does changed.
 - Same day (owner, with a screenshot of the tab: "remove this menu from the options"): the "What the game learned" tab is gone. The
   learning still runs; pilots no longer see the report or the "Forget what was learned" button. Open: whether Forget should live elsewhere.
+
+### Jazzing up the leaderboards (owner asked, 2026-12-01; nothing built)
+Today: one daily board per map (UTC day), each pilot's best 2:00 Session, a score sheet and a watchable replay; scores are client-reported;
+older days stay in the private repo, unserved. **Proposed**: (1) a podium look for the top three, Skittle badges, a "you" row; (2) more
+boards from data the relay already keeps: yesterday's winners, a weekly board, all-time per map, personal bests; (3) trick records: biggest
+combo, longest INVERTED, most K.W.A.D. letters, best single trick, "first to land X today"; (4) badges on runs: K.W.A.D. complete,
+INFINITY LOOPS / BIG BEN, no-bump run (needs the posted sheet on the board: a relay change); (5) trust: re-fly each posted replay on the
+relay or in the weekly run and mark runs whose score the game reproduces (a tick), so cheats sink without banning anyone; (6) social:
+race a board run's ghost, rivals (the pilot just above you), a "beat this" share link, a daily champion call-out on the main menu
+news; (7) seasons: monthly resets with a trophy for the top three per map. Open: the owner's pick.
