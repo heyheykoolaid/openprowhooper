@@ -1336,4 +1336,5 @@ differ in height. **Proposed**: right column of full-width buttons in tiers (2:0
 "Change map" in place of the Maps button; Leaderboards, Review Hub, Training; a quiet bottom row of Settings and the owner-only RaceGOW and
 Tools); left column only the logo, a pilot card (name, Skittle, best, quick checks as a bar) and News with yesterday's champions; credits,
 the prowhooper.com line and the version in a footer; the radio note folded into the input line, shown only when it matters; equal heights.
-Open: the owner's go.
+**Built the same day** (owner: "make it happen!"). Decided by Claude: the footer sits at the bottom of the left box (a strip across the
+bottom ran under the music player); on narrow screens the info box stays above the buttons. Open: the owner's look at it.

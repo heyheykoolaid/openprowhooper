@@ -693,7 +693,7 @@ async function telRenderStatus() {
 // ---- first start: every pilot picks a name, and says yes or no to sharing, before the menu
 function pilotShowName() {
   const el = $('#menuPilot');
-  if (el) el.innerHTML = pilotName() ? `pilot: ${esc(pilotName())} ${typeof badgeLine === 'function' ? badgeLine(pilotName()) : ''}` : '';
+  if (el) el.innerHTML = pilotName() ? `<b>${esc(pilotName())}</b> ${typeof badgeLine === 'function' ? badgeLine(pilotName()) : ''}` : '';
   ownerMenus();
   if (nameOwner() && !store.get('ownerOk', null)) setTimeout(ownerVerify, 0);
 } /* later: lbBase is set up further down this file */

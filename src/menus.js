@@ -19,8 +19,22 @@ function needPlayground(what) {
   return true;
 }
 function menuMapLabels() {
-  const m = $('#menuMap');
-  if (m) m.textContent = world.title;
+  // the main menu's map card: the map you will fly (your own map's name over its base), with its picture
+  const m = $('#menuMap'),
+    pic = $('#menuMapPic');
+  const own = typeof MY_MAP !== 'undefined' && MY_MAP,
+    comm = typeof COMM_MAP !== 'undefined' && COMM_MAP;
+  if (m)
+    m.innerHTML =
+      own || comm ? `${esc((own || comm).name || world.title)}<small style="margin:0">on ${esc(world.title)}</small>` : esc(world.title);
+  if (pic) {
+    const src = (own && own.thumb) || (window.PW_MAPTHUMBS || {})[MAP_ID] || '';
+    if (src) pic.style.backgroundImage = `url('${src}')`;
+    else if (!menuMapLabels.tries || menuMapLabels.tries < 20) {
+      menuMapLabels.tries = (menuMapLabels.tries || 0) + 1;
+      setTimeout(menuMapLabels, 500);
+    } // the pictures load in their own file after the page
+  }
 }
 function openMaps() {
   show('#mapScreen');

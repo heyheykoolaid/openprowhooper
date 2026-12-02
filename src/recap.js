@@ -2163,8 +2163,8 @@ function quickLabels() {
   if (m)
     m.innerHTML =
       q.n >= QUICK_GOAL
-        ? `Quick checks today: <b>${q.n}</b> ✓ thanks, that helps the trick detection`
-        : `Quick checks today: <b>${q.n} / ${QUICK_GOAL}</b> · after a run, press Quick check and say if the game got it right`;
+        ? `Quick checks today: <b>${q.n}</b> ✓ thanks, that helps the trick detection<div class="qgBar"><i style="width:100%"></i></div>`
+        : `Quick checks today: <b>${q.n} / ${QUICK_GOAL}</b> · after a run, press Quick check<div class="qgBar"><i style="width:${Math.round((100 * q.n) / QUICK_GOAL)}%"></i></div>`;
 }
 function openQuick(from) {
   if (recap.trace.length < TRACE_HZ) {
