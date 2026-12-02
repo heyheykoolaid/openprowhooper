@@ -8177,6 +8177,13 @@
     [3, 1.05]
   ];
   const TOTW_MULT = [2, 2, 1.5, 1]; // Trick of the Week: 200 / 200 / 150 / 100 %, then 0 (the official rules, 2026-11-25)
+  // Long lap tricks and INVERTED under the repeat and back-to-back rules (owner, 2026-12-02, from the rules text: "to prevent spamming
+  // the same trick repeatedly"): every two laps of a lap trick after the first two are the trick again, so a long spin pays down the
+  // repeat ladder (laps 1-2 100 %, 3-4 75 %, 5-6 50 %, then nothing) and uses up its repeats; an INVERTED stretch is one trick: its
+  // seconds pay as before up to INV_CAP of them, the 2nd stretch of a run 75 %, the 3rd 50 %, then nothing, and a stretch straight after
+  // another with no trick between is back to back (-50 % compounding, the streak ends).
+  const LAP_TRICKS = new Set(['Trippy Spin', 'Orbits', 'Double Rolling Trippy Spin']);
+  const INV_CAP = 10;
   const STREAK_MAX = 2; // the streak multiplier tops out at x2 (owner, 2026-11-25, from the official rules' "maxes out at 200 %")
   const KWAD = { K: 'Half Matty', W: 'Wall Tap', A: 'Trippy Switch', D: 'Barani' };
   // Daily K.W.A.D. (owner, agreed 2026-11-20): four tricks a day per map, the same for every pilot, from the date (the board's UTC
@@ -8422,7 +8429,23 @@
       this.biggest = null;
     }
     add(ev) {
-      const base = ev.basePts ?? trickPoints(ev.name);
+      let base = ev.basePts ?? trickPoints(ev.name),
+        uses = 1,
+        lapLadder = false;
+      if (LAP_TRICKS.has(ev.name) && Number.isFinite(ev.laps) && ev.laps > 2 && ev.exec !== 'MISSED' && ev.exec !== 'CRASH') {
+        // a long spin: each further two laps is the trick again, paid down the ladder from where this run's repeats stand
+        const book = trickPoints(ev.name),
+          pairs = ev.laps / 2,
+          isTotw = this.totw.indexOf(ev.name) >= 0,
+          n0 = (isTotw ? this.totwCounts : this.counts)[ev.name] || 0,
+          at = k => (isTotw ? (TOTW_MULT[k] ?? 0) : REPEAT_MULT[Math.min(k, 3)]);
+        let f = 0;
+        uses = Math.ceil(pairs - 1e-9);
+        for (let k = 0; k < uses; k++) f += at(n0 + k) * Math.min(1, pairs - k);
+        base = Math.round(book * f);
+        lapLadder = true;
+      }
+      if (ev.exec !== 'CRASH') this.invLast = false; // a trick between two INVERTED stretches: not back to back
       if (ev.exec === 'MISSED') {
         this.streak = 1;
         this.streakCount = 0;
@@ -8435,7 +8458,7 @@
         this.log.push({ ...ev, net: 0 });
         return { ...ev, net: 0, base: 0, streak: this.streak };
       }
-      if (!base) return null;
+      if (!base && !lapLadder) return null;
       const execM = EXEC_MULT[ev.exec] ?? 1;
       const n = this.counts[ev.name] || 0;
       const totwIdx = this.totw.indexOf(ev.name);
@@ -8445,6 +8468,10 @@
         const c = this.totwCounts[ev.name] || 0;
         totwM = TOTW_MULT[c] ?? 0;
         repeatM = 1;
+      }
+      if (lapLadder) {
+        repeatM = base > 0 ? 1 : 0; // already paid down the ladder above
+        totwM = 1;
       }
       this.b2b = this.prev === ev.name ? this.b2b + 1 : 1;
       const b2bM = Math.pow(0.5, this.b2b - 1);
@@ -8459,19 +8486,20 @@
       const net = Math.round(base * execM * repeatM * totwM * b2bM * obsM * streakM);
       // the streak, by the official rules (owner, 2026-11-25; it was the spreadsheet's): every clean or sloppy trick adds its BASE value
       // / 10000 (850 points: +8.5 %) for the tricks after it, up to STREAK_MAX; a repeat worth 0 % adds nothing (owner); a bump ends it
-      if (ev.exec === 'BUMP') {
+      if (ev.exec === 'BUMP' || this.b2b > 1) {
+        // a bump ends the streak; so does a back-to-back repeat (the rules text: it "will also terminate the current combo multiplier")
         this.streak = 1;
         this.streakCount = 0;
       } else if (ev.exec === 'CLEAN' || ev.exec === 'SLOPPY') {
-        if (repeatM * totwM > 0) {
+        if (repeatM * totwM > 0 && base > 0) {
           this.streak = Math.min(STREAK_MAX, this.streak + base / 10000);
           this.streakCount++;
         }
       }
       this.maxStreak = Math.max(this.maxStreak, this.streak);
       if (ev.exec !== 'MISSED') {
-        this.counts[ev.name] = n + 1;
-        if (totwIdx >= 0) this.totwCounts[ev.name] = (this.totwCounts[ev.name] || 0) + 1;
+        this.counts[ev.name] = n + uses;
+        if (totwIdx >= 0) this.totwCounts[ev.name] = (this.totwCounts[ev.name] || 0) + uses;
       }
       this.last = { i: this.log.length, streak0: streakM, execM }; // for lateBump
       this.prev = ev.name;
@@ -8569,7 +8597,20 @@
     // INVERTED (owner, 2026-11-25; 3D mode only): one more full second upside-down in the air. INV_PTS each, no repeat penalty, no
     // streak, its own line like gaps. run = seconds in this stretch so far.
     inverted(run) {
-      const p = invPts(run || 1);
+      run = run || 1;
+      if (run === 1) {
+        // a new stretch: one more INVERTED this run (the repeat ladder), back to back if no trick came since the last one
+        this.invStretch = (this.invStretch || 0) + 1;
+        this.invB2b = this.invLast ? (this.invB2b || 1) + 1 : 1;
+        if (this.invB2b > 1) {
+          this.streak = 1;
+          this.streakCount = 0;
+        }
+        this.invLast = true;
+        this.invMult = REPEAT_MULT[Math.min(this.invStretch - 1, 3)] * Math.pow(0.5, this.invB2b - 1);
+      }
+      const m = this.invMult ?? 1,
+        p = run > INV_CAP ? 0 : Math.round(invPts(run) * m);
       this.invBonus += p;
       this.invN++;
       this.invBest = Math.max(this.invBest, run | 0);
@@ -9355,6 +9396,8 @@
     INV_UP,
     INV_STEP,
     INV_MAX,
+    INV_CAP,
+    LAP_TRICKS,
     invPts,
     InvertedTimer,
     STREAK_MAX,

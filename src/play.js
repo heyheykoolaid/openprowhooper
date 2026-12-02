@@ -596,7 +596,12 @@ function invTick(dt) {
   combo.active = true;
   renderCombo();
   updateBreakdown();
-  flash(`<b>INVERTED ${invT.run}s</b><div class="pRow"><em>+${pts}</em></div>`, 'gapPop');
+  if (pts > 0) flash(`<b>INVERTED ${invT.run}s</b><div class="pRow"><em>+${pts}</em></div>`, 'gapPop');
+  else if (invT.run === S.INV_CAP + 1 || (invT.run === 1 && !pts))
+    flash(
+      `<b>INVERTED ${invT.run}s</b><small>no more points: ${invT.run > S.INV_CAP ? 'a stretch pays its first ' + S.INV_CAP + ' s' : 'repeated too often'}</small>`,
+      'near'
+    );
 }
 // mistawintaz (owner, 2026-11-26: "Yup!"): the day's K.W.A.D. objects glow until their letter is taken, so they can be found: a pulsing
 // outline round each piece named for an open A / D letter (bright where it is in sight, faint through walls) and

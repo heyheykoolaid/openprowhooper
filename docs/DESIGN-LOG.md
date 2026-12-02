@@ -1314,3 +1314,11 @@ flight viewer (live HUD and scoring), with a "✎ Review the calls" button for v
 Trippy Spin is a real one (29 laps round the Campus Flagpole in 55 s, wonky nips 95 % of the time), paid 7,375 base (29.5 laps x 500 / 2)
 -> 8,924. The owner's label on it arrived as "Trippy Spin, yes", so nothing changes; asked what he meant to relabel it as. Open: whether a
 trippy's points should keep growing with laps without a cap (today base x laps / 2).
+
+### Spam rules for long spins and INVERTED (owner, 2026-12-02)
+Owner pasted the TPW repeat and back-to-back rules and asked whether they can stop Trippy Spin and INVERTED exploitation. The board: Metal
+Craft Fpv 86,319 (85,600 INVERTED, 100 s), MoPenguinz 14,575 (8,924 from one 29.5-lap trippy). Built: every two laps of a lap trick after
+the first two are a repeat (100 / 75 / 50 / 0, using up the run's repeats); an INVERTED stretch is one trick (first 10 s pay, repeat ladder
+per stretch, back to back -50 % and streak ends); back to back ends the streak for every trick, as the rules text says (settles the open
+question). Open: whether 10 s is the right cap; whether to mark or hide old board runs posted under the old scoring; Trick of the Week's
+leeway applies to the lap ladder too (TOTW ladder 200 / 200 / 150 / 100 / 0).

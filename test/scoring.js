@@ -25,4 +25,32 @@ const near = (a, b) => Math.abs(a - b) < 1e-9, pts = nm => window.TPW_TRICKS.fin
   check('back to back halves, then quarters', a.b2bM === 1 && b.b2bM === 0.5 && c.b2bM === 0.25); }
 { const k = new S.ScoreKeeper(); k.add({ name: 'Barani', exec: 'CLEAN' }); k.add({ name: 'Flip', exec: 'CLEAN' }); k.lateBump();
   check('a late bump ends the streak too', k.streak === 1, k.streak); }
+// the repeat and back-to-back rules against spamming (owner, 2026-12-02): long lap tricks, INVERTED, back to back ends the streak
+{ const k = new S.ScoreKeeper(), tp = pts('Trippy Spin');
+  const a = k.add({ name: 'Trippy Spin', exec: 'CLEAN', laps: 2, basePts: tp });
+  check('a two-lap trippy pays its book value', a.base === tp, a.base); }
+{ const k = new S.ScoreKeeper(), tp = pts('Trippy Spin');
+  const a = k.add({ name: 'Trippy Spin', exec: 'CLEAN', laps: 29.5, basePts: tp * 29.5 / 2 });
+  check('a 29.5-lap trippy pays laps 1-2 100 %, 3-4 75 %, 5-6 50 %, then nothing', a.base === Math.round(tp * 2.25), a.base);
+  k.add({ name: 'Flip', exec: 'CLEAN' });
+  const b = k.add({ name: 'Trippy Spin', exec: 'CLEAN', laps: 2, basePts: tp });
+  check('...and uses up the trick\'s repeats: the next trippy pays nothing', b.net === 0, b.net); }
+{ const k = new S.ScoreKeeper(), tp = pts('Trippy Spin');
+  const a = k.add({ name: 'Trippy Spin', exec: 'CLEAN', laps: 3, basePts: tp * 1.5 });
+  check('three laps: two at 100 %, the third at half of 75 %', a.base === Math.round(tp * (1 + 0.375)), a.base); }
+{ const k = new S.ScoreKeeper(); k.add({ name: 'Barani', exec: 'CLEAN' }); k.add({ name: 'Roll', exec: 'CLEAN' }); const s0 = k.streak;
+  const r = k.add({ name: 'Roll', exec: 'CLEAN' });
+  check('a back-to-back repeat is paid at the streak it had, then ends it', r.streakM === s0 && s0 > 1 && k.streak === 1, `${r.streakM} ${k.streak}`); }
+{ const k = new S.ScoreKeeper(); let p = 0; for (let i = 1; i <= 100; i++) p += k.inverted(i);
+  let cap = 0; for (let i = 1; i <= S.INV_CAP; i++) cap += S.invPts(i);
+  check('a 100 s INVERTED stretch pays only its first ' + S.INV_CAP + ' s', p === cap, `${p} vs ${cap}`);
+  k.add({ name: 'Flip', exec: 'CLEAN' }); const q = k.inverted(1);
+  check('the next stretch, after a trick, pays 75 %', q === Math.round(S.invPts(1) * 0.75), q);
+  k.add({ name: 'Barani', exec: 'CLEAN' }); const st = k.streak; const r = k.inverted(1);
+  check('the third pays 50 %', r === Math.round(S.invPts(1) * 0.5) && st > 1, r);
+  const s = k.inverted(1);
+  check('a stretch straight after another is back to back: the 4th pays 0 anyway, and the streak ends', s === 0 && k.streak === 1, `${s} ${k.streak}`); }
+{ const k = new S.ScoreKeeper(); k.inverted(1); k.inverted(2); k.add({ name: 'Barani', exec: 'CLEAN' }); const st = k.streak;
+  k.add({ name: 'Flip', exec: 'CLEAN' }); const a = k.inverted(1); k.inverted(2); const b = k.inverted(1);
+  check('back-to-back stretches: -50 % on top of the repeat, and the streak ends', a === Math.round(S.invPts(1) * 0.75) && b === Math.round(S.invPts(1) * 0.5 * 0.5) && st > 1 && k.streak === 1, `${a} ${b} ${k.streak}`); }
 console.log(`\n${ok}/${n} scoring rule checks`); if (ok !== n) process.exit(1);

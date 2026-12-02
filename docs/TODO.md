@@ -91,8 +91,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
   hits, whooshes: the mix is a guess); try the six replay cameras and a 9:16 export. Next from that list: the first ten minutes.
 - Prop load (2026-11-27): fly "Logged Air65 load" (Advanced physics → Feel). Default or not? It matches the logs' rpm, hover and current, but
   thrust to weight drops from ~5 to ~3. Momentum-theory inflow is on by default ("Straight line (old)" brings back the old thrust).
-- Scoring: should back-to-back tricks build the streak (they do now)? (The wait is 2 s: answered 2026-11-27.)
-- INVERTED: 200 + 50 a second up to 1000 (built 2026-11-27): right numbers? Should the streak apply to it?
+- INVERTED and long spins under the spam rules (2026-12-02): is a 10 s cap per stretch right? Mark or hide board runs posted under the old scoring?
 - Tyrantt's tags: build a linkable page of the game's tricks (`#tricks`, `#trick=<name>`)? (4c above)
 - Burrito Roll: the under-roll-under move has no name and scores as a Roll (decided 2026-11-23); say if that changes.
 - Disarm tricks: fly them and say whether the spin carries right (Advanced physics → Disarmed spin drag, 10 %); set the points

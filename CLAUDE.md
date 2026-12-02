@@ -1702,6 +1702,19 @@ back-to-back halving, sloppy -35 %, bump 50 %, K.W.A.D.; and the spreadsheet's s
 pasted text does not mention. **Main menu → Training ▸ → How scoring works** (`#rulesScreen`): the rules in the game's own words,
 credited to Tyrantt, with a link to prowhooper.com/rules-overview/. Board scores from before this day were made under the old rules.
 
+## Spam rules: long spins, INVERTED, back to back (owner, 2026-12-02, from the TPW rules text: "to prevent spamming the same trick repeatedly"; `LAP_TRICKS`, `INV_CAP`, `ScoreKeeper.add` / `inverted` in sim.js; test/scoring.js)
+The board's top runs were Metal Craft Fpv's 86,319 (85,600 of it INVERTED: 100 s, the longest stretch 65 s) and MoPenguinz's 14,575 (8,924
+from one 29.5-lap Trippy Spin). Now: **lap tricks** (Trippy Spin, Orbits, Double Rolling Trippy Spin) are worth their book value for two laps;
+every two laps after that are the trick again, paid down the repeat ladder from where the run's repeats stand (laps 1-2 100 %, 3-4 75 %, 5-6
+50 %, then 0) and they use those repeats up (`uses`), so a 29.5-lap spin is 2.25 x book (1,125 for a Trippy Spin, was 7,375) and the next
+trippy pays nothing. **INVERTED**: one stretch is one trick: its seconds pay as before (200, 250, …) only up to `INV_CAP` 10 s (4,250 at
+most), the 2nd stretch of a run 75 %, the 3rd 50 %, then 0, and a stretch with no trick since the last one is back to back (-50 %
+compounding, the streak ends). **Back to back** (any trick): still -50 % compounding, and now it also ends the streak (the rules text:
+"This will also terminate the current combo multiplier"; this settles the open question whether back-to-back tricks build the streak).
+Re-scored with these rules: Mo's trick score 13,193 -> 4,889; Metal Craft's INVERTED 85,600 -> at most ~9,600 (three stretches with tricks
+between). Posted board scores are not changed (they are what each game reported); board runs replayed in the flight viewer keep the points
+they were posted with (their sheet's base points). 10 s is a first pick: the owner may want less.
+
 ## INVERTED (owner, 2026-11-25; 3D mode only; `InvertedTimer`, `INV_PTS`, `INV_UP`, `ScoreKeeper.inverted` in sim.js, `invTick` in play.js; test/inverted.js)
 "Every 1 second spent inverted while 3D is called INVERTED, and ticks 200 per second inverted without bumps or crash. No repeat
 penalty." In 3D mode (`tune.flightMode === '3d'`), armed, not crashed, touching nothing, with up.y under `INV_UP` -0.7 (within ~45 deg
