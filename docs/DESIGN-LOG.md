@@ -1342,3 +1342,20 @@ bottom ran under the music player); on narrow screens the info box stays above t
 ### Small menu touches (owner, 2026-12-02)
 K.W.A.D. definitions: one open at a time (opening a trick closes the other), the prowhooper.com link first. The main menu's tagline is
 "By Whoopers, For Whoopers." (under the logo; the footer's "tiny whoop freestyle" went). News updated to Wednesday's text.
+
+### What Over9kfpv's whooplog teaches (owner asked, 2026-12-02; a bug fixed, the rest proposed)
+Read the public repo (CC BY 4.0, Hans F: two 1S whoops, Air65 and an Air75 called Crafty, BETAFPV G473 V2, Betaflight 2026.6 alpha; written
+findings, no raw logs). Checked against ours:
+- **Impacts skew log measurements.** They mask a second either side of every sample over 4 g. Tried on our logs: on the 2026-11-18
+  (G473, the other pilot's) flights tracking error fell from 18-89 % to 6-9 % and overshoot from up to 74 % to 25-35 %; on the owner's
+  Air65 (2026-11-19) little changed, so "the real quad is springier" still stands. Proposed: Feel Lab and tools/feelfit.js mask impacts.
+- **Our logs are ~1 kHz**, so anything above 500 Hz folds back, and an Air65's rotation at ~30k rpm is right there: the buzz band and the
+  bum-darts 320-350 Hz peaks may be aliases. Proposed: the test card asks for `blackbox_sample_rate` 1/1 or 1/2.
+- **Not our problem**: their decoder reads Betaflight 2026.6 volts 13 % low; ours reads `vbatLatest` / 100 correctly. No 1320 A current
+  glitches in our logs (max 21 A), but a guard would be cheap.
+- **Numbers**: their Air65 hovers at ~43 % stick and ~27k rpm (the sim ~34k with the current props), the Air75 at ~20k rpm on 4-5 A. One more
+  sign the props are too easy to turn: the open "Logged Air65 load" decision.
+- **Sound**: a healthy whoop is mostly blade pass plus a 6x-rotation electrical whine; an out-of-balance prop is a 1x tone. Our sound has
+  the blade pass only.
+- **Fixed**: Feel Lab's measure crashed on flights over ~2 minutes (a spread of every sample into Math.max); a 129 s log hit it.
+Open: the owner's pick of the proposals.

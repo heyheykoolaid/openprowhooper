@@ -348,7 +348,7 @@
       return {
         lag: +lag.toFixed(1),
         track: err == null ? null : +(err * 100).toFixed(1),
-        peak: Math.round(Math.max(...gg.map(Math.abs))),
+        peak: Math.round(gg.reduce((a, v) => Math.max(a, Math.abs(v)), 0)), // a loop: spreading a 2-minute log's samples overflowed the call stack
         step: stepResponse(sp, gg, hz)
       };
     });
