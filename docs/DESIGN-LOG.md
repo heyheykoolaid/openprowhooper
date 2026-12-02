@@ -1328,3 +1328,12 @@ leeway applies to the lap ladder too (TOTW ladder 200 / 200 / 150 / 100 / 0).
 - Owner: assets can be dragged from the library onto the view, or clicked and then placed with a click on the view (Shift keeps placing).
 - Owner: "Remove Mo's big trippy run and Metal's big score from the leaderboards. They were done with the old rules." Both files moved to leaderboard-removed/ in the data repo (kept, not deleted) and dropped from the board index.
 - Owner: clicking a trick on the K.W.A.D. list while flying pauses the game and opens that trick's explanation, Tricktionary and prowhooper.com links in the pause menu.
+
+### Organising the home screen (owner asked, 2026-12-02; nothing built)
+From his screenshot: button labels cut off in the two-column grid (Leaderboards, RaceGOW racing, Tools & labs); every button the same
+weight; the left box holds ten things in mixed small type; the map you will fly is a grey line far from the Maps button; the two boxes
+differ in height. **Proposed**: right column of full-width buttons in tiers (2:00 Session big, Free fly; a map card with the thumbnail and
+"Change map" in place of the Maps button; Leaderboards, Review Hub, Training; a quiet bottom row of Settings and the owner-only RaceGOW and
+Tools); left column only the logo, a pilot card (name, Skittle, best, quick checks as a bar) and News with yesterday's champions; credits,
+the prowhooper.com line and the version in a footer; the radio note folded into the input line, shown only when it matters; equal heights.
+Open: the owner's go.
