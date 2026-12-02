@@ -1322,3 +1322,9 @@ the first two are a repeat (100 / 75 / 50 / 0, using up the run's repeats); an I
 per stretch, back to back -50 % and streak ends); back to back ends the streak for every trick, as the rules text says (settles the open
 question). Open: whether 10 s is the right cap; whether to mark or hide old board runs posted under the old scoring; Trick of the Week's
 leeway applies to the lap ladder too (TOTW ladder 200 / 200 / 150 / 100 / 0).
+
+## 2026-12-02 — Map Editor base picker, drag to place, K.W.A.D. clicks in flight, two board runs removed
+- Owner: "when you choose to edit a map, you should be forced to select a base for it." The Maps screen's Map Editor button now opens a picker of the official maps (plus the pilot's own maps to keep editing); a different base reloads into it and then opens the editor with a new map. Decided: the pause menu's "Back to Map Editor" after a test flight skips the picker.
+- Owner: assets can be dragged from the library onto the view, or clicked and then placed with a click on the view (Shift keeps placing).
+- Owner: "Remove Mo's big trippy run and Metal's big score from the leaderboards. They were done with the old rules." Both files moved to leaderboard-removed/ in the data repo (kept, not deleted) and dropped from the board index.
+- Owner: clicking a trick on the K.W.A.D. list while flying pauses the game and opens that trick's explanation, Tricktionary and prowhooper.com links in the pause menu.

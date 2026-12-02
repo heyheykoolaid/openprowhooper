@@ -219,7 +219,19 @@ document.addEventListener('click', e => {
     return;
   }
   const r = e.target.closest('.kwRow[data-kwt]');
-  if (r && !r.closest('#kwadList')) kwadDef(r);
+  if (r && r.closest('#kwadList')) {
+    // owner, 2026-12-02: a click on a trick in the in-flight list pauses and opens it in the pause menu's K.W.A.D. list
+    if (mode !== 'fly') return;
+    pause();
+    kwadMenus();
+    const row = [...document.querySelectorAll('#pauseKwad .kwRow[data-kwt]')].find(x => x.dataset.kwt === r.dataset.kwt);
+    if (row) {
+      kwadDef(row);
+      row.scrollIntoView({ block: 'nearest' });
+    }
+    return;
+  }
+  if (r) kwadDef(r);
 });
 // How to tell look-alike tricks apart (owner, 2026-11-27: "the difference between a rubiks cube and a power roll, is an over under
 // object, and a power roll, is more of a loop motion, with a roll at the top. can we help our helpers better distinguish?"). Shown to

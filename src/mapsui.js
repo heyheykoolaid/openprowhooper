@@ -411,3 +411,104 @@ window.__pw.maps = {
   snap: meXSnapshot,
   mine: () => MY_MAPS
 };
+// ---- Pick a base before editing (owner, 2026-12-02: "when you choose to edit a map, you should be forced to select a base"): the Maps
+// screen's ✎ Map Editor and My maps' "New map" open this picker instead of the editor on whatever map is loaded. A base starts a new map of
+// the pilot's own on it (another map than the one loaded reloads into it first: store 'meNewPending' { name }); the pilot's own maps can
+// be opened from here too. The pause menu's "Back to Map Editor" (after a test flight) still goes straight back.
+function meBasePick() {
+  const old = $('#meBaseModal');
+  if (old) old.remove();
+  const thumbs = window.PW_MAPTHUMBS || {},
+    ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden || k === MAP_ID);
+  const cards = ids
+    .map(
+      k =>
+        `<button class="mbCard" data-mbbase="${esc(k)}"><span class="mbPic" style="background-image:url('${thumbs[k] || ''}')"></span><b>${esc(lbMapTitle(k))}</b>${k === MAP_ID ? '<small>loaded now</small>' : '<small>reloads into it</small>'}</button>`
+    )
+    .join('');
+  const mine = MY_MAPS.length
+    ? `<h4>…or keep editing one of your maps</h4><div class="mbMine">${MY_MAPS.slice()
+        .reverse()
+        .map(m => `<button data-mbmine="${esc(m.id)}">${esc(m.name)} <small>on ${esc(lbMapTitle(m.base))}</small></button>`)
+        .join('')}</div>`
+    : '';
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    `<div id="meBaseModal"><div class="mbPanel"><div class="mbHead"><h3>NEW MAP: PICK A BASE</h3><button data-mbclose title="Close (Esc)">✕</button></div>
+    <p class="note">Every map you make is built on one of the official maps. Pick the one to start from; it stays as it is, your changes go in a copy of your own.</p>
+    <label class="mbName">Name <input id="mbName" maxlength="40" placeholder="(the base's name + remix)"></label>
+    <div class="mbGrid">${cards}</div>${mine}</div></div>`
+  );
+}
+function meBaseGo(base) {
+  const name = (($('#mbName') || {}).value || '').trim() || lbMapTitle(base) + ' remix';
+  $('#meBaseModal').remove();
+  if (base === MAP_ID && !MY_MAP && !COMM_MAP) {
+    show(null);
+    openMapEditor();
+    meNewMap(name);
+    return;
+  }
+  store.set('map', base);
+  store.set('myMap', null);
+  store.set('commMap', null);
+  store.set('meNewPending', { name });
+  mapGoLoad(lbMapTitle(base));
+}
+document.addEventListener(
+  'click',
+  e => {
+    const ed = e.target.closest('[data-act="mapedit"]');
+    if (ed && mode !== 'mapedit' && mode !== 'paused') {
+      // the Maps screen's button: pick a base first (capture phase: before mapedit.js opens the editor)
+      e.stopImmediatePropagation();
+      meBasePick();
+      return;
+    }
+    const nw = e.target.closest('#mapOther [data-mm="new"]');
+    if (nw) {
+      e.stopImmediatePropagation();
+      meBasePick();
+      return;
+    }
+    if (!e.target.closest('#meBaseModal')) return;
+    if (e.target.closest('[data-mbclose]') || e.target.id === 'meBaseModal') return $('#meBaseModal').remove();
+    const b = e.target.closest('[data-mbbase]');
+    if (b) return meBaseGo(b.dataset.mbbase);
+    const m = e.target.closest('[data-mbmine]');
+    if (m) {
+      const my = MY_MAPS.find(x => x.id === m.dataset.mbmine);
+      $('#meBaseModal').remove();
+      if (!my) return;
+      if (MY_MAP && MY_MAP.id === my.id) {
+        show(null);
+        openMapEditor();
+      } else {
+        store.set('map', my.base);
+        store.set('myMap', my.id);
+        store.set('commMap', null);
+        store.set('meOpenPending', true);
+        mapGoLoad(my.name);
+      }
+    }
+  },
+  true
+);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#meBaseModal')) $('#meBaseModal').remove();
+});
+// a new map that needed a reload into its base: open the editor and make the map once the game is up
+{
+  const t0 = Date.now(),
+    iv = setInterval(() => {
+      const P = store.get('meNewPending', null);
+      if (!P || Date.now() - t0 > 20000) return clearInterval(iv);
+      if (mode === 'menu' && world && world.objs && $('#mainMenu') && !$('#mainMenu').classList.contains('hide')) {
+        store.set('meNewPending', null);
+        clearInterval(iv);
+        show(null);
+        openMapEditor();
+        meNewMap(P.name);
+      }
+    }, 400);
+}

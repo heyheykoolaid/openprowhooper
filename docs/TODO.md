@@ -5,7 +5,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 
 ## Now
 0. **The boards** built 2026-12-01 (src/boards.js, test/boards.js). Left: **redeploy the relay** (history, /boards, any-day runs),
-   and decide whether old runs that fail the re-fly only because the detector changed get a mark of their own.
+   and decide whether old runs that fail the re-fly only because the detector changed get a mark of their own. 2026-12-02: Mo's 29-lap
+   trippy run and Metal Craft's 86,319 taken off (old rules; kept in leaderboard-removed/). Map Editor base picker, drag to place, and
+   clickable K.W.A.D. tricks in flight done the same day.
 1. ~~**Train mode, presentation pass**~~ (owner, 2026-11-21). All nine built 2026-11-21: the intro (full speed twice, one slow pass,
    then **examples**), a cue per step, arrows only on the moving stick, the sticks-big view, a scrubbable player, **"connect it"** as
    try 5, the **stick view in Mode 1-4**, and the **ladder** (walked / landed / learned) in the Tricktionary. Left: the owner's edit of

@@ -622,7 +622,7 @@ function meLibList() {
     .map(([g, list]) => {
       const L = list.filter(a => !q || a.toLowerCase().includes(q) || g.toLowerCase().includes(q));
       return L.length
-        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(meAssetLabel(a))}">${/^model:/.test(a) ? '<img alt="" class="meModelTile">' : `<img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}>`}<span>${esc(meAssetLabel(a))}</span><i class="meFav ${favs.includes(a) ? 'on' : ''}" data-mefav="${esc(a)}" title="Favourite">★</i></button>`).join('')}</div>`
+        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button draggable="true" data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(meAssetLabel(a))}: drag it onto the view, or click it and then click where it goes">${/^model:/.test(a) ? '<img alt="" class="meModelTile">' : `<img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}>`}<span>${esc(meAssetLabel(a))}</span><i class="meFav ${favs.includes(a) ? 'on' : ''}" data-mefav="${esc(a)}" title="Favourite">★</i></button>`).join('')}</div>`
         : '';
     })
     .join('');
@@ -790,7 +790,9 @@ function meToolbar() {
     `<span class="sep"></span><button data-me="copy" title="Ctrl+C">Copy</button><button data-me="paste" title="Ctrl+V: at the mouse">Paste</button><button data-me="dup" title="D or Ctrl+D">Duplicate</button><button data-me="group" title="Ctrl+G">Group</button><button data-me="ungroup" title="Ctrl+Shift+G">Ungroup</button><button data-me="del" title="Delete">Delete</button>` +
     `<span class="sep"></span><button data-me="top" title="T">Top view</button>` +
     meXToolbar() +
-    (ME.place ? `<span class="mePlacing">placing <b>${esc(ME.place)}</b> · click the ground · Esc stops</span>` : '');
+    (ME.place
+      ? `<span class="mePlacing">placing <b>${esc(ME.place)}</b> · click where it goes (Shift: place more) · Esc stops</span>`
+      : '');
 }
 function meHint() {
   $('#meHint').textContent =
@@ -997,6 +999,61 @@ function meStartDrag(e, kind) {
     alt: e.altKey
   };
 }
+// place an asset where the mouse (or a drop) is: on the surface clicked when Snap is on, else on the ground; keep = stay in placing mode
+function mePlaceAt(e, asset, keep) {
+  const f = meXPlaceAt(e) || meFloor(e);
+  if (!f) return false;
+  mePush('Place ' + asset);
+  const v = ME.vary;
+  ME.E.added.push({
+    asset,
+    x: +f.x.toFixed(2),
+    y: +Math.max(0, f.y || 0).toFixed(2),
+    z: +f.z.toFixed(2),
+    ry: v ? Math.round(Math.random() * 360) : Math.round(((((ME.cam.yaw * 180) / Math.PI) % 360) + 360) % 360),
+    s: v ? +(0.85 + Math.random() * 0.3).toFixed(2) : 1
+  });
+  meXRecent(asset);
+  if (!keep) {
+    ME.place = null;
+    meLibrary();
+  }
+  meCommit();
+  ME.sel = new Set(['add:' + (ME.E.added.length - 1)]);
+  meSelBox();
+  mePanels();
+  return true;
+}
+// drag an asset from the library onto the view to place it there (owner, 2026-12-02); clicking it and then the view still works
+document.addEventListener('dragstart', e => {
+  const a = mode === 'mapedit' && e.target.closest && e.target.closest('[data-measset]');
+  if (!a) return;
+  if (ME.locked) {
+    e.preventDefault();
+    meLockedHint();
+    return;
+  }
+  ME.dragAsset = a.dataset.measset;
+  e.dataTransfer.setData('text/plain', ME.dragAsset);
+  e.dataTransfer.effectAllowed = 'copy';
+});
+document.addEventListener('dragend', () => {
+  ME.dragAsset = null;
+});
+canvas.addEventListener('dragover', e => {
+  if (mode !== 'mapedit' || !ME.dragAsset) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  ME.mouseFloor = meFloor(e);
+});
+canvas.addEventListener('drop', e => {
+  if (mode !== 'mapedit' || !ME.dragAsset) return;
+  e.preventDefault();
+  const a = ME.dragAsset;
+  ME.dragAsset = null;
+  ME.place = null;
+  mePlaceAt(e, a, false);
+});
 canvas.addEventListener('mousedown', e => {
   if (mode !== 'mapedit') return;
   e.preventDefault();
@@ -1010,27 +1067,7 @@ canvas.addEventListener('mousedown', e => {
     return;
   }
   if (ME.place) {
-    const f = meXPlaceAt(e) || meFloor(e);
-    if (!f) return;
-    mePush('Place ' + ME.place);
-    const v = ME.vary;
-    ME.E.added.push({
-      asset: ME.place,
-      x: +f.x.toFixed(2),
-      y: +Math.max(0, f.y || 0).toFixed(2),
-      z: +f.z.toFixed(2),
-      ry: v ? Math.round(Math.random() * 360) : Math.round(((((ME.cam.yaw * 180) / Math.PI) % 360) + 360) % 360),
-      s: v ? +(0.85 + Math.random() * 0.3).toFixed(2) : 1
-    });
-    meXRecent(ME.place);
-    if (!e.shiftKey) {
-      ME.place = null;
-      meLibrary();
-    }
-    meCommit();
-    ME.sel = new Set(['add:' + (ME.E.added.length - 1)]);
-    meSelBox();
-    mePanels();
+    mePlaceAt(e, ME.place, e.shiftKey);
     return;
   }
   const gz = meGizPick(e);

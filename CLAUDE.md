@@ -1741,7 +1741,7 @@ tank's top and below its floor. It is drawn the same; it collides as 16 staves r
 flat octagons inside the drawn cone (`buildSlackvegan`, the walk-up roof block).
 **K.W.A.D. tricks are clickable** (Toasty, via the owner; `kwadDef` in game.js, `.kwDef`): on the pause menu's and the daily board's
 K.W.A.D. list a click on a trick opens its difficulty, points and definition under the row, with "📖 in the Tricktionary" (opens it
-searched to that trick; Back returns to the pause menu) and its prowhooper.com page. The in-flight list (`#kwadList`) is not clickable.
+searched to that trick; Back returns to the pause menu) and its prowhooper.com page. A click on a trick in the in-flight list (`#kwadList`) pauses and opens the same explanation in the pause menu's list (owner, 2026-12-02).
 **K.W.A.D. objects glow** (mistawintaz, owner "Yup!", 2026-11-26; `KM`, `kmBounds`, `kmPuffTex`, `kwadMarkSync` in play.js,
 `__pw.kwadMark`): while flying (not racing, not in review) every piece named for an open A / D letter sits in a **soft green cloud**
 (owner, 2026-12-01: "a glowing transparent 'cloud' that highlighted the area"; the box outlines before it were distracting and showed far
@@ -2119,7 +2119,7 @@ under or through something or past a pole (the detector's passes, at over 3 m/s)
 it falls silent outside flying. Not heard here (headless browser): the mix is a first guess for the owner's ears.
 
 ## The Map Editor's helpers and tools (owner, 2026-12-01: "I like all of your ideas on the editor. Let's party."; src/mehelpers.js, test/helpers.js)
-**Open to every pilot** (`ownerMenus` no longer hides it; the editor's click no longer asks `ghMenus`). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
+**Open to every pilot** (`ownerMenus` no longer hides it; the editor's click no longer asks `ghMenus`). **A new map starts by picking its base** (owner, 2026-12-02; `meBasePick` / `meBaseGo` in mapsui.js, `#meBaseModal`): the Maps screen's ✎ Map Editor and My maps' New map open a picker of the official maps (a name box, "loaded now" / "reloads into it") and the pilot's own maps; another base reloads into it (`store 'meNewPending'` { name }) and then makes the map. The pause menu's "Back to Map Editor" still goes straight back. **Assets are placed by dragging** a library tile onto the view (`mePlaceAt`, HTML drag and drop on the canvas), or by clicking the tile and then the view (Shift: place more). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
 edit their own maps as before. **The layout's `helpers`** (still `pro-whooper-mapedit/1`, an optional field; maps.js `cleanHelpers`, the
 relay's identical `cleanHelpers` in tools/dropoff-worker.mjs, both in test/helpers.js; carried by map codes, sharing, publishing and
 tools/mapcode.js): `set` { "<piece key>#<i>" | "add:<n>#<i>": { ob, rd, gp, off } } replaces the hand-tagged over/under (`ob`), round
