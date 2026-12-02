@@ -1416,3 +1416,9 @@ Forani, two Rollbacks and a Split Yaw are now called Matty Twister (they were ca
 those apart was not found in the numbers. **Decided by Claude**: 30 % of the height;
 a turn of 250-540 deg (roll and yaw together); 140 deg of forward flip in all. Open: whether a pass just beyond an object's end should
 count as under it; the earlier move's real name.
+
+**One move, one trick: checked, kept** (owner: "just run a check"). When an obstacle trick is called, passes of OTHER objects made
+during it are used up, so one flip past an awning, a window and a tree is one call. Re-flew all 160 labelled flights with that rule off
+and compared: without it 4 confirmed tricks are lost (two Power Flips, a Double Dutch, a Yaw Spin), 2 rejected Double Dutch calls go
+away, and 77 more calls appear (64 Matty Flips, 11 Side Loops: one move called again on a second object). No confirmed trick came back
+with the rule off, so it eats no real passes. Left as it is.
