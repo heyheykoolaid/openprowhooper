@@ -1465,3 +1465,15 @@ counts, the way out may be a little tipped, a Forani's inverted yaw may not carr
 replace a Forani, Mavani or Mavik's Loop. All three of his are now Twisters, the Counter-jib run 4 of 4; nothing lost on any labelled
 flight. **Decided by Claude**: 0.3 for "upright enough" coming out, 200 deg of roll for "a twist, not a yaw". **Open**: the same
 camera-angle reading may be what is wrong with other yaw-while-inverted tricks (Barani, Mavani, Rollani, Inverted 360 Powerloop).
+
+### Does the camera angle trick the other upside-down spin tricks? (owner asked, 2026-12-02; research, nothing changed)
+Checked every labelled Barani, Mavani, Rollani, Flipani, Inverted 360 Powerloop, Donkey Loop, Inverted Yaw Spin, Forani and True Barani on
+today's code, and measured each one's turn while upside down from the attitude itself (about the quad's yaw axis, its roll axis, and the
+camera's line of sight). **Finding**: no. Pilots really yaw in these: confirmed Baranis read 159-187 deg of yaw with 0-7 deg of roll, Mavanis
+152-235 / 0-3, Donkey Loops 297-482 yaw with mostly little roll, whatever the camera angle (20-42 deg). The camera only bends tricks whose
+spin is a ROLL (a twist round what the pilot sees), which a tilted camera turns partly into yaw: the Matty Twister (fixed today). **Scores on
+today's code**: Barani 5 of 6 confirmed found (the miss is a bot flight), Mavani 3/4, Donkey Loop 3/3, Rollani 2/2, Inverted Yaw Spin 12/13,
+Inverted Yaw Tracking 3/3; no rejected Barani, Mavani or Rollani call is still made. **Still wrong**: one Inverted 360 Powerloop (RodFPV,
+Clappy, 394 deg of inverted yaw) called a plain Powerloop; one Mavani called Orbits + Matty Flip; three calls of Inverted Yaw Spin pilots
+said were a Donkey Loop, a Rollback and a True Barani (the game has no True Barani reading of its own). Few examples: Barani 6 from 4 pilots,
+Rollani 2, Inverted 360 Powerloop 1, Flipani and True Barani none. **Open**: the owner's pick of which of these to fix.
