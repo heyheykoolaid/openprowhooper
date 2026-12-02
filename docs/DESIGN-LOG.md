@@ -1488,3 +1488,16 @@ end may be flying forward or backward (Toasty's end backward, the book's "second
 Toasty's coaster True Baranis called; nothing confirmed lost except one moment the owner and Toasty disagree on (mx59f086dtgv at 35.9: the
 owner said Inverted Yaw Spin, Toasty True Barani; now True Barani). 17 new unlabelled calls, mostly round Clappy's footbridge. **Open**:
 that one moment; whether the unlabelled footbridge ones are True Baranis.
+
+### Confirming tricks: the slip, and making it harder to make (owner, 2026-12-02; nothing built yet)
+"The inverted yawspin was a slipup of trick confirmation. We should see how we can make that process a bit smoother and less
+confusing." What the files show: three queue moments of Toasty's flight answered 8-14 s apart from the Review queue; the first two
+corrected to True Barani, the third a plain yes on the game's Inverted Yaw Spin. Ways a yes can go out by accident today: Y in the
+hub's player confirms at once, and with no call playing it confirms the first unanswered call; closing a review with calls moved but
+not answered offers "OK counts them ✓"; the 10 s Undo only shows in the hub's top bar, not in the player where the answer was given.
+**Proposed** (the owner's pick): (1) a confirmation strip in the player after every answer ("You said: Inverted Yaw Spin ✓ · sending in
+10 s · Undo · Change"); (2) Y / N only for the call that is playing, never the first unanswered one; (3) on closing with unanswered
+changes, "send nothing" as the default instead of counting them ✓; (4) for other pilots' runs, a short summary before anything is sent
+(each moment and your answer, Send / Edit); (5) "My answers" in the Review Hub: every verdict you sent, changeable later (a change sends a
+new label, and the pooling already keeps each person's last answer); (6) the "No, it was…" pick and the ✓ as two clearly different
+buttons, the picked trick named on the button. **Open**: which to build; whether to correct the slipped answer in the data now.
