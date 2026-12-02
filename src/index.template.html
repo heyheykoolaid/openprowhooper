@@ -363,6 +363,13 @@ body.meOn #music { display: none !important; }
 body.fvOn #hudPause, body.fvOn #passFeed { display: none; }
 body.fvOn #stickView { bottom: 90px; } body.fvOn #hudStack { bottom: 186px; } body.fvOn #osd { bottom: 84px; } body.fvOn #comboBank { margin-bottom: 84px; }
 #hubNav { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 8px; align-items: center; background: #12141aee; border: 1px solid #2c2f3a; border-radius: 10px; padding: 6px 10px; color: #eee; font: 13px system-ui, sans-serif; }
+#rcSaid { position: absolute; top: 58px; left: calc((100% - 350px) / 2); transform: translateX(-50%); z-index: 6; display: flex; gap: 8px; align-items: center; background: #12141af2; border: 1px solid #3a4152; border-radius: 10px; padding: 7px 12px; color: #eee; font: 14px system-ui, sans-serif; box-shadow: 0 6px 22px #0008; max-width: 92vw; }
+#rcSaid small { color: #a8b0c0; } #rcSaid button { font-size: 12px; padding: 3px 8px; }
+.rvItem .rcYes.on, #recapBar .rcYes.on { background: #2f6b3a; color: #fff; border-color: #4fa860; }
+.rcSaidTag { display: block; margin: 2px 0 1px; font-size: 11px; } .rcSaidTag.ok { color: #7fdc8c; } .rcSaidTag.bad { color: #ff9b8a; }
+#procModal .procChoose { width: min(560px, 92vw); text-align: left; } #procModal .procChoose h3 { text-align: center; }
+.rcSum { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 13px; } .rcSum th { text-align: left; color: #a89f8e; font-weight: 400; padding: 3px 6px; } .rcSum td { padding: 4px 6px; border-top: 1px solid #2c2925; } .rcSum .ok { color: #7fdc8c; } .rcSum .bad { color: #ff9b8a; }
+.ansRow select { max-width: 200px; font-size: 12px; } .ansRow .ok { color: #7fdc8c; } .ansRow .bad { color: #ff9b8a; } .ansRow > span { display: flex; gap: 6px; align-items: center; }
 #hubNav span { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) { .hubCols { grid-template-columns: 1fr; } .hubSide { flex-direction: row; flex-wrap: wrap; border-right: 0; } }
 .lbT { width: 100%; border-collapse: collapse; font: 13px var(--mono); } .lbT td, .lbT th { padding: 4px 8px; text-align: left; border-bottom: 1px solid #ffffff18; } .lbT td:nth-child(3) { text-align: right; font-weight: 700; }

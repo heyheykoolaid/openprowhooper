@@ -384,6 +384,34 @@ function procNotice(title, sub, good) {
     };
   });
 }
+// a choice in the processing modal: body is trusted HTML (callers escape what they put in); buttons [{ k, label, primary }]; Esc = the last
+function procChoose(title, body, buttons) {
+  const el = $('#procModal');
+  clearInterval(proc.timer);
+  proc.on = true;
+  el.classList.remove('hide');
+  el.innerHTML = `<div class="fbPanel procPanel procChoose"><h3>${esc(title)}</h3>${body}<div class="row" style="justify-content:center">${buttons
+    .map(b => `<button data-procpick="${b.k}" class="${b.primary ? 'primary' : 'ghost'}">${esc(b.label)}</button>`)
+    .join('')}</div></div>`;
+  return new Promise(res => {
+    const done = k => {
+      removeEventListener('keydown', key, true);
+      procHide();
+      res(k);
+    };
+    const key = e => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        done(buttons[buttons.length - 1].k);
+      }
+    };
+    addEventListener('keydown', key, true);
+    el.querySelectorAll('[data-procpick]').forEach(b => (b.onclick = () => done(b.dataset.procpick)));
+    const pr = el.querySelector('.primary');
+    if (pr) pr.focus();
+  });
+}
 const procThanks = () => `Thanks for your submission and helping Open Pro Whooper${pilotName() ? ', ' + pilotName() : ''}!`;
 const procWait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r('slow'), ms))]);
 // a finished flight on its way to the project: pause, show progress, thank the pilot, then carry on with `after`
@@ -1284,6 +1312,7 @@ async function reviewerSend(pkg, quiet) {
     .then(async () => (((await telList()).find(x => x.id === 'labels/' + stamp) || {}).sent ? 'sent' : 'queued'))
     .catch(() => 'queued');
   go.then(() => setTimeout(badgesLoad, 4000));
+  answersLog(of.flight, of.started, { runOf: of.name || null, src: of.source || null, ref: of.ref || null, map: of.map || MAP_ID }, labels);
   if (quiet) return go;
   procShow(
     'Saving your review of this run…',

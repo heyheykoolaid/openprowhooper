@@ -1657,6 +1657,22 @@ One send button: in a guest review the ↑ Upload between Export and Done sends 
 (`reviewerSave`), for every pilot; Done sends them too. Every submission ends with "Thanks for your submission and
 helping Open Pro Whooper, <name>!" (`procThanks`). Opening any review closes Judge the Bot's panel first (`openRecap`).
 
+## Answering calls without slips (owner, 2026-12-02: "All of the above"; recap.js, hub.js, dropoff.js `procChoose`)
+His yes on an Inverted Yaw Spin that was a True Barani was a slip (corrected by a hand-added label, telemetry/owner/labels/2026-12-02/).
+Likely cause: the "it was…" dropdown's first choice was "✓ <the call> (correct)". Now: **the dropdown is only "✗ No, it was…"** (not a
+trick, then every trick); **the yes is its own button naming the trick** (`recapYesBtn`: "✓ Yes", "✓ Yes, <name>" once said; also in the
+timeline bar's selection); each row says **"your answer: ✓ X / ✗ Y"** (`recapSaidHtml`). **A confirmation strip** after every answer
+(`recapSaidShow`, `#rcSaid`, top centre of the view, `RC_SAID_S` 8 s): "You said: …, when it is sent, ↶ Undo, ✎ Change". **Y / N in the
+hub's player** answer only the call that is playing (no call playing: a flash; it used to take the first unanswered call). **Other pilots'
+runs**: Done (and Shift+→ from the hub, and ↑ Upload) first shows a summary (`recapSummaryRows` / `recapSummaryAsk`, `procChoose`): each
+moment, what the game said and what you said, Send or ✎ Edit; calls moved / graded / grouped but not answered are listed as sent as
+nothing (the old "OK counts them ✓" is gone; with nothing answered: Back to it / Leave without sending). "✓ The rest were right" only on
+your own runs. **My answers** (a Review Hub section for every pilot, second in the list; `answersLog`, `answersHtml`, `answersChange`,
+`store 'myAnswers'`, 500): every answer this browser sent (reviewer labels from `reviewerSend`; own-run labels when sharing is on), newest
+first, a dropdown and Send change per row: one new label for the same moment (`via: 'answer-change'`, `changedFrom`), queued at once;
+tools/evidence.js already takes a person's newest word on a moment. Checked in a headless browser (strip, tags, dropdown, summary, Edit,
+Send, My answers change, leave without sending); not used by hand yet.
+
 ## The bot's Barani keeps moving (2026-11-17, pilot: "there should always be forward momentum with a barani")
 The inverted yaw 180 happens while the quad keeps travelling over the top of the loop at the loop's own pace (it yaws
 across `a` = 0.3-0.55 rad either side of the top, smoothstep), then the Matty out; it used to hang almost still (0.1-0.4 m/s)

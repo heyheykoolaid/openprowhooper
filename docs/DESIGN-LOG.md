@@ -1501,3 +1501,7 @@ changes, "send nothing" as the default instead of counting them ✓; (4) for oth
 (each moment and your answer, Send / Edit); (5) "My answers" in the Review Hub: every verdict you sent, changeable later (a change sends a
 new label, and the pooling already keeps each person's last answer); (6) the "No, it was…" pick and the ✓ as two clearly different
 buttons, the picked trick named on the button. **Open**: which to build; whether to correct the slipped answer in the data now.
+- **Built** (owner, same day: "All of the aboveeeeee"): all six, and the slipped answer corrected in the data. Found on the way: the
+  "it was…" dropdown listed "✓ <the call> (correct)" first, right under the placeholder: the likeliest way the slip happened. Decided by
+  Claude: the strip shows for 8 s at the top of the view; "✓ The rest were right" is gone from other pilots' runs; "My answers" lists
+  answers from this browser only (500), own-run answers only when sharing was on; a change to an own run needs sharing on.

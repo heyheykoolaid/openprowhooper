@@ -161,24 +161,24 @@ function openRecap(from) {
   renderRecap();
 }
 function closeRecap() {
-  // a reviewer who moved, stretched, graded or grouped a call without saying whether it was right has decided nothing yet (owner,
-  // 2026-11-20: the review queue's Wall Tap was moved, Done sent nothing and showed nothing): ask, rather than drop it silently
-  if (recap.guest && recap.review) {
-    const und = recap.events.filter(
-      e => !e.verdict && !e.hidden && (e.span || e.execActual || e.grp != null || (e.extra && e.extra.length))
-    );
-    if (und.length) {
-      const names = [...new Set(und.map(e => e.name))].slice(0, 3).join(', ');
-      if (
-        !confirm(
-          `You changed ${names} but didn't say whether ${und.length > 1 ? 'they were' : 'it was'} right.\n\nOK: count ${und.length > 1 ? 'them' : 'it'} as right (✓) and send.\nCancel: keep reviewing (✓ or "it was…" on the call).`
-        )
-      )
-        return;
-      for (const e of und) e.verdict = 'yes';
-      recap.dirty = true;
+  // someone else's run: before anything is sent, the answers in words, Send or Edit (owner, 2026-12-02: a slipped yes on a queue moment).
+  // A call moved, stretched, graded or grouped with no answer is sent as nothing (it used to offer "count them as right").
+  if (recap.guest && recap.review && !recap.sumOk) {
+    const sum = recapSummaryRows();
+    if (sum.said.length || sum.open.length) {
+      recapSummaryAsk(sum).then(k => {
+        if (k === 'send' || k === 'leave') {
+          if (k === 'leave') recap.dirty = false;
+          recap.sumOk = true;
+          closeRecap();
+        } else if (typeof HUB !== 'undefined' && HUB.nav) HUB.nav.next = null;
+      });
+      return;
     }
   }
+  recap.sumOk = false;
+  recap.said = null;
+  if ($('#rcSaid')) $('#rcSaid').classList.add('hide');
   quickReplicasGo(); // the answers are final now: fly their bot replicas
   recap.quick = null;
   $('#recapUI').classList.remove('quick');
@@ -616,6 +616,45 @@ function recapAutoScroll(key) {
   if (nb.bottom <= bb.bottom - 4) return;
   box.scrollTop += row.getBoundingClientRect().top - bb.top - 8;
 }
+// the answers on someone else's run, in words: what will be sent, and what was touched but not answered (sent as nothing)
+function recapSummaryRows() {
+  const [T0] = recapSpan(),
+    said = [],
+    open = [];
+  for (const e of recap.events) {
+    if (e.hidden && !(e.verdict === 'no')) continue;
+    const at = fmtT((e.span ? e.span[0] : e.t0 != null ? e.t0 : e.t) - T0);
+    if (e.verdict === 'yes') said.push({ at, game: e.name, you: '✓ yes, ' + e.name, ok: true });
+    else if (e.verdict === 'no' && e.actual)
+      said.push({ at, game: e.name, you: e.actual === 'not a trick' ? '✗ not a trick' : '✗ it was ' + e.actual, ok: false });
+    else if (e.span || e.execActual || e.grp != null || (e.extra && e.extra.length)) open.push({ at, game: e.name });
+  }
+  for (const f of recap.flags)
+    if (!f.hidden && f.actual)
+      said.push({ at: fmtT((f.t0 != null ? f.t0 : f.t) - T0), game: '(nothing called)', you: '＋ ' + f.actual, ok: true });
+  return { said, open };
+}
+function recapSummaryAsk(sum) {
+  const who = String((recap.guestOf || {}).name || 'this pilot');
+  const rows = sum.said
+    .map(r => `<tr><td>${esc(r.at)}</td><td>${esc(r.game)}</td><td class="${r.ok ? 'ok' : 'bad'}"><b>${esc(r.you)}</b></td></tr>`)
+    .join('');
+  const op = sum.open.length
+    ? `<p class="note">Changed but not answered, so nothing is sent for ${sum.open.length === 1 ? 'it' : 'them'}: ${sum.open
+        .map(r => esc(r.game) + ' @ ' + esc(r.at))
+        .join(', ')}. Go back and press ✓ Yes or pick what it was if you meant to answer.</p>`
+    : '';
+  const body = `${rows ? `<table class="rcSum"><tr><th>at</th><th>the game said</th><th>you said</th></tr>${rows}</table>` : ''}${op}`;
+  return sum.said.length
+    ? procChoose(`Send your answers on ${who}'s run?`, body, [
+        { k: 'send', label: 'Send', primary: true },
+        { k: 'edit', label: '✎ Edit' }
+      ])
+    : procChoose('Nothing answered yet', body, [
+        { k: 'edit', label: '✎ Back to it', primary: true },
+        { k: 'leave', label: 'Leave without sending' }
+      ]);
+}
 function recapSetCall(i, val) {
   const e = recap.events[i];
   if (!e) return;
@@ -630,6 +669,39 @@ function recapSetCall(i, val) {
     e.actual = val;
   }
   recap.dirty = true;
+  recap.said = val ? { i, at: Date.now() } : null;
+  recapSaidShow();
+}
+// the confirmation strip (owner, 2026-12-02: a slipped yes): after every answer, what was said, in words, with Undo and Change
+const RC_SAID_S = 8;
+function recapSaidShow() {
+  let el = $('#rcSaid');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'rcSaid';
+    $('#recapUI').appendChild(el);
+  }
+  const S0 = recap.said,
+    e = S0 && recap.events[S0.i];
+  clearTimeout(recapSaidShow.tm);
+  if (!e || !e.verdict || mode !== 'recap' || Date.now() - S0.at > RC_SAID_S * 1000) {
+    el.classList.add('hide');
+    return;
+  }
+  const what =
+    e.verdict === 'yes'
+      ? `<b>✓ yes</b>, it was <b>${esc(e.name)}</b>`
+      : e.actual === 'not a trick'
+        ? `<b>✗ not a trick</b> <small>(the game said ${esc(e.name)})</small>`
+        : `<b>✗ it was ${esc(e.actual)}</b> <small>(the game said ${esc(e.name)})</small>`;
+  const when = recap.guest
+    ? typeof HUB !== 'undefined' && HUB.nav && HUB.nav.open
+      ? 'sent when you leave this moment, with 10 s to undo'
+      : 'sent when you press Done'
+    : 'kept with your run';
+  el.innerHTML = `<span>You said: ${what} · <small>${when}</small></span><button data-rc="saidundo" data-i="${S0.i}">↶ Undo</button><button data-rc="saidchange" data-i="${S0.i}">✎ Change</button>`;
+  el.classList.remove('hide');
+  recapSaidShow.tm = setTimeout(recapSaidShow, RC_SAID_S * 1000 + 50);
 }
 // A trick the pilot adds starts AT the red line and runs 1.5 s (drag its end to fit). Playback is left alone.
 function recapAddAt(t, len = 1.5) {
@@ -744,7 +816,7 @@ function renderRecapBar() {
           .join(
             ''
           )}</span><button data-rc="then" title="Add the next trick of this combo, starting where this one ends (T)">＋ then…</button><button data-rc="remove" title="Take this off the timeline (Delete key)">🗑 Delete</button>`
-      : `<b>${esc(sel.e.name)} @ ${fmtT(sel.t - T0)}</b>${recapCallSelect(sel.i, sel.e, names)}${recapNewHtml()}${recapChBtn(sel.e.verdict === 'no' ? sel.e.actual : null)}${recapTileHtml(sel, names)}${recapExecBtns(sel.i, sel.e)}<button data-rc="then" title="It was really a combo: add the next trick, starting where this one ends (T)">＋ then…</button>${sel.e.span ? '<button data-rc="unspan" title="Put it back where the game had it">↩ timing</button>' : ''}<button data-rc="remove" title="Take this off the timeline: it was not a trick (Delete key)">🗑 Delete</button>`;
+      : `<b>${esc(sel.e.name)} @ ${fmtT(sel.t - T0)}</b>${recapYesBtn(sel.i, sel.e)}${recapCallSelect(sel.i, sel.e, names)}${recapNewHtml()}${recapChBtn(sel.e.verdict === 'no' ? sel.e.actual : null)}${recapTileHtml(sel, names)}${recapExecBtns(sel.i, sel.e)}<button data-rc="then" title="It was really a combo: add the next trick, starting where this one ends (T)">＋ then…</button>${sel.e.span ? '<button data-rc="unspan" title="Put it back where the game had it">↩ timing</button>' : ''}<button data-rc="remove" title="Take this off the timeline: it was not a trick (Delete key)">🗑 Delete</button>`;
   if (!recap.clips) recapClipsReset();
   const C = recap.clip,
     clipBand =
@@ -793,8 +865,18 @@ const recapExecBtns = (i, e) =>
         `<button data-rc="exec" data-i="${i}" data-x="${x}" ${x === 'CRASH' ? 'title="It was this trick, but it crashed: no points (owner, 2026-11-21)"' : ''} class="${x === 'CRASH' ? 'crash ' : ''}${e.execActual === x ? 'on' : !e.execActual && e.exec === x ? 'was' : ''}">${l}</button>`
     )
     .join('')}</span>`;
+// the two answers look different (owner, 2026-12-02: a slipped yes): ✓ names the trick it confirms; the dropdown only says what else it was
+const recapYesBtn = (i, e) =>
+  `<button data-rc="yes" data-i="${i}" class="rcYes ${e.verdict === 'yes' ? 'on' : ''}" title="Yes: it was a ${esc(e.name)}">✓ Yes${e.verdict === 'yes' ? ', ' + esc(e.name) : ''}</button>`;
+// what the pilot has said about a call, in words, next to it
+const recapSaidHtml = e =>
+  e.verdict === 'yes'
+    ? `<small class="rcSaidTag ok">your answer: ✓ ${esc(e.name)}</small>`
+    : e.verdict === 'no' && e.actual
+      ? `<small class="rcSaidTag bad">your answer: ✗ ${esc(e.actual)}</small>`
+      : '';
 const recapCallSelect = (i, e, names) =>
-  `<select data-rcfix="${i}" class="${e.verdict === 'yes' ? 'ok' : e.verdict === 'no' ? 'bad' : ''}"><option value="">it was…</option><option value="${esc(e.name)}" ${e.verdict === 'yes' ? 'selected' : ''}>✓ ${esc(e.name)} (correct)</option><option ${e.verdict === 'no' && e.actual === 'not a trick' ? 'selected' : ''}>not a trick</option>${names
+  `<select data-rcfix="${i}" class="${e.verdict === 'no' ? 'bad' : ''}" title="It was something else: pick what"><option value="">✗ No, it was…</option><option ${e.verdict === 'no' && e.actual === 'not a trick' ? 'selected' : ''}>not a trick</option>${names
     .filter(n => n !== e.name)
     .map(n => `<option ${e.verdict === 'no' && e.actual === n ? 'selected' : ''}>${n}</option>`)
     .join('')}</select>`;
@@ -851,10 +933,10 @@ function renderRecap() {
           cls = e.verdict === 'yes' ? 'ok' : e.verdict === 'no' ? 'bad' : '',
           unsure = e.conf != null && e.conf < 0.7;
         return `<div class="rvItem ${cls} ${on ? 'on' : ''} ${pk} ${gr}" data-rvkey="${it.kind + it.i}"><span class="t">${fmtT(recapSpanOf(it)[0] - T0)}</span>${gTag}<b>${esc(e.name)}</b> <small>${e.exec}${e.obstacle ? ' · ' + e.obstacle : ''}${e.flag ? ' · <span style="color:#ff8b7d">you flagged this</span>' : e.maybe ? ' · <span style="color:#7fd0f2">maybe: the trick library\'s guess, not scored</span>' : unsure ? ' · <span style="color:#ffd34d">the game wasn\'t sure</span>' : ''}</small>
-        <div class="row"><button data-rc="yes" data-i="${it.i}" title="It was this trick">✓</button><button data-rc="go" data-k="call" data-i="${it.i}" title="Play it">▶</button>${recapCallSelect(it.i, e, names)}${recapExecBtns(it.i, e)}${thenB}</div></div>`;
+        ${recapSaidHtml(e)}<div class="row">${recapYesBtn(it.i, e)}<button data-rc="go" data-k="call" data-i="${it.i}" title="Play it">▶</button>${recapCallSelect(it.i, e, names)}${recapExecBtns(it.i, e)}${thenB}</div></div>`;
       })
       .join('')}
-    <div class="row"><button data-rc="allyes" class="ghost" title="Mark every call you haven't judged as correct">✓ The rest were right</button>${recapHiddenN() ? `<button data-rc="restore" class="ghost" title="Put every deleted trick back on the timeline">↩ Bring back deleted (${recapHiddenN()})</button>` : ''}</div>
+    <div class="row">${recap.guest ? '' : `<button data-rc="allyes" class="ghost" title="Mark every call you haven't judged as correct">✓ The rest were right</button>`}${recapHiddenN() ? `<button data-rc="restore" class="ghost" title="Put every deleted trick back on the timeline">↩ Bring back deleted (${recapHiddenN()})</button>` : ''}</div>
     <div class="row"><button data-rc="export" class="ghost">Export</button>${recap.guest ? '<button data-rc="upload" class="ghost" title="Send your verdicts on this run to the project">↑ Upload</button>' : ghMenus() ? '<button data-rc="upload" class="ghost">↑ Upload</button>' : ''}<button data-rc="close" class="primary">Done</button></div>
     <p class="note" id="recapMsg">${recap.guest ? 'Your verdicts on this run go to the project when you press ↑ Upload or Done.' : ghMenus() ? (gh.enabled && gh.token ? 'Labels upload when you press Done.' : 'Uploads are off (Options) — labels are kept in this browser; Export saves a file.') : tel.on ? 'Your answers are shared with the project along with the flight when you press Done.' : 'Your answers are kept in this browser; Export saves a file. Turn on sharing in Options to send them.'}</p>
     <p class="note"><kbd>Space</kbd> play/pause · <kbd>←</kbd><kbd>→</kbd> 1 s · <kbd>,</kbd><kbd>.</kbd> frame · <kbd>[</kbd><kbd>]</kbd> trick · <kbd>A</kbd> add at the red line · <kbd>T</kbd> then… (combo) · <kbd>+</kbd><kbd>−</kbd> zoom · <kbd>Del</kbd> remove · <kbd>L</kbd> loop · <kbd>C</kbd> camera · <kbd>S</kbd> split into clips · <kbd>I</kbd><kbd>O</kbd> trim clip</p>`;
@@ -1080,6 +1162,7 @@ function recapSave(force) {
         labels: pl.run.labels
       })
     );
+    answersLog(recap.id, recap.started, { runOf: null, own: true, map: MAP_ID }, pl.run.labels);
   }
   learnQueue({
     id: recap.id,
@@ -1473,6 +1556,26 @@ document.addEventListener('click', e => {
           ? { kind: 'miss', i, t: recap.flags[i].t, f: recap.flags[i] }
           : { kind: 'call', i, t: recap.events[i].t, e: recap.events[i] }
       );
+    if (a === 'saidundo') {
+      recapSetCall(i, null);
+      renderRecap();
+      return;
+    }
+    if (a === 'saidchange') {
+      const it = { kind: 'call', i, t: recap.events[i].t, e: recap.events[i] };
+      recapPlay(it);
+      renderRecap();
+      const sel =
+        document.querySelector(`.rvItem[data-rvkey="call${i}"] select[data-rcfix]`) || document.querySelector(`select[data-rcfix="${i}"]`);
+      if (sel) {
+        sel.scrollIntoView({ block: 'nearest' });
+        sel.focus();
+        try {
+          sel.showPicker();
+        } catch {}
+      }
+      return;
+    }
     if (a === 'yes') {
       const ev = recap.events[i];
       recapSetCall(i, ev.name);
@@ -1502,7 +1605,9 @@ document.addEventListener('click', e => {
     }
     if (a === 'export') saveFile(`run-review-${recap.id}.json`, JSON.stringify(recapPayload()));
     if (a === 'upload' && recap.guest) {
-      reviewerSave();
+      const sum = recapSummaryRows();
+      if (!sum.said.length) reviewerSave();
+      else recapSummaryAsk(sum).then(k => k === 'send' && reviewerSave());
       return;
     }
     if (a === 'upload') {

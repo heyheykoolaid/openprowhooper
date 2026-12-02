@@ -59,6 +59,102 @@ const HUB_SECS = [
   },
   { id: 'feedback', name: 'Feedback', who: 'owner', hint: "Pilots' written feedback, the last 7 days." }
 ];
+// My answers (owner, 2026-12-02: a slipped yes): every answer this browser has sent, on your own runs and other pilots', newest first,
+// each changeable: a change sends one new label for the same moment, and only a person's newest word on a moment counts (tools/evidence.js)
+HUB_SECS.splice(1, 0, {
+  id: 'answers',
+  name: 'My answers',
+  who: 'all',
+  hint: 'Every answer you have sent, newest first. Spotted a slip? Pick the right answer and press Send change: your newest answer on a moment is the one that counts.'
+});
+const ANS_MAX = 500;
+function answersLog(flight, started, info, labels) {
+  if (!flight || !Array.isArray(labels)) return;
+  const L = store.get('myAnswers', []),
+    now = Date.now();
+  for (const l of labels) {
+    if (!l || l.undone || l.verdict === 'unlabelled' || !(l.verdict === 'yes' || (l.verdict === 'no' && l.actual))) continue;
+    const id = `${flight}@${(+l.repStart || 0).toFixed(1)}@${l.target}`;
+    const k = L.findIndex(x => x.id === id);
+    const row = { id, flight: String(flight).slice(0, 40), started: started || null, at: now, ...info, l };
+    if (k >= 0) L.splice(k, 1);
+    L.unshift(row);
+  }
+  store.set('myAnswers', L.slice(0, ANS_MAX));
+}
+const ansSaid = l => (l.verdict === 'yes' ? '✓ yes' : l.actual === 'not a trick' ? '✗ not a trick' : '✗ ' + l.actual);
+function answersHtml() {
+  const L = store.get('myAnswers', []),
+    names = abcSort(ALL_TRICKS().map(t => nameOf(t))),
+    f = (HUB.f.q || '').toLowerCase();
+  const rows = L.filter(x => !f || `${x.l.target} ${x.l.actual} ${x.runOf || ''}`.toLowerCase().includes(f))
+    .slice(0, 150)
+    .map(x => {
+      const l = x.l,
+        tgt = l.target === 'unknown' ? '' : l.target,
+        cur = l.verdict === 'yes' ? '__yes' : l.actual;
+      const opts = [
+        tgt ? `<option value="__yes" ${cur === '__yes' ? 'selected' : ''}>✓ yes, ${esc(tgt)}</option>` : '',
+        `<option ${cur === 'not a trick' ? 'selected' : ''}>not a trick</option>`,
+        ...names.filter(n => n !== tgt).map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`)
+      ].join('');
+      return `<div class="hubRow ansRow"><div><b>${tgt ? `The game said ${esc(tgt)}` : 'You added a trick'} · you said <span class="${l.verdict === 'yes' ? 'ok' : 'bad'}">${esc(ansSaid(l))}</span></b><small>${x.own ? 'your run' : esc(x.runOf || 'a pilot') + "'s run"} · ${esc(hubMapT(x.map))} · at ${fmtT(+l.repStart || 0)} · ${hubAgo(x.at)}${x.changed ? ' · changed' : ''}</small></div><span><select data-anspick="${esc(x.id)}">${opts}</select><button data-anssend="${esc(x.id)}" class="ghost" disabled>Send change</button></span></div>`;
+    })
+    .join('');
+  return `<div class="hubFilters"><input data-hubf="q" type="search" placeholder="Search tricks or pilots" value="${esc(HUB.f.q || '')}"></div><div class="hubList" id="hubList">${rows || '<p class="note">Nothing sent from this browser yet. Answers you give in your runs (with sharing on) and on other pilots\' runs show up here.</p>'}</div>`;
+}
+async function answersChange(id, val) {
+  const L = store.get('myAnswers', []),
+    x = L.find(y => y.id === id);
+  if (!x || !val) return;
+  const l = x.l,
+    yes = val === '__yes' || val === l.target;
+  const nl = { ...l, verdict: yes ? 'yes' : 'no', actual: yes ? l.target : val, via: 'answer-change', changedFrom: ansSaid(l) };
+  if (nl.verdict === l.verdict && nl.actual === l.actual) return;
+  if (x.own && !tel.on) {
+    flash('<b>SHARING IS OFF</b><small>turn on sharing in Options to send changes to your own runs</small>', 'near');
+    return;
+  }
+  const stamp = `${String(x.flight)
+    .replace(/[^A-Za-z0-9_-]/g, '')
+    .slice(0, 30)}-fix-${telPilot()}-${Date.now().toString(36)}`;
+  // queued (it waits in this browser until a drop-off answers): the list changes at once
+  telQueue(
+    'labels',
+    stamp,
+    {
+      format: 'pro-whooper-flight-labels/1',
+      build: '0.1',
+      flight: x.flight,
+      started: x.started || new Date().toISOString(),
+      pilot: telPilot(),
+      name: pilotName() || null,
+      labels: [nl]
+    },
+    true
+  ).catch(() => {});
+  x.l = nl;
+  x.at = Date.now();
+  x.changed = true;
+  store.set('myAnswers', L);
+  flash(`<b>CHANGED</b><small>now: ${esc(ansSaid(nl))}</small>`, 'ok');
+  hubRender();
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t || !t.dataset || t.dataset.anspick === undefined) return;
+  const b = document.querySelector(`[data-anssend="${CSS.escape(t.dataset.anspick)}"]`);
+  if (b) {
+    b.disabled = false;
+    b.classList.add('primary');
+  }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-anssend]');
+  if (!b) return;
+  const s = document.querySelector(`[data-anspick="${CSS.escape(b.dataset.anssend)}"]`);
+  if (s) answersChange(b.dataset.anssend, s.value);
+});
 const HUB_UNDO_S = 10,
   HUB_MINE = 12;
 const HUB = Object.assign(
@@ -494,6 +590,7 @@ function hubOpen(sec) {
   if (!LB.runs && HUB.sec !== 'board') hubLoad('board');
 }
 function hubCount(id) {
+  if (id === 'answers') return null;
   if (id === 'bot' || id === 'feedback' || id === 'trick' || id === 'viewer') return id === 'feedback' && desk.fb ? desk.fb.length : null;
   if ((id === 'queue' || id === 'flights' || id === 'disagree') && !desk.list) return null;
   if (id === 'mine' && !HUB.mine) return null;
@@ -517,7 +614,8 @@ function hubRender() {
     return `${k && S0[k - 1].who !== s.who ? '<div class="hubKey">with the owner key</div>' : ''}<button data-hubsec="${s.id}" class="${s.id === sec.id ? 'on' : ''}">${esc(s.name)}${n ? ` <b>${n}</b>` : ''}</button>`;
   }).join('');
   let body = '';
-  if (sec.id === 'bot')
+  if (sec.id === 'answers') body = answersHtml();
+  else if (sec.id === 'bot')
     body = `<p class="note">${needPlaygroundQuiet() ? 'Judge the Bot runs on the playground: switch map in Maps first.' : 'Opens Judge the Bot: the bot flies a trick, you say whether it was that trick.'}</p><div class="row"><button data-hub="bot" class="primary" ${needPlaygroundQuiet() ? 'disabled' : ''}>▶ Judge the Bot</button></div>`;
   else if (sec.id === 'feedback')
     body = desk.fb
@@ -552,7 +650,7 @@ function hubRender() {
   }
   el.innerHTML = `<div class="hubTop"><h2>Review Hub</h2><span class="note hubMe">${pilotName() ? badgeLine(pilotName()) + ' · ' : ''}You judged <b>${q.n}</b> today</span>${pend ? `<button data-hub="undo" class="ghost" title="Take back your verdicts on ${esc(pend.title)} before they are sent">↶ Undo ${esc(pend.title.slice(0, 30))} (${Math.max(0, Math.ceil((pend.due - Date.now()) / 1000))} s)</button>` : ''}<button data-hub="close">Back</button></div>
     <div class="hubCols"><div class="hubSide">${side}</div><div class="hubMain"><p class="note">${esc(sec.hint)}</p>${body}
-    <p class="note hubKeys">In the player: <kbd>Y</kbd> it was that trick · <kbd>N</kbd> not a trick · <kbd>Shift</kbd>+<kbd>→</kbd> next · <kbd>Shift</kbd>+<kbd>←</kbd> previous · <kbd>Esc</kbd> back here${owner ? '' : ''}</p></div></div>`;
+    <p class="note hubKeys">In the player: <kbd>Y</kbd> yes, the call that is playing · <kbd>N</kbd> not a trick · <kbd>Shift</kbd>+<kbd>→</kbd> next · <kbd>Shift</kbd>+<kbd>←</kbd> previous · <kbd>Esc</kbd> back here${owner ? '' : ''}</p></div></div>`;
   const L = $('#hubList');
   if (L) {
     L.scrollTop = HUB.scroll[sec.id] || 0;
@@ -863,10 +961,14 @@ addEventListener(
       return;
     }
     if (e.code === 'KeyY' || e.code === 'KeyN') {
+      // only the call that is playing (owner, 2026-12-02: a slipped yes; it used to fall back to the first unanswered call)
       const k = recap.play && recap.play.key,
-        it = recapItems().find(x => x.kind === 'call' && 'call' + x.i === k) || recapItems().find(x => x.kind === 'call' && !x.e.verdict);
-      if (!it) return;
+        it = recapItems().find(x => x.kind === 'call' && 'call' + x.i === k);
       e.preventDefault();
+      if (!it) {
+        flash('<b>PICK A CALL FIRST</b><small>click it in the list (or ▶), then Y / N</small>', 'near');
+        return;
+      }
       recapSetCall(it.i, e.code === 'KeyY' ? it.e.name : 'not a trick');
       renderRecap();
     }
@@ -898,7 +1000,10 @@ window.__pw.hub = {
   },
   keep: () => hubKeepRun(),
   load: s => hubLoad(s),
-  mine: () => hubLoadMine()
+  mine: () => hubLoadMine(),
+  guest: (rows, events, of) => guestOpen(rows, events, of, true),
+  answersLog: (f, st, info, labels) => answersLog(f, st, info, labels),
+  answersChange: (id, v) => answersChange(id, v)
 };
 
 // ============================================================ Review badges (owner, 2026-11-20): pixel Skittles by reviews
