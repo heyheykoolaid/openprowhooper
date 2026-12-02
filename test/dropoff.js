@@ -41,8 +41,8 @@
   { const { boardFrom, scoreFile } = await import('../tools/dropoff-worker.mjs');
     const sc = (extra = {}) => ({ format: 'pro-whooper-score/1', name: 'Tester One', pilot: 'abc123xyz', score: 12345, map: 'school', mode: 'session', sheet: [{ name: 'Flip', exec: 'CLEAN', net: 50 }], ...extra });
     const n0 = calls.length; r = await post({ kind: 'score', payload: sc({ evil: 1 }) }, { ip: '7.7.7.1' });
-    const url = calls[calls.length - 1].url.split('/contents/')[1];
-    check('a posted score is filed under leaderboard/<day>/ with the board entry in its name', r.status === 200 && calls.length === n0 + 1 && /^leaderboard\/\d{4}-\d\d-\d\d\/00012345-school-[A-Za-z0-9_-]+-abc123xyz-\d+\.json$/.test(url), url);
+    const url = calls[n0].url.split('/contents/')[1];   // then the board history card (leaderboard-index/<month>.json: test/boards.js)
+    check('a posted score is filed under leaderboard/<day>/ with the board entry in its name', r.status === 200 && calls.length >= n0 + 1 && /^leaderboard\/\d{4}-\d\d-\d\d\/00012345-school-[A-Za-z0-9_-]+-abc123xyz-\d+\.json$/.test(url), url);
     for (const [why, bad] of [['a free-fly score', { mode: 'free' }], ['a silly score', { score: 99999999 }], ['a fractional score', { score: 1.5 }], ['a name with markup', { name: '<img src=x>' }], ['a path as the map', { map: '../x' }], ['an odd pilot id', { pilot: '../../x' }]]) { r = await post({ kind: 'score', payload: sc(bad) }, { ip: '7.7.7.2' }); check(`${why} is refused`, r.status === 400); }
     const names = [scoreFile(sc(), 1794930000000), scoreFile(sc({ score: 20000 }), 1794930001000), scoreFile(sc({ name: 'Other', pilot: 'zzzzzz1', score: 15000 }), 1794930002000), scoreFile(sc({ map: 'playground', score: 7 }), 1794930003000), '../../secret.json', 'README.md', '00000001-school-PGI-!!!-1.json'];
     const B = boardFrom(names); check('the board is each pilot\'s best per map, highest first, junk ignored', B.length === 3 && B[0].score === 20000 && B[0].name === 'Tester One' && B[1].name === 'Other' && B[2].map === 'playground', JSON.stringify(B.map(e => [e.name, e.score, e.map])));
@@ -52,7 +52,7 @@
     r = await get('/board'); const jb = await r.json(); check('GET /board answers with names and scores only', r.status === 200 && jb.runs.length === 3 && !JSON.stringify(jb).includes('secret') && Object.keys(jb.runs[0]).sort().join() === 'at,id,map,name,score');
     r = await get('/board?day=../../x'); check('a bad day is refused', r.status === 400);
     r = await get('/board?day=2026-01-01'); check('earlier days cannot be read (no history)', r.status === 400);
-    r = await get('/run?day=2026-01-01&id=' + B[0].id); check('nor can a run from an earlier day', r.status === 400);
+    r = await get('/run?day=2099-01-01&id=' + B[0].id); check('nor a run from a day still to come (earlier days can be opened since 2026-12-01: test/boards.js)', r.status === 400);
     const TODAY = new Date().toISOString().slice(0, 10);
     r = await get('/run?day=' + TODAY + '&id=' + B[0].id); const jr = await r.json(); check('GET /run returns one posted run, known fields only', r.status === 200 && jr.score === 12345 && !('secretField' in jr));
     for (const bad of ['../../telemetry/inbox/flight/x', 'README', '00012345-school-VGVzdGVy-abc123xyz-1794930000000/../../x']) { const m = calls.length; r = await get('/run?day=' + TODAY + '&id=' + encodeURIComponent(bad)); check(`GET /run cannot be pointed at "${bad.slice(0, 24)}…"`, r.status === 400 && calls.length === m); }

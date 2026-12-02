@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -960,6 +960,27 @@ its sheet, ▶ next to each run (`lbPlay`) watches it at once (from another map,
 reloads into the right map, `store 'lbPending'` / `'layoutOffOnce'`), "Watch the run" plays it in the replay viewer as a guest (`recap.guest`: never saved, reviewed or shared;
 only on the map it was flown on). Board text is other people's: always `esc()`. The relay must be redeployed in
 Cloudflare when `tools/dropoff-worker.mjs` changes (docs/DROPOFF-SETUP.md).
+
+## The boards (owner, 2026-12-01: "jazz up the leaderboards", everything but racing a ghost; src/boards.js, `scoreCard` / `indexAdd` / `boardsGet` in tools/dropoff-worker.mjs, tools/boardindex.js, tools/boardverify.js; test/boards.js)
+The relay cards every posted run into `leaderboard-index/<YYYY-MM>.json` in the data repo (`pro-whooper-boardindex/1`: day, id, name, pilot id,
+map, score, time, K.W.A.D. letters, chains (`ch`: INFINITY LOOPS / BIG BEN counts), no bumps, best combo `cb` / `cn`, INVERTED seconds `iv` and
+longest `ib`, gaps, best trick `bt`, the tricks landed `tr`; text cleaned to plain characters; GET, add, PUT with its sha, three tries on a 409),
+and **GET /boards** serves the last 24 months of cards plus `leaderboard-index/verified.json` (cached 60 s). **GET /run** now opens any past day's
+run. Runs posted from this build send `totals.combo`, `comboN`, `invBest`, `chains` (the open combo when the clock runs out counts). The board
+screen (Daily leaderboard button, now **LEADERBOARDS**): tabs Today (still from GET /board, so an old relay keeps working) / Yesterday / This week
+(Monday 00:00 UTC) / Season (the calendar month, UTC) / All time / Records / Me (`store 'lbTab'`); one row per pilot NAME (pilots on two devices
+have two ids); a podium for the top three, Skittle badges, 🏆 for every past season's top three on a map (by name), chips (✓ verified, K.W.A.D.,
+∞ LOOPS / BIG BEN, no bumps), your row outlined and a rival line ("Next up: X, N more to pass them"). Records per map: highest score, biggest combo,
+best single trick, most / longest INVERTED, most gaps, best no-bump run, first K.W.A.D. complete, and today's "first to land" each trick. Me:
+personal best per map with its all-time rank, trophies. **Beat this link** in a run's panel: `#beat=<day>~<id>` opens the board on that run and
+keeps the challenge (`store 'lbBeat'`): a banner on that map's board, a line on the results screen, cleared once beaten and posted. **Yesterday's
+champions** go under the main menu's News (`#menuChamps`, shown even with no news). **Verified**: `node tools/boardverify.js <data repo> --write`
+re-flies every posted replay not yet checked and writes verified.json: the parts add up to the total, the sheet to the trick score, every trick
+about its book value (x2 either way; lap tricks whole quarters), at least 80 % of the calls come out the same, K.W.A.D. letters found (a missing
+one only where a call was not reproduced). A failed run just has no tick. First pass: runs from before ~11-24 mostly fail the re-fly (the detector
+has changed a lot since), recent ones pass. `node tools/boardindex.js <data repo> --write` builds the month files from the runs (the backfill).
+The weekly scheduled task should run boardverify and push verified.json to the data repo (its prompt still needs that step: changing a scheduled task needs the owner's go-ahead). **Redeploy the relay** (the workflow does it once its
+secrets are set).
 
 ## Learning from every pilot (tools/community.js, community/, Judge the community) — docs/DATA.md
 The project's main loop: everything pilots send (flights with their calls, Watcher confidence and F/Q flags, review

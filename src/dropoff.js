@@ -953,6 +953,7 @@ function lbSessionOver(r) {
   const rows = recap.trace;
   let i0 = rows.findIndex(x => x[13]);
   i0 = Math.max(0, (i0 < 0 ? 0 : i0) - TRACE_HZ);
+  const cb = combo.active && (!r.comboBest || combo.pts > r.comboBest.pts) ? { pts: combo.pts, n: combo.names.length } : r.comboBest; // the combo still open when the clock ran out counts too
   LB.last = {
     id: recap.id,
     total: Math.round(r.total),
@@ -970,7 +971,11 @@ function lbSessionOver(r) {
       inverted: r.invBonus || 0,
       invertedN: r.invN || 0,
       streak: +r.maxStreak.toFixed(2),
-      obstacles: r.uniqueObs.size
+      obstacles: r.uniqueObs.size,
+      combo: (cb && cb.pts) || 0,
+      comboN: (cb && cb.n) || 0,
+      invBest: r.invBest || 0,
+      chains: (r.chains || []).reduce((o, c) => ((o[c.title] = (o[c.title] || 0) + 1), o), {})
     },
     sheet: r.log
       .filter(x => x.net || x.exec === 'CRASH')
@@ -1028,7 +1033,7 @@ function lbResultsBox() {
             ? 'Leaderboard names use letters, numbers, spaces and _ . - (2 to 24). Change yours in Options.'
             : '';
   el.innerHTML = `<h3>TODAY'S LEADERBOARD <small>${esc(lbMapTitle(L.map))} · resets 00:00 UTC</small></h3>
-    ${runs.length ? `<table class="lbT">${lbRows(runs, 5, name)}</table>` : `<p class="note">${esc(LB.msg || 'No runs posted on this map yet today. Yours could be first.')}</p>`}
+    ${bdBeatNote(L)}${runs.length ? `<table class="lbT">${lbRows(runs, 5, name)}</table>` : `<p class="note">${esc(LB.msg || 'No runs posted on this map yet today. Yours could be first.')}</p>`}
     <div class="row">${done ? `<span class="note">✓ ${esc(done)}</span>` : can && !why ? `<button data-lb="post" class="primary">Post this run as ${esc(name)}</button>` : ''}<button data-lb="open">Full leaderboard</button></div>
     <p class="note">${done ? '' : why || 'Posting puts your pilot name, score, scoring sheet and the replay of this run on the public board for the day.'}</p>`;
 }
@@ -1069,6 +1074,11 @@ async function lbPost() {
     });
     if (r.status === 200) {
       LB.posted[L.id] = `Posted: ${L.total.toLocaleString()} as ${name}`;
+      if (BD.beat && BD.beat.map === L.map && L.total > BD.beat.score) {
+        BD.beat = null; // beaten and posted: the challenge is done
+        store.set('lbBeat', null);
+      }
+      BD.at = 0;
       await lbLoad(lbToday());
     } else
       msg =
@@ -1113,22 +1123,23 @@ function lbOpen(from) {
   show('#lbScreen');
   lbRender();
   lbLoad(lbToday()).then(lbRender);
+  bdLoad().then(lbRender);
 }
 function lbRender() {
   const el = $('#lbPanel');
   if (!el) return;
   const ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden),
     V = S.MAPS[LB.view] ? LB.view : MAP_ID,
-    runs = (LB.runs || []).filter(e => e.map === V),
     R = LB.open,
-    th = (window.PW_MAPTHUMBS || {})[V];
-  const count = id => (LB.runs || []).filter(e => e.map === id).length;
-  el.innerHTML = `<h2>DAILY LEADERBOARD</h2>
-    <p class="note">Best 2:00 Session per pilot. Today's board only: a new one starts every day at 00:00 UTC. Scores are what each player's game reported. Click a run to see how it was scored and watch it.</p>
-    <div class="lbCar"><button class="mapArrow" data-lb="prev" aria-label="previous map">‹</button><div class="lbHead" ${th ? `style="background-image:url('${th}')"` : ''}><b>${esc(lbMapTitle(V))}</b><small>${LB.runs ? `${runs.length} pilot${runs.length === 1 ? '' : 's'} today` : LB.msg ? 'board not reachable' : 'loading…'}${V === MAP_ID ? ' · you are here' : ''}</small></div><button class="mapArrow" data-lb="next" aria-label="next map">›</button></div>
-    <div class="mapDots">${ids.map(id => `<button data-lbmap="${id}" class="${id === V ? 'on' : ''}" title="${esc(lbMapTitle(id))}${LB.runs ? ' · ' + count(id) : ''}" aria-label="${esc(lbMapTitle(id))}"></button>`).join('')}<button data-lb="refresh" class="lbRefresh" title="Refresh">↻</button></div>
+    th = (window.PW_MAPTHUMBS || {})[V],
+    n = bdCount(V),
+    when = { today: 'today', yday: 'yesterday', week: 'this week', month: 'this season', all: 'all time' }[BD.tab] || 'today';
+  el.innerHTML = `<h2>LEADERBOARDS</h2>
+    <p class="note">Best 2:00 Session per pilot. Days start at 00:00 UTC, weeks on Monday, seasons on the 1st. Scores are what each player's game reported; ✓ verified means the weekly check re-flew the replay and got the same tricks. Click a run to see how it was scored and watch it.</p>
+    <div class="lbCar"><button class="mapArrow" data-lb="prev" aria-label="previous map">‹</button><div class="lbHead" ${th ? `style="background-image:url('${th}')"` : ''}><b>${esc(lbMapTitle(V))}</b><small>${LB.runs || BD.data ? `${n} pilot${n === 1 ? '' : 's'} ${BD.tab === 'records' || BD.tab === 'me' ? 'today' : when}` : LB.msg ? 'board not reachable' : 'loading…'}${V === MAP_ID ? ' · you are here' : ''}</small></div><button class="mapArrow" data-lb="next" aria-label="next map">›</button></div>
+    <div class="mapDots">${ids.map(id => `<button data-lbmap="${id}" class="${id === V ? 'on' : ''}" title="${esc(lbMapTitle(id))} · ${bdCount(id)}" aria-label="${esc(lbMapTitle(id))}"></button>`).join('')}<button data-lb="refresh" class="lbRefresh" title="Refresh">↻</button></div>
     ${(k => (k ? `<div class="kwadBox"><small>TODAY'S K.W.A.D. ON ${esc(lbMapTitle(V)).toUpperCase()} · ALL FOUR +3,000</small>${kwadHtml(k)}</div>` : ''))(S.dailyKwad(V, kwadDay()))}
-    <div class="lbCols"><div>${runs.length ? `<table class="lbT"><tr><th>#</th><th>Pilot</th><th>Score</th><th></th></tr>${lbRows(runs, 100, pilotName())}</table>` : `<p class="note">${esc(LB.msg || `No runs posted on ${lbMapTitle(V)} today. Fly a 2:00 Session there and post it from the results screen.`)}</p>`}</div>
+    ${bdTabsHtml()}<div class="lbCols"><div>${BD.tab === 'today' && !LB.runs && !BD.data ? `<p class="note">${esc(LB.msg || 'Loading…')}</p>` : bdBoardHtml(V)}</div>
     <div id="lbRun">${R ? lbRunHtml(R) : '<p class="note">Pick a run.</p>'}</div></div>
     <div class="row"><button data-lb="close" class="primary">Back</button></div>`;
 }
@@ -1142,21 +1153,27 @@ function lbRunHtml(R) {
     num = v => (Number.isFinite(+v) ? (+v).toLocaleString() : '—');
   return `<h3>${esc(p.name)} · ${num(p.score)}</h3>
     <p class="note">${esc(lbMapTitle(p.map))}${T.trick != null ? ` · trick score ${num(T.trick)} × switch ${esc(T.switchMult)} + K.W.A.D. ${num(T.kwad)}` : ''}${T.streak != null ? ` · max streak ×${esc(T.streak)}` : ''}${T.obstacles != null ? ` · obstacles ${esc(T.obstacles)}` : ''}</p>
-    <div class="row">${canWatch ? '<button data-lb="watch" class="primary">▶ Watch the run</button>' : `<span class="note">${p.trace && p.map === MAP_ID && MAP_EDITS ? 'A community map is loaded: pick the official map in Maps to watch runs.' : p.trace ? 'Flown on ' + esc(lbMapTitle(p.map)) + ': switch to that map (Maps) to watch it.' : 'No replay was posted with this run.'}</span>`}</div>
+    <div class="row">${R.day || LB.day ? `<button class="bdBeatBtn" data-bdbeat="${esc(R.id)}" data-bdday="${esc(R.day || LB.day)}" title="A link that opens this run on the board, for someone to beat">🔗 Beat this link</button>` : ''}${canWatch ? '<button data-lb="watch" class="primary">▶ Watch the run</button>' : `<span class="note">${p.trace && p.map === MAP_ID && MAP_EDITS ? 'A community map is loaded: pick the official map in Maps to watch runs.' : p.trace ? 'Flown on ' + esc(lbMapTitle(p.map)) + ': switch to that map (Maps) to watch it.' : 'No replay was posted with this run.'}</span>`}</div>
     <ol class="lbSheet">${sheet.map(x => `<li>${esc(x.name)}${x.obstacle ? ' <small>' + esc(x.obstacle) + '</small>' : ''} <span class="${/^[A-Z]+$/.test(x.exec) ? x.exec : ''}">${esc(x.exec)}</span> +${num(x.net)}</li>`).join('') || '<li>no scoring sheet</li>'}</ol>`;
 }
-async function lbPick(id) {
+async function lbPick(id, day) {
   if (!/^[A-Za-z0-9_-]{10,140}$/.test(id) || !lbBase()) return;
-  LB.open = { id, loading: true };
+  day = /^\d{4}-\d\d-\d\d$/.test(day || '') ? day : LB.day || lbToday();
+  LB.open = { id, loading: true, day };
   lbRender();
   try {
-    const r = await fetch(`${lbBase()}/run?day=${LB.day || lbToday()}&id=${encodeURIComponent(id)}`);
+    const r = await fetch(`${lbBase()}/run?day=${day}&id=${encodeURIComponent(id)}`);
     if (!r.ok) throw 0;
     const run = await r.json();
     if (!run || typeof run.name !== 'string') throw 0;
-    if (LB.open && LB.open.id === id) LB.open = { id, run };
+    if (LB.open && LB.open.id === id) LB.open = { id, run, day };
   } catch {
-    if (LB.open && LB.open.id === id) LB.open = { id, error: 'Could not load that run.' };
+    if (LB.open && LB.open.id === id)
+      LB.open = {
+        id,
+        day,
+        error: day === lbToday() ? 'Could not load that run.' : 'Could not load that run (older runs come with the next relay update).'
+      };
   }
   lbRender();
 }
@@ -1531,9 +1548,9 @@ document.addEventListener('keydown', e => {
 });
 // ▶ next to a run on the board: watch it straight away. A run flown on another map (or on the standard map while the
 // pilot has their own layout loaded) asks first, then reloads into the right map and carries on (store 'lbPending').
-async function lbPlay(id, map) {
+async function lbPlay(id, map, d) {
   if (!/^[A-Za-z0-9_-]{10,140}$/.test(id) || !S.MAPS[map]) return;
-  const day = LB.day || lbToday();
+  const day = /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : LB.day || lbToday();
   if (map !== MAP_ID || MAP_EDITS) {
     const q =
       map !== MAP_ID
@@ -1551,7 +1568,7 @@ async function lbPlay(id, map) {
     return;
   }
   LB.view = map;
-  await lbPick(id);
+  await lbPick(id, day);
   await lbWatch();
 }
 setTimeout(async () => {
@@ -1562,7 +1579,7 @@ setTimeout(async () => {
   lbOpen('menu');
   LB.view = P.map;
   LB.day = P.day;
-  await lbPick(P.id);
+  await lbPick(P.id, P.day);
   await lbWatch();
 }, 1500);
 async function lbWatch() {
@@ -2312,7 +2329,7 @@ document.addEventListener('click', e => {
   {
     const pb = e.target.closest('[data-lbplay]');
     if (pb) {
-      lbPlay(pb.dataset.lbplay, pb.dataset.lbmap);
+      lbPlay(pb.dataset.lbplay, pb.dataset.lbmap, pb.dataset.lbday);
       return;
     }
   }
@@ -2322,7 +2339,7 @@ document.addEventListener('click', e => {
     const a = b.dataset.lb;
     if (a === 'post') lbPost();
     if (a === 'open') lbOpen();
-    if (a === 'refresh') lbLoad(lbToday()).then(lbRender);
+    if (a === 'refresh') Promise.all([lbLoad(lbToday()), bdLoad(true)]).then(lbRender);
     if (a === 'watch') lbWatch();
     if (a === 'prev' || a === 'next') lbView(a === 'next' ? 1 : -1);
     if (a === 'close') {
@@ -2347,7 +2364,7 @@ document.addEventListener('click', e => {
     if ($('#lbScreen').classList.contains('hide')) {
       lbOpen('results');
     }
-    lbPick(row.dataset.lbrun);
+    lbPick(row.dataset.lbrun, row.dataset.lbday);
   }
   const act = e.target.closest('[data-act]');
   if (act && act.dataset.act === 'board') lbOpen('menu');

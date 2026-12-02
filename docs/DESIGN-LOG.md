@@ -1299,3 +1299,11 @@ INFINITY LOOPS / BIG BEN, no-bump run (needs the posted sheet on the board: a re
 relay or in the weekly run and mark runs whose score the game reproduces (a tick), so cheats sink without banning anyone; (6) social:
 race a board run's ghost, rivals (the pilot just above you), a "beat this" share link, a daily champion call-out on the main menu
 news; (7) seasons: monthly resets with a trophy for the top three per map. Open: the owner's pick.
+
+### The boards, built (owner, 2026-12-01: "I like everything but the racing, I don't mind having to update the relay")
+Built all of the list except racing the leader's ghost. Decisions made on the way: the relay keeps the history as monthly card files in the
+data repo (no KV needed; the files are also what the weekly check and the backfill read); one row per pilot NAME, as the board always was by
+name (some pilots post from two devices); the week starts Monday 00:00 UTC and a season is the calendar month (UTC); trophies go to each
+finished season's top three per map; "verified" is re-fly-based and only ever adds a tick (no run is hidden for failing); records for combo and
+INVERTED start with runs posted from this build (older runs did not send them). Open: whether old runs that fail only because the detector has
+changed since should get a "from before the check" mark instead of nothing.

@@ -4,12 +4,14 @@ How this file works: one list, in the order to do things. When an item is done, 
 line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LOG.md (the rolling design doc) on the day they are made.
 
 ## Now
+0. **The boards** built 2026-12-01 (src/boards.js, test/boards.js). Left: **redeploy the relay** (history, /boards, any-day runs),
+   and decide whether old runs that fail the re-fly only because the detector changed get a mark of their own.
 1. ~~**Train mode, presentation pass**~~ (owner, 2026-11-21). All nine built 2026-11-21: the intro (full speed twice, one slow pass,
    then **examples**), a cue per step, arrows only on the moving stick, the sticks-big view, a scrubbable player, **"connect it"** as
    try 5, the **stick view in Mode 1-4**, and the **ladder** (walked / landed / learned) in the Tricktionary. Left: the owner's edit of
    the cue wording (`COACH_CUES` in src/coach.js), and Train is still shown to three pilots only.
-2. ~~**Daily K.W.A.D.**~~ built 2026-11-21 (test/kwad.js). Open: a K.W.A.D. mark on the board (needs the posted run to carry its
-   letters and a relay change); the owner's look at the pools.
+2. ~~**Daily K.W.A.D.**~~ built 2026-11-21 (test/kwad.js); the K.W.A.D. mark on the board came with the boards (2026-12-01). Open:
+   the owner's look at the pools.
 3. ~~More Warehouse: moving conveyor and the detail pass~~ done 2026-11-21 (gapcheck 25/25, floatcheck 0). Open: parcels riding the belt.
 4. **Community learner re-run**: done 2026-11-23 (PR community-2026-11-22: 7 confidence floors, the Rubik's Cube fix). Next from its
    to-do list: Rubik's Cubes whose roll is split between roll and yaw (an attitude witness), missed open Rolls and Trippy Spins, Split-S

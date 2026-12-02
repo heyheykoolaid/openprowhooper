@@ -369,7 +369,12 @@ body.fvOn #stickView { bottom: 90px; } body.fvOn #hudStack { bottom: 186px; } bo
 .lbT .lbPlay { padding: 1px 9px; font-size: 12px; min-width: 0; } .lbT td.lbPlayC { width: 30px; text-align: right; } .lbT tr[data-lbrun] { cursor: pointer; } .lbT tr[data-lbrun]:hover { background: #ffffff14; } .lbT tr.me td { color: #ffd34d; }
 .deskList { max-height: 58vh; overflow: auto; margin-top: 8px; } .deskList tr[data-deskfile] { cursor: pointer; } .deskList tr[data-deskfile]:hover { background: #ffffff14; }
 .deskFb { padding: 8px 10px; margin: 6px 0; border-left: 3px solid #ffffff33; background: #ffffff0a; border-radius: 4px; white-space: pre-wrap; }
-.lbCols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; max-height: 56vh; } .lbCols > div { overflow: auto; } .lbSheet { font: 12px var(--mono); padding-left: 26px; }
+.lbCols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; max-height: 56vh; } .lbCols > div { overflow: auto; } .lbSheet { font: 12px var(--mono); padding-left: 26px; }
+.bdTabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; } .bdTabs button { padding: 4px 10px; font-size: 12px; min-width: 0; opacity: .75; } .bdTabs button.on { opacity: 1; background: var(--cyan); color: #111; }
+.lbT tr.pod td { font-weight: 700; } .lbT tr.pod1 { background: linear-gradient(90deg, #ffd34d38, #ffd34d08); } .lbT tr.pod2 { background: linear-gradient(90deg, #d8dde438, #d8dde408); } .lbT tr.pod3 { background: linear-gradient(90deg, #d0894a38, #d0894a08); } .lbT tr.pod1 td:first-child, .lbT tr.pod2 td:first-child, .lbT tr.pod3 td:first-child { font-size: 17px; }
+.lbT tr.me { outline: 2px solid #ffd34d; outline-offset: -2px; } .bdChips { margin-left: 6px; } .bdChip { display: inline-block; font: normal 10px system-ui, sans-serif; padding: 1px 5px; margin: 0 2px; border-radius: 8px; vertical-align: 1px; background: #ffffff1c; color: #ddd; } .bdChip.ok { background: #2e7d4f; color: #fff; } .bdChip.kw { background: #6a3fbf; color: #fff; } .bdChip.ch { background: #b5462f; color: #fff; } .bdChip.nb { background: #24607a; color: #fff; }
+.bdTrophy { margin-left: 4px; cursor: help; } .bdWhen { margin-left: 6px; opacity: .55; font-size: 11px; } .bdRival { margin: 0 0 6px; font: 13px system-ui, sans-serif; color: #ffd34d; } .bdRival.top { color: #7dffa8; } .bdBeat { margin: 0 0 8px; padding: 6px 9px; border-left: 4px solid #ff5ec4; background: #ff5ec414; font: 13px system-ui, sans-serif; } .bdBeat.won { border-color: #7dffa8; background: #7dffa814; }
+.bdRec td:first-child { opacity: .8; } .bdRec td:nth-child(4) { white-space: nowrap; } .bdBeatBtn { padding: 3px 10px; font-size: 12px; min-width: 0; } .bdNoteSm { font: 11px system-ui, sans-serif; opacity: .6; margin: 6px 0 0; } .bdFirsts { display: flex; flex-wrap: wrap; gap: 5px; font: 12px system-ui, sans-serif; } .bdFirsts span { padding: 2px 7px; background: #ffffff12; border-radius: 10px; } #menuChamps { margin: 6px 0 0; } #menuChamps span { white-space: nowrap; }
 #lbBox { margin-top: 14px; border-top: 1px solid #ffffff22; padding-top: 8px; } #lbBox h3 small, #lbPanel h3 small { font-weight: 400; opacity: .7; }
 #gPreview { width: 100%; max-width: 560px; aspect-ratio: 560 / 300; display: block; background: radial-gradient(ellipse at 50% 60%, #2a2f3a, #0d0e12 75%); border: 1px solid #2c2f3a; cursor: grab; margin-bottom: 8px; touch-action: none; }
 .gLook { gap: 10px; align-items: center; } .gLook label { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; } .gLook input[type=color] { width: 30px; height: 22px; padding: 0; border: 1px solid #3a352c; background: none; }
@@ -557,7 +562,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <div class="menuBtns">
     <button class="primary" data-act="session">2:00 Session</button>
     <button data-act="free">Free Fly</button>
-    <button data-act="board">Daily leaderboard</button>
+    <button data-act="board">Leaderboards</button>
     <button data-act="hub" id="hubBtn" title="Every kind of reviewing in one place: your runs, Quick check, board runs and more">Review Hub</button>
     <button data-act="race" class="hide" title="Indoor racing: build a track, race the clock and your ghost">RaceGOW racing</button>
     <button data-act="judge" id="judgeBtn" class="hide" title="Watch moments from other pilots' runs and say what the trick really was">Judge the community</button>

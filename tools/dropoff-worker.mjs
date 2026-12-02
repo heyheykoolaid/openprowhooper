@@ -17,7 +17,9 @@
 //   - daily leaderboard: a 2:00 Session score a player chooses to post is filed as leaderboard/<day>/<score>-<map>-
 //     <name>-<pilot>-<time>.json (everything the board needs is in the file NAME). GET /board lists that one folder's
 //     file names, and turns them into the day's best score per pilot: no file is ever opened, nothing else in the repo
-//     can be listed, the answer is cached for 30 s, and only TODAY's board can be asked for (no history). GET /run?day=&id= returns ONE posted run (its scoring sheet and
+//     can be listed, the answer is cached for 30 s, and only TODAY's board can be asked for. Since 2026-12-01 (owner: board history)
+//     each posted run is also carded into leaderboard-index/<YYYY-MM>.json, and GET /boards serves those cards and the weekly
+//     check's verdicts (leaderboard-index/verified.json); see boardsGet. GET /run?day=&id= returns ONE posted run of any day (its scoring sheet and
 //     replay, which the player chose to publish): the id must be a leaderboard file name, so nothing outside
 //     leaderboard/ can ever be read, and the file is passed through the same field check again on the way out.
 //     Scores are whatever the game reported (see docs/DATA.md);
@@ -381,10 +383,63 @@ async function board(request, env, fetchImpl, reply) {
   const body = JSON.stringify({ day, runs: boardFrom(names) }); if (boardCache.size > 40) boardCache.clear(); boardCache.set(day, { at: Date.now(), body }); return json(body);
 }
 
+// ---- board history (owner, 2026-12-01: "jazz up the leaderboards"). Every posted run also goes, as a small card, into
+// leaderboard-index/<YYYY-MM>.json (read, add, write back with its sha; three tries if two posts race). GET /boards returns the
+// last BOARD_MONTHS months of cards and leaderboard-index/verified.json (tools/boardverify.js, the weekly run): the game makes
+// yesterday's, the week's, the month's (a season) and the all-time boards, the records, trophies and rivals from them. A card is
+// only what the board shows: name, pilot id, map, score, time, K.W.A.D. letters, chains, no-bump, the best combo and trick, INVERTED
+// seconds and the tricks landed (names cleaned of anything but plain text). tools/boardindex.js builds the files from the runs.
+const BOARD_MONTHS = 24, plainTxt = (v, n) => String(v == null ? '' : v).replace(/[^A-Za-z0-9 _.,'!&()+\-/×]/g, '').slice(0, n);
+function scoreCard(p, id, day) {
+  const T = p.totals && typeof p.totals === 'object' ? p.totals : {}, sheet = Array.isArray(p.sheet) ? p.sheet : [], ev = Array.isArray(p.events) ? p.events : [];
+  const kw = +T.kwad || 0, num = v => (Number.isFinite(+v) ? Math.max(0, Math.round(+v)) : 0);
+  let bt = null; const tr = [];
+  for (const x of sheet) { if (!x || typeof x !== 'object') continue; const nm = plainTxt(x.name, 60); if (!nm) continue;
+    if (num(x.net) > 0 && !tr.includes(nm) && tr.length < 60) tr.push(nm); if (!bt || num(x.net) > bt[1]) bt = [nm, num(x.net)]; }
+  const bump = sheet.some(x => x && /^(BUMP|CRASH)$/.test(x.exec)) || ev.some(e => e && /^(BUMP|CRASH)$/.test(e.exec));
+  const ch = {}; if (T.chains && typeof T.chains === 'object') for (const [k, v] of Object.entries(T.chains).slice(0, 4)) if (/^(INFINITY LOOPS|BIG BEN)$/.test(k)) ch[k] = num(v);
+  return { d: day, id, n: p.name, p: p.pilot, m: p.map, s: p.score, at: +(/-(\d{10,16})$/.exec(id) || [0, 0])[1], k: kw >= 3000 ? 4 : Math.min(4, Math.round(kw / 250)),
+    c: num(T.chain), ch, nb: !bump, cb: num(T.combo), cn: num(T.comboN), iv: num(T.invertedN), ib: num(T.invBest), g: num(T.gapN), bt, tr };
+}
+const ghH = env => ({ 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' });
+const utf8b64 = text => { const bytes = new TextEncoder().encode(text); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); };
+const b64utf8 = b => new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g, '')), c => c.charCodeAt(0)));
+async function indexAdd(env, fetchImpl, card) {
+  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/leaderboard-index/${card.d.slice(0, 7)}.json`, branch = env.GITHUB_BRANCH || 'main';
+  for (let tryN = 0; tryN < 3; tryN++) {
+    try { let sha, doc = { format: 'pro-whooper-boardindex/1', month: card.d.slice(0, 7), runs: [] };
+      const g = await fetchImpl(`${url}?ref=${encodeURIComponent(branch)}`, { headers: ghH(env) });
+      if (g.ok) { const b = await g.json(); sha = b.sha; try { const j = JSON.parse(b64utf8(b.content)); if (j && Array.isArray(j.runs)) doc = j; } catch { /* rebuilt below */ } } else if (g.status !== 404) return false;
+      if (doc.runs.some(r => r && r.id === card.id)) return true; doc.runs.push(card); if (doc.runs.length > 5000) doc.runs = doc.runs.slice(-5000);
+      const r = await fetchImpl(url, { method: 'PUT', headers: ghH(env), body: JSON.stringify({ message: 'board index', content: utf8b64(JSON.stringify(doc)), branch, ...(sha ? { sha } : {}) }) });
+      if (r.ok) { boardsCache = null; return true; } if (r.status !== 409 && r.status !== 422) return false;
+    } catch { return false; } }
+  return false;
+}
+let boardsCache = null;
+async function boardsGet(request, env, fetchImpl, reply) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (!(await bump(env, `bsip:${ip}:${Math.floor(Date.now() / 3600000)}`, 3600, 120))) return reply(429, 'slow down');
+  const json = body => reply(200, body, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' });
+  if (boardsCache && Date.now() - boardsCache.at < 60000) return json(boardsCache.body);
+  const ref = `?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`, raw = { ...ghH(env), 'Accept': 'application/vnd.github.raw+json' };
+  let names = [];
+  try { const r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/leaderboard-index${ref}`, { headers: ghH(env) });
+    if (r.ok) { const L = await r.json(); if (Array.isArray(L)) names = L.filter(x => x && x.type === 'file' && typeof x.name === 'string').map(x => x.name); } else if (r.status !== 404) return boardsCache ? json(boardsCache.body) : reply(502, 'could not read the boards'); } catch { return boardsCache ? json(boardsCache.body) : reply(502, 'could not read the boards'); }
+  const months = names.filter(n => /^\d{4}-\d\d\.json$/.test(n)).sort().slice(-BOARD_MONTHS), out = { months: {}, verified: {} };
+  const card = r => r && typeof r === 'object' && typeof r.id === 'string' && RUN_ID.test(r.id) && /^\d{4}-\d\d-\d\d$/.test(r.d) && /^[A-Za-z0-9_. -]{2,24}$/.test(r.n) && /^[a-z0-9]{6,40}$/.test(r.p) && /^[a-z0-9-]{1,24}$/.test(r.m) && Number.isInteger(r.s) && !badName(r.n);
+  await Promise.all(months.map(async n => { try { const r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/leaderboard-index/${n}${ref}`, { headers: raw }); if (!r.ok) return;
+    const j = JSON.parse(await r.text()); if (j && Array.isArray(j.runs)) out.months[n.slice(0, 7)] = j.runs.filter(card).map(r => ({ d: r.d, id: r.id, n: r.n, p: r.p, m: r.m, s: r.s, at: +r.at || 0, k: +r.k || 0, c: +r.c || 0, ch: r.ch && typeof r.ch === 'object' ? r.ch : {}, nb: !!r.nb, cb: +r.cb || 0, cn: +r.cn || 0, iv: +r.iv || 0, ib: +r.ib || 0, g: +r.g || 0, bt: Array.isArray(r.bt) ? [plainTxt(r.bt[0], 60), +r.bt[1] || 0] : null, tr: Array.isArray(r.tr) ? r.tr.slice(0, 60).map(t => plainTxt(t, 60)) : [] }));
+  } catch { /* skip that month */ } }));
+  if (names.includes('verified.json')) try { const r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/leaderboard-index/verified.json${ref}`, { headers: raw });
+    if (r.ok) { const j = JSON.parse(await r.text()); if (j && j.runs && typeof j.runs === 'object') for (const [id, v] of Object.entries(j.runs)) if (RUN_ID.test(id) && v) out.verified[id] = v.ok ? 1 : 0; } } catch { /* none yet */ }
+  boardsCache = { at: Date.now(), body: JSON.stringify(out) }; return json(boardsCache.body);
+}
+
 const RUN_ID = /^\d{8}-[a-z0-9-]{1,24}-[A-Za-z0-9_-]{1,40}-[a-z0-9]{6,40}-\d{10,16}$/;
 async function oneRun(request, env, fetchImpl, reply) {
   const u = new URL(request.url), day = u.searchParams.get('day') || '', id = u.searchParams.get('id') || '';
-  if (day !== new Date().toISOString().slice(0, 10) || !RUN_ID.test(id)) return reply(400, 'bad run');   // today's board only
+  if (!/^\d{4}-\d\d-\d\d$/.test(day) || day > new Date().toISOString().slice(0, 10) || !RUN_ID.test(id)) return reply(400, 'bad run');   // any day's posted run (owner, 2026-12-01: the boards have history now)
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   if (!(await bump(env, `rip:${ip}:${Math.floor(Date.now() / 3600000)}`, 3600, 120))) return reply(429, 'slow down');
   try { const r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/leaderboard/${day}/${id}.json?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`, { headers: { 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github.raw+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' } });
@@ -493,7 +548,7 @@ async function handle(request, env, fetchImpl = fetch) {
   const reply = (status, text, extra) => new Response(text, { status, headers: { ...cors, ...(extra || {}) } });
   if (request.method === 'OPTIONS') return reply(204, '');
   if (env.ENABLED === '0' || !env.GITHUB_TOKEN || !env.GITHUB_REPO) return reply(503, 'closed');
-  if (request.method === 'GET') { const pth = new URL(request.url).pathname.replace(/\/+$/, ''); if (pth.endsWith('/badges')) return badges(env, reply); if (pth.endsWith('/challenges')) return challengeList(request, env, fetchImpl, reply); if (pth.endsWith('/challenge')) return challengeOne(request, env, fetchImpl, reply); if (pth.endsWith('/board')) return board(request, env, fetchImpl, reply); if (pth.endsWith('/run')) return oneRun(request, env, fetchImpl, reply); if (pth.endsWith('/maps')) return mapList(request, env, fetchImpl, reply); if (pth.endsWith('/map')) return oneMap(request, env, fetchImpl, reply); { const rr = raceGet(request, env, fetchImpl, reply, pth); if (rr) return rr; } return reply(405, 'POST only'); }
+  if (request.method === 'GET') { const pth = new URL(request.url).pathname.replace(/\/+$/, ''); if (pth.endsWith('/badges')) return badges(env, reply); if (pth.endsWith('/challenges')) return challengeList(request, env, fetchImpl, reply); if (pth.endsWith('/challenge')) return challengeOne(request, env, fetchImpl, reply); if (pth.endsWith('/boards')) return boardsGet(request, env, fetchImpl, reply); if (pth.endsWith('/board')) return board(request, env, fetchImpl, reply); if (pth.endsWith('/run')) return oneRun(request, env, fetchImpl, reply); if (pth.endsWith('/maps')) return mapList(request, env, fetchImpl, reply); if (pth.endsWith('/map')) return oneMap(request, env, fetchImpl, reply); { const rr = raceGet(request, env, fetchImpl, reply, pth); if (rr) return rr; } return reply(405, 'POST only'); }
   if (request.method !== 'POST') return reply(405, 'POST only');
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/official')) return official(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/chmod')) return challengeMod(request, env, fetchImpl, reply, origin, allowed);
@@ -521,8 +576,8 @@ async function handle(request, env, fetchImpl = fetch) {
     headers: { 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' },
     body: JSON.stringify({ message: `drop-off: ${j.kind}`, content: btoa(bin), branch: env.GITHUB_BRANCH || 'main' }) }); } catch { return reply(502, 'could not store it'); }
   if (r.ok && j.kind === 'labels') await badgeAdd(env, payload);
-  if (r.ok && j.kind === 'score') boardCache.delete(day); if (r.ok && j.kind === 'map') mapsCache.delete(payload.base); if (r.ok && j.kind === 'track') rgCache.delete('tracks'); if (r.ok && j.kind === 'racetime') rgCache.delete(`racetimes/${payload.track}`); if (r.ok && (j.kind === 'challenge' || j.kind === 'chtry')) chCache = null;
+  if (r.ok && j.kind === 'score') { boardCache.delete(day); await indexAdd(env, fetchImpl, scoreCard(payload, path.split('/').pop().slice(0, -5), day)); } if (r.ok && j.kind === 'map') mapsCache.delete(payload.base); if (r.ok && j.kind === 'track') rgCache.delete('tracks'); if (r.ok && j.kind === 'racetime') rgCache.delete(`racetimes/${payload.track}`); if (r.ok && (j.kind === 'challenge' || j.kind === 'chtry')) chCache = null;
   return r.ok ? reply(200, 'ok') : reply(502, 'could not store it');
 }
 export default { fetch: (request, env) => handle(request, env) };
-export { badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapHidden, mapFile, cleanLayer, cleanHelpers, cleanModels, trackFile, lapFile, lapsFrom };
+export { scoreCard, badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapHidden, mapFile, cleanLayer, cleanHelpers, cleanModels, trackFile, lapFile, lapsFrom };
