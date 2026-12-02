@@ -14,4 +14,23 @@ r = det(top + 0.6).matchObstacle([tok('R', 1, 360, 3.2, 3.8), tok('P', -1, 350, 
 r = det(top + 0.6).matchObstacle([tok('R', 1, 360, -1.4, -0.8), tok('P', -1, 350, 1.2, 1.9)], [cr('O', 1.0, -1, 0.9), cr('U', 2.2, 1, -0.9)]); ok('the roll made well before reaching the object: not a Matty Twister', name(r) !== 'Matty Twister');
 r = det(top + 0.6).matchObstacle([tok('R', 1, 360, 1.0, 1.6), tok('P', -1, 350, 2.6, 3.3)], [cr('O', 1.0, -1, 0.9), cr('U', 3.5, 1, -0.9)]); ok('a second between the roll and the flip: not a Matty Twister', name(r) !== 'Matty Twister');
 r = det(top - 0.8).matchObstacle([tok('R', 1, 360, 1.0, 1.6), tok('P', -1, 350, 1.65, 2.4)], [cr('O', 1.0, -1, 0.9), cr('U', 2.6, 1, -0.9)]); ok('the roll made below the object\'s top: not a Matty Twister', name(r) !== 'Matty Twister');
+// the owner's Twisters on Clappy's Crane Jib (2026-12-02): over it UPSIDE DOWN, the turn at the top read as roll AND yaw (a tilted
+// camera splits it: 265 + 239), the flip in pieces (105 + 55), out under it flying backward
+const crU = (kind, t, dir, fwdDot, upY) => ({ kind, obj: obj.id, name: 'Swing Set', t, dir, upY, upMin: upY, fwdDot, latDot: 0.1 });
+const jibToks = () => [tok('Y', 1, 239, 0.95, 1.6), tok('R', -1, 265, 0.9, 2.0), tok('P', -1, 105, 1.75, 2.2), tok('P', -1, 55, 2.45, 2.75)];
+r = det(top + 2).matchObstacle(jibToks(), [crU('O', 1.15, 1, 0.8, -0.8), crU('U', 3.0, -1, -0.7, 0.8)]); ok('turn split between roll and yaw, flip in pieces: Matty Twister', name(r) === 'Matty Twister');
+r = det(top + 2).matchObstacle(jibToks(), [crU('O', 1.15, 1, 0.8, 0.9), crU('U', 3.0, -1, -0.7, 0.8)]); ok('over the top upright: not the Twister witness', name(r) !== 'Matty Twister');
+r = det(top + 2).matchObstacle(jibToks(), [crU('O', 1.15, 1, 0.8, -0.8), crU('U', 3.0, -1, 0.7, 0.8)]); ok('out under it flying forward: not a Matty Twister', name(r) !== 'Matty Twister');
+r = det(top + 2).matchObstacle([tok('Y', 1, 120, 0.95, 1.6), tok('R', -1, 100, 0.9, 2.0), tok('P', -1, 105, 1.75, 2.2), tok('P', -1, 55, 2.45, 2.75)], [crU('O', 1.15, 1, 0.8, -0.8), crU('U', 3.0, -1, -0.7, 0.8)]); ok('half a turn at the top: not a Matty Twister', name(r) !== 'Matty Twister');
+r = det(top + 2).matchObstacle([...jibToks(), tok('P', 1, 200, 1.2, 1.9)], [crU('O', 1.15, 1, 0.8, -0.8), crU('U', 3.0, -1, -0.7, 0.8)]); ok('a loop the other way in it: not a Matty Twister', name(r) !== 'Matty Twister');
+// passes over a tall thing count higher above it (the jib's over line is 36.9 m; the owner crossed it 10 m above)
+{
+  const W2 = { objs: [{ id: 1, name: 'Tall Beam', kind: 'overunder', prims: [], vis: [], obstacle: { a: S.v3(-5, 0, 0), b: S.v3(5, 0, 0), under: 35.4, over: 36.9 } }], prims: [], zones: [] };
+  const pass = h => { const d = new S.TrickDetector(W2); d.watcher = null; const q = { pos: S.v3(0, h, -1), vel: S.v3(0, 0, 5), fwd: () => S.v3(0, 0, 1), right: () => S.v3(1, 0, 0), up: () => S.v3(0, -1, 0) }; d.trackCrossings(q, 0); q.pos = S.v3(0, h, 1); d.trackCrossings(q, 0.4); return d.crossLog.map(c => c.kind).join(''); };
+  ok('10 m over a 37 m beam is a pass over it', pass(46.9) === 'O');
+  ok('15 m over it is not', pass(51.9) === '');
+  const W3 = { objs: [{ id: 1, name: 'Bar', kind: 'overunder', prims: [], vis: [], obstacle: { a: S.v3(-5, 0, 0), b: S.v3(5, 0, 0), under: 1.8, over: 2.0 } }], prims: [], zones: [] };
+  const pass3 = h => { const d = new S.TrickDetector(W3); d.watcher = null; const q = { pos: S.v3(0, h, -1), vel: S.v3(0, 0, 5), fwd: () => S.v3(0, 0, 1), right: () => S.v3(1, 0, 0), up: () => S.v3(0, 1, 0) }; d.trackCrossings(q, 0); q.pos = S.v3(0, h, 1); d.trackCrossings(q, 0.4); return d.crossLog.map(c => c.kind).join(''); };
+  ok('a 2 m bar keeps the 7 m ceiling', pass3(8.5) === 'O' && pass3(9.5) === '');
+}
 console.log(`${pass}/${pass + fail} twister checks`); process.exit(fail ? 1 : 0);

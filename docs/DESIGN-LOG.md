@@ -1398,3 +1398,21 @@ tricks had no pass logged) and 5 (whether "one move, one trick" eats real passes
   and after an upload the game reads the list back and says the map is listed. Open: the owner shares one changed map to confirm it end
   to end on the live relay.
 - **Ship Drugs is now Vessel Night Cruise** (title only; the map id, object names and every layout key stay).
+
+### Matty Twister: a check for passing over the object, from the owner's labels (owner, 2026-12-02)
+"do you see the matty twister labels i just gave you? we want to make sure there's a check/helpers for the whoop passing over the object."
+His run on Clappy's Crane Jib had six Matty Twisters labelled (four corrections, three added); the game called none. **What the data
+showed**: (1) the pass over the jib was not logged in two of them because he was 10 m above its over line and an over pass only counted
+up to 7 m above any object; (2) the 360 roll at the top reads mostly as YAW while upside down (his camera tilt splits it: 265 + 239);
+(3) the flip reads in pieces (105 + 55); (4) a Roll was called the moment the turn ended, before the pass under that makes it a Twister.
+**Built**: over passes count up to 30 % of an object's height above tall things (still 7 m on ordinary ones); a Twister witness read from
+attitude (over upside down, a full turn about the nose while over it, a forward flip straight after, out under the same object flying
+backward); readings of its pieces wait for the pass under and are dropped when it comes. **Result on his run**: 5 of 6 called, the
+rejected Roll and Matty Flip gone. **Over every labelled flight**: confirmed tricks found 282 -> 282, rejected calls still made 147 -> 143;
+RodFPV's one labelled Matty Twister on another run is now found too. A first version waited too widely for the pass under and cost 5
+confirmed tricks (late calls, a Double Dutch read as a Side Loop); the wait now skips sideways passes and stops when no flip follows.
+**Not fixed**: one Twister came out under the jib 1.6 m past the tip of its line (no pass under was logged); four moves pilots called a
+Forani, two Rollbacks and a Split Yaw are now called Matty Twister (they were called Matty Flip / Roll before, also wrong): what tells
+those apart was not found in the numbers. **Decided by Claude**: 30 % of the height;
+a turn of 250-540 deg (roll and yaw together); 140 deg of forward flip in all. Open: whether a pass just beyond an object's end should
+count as under it; the earlier move's real name.

@@ -1228,6 +1228,24 @@ follow this with a Matty flip in one fluid motion"): the roll starts from `TWIST
 roll's end; the pass under comes after the roll began and within `TWIST_UNDER` 2.5 s of its end. The demo-shaped flight and the bot's
 20 / 20 are still called. The flight it happened on was not in the shared data, so the exact object is unknown.
 
+**Matty Twister as the owner flies it** (2026-12-02, his six labels on Clappy's Crane Jib, none called; `twisterWitness`, `twisterComing`,
+`TWIST_TURN` 250-540, `TWIST_FLIP` 140, `TWIST_OVER`; test/twister.js): (1) **over passes count higher above tall things**: up to
+`max(OVER_ABOVE 7, OVER_ABOVE_K 0.3 x over)` m over the line (the jib's over is 36.9 m and he crossed it 10 m above; a 2 m bar keeps 7 m).
+(2) **an attitude witness** like Split S's and Power Roll's: over the object upside down (`topUp` < `UP_INV`), a full turn about the nose
+while over it counted as roll and yaw together (`hypot`: his tilted camera read 265 roll + 239 yaw), starting `TWIST_BEFORE` before to
+`TWIST_AFTER` after the over pass and above the object's top, a forward flip starting by `TWIST_FLOW` after the turn (140 deg of P- in all:
+it reads in pieces), out under the same object upright and flying backward by `TWIST_UNDER`, no P+ loop inside; it replaces a Matty Flip /
+Matty Roll / Half Matty / Half Mavvy / Double Dutch / Roll / Rubik's reading. (3) a Roll / Matty Flip / Half Matty made over an object
+upside down **waits for the pass under** (`twisterComing`), and a Twister drops pending readings of its own pieces; when the call's pieces
+come from the raw rotations they get spans so they are used up. The wait is narrow on purpose (a first,
+wider one cost 5 confirmed tricks: calls landed up to 2.5 s late or a third pass turned a Double Dutch into a Side Loop): no wait for a
+reading that has its own passes, none after a sideways over pass (`TWIST_SIDE` 0.7: a jump rope's top), and none once no forward flip
+started by `TWIST_FLOW` after the turn. Re-flown: 5 of his 6 called (the sixth came out under the jib 1.6 m past the tip of its line, so
+no under pass), the Roll and the Matty Flip he rejected there are gone; over every labelled flight confirmed found 282 -> 282, rejected
+calls still made 147 -> 143; 15 new Twister calls on 8 older flights: RodFPV's labelled Matty Twister (mwsqt8wpokc0, 205.7 s) found, four
+replace calls pilots had rejected as something else (a Forani, two Rollbacks, a Split Yaw: wrong before, a different wrong name now), the
+rest unlabelled (Footbridge, Power Lines, Coaster Track). Bench 96.7 %.
+
 ## Burrito Roll by the book (owner, 2026-11-23: "#1"; the Burrito branch of `matchObstacle`, `BURRITO_JR`; test/phase2.js)
 The site: "begin with one Jump Rope, then, as you initiate … another … before you cross over the object, do a roll in the opposite
 direction and rewind back down the same side and finish by going under". The rule now needs the **Jump Rope first** (a sideways,

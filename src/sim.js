@@ -2273,7 +2273,11 @@
   const TWIST_BEFORE = 0.6,
     TWIST_AFTER = 1.0,
     TWIST_FLOW = 0.5,
-    TWIST_UNDER = 2.5; // Matty Twister: the roll starts this long before / after the over pass at most; the flip starts within this of the roll's end; the pass under within this
+    TWIST_UNDER = 2.5,
+    TWIST_TURN = [250, 540], // the full turn at the top: roll and yaw together (a tilted camera splits it), one turn give or take
+    TWIST_FLIP = 140,
+    TWIST_SIDE = 0.7, // an over pass more sideways than this is a jump rope's top (Side Loop, Double Dutch), never a Twister's // the flip's forward pitch in all (it reads in pieces; a Matty's slow ends fall under the token threshold)
+    TWIST_OVER = new Set(['Matty Flip', 'Matty Roll', 'Half Matty', 'Half Mavvy', 'Double Dutch', 'Roll', "Rubik's Cube"]); // Matty Twister: the roll starts this long before / after the over pass at most; the flip starts within this of the roll's end; the pass under within this
   const MAVVEL_BACK = 0.2,
     MAVVEL_EARLY = 0.5,
     MAVVEL_LATE = 1.5,
@@ -3583,7 +3587,7 @@
           if (prev !== undefined && prev !== side && along > -0.35 && along < L + 0.35) {
             let kind = null;
             if (d.pos.y < under && d.pos.y > (o.obstacle.floor || 0)) kind = 'U';
-            else if (d.pos.y > over && d.pos.y < over + 7) kind = 'O'; // floor: a high bar's unders only count close below it (the Murderdome's ring truss over its chain gates)
+            else if (d.pos.y > over && d.pos.y < over + Math.max(OVER_ABOVE, OVER_ABOVE_K * over)) kind = 'O'; // floor: a high bar's unders only count close below it (the Murderdome's ring truss over its chain gates)
             if (kind) {
               const f = d.fwd(),
                 fh = Math.hypot(f.x, f.z),
@@ -4188,7 +4192,64 @@
         }
       const pr = this.powerRollWitness && this.powerRollWitness(byObj, toks);
       if (pr && (!best || (best.clen || 0) < 3 || POWER_ROLL_OVER.has(best.name))) best = pr;
+      const tw = !pr && this.twisterWitness && this.twisterWitness(byObj, toks);
+      if (tw && (!best || TWIST_OVER.has(best.name))) best = tw;
       return best;
+    }
+    // Matty Twister as pilots fly it (owner's labels, 2026-12-02: six on Clappy's Crane Jib, none called). Read from what the move is,
+    // not from the table's token string: over the object UPSIDE DOWN (the pass's most upside-down moment, topUp), a full turn about the
+    // nose while over it, counted as roll and yaw together (a tilted camera splits a body roll between them: 265 + 239 read as one
+    // ~360), starting from TWIST_BEFORE before the over pass to TWIST_AFTER after it and above the object's top; a forward flip
+    // starting by TWIST_FLOW after that turn ends (its pitch reads in pieces: TWIST_FLIP in all); then under the same object,
+    // upright and flying backward, by TWIST_UNDER after the turn. No loop the other way (P+) inside it.
+    twisterWitness(byObj, given = []) {
+      const T = Array.isArray(this.toks) && this.toks.length ? this.toks : given;
+      if (!T.length) return null;
+      for (const id in byObj) {
+        const seq = byObj[id],
+          kinds = seq.map(c => c.kind).join(''),
+          pos = kinds.lastIndexOf('OU');
+        if (pos < 0) continue;
+        const [O, U] = seq.slice(pos, pos + 2);
+        if (O.dir === U.dir || !(topUp(O) < UP_INV) || O.latDot > TWIST_SIDE || !(U.upY > UP_UPRIGHT) || !(U.fwdDot < -0.2)) continue;
+        const RY = T.filter(k => (k.ax === 'R' || k.ax === 'Y') && k.t0 <= O.t + TWIST_AFTER && k.t1 >= O.t - TWIST_BEFORE && k.t0 < U.t);
+        const rs = RY.filter(k => k.ax === 'R').reduce((s, k) => s + k.raw, 0),
+          ys = RY.filter(k => k.ax === 'Y').reduce((s, k) => s + k.raw, 0),
+          turn = Math.hypot(rs, ys);
+        if (!RY.length || rs < 90 || turn < TWIST_TURN[0] || turn > TWIST_TURN[1]) continue;
+        const r0 = Math.min(...RY.map(k => k.t0)),
+          r1 = Math.max(...RY.map(k => k.t1));
+        if (r0 < O.t - TWIST_BEFORE || r0 > O.t + TWIST_AFTER) continue; // the turn is made while over the object
+        const o = this.world && this.world.objs.find(x => x.id === +id),
+          top = o && o.obstacle ? o.obstacle.over : null,
+          at = this.fbIn ? this.fbIn(r0 - 0.03, r0 + 0.03)[0] : null;
+        if (top != null && at && at.p.y < top - 0.15) continue; // and above it
+        const F = T.filter(k => k.ax === 'P' && k.dir < 0 && k.t0 >= r0 - 0.2 && k.t0 <= U.t),
+          fSum = F.reduce((s, k) => s + k.raw, 0);
+        if (!F.length || fSum < TWIST_FLIP || Math.min(...F.map(k => k.t0)) > r1 + TWIST_FLOW) continue; // the flip follows at once
+        if (U.t - r1 > TWIST_UNDER) continue; // and comes out under the object
+        if (T.some(k => k.ax === 'P' && k.dir > 0 && k.raw > 120 && k.t1 > r0 && k.t0 < U.t)) continue;
+        if (
+          this.watcher &&
+          (this.vetoedFor('Matty Twister', r0) ||
+            !this.watcher.pre('Matty Twister', { toks: [...RY, ...F], part: [O, U], obj: +id, t0: r0 }))
+        )
+          continue;
+        const own = given.filter(x => x.t0 >= r0 - 0.8 && x.t0 < U.t + 0.15), // the move's own pieces (a pitch down may lead the turn)
+          raw = [...RY, ...F].sort((a, b) => a.t0 - b.t0).map(k => (k.spans ? k : { ...k, spans: [{ tok: k, a: k.t0, b: k.t1 }] })); // raw rotations: their own spans, so they are used up
+        return {
+          name: 'Matty Twister',
+          toks: own.some(x => x.spans && x.spans.length) ? own : raw,
+          err: 0.35,
+          obstacle: seq[0].name,
+          obj: +id,
+          clen: 2,
+          part: [O, U],
+          ct1: U.t,
+          twisterWitness: true
+        };
+      }
+      return null;
     }
     // Power Roll as pilots fly it (owner's labels, 2026-11-27: "a power roll is more of a loop motion, with a roll at the top"; the
     // difference from a Rubik's Cube is the over/under object). Read from the raw rotations: ONE continuous loop on pitch (P+ 300-460
@@ -5253,6 +5314,10 @@
   // how upside-down a pass over the top was: the most upside-down moment from UP_WIN before it to UP_WIN after (owner, 2026-12-02:
   // one sample read a Side Loop still rolling over as sideways); passes logged before upMin existed keep their one sample
   const UP_WIN = 0.2;
+  // a pass over counts up to this high above an object's over line: 7 m, or 30 % of its height on tall things (owner's Matty
+  // Twisters on the 37 m Crane Jib crossed it 10 m above, 2026-12-02); passing far over something is not going over it
+  const OVER_ABOVE = 7,
+    OVER_ABOVE_K = 0.3;
   const IYT_BACK = -0.8; // Inverted Yaw Tracking's 'held on its back' (the shared UP_BACK let barrel rolls round poles in: test/feedback.js)
   const topUp = c => c.upMin ?? c.upY;
   const AIR_OPEN = 1.0;
@@ -6892,6 +6957,7 @@
             continue;
           if (this.loopInProgress(p, t)) continue;
           if (t - p.tDone < 2.2 && this.powerRollComing(p)) continue; // the loop of a Power Roll still coming round to the pass back under
+          if (t - p.tDone < TWIST_UNDER + 0.3 && this.twisterComing(p, t)) continue; // a Matty Twister's turn over the top: wait for the pass under
           if (
             p.name === 'Jump Rope' &&
             [...this.toks, ...this.cur.filter(Boolean)].some(k => k.ax === 'R' && k.raw >= 200 && k.t0 >= p.t0 - 0.5)
@@ -7382,6 +7448,26 @@
       best.deadline = t + best.hold;
       this.pend.push(best);
     }
+    // a Matty Twister on its way: over an object upside down, this reading's rotation made while over it, and no pass back under that
+    // object yet (the owner's Twisters on the Crane Jib were called Roll / Matty Flip / Half Matty before the under pass came)
+    twisterComing(p, t) {
+      if (!TWIST_OVER.has(p.name) || p.twisterWitness || (p.part && p.part.length)) return false; // a reading with its own passes was weighed against the witness already
+      // the flip has to follow the turn at once: none started by TWIST_FLOW after this rotation ended, no Twister
+      if (
+        t > p.tDone + TWIST_FLOW + 0.25 &&
+        ![...this.toks, ...this.cur.filter(Boolean)].some(k => k.ax === 'P' && k.dir < 0 && k.t0 >= p.tDone - 0.6 && k.raw >= 45)
+      )
+        return false;
+      const C = this.crossLog;
+      for (let i = C.length - 1; i >= 0; i--) {
+        const O = C[i];
+        if (t - O.t > TWIST_UNDER + 1) break;
+        if (O.kind !== 'O' || !(topUp(O) < UP_INV) || O.latDot > TWIST_SIDE) continue; // over it upside down, not sideways (a jump rope's top)
+        if (C.some(c => c.kind === 'U' && c.obj === O.obj && c.t > O.t && t - c.t > 0.8)) continue; // the pass under came and the Twister was not read: go on
+        if ((p.toks || []).some(k => k.t0 <= O.t + TWIST_AFTER + 0.6 && k.t1 >= O.t - TWIST_BEFORE)) return true;
+      }
+      return false;
+    }
     powerRollComing(c, crosses = this.crossWindow(c.t0)) {
       // a Power Roll on its way: under then over one object, the loop's pitch still going (or just done) round a roll: wait for the pass back under
       if (!POWER_ROLL_OVER.has(c.name) || !Array.isArray(this.toks)) return false;
@@ -7580,6 +7666,7 @@
         return;
       }
       for (const s of p.spans) s.tok.usedUntil = Math.max(s.tok.usedUntil, s.b);
+      if (p.twisterWitness) this.pend = this.pend.filter(x => !(TWIST_OVER.has(x.name) && x.t0 < p.tDone && x.tDone > p.t0 - 0.1)); // its pieces read as a Roll / Matty Flip / Half Matty
       for (const k of p.claims || []) this.claimUsed.add(k);
       if ((p.claims || []).some(k => k.startsWith('orb')))
         for (const sg of this.orbSegs) if (sg.t1 > p.t0 - 0.3 && sg.t0 < p.tDone + 0.3) this.claimUsed.add(sg.id);
