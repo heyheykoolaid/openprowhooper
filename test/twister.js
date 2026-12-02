@@ -23,6 +23,21 @@ r = det(top + 2).matchObstacle(jibToks(), [crU('O', 1.15, 1, 0.8, 0.9), crU('U',
 r = det(top + 2).matchObstacle(jibToks(), [crU('O', 1.15, 1, 0.8, -0.8), crU('U', 3.0, -1, 0.7, 0.8)]); ok('out under it flying forward: not a Matty Twister', name(r) !== 'Matty Twister');
 r = det(top + 2).matchObstacle([tok('Y', 1, 120, 0.95, 1.6), tok('R', -1, 100, 0.9, 2.0), tok('P', -1, 105, 1.75, 2.2), tok('P', -1, 55, 2.45, 2.75)], [crU('O', 1.15, 1, 0.8, -0.8), crU('U', 3.0, -1, -0.7, 0.8)]); ok('half a turn at the top: not a Matty Twister', name(r) !== 'Matty Twister');
 r = det(top + 2).matchObstacle([...jibToks(), tok('P', 1, 200, 1.2, 1.9)], [crU('O', 1.15, 1, 0.8, -0.8), crU('U', 3.0, -1, -0.7, 0.8)]); ok('a loop the other way in it: not a Matty Twister', name(r) !== 'Matty Twister');
+// the owner's Twisters on the Crane Counter-jib (2026-12-02, camera 30 deg): the gyro cut the turn into a big yaw and almost no roll, but
+// about the camera's line of sight it was a full turn (276-353 deg): the witness reads that from the attitude log (cols 6-7)
+{
+  const att = (d, a, b, view, all) => { d.attLog = []; for (let i = 0; i <= 600; i++) { const t = i * 0.01, k = Math.min(1, Math.max(0, (t - a) / (b - a))); d.attLog.push([t, 0, 0, 0, 0, 0, view * k, all * k]); } return d; };
+  const yawToks = () => [tok('Y', 1, 308, 0.95, 1.7), tok('R', -1, 40, 1.1, 1.3), tok('P', -1, 104, 1.6, 2.1), tok('P', -1, 120, 2.2, 2.7)];
+  r = att(det(top + 2), 0.95, 1.75, 330, 360).matchObstacle(yawToks(), [crU('O', 1.15, 1, -0.8, -0.85), crU('U', 3.0, -1, -0.9, 0.8)]);
+  ok('turn read as yaw, a full turn about the line of sight: Matty Twister', name(r) === 'Matty Twister');
+  r = att(det(top + 2), 0.95, 1.75, 165, 330).matchObstacle(yawToks(), [crU('O', 1.15, 1, -0.8, -0.85), crU('U', 3.0, -1, -0.9, 0.8)]);
+  ok('a flat yaw spin upside down (half of it about the line of sight): not a Matty Twister', name(r) !== 'Matty Twister');
+  const side = (kind, t, dir, fwdDot, upY) => ({ ...crU(kind, t, dir, fwdDot, upY), latDot: 0.99 });
+  r = att(det(top + 2), 0.95, 1.75, 300, 340).matchObstacle(yawToks(), [side('O', 1.15, 1, 0.1, -0.98), crU('U', 3.0, -1, -0.9, 0.8)]);
+  ok('over it sideways, a full turn about the line of sight: Matty Twister', name(r) === 'Matty Twister');
+  r = det(top + 2).matchObstacle(jibToks(), [side('O', 1.15, 1, 0.1, -0.98), crU('U', 3.0, -1, -0.7, 0.8)]);
+  ok('over it sideways, no turn about the line of sight on record: not the Twister witness', name(r) !== 'Matty Twister');
+}
 // passes over a tall thing count higher above it (the jib's over line is 36.9 m; the owner crossed it 10 m above)
 {
   const W2 = { objs: [{ id: 1, name: 'Tall Beam', kind: 'overunder', prims: [], vis: [], obstacle: { a: S.v3(-5, 0, 0), b: S.v3(5, 0, 0), under: 35.4, over: 36.9 } }], prims: [], zones: [] };

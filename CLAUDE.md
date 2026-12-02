@@ -1245,6 +1245,17 @@ no under pass), the Roll and the Matty Flip he rejected there are gone; over eve
 calls still made 147 -> 143; 15 new Twister calls on 8 older flights: RodFPV's labelled Matty Twister (mwsqt8wpokc0, 205.7 s) found, four
 replace calls pilots had rejected as something else (a Forani, two Rollbacks, a Split Yaw: wrong before, a different wrong name now), the
 rest unlabelled (Footbridge, Power Lines, Coaster Track). Bench 96.7 %.
+**The turn about the camera's line of sight** (owner, 2026-12-02: "it's more about where the drone is looking and how it's moving vs its
+perceived angle"; `viewTurn`, attLog cols 6-7 `viewRot` / `ryRot`, `TWIST_VIEW` 0.75, `TWIST_VIEW_T` 1.8 s, `TWIST_LEAD`, `TWIST_ALSO`):
+his four Twisters on the Crane Counter-jib (camera 30 deg) were 276-353 deg about the camera's line of sight but read on the gyro as a big
+yaw and little roll (yaw 308 / roll ~0). The detector now keeps the signed turn about the line of sight (roll cos tilt - yaw sin tilt) and
+all the roll + yaw turned; when the tokens do not show the roll, the witness takes the window (starting within the usual times round the
+over pass, at most 1.8 s, ending by the pass under) with the largest net turn in `TWIST_TURN` that is at least 75 % of all the roll + yaw
+(a flat yaw spin upside down is only sin tilt of it), "above the object" judged half way through it. An over pass made sideways counts
+only this way. A forward flip already going up to 1.2 s before the turn counts if it carries on past it. It may replace a Matty 360 or an
+Inverted Yaw Spin reading (no wait for those). Re-flown: Counter-jib 0 -> 3 of 4 (the fourth comes out with no pass under the jib), Crane
+Jib 6 of 7 as before plus the Matty Flip he rejected there now a Twister; every labelled flight: confirmed 287 -> 287, rejected calls still
+made 144 -> 142; 14 new Twister calls on older flights, 11 of them from sideways over passes (RodFPV's Footbridge, the Power Lines), unlabelled.
 
 ## Burrito Roll by the book (owner, 2026-11-23: "#1"; the Burrito branch of `matchObstacle`, `BURRITO_JR`; test/phase2.js)
 The site: "begin with one Jump Rope, then, as you initiate … another … before you cross over the object, do a roll in the opposite

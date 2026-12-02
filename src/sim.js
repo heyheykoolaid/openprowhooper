@@ -2276,6 +2276,10 @@
     TWIST_UNDER = 2.5,
     TWIST_TURN = [250, 540], // the full turn at the top: roll and yaw together (a tilted camera splits it), one turn give or take
     TWIST_FLIP = 140,
+    TWIST_VIEW = 0.75, // a Twister's turn read about the camera's line of sight: at least this share of all the roll and yaw turned
+    TWIST_VIEW_T = 1.8, // in at most this long
+    TWIST_ALSO = new Set(['Matty 360', 'Inverted Yaw Spin']), // a Twister's turn read as a yaw by a tilted camera: the witness may replace these too (it does not wait for them)
+    TWIST_LEAD = 1.2, // a forward flip already going this long before the turn starts may carry on through it
     TWIST_SIDE = 0.7, // an over pass more sideways than this is a jump rope's top (Side Loop, Double Dutch), never a Twister's // the flip's forward pitch in all (it reads in pieces; a Matty's slow ends fall under the token threshold)
     TWIST_OVER = new Set(['Matty Flip', 'Matty Roll', 'Half Matty', 'Half Mavvy', 'Double Dutch', 'Roll', "Rubik's Cube"]); // Matty Twister: the roll starts this long before / after the over pass at most; the flip starts within this of the roll's end; the pass under within this
   const MAVVEL_BACK = 0.2,
@@ -4193,7 +4197,7 @@
       const pr = this.powerRollWitness && this.powerRollWitness(byObj, toks);
       if (pr && (!best || (best.clen || 0) < 3 || POWER_ROLL_OVER.has(best.name))) best = pr;
       const tw = !pr && this.twisterWitness && this.twisterWitness(byObj, toks);
-      if (tw && (!best || TWIST_OVER.has(best.name))) best = tw;
+      if (tw && (!best || TWIST_OVER.has(best.name) || TWIST_ALSO.has(best.name))) best = tw;
       return best;
     }
     // Matty Twister as pilots fly it (owner's labels, 2026-12-02: six on Clappy's Crane Jib, none called). Read from what the move is,
@@ -4202,6 +4206,27 @@
     // ~360), starting from TWIST_BEFORE before the over pass to TWIST_AFTER after it and above the object's top; a forward flip
     // starting by TWIST_FLOW after that turn ends (its pitch reads in pieces: TWIST_FLIP in all); then under the same object,
     // upright and flying backward, by TWIST_UNDER after the turn. No loop the other way (P+) inside it.
+    // the turn about the camera's line of sight (attLog cols 6-7): the window starting from a to aEnd, ending by bMax, with the largest net
+    // turn in TWIST_TURN that is at least TWIST_VIEW of all the roll + yaw turned in it (a flat yaw spin is only sin(camera tilt) of it)
+    viewTurn(a, aEnd, bMax) {
+      const H = this.attLog;
+      if (!H || !H.length || H[0].length < 8) return null;
+      let best = null;
+      for (let i = 0; i < H.length; i++) {
+        const h = H[i];
+        if (h[0] < a) continue;
+        if (h[0] > aEnd) break;
+        for (let j = i + 1; j < H.length; j++) {
+          const g = H[j];
+          if (g[0] > bMax || g[0] - h[0] > TWIST_VIEW_T) break;
+          const net = Math.abs(g[6] - h[6]),
+            m = g[7] - h[7];
+          if (net < TWIST_TURN[0] || net > TWIST_TURN[1] || net < m * TWIST_VIEW) continue;
+          if (!best || net > best.net) best = { a: h[0], b: g[0], net };
+        }
+      }
+      return best;
+    }
     twisterWitness(byObj, given = []) {
       const T = Array.isArray(this.toks) && this.toks.length ? this.toks : given;
       if (!T.length) return null;
@@ -4211,20 +4236,39 @@
           pos = kinds.lastIndexOf('OU');
         if (pos < 0) continue;
         const [O, U] = seq.slice(pos, pos + 2);
-        if (O.dir === U.dir || !(topUp(O) < UP_INV) || O.latDot > TWIST_SIDE || !(U.upY > UP_UPRIGHT) || !(U.fwdDot < -0.2)) continue;
+        if (O.dir === U.dir || !(topUp(O) < UP_INV) || !(U.upY > UP_UPRIGHT) || !(U.fwdDot < -0.2)) continue;
+        const side = O.latDot > TWIST_SIDE; // over it sideways: a jump rope's top unless the turn is clearly about the line of sight
         const RY = T.filter(k => (k.ax === 'R' || k.ax === 'Y') && k.t0 <= O.t + TWIST_AFTER && k.t1 >= O.t - TWIST_BEFORE && k.t0 < U.t);
         const rs = RY.filter(k => k.ax === 'R').reduce((s, k) => s + k.raw, 0),
           ys = RY.filter(k => k.ax === 'Y').reduce((s, k) => s + k.raw, 0),
           turn = Math.hypot(rs, ys);
-        if (!RY.length || rs < 90 || turn < TWIST_TURN[0] || turn > TWIST_TURN[1]) continue;
-        const r0 = Math.min(...RY.map(k => k.t0)),
-          r1 = Math.max(...RY.map(k => k.t1));
-        if (r0 < O.t - TWIST_BEFORE || r0 > O.t + TWIST_AFTER) continue; // the turn is made while over the object
+        let viewed = false,
+          r0 = RY.length ? Math.min(...RY.map(k => k.t0)) : 0,
+          r1 = RY.length ? Math.max(...RY.map(k => k.t1)) : 0;
+        if (
+          side ||
+          !RY.length ||
+          rs < 90 ||
+          turn < TWIST_TURN[0] ||
+          turn > TWIST_TURN[1] ||
+          r0 < O.t - TWIST_BEFORE ||
+          r0 > O.t + TWIST_AFTER
+        ) {
+          // the gyro's pieces did not show a roll: read the turn about the camera's line of sight instead (owner, 2026-12-02)
+          const v = this.viewTurn(O.t - TWIST_BEFORE, O.t + TWIST_AFTER, U.t);
+          if (!v) continue;
+          r0 = v.a;
+          r1 = v.b;
+          viewed = true;
+        }
         const o = this.world && this.world.objs.find(x => x.id === +id),
           top = o && o.obstacle ? o.obstacle.over : null,
-          at = this.fbIn ? this.fbIn(r0 - 0.03, r0 + 0.03)[0] : null;
+          tAt = viewed ? (r0 + r1) / 2 : r0, // a turn read about the line of sight: above the object half way through it (the window may start on the way up)
+          at = this.fbIn ? this.fbIn(tAt - 0.03, tAt + 0.03)[0] : null;
         if (top != null && at && at.p.y < top - 0.15) continue; // and above it
-        const F = T.filter(k => k.ax === 'P' && k.dir < 0 && k.t0 >= r0 - 0.2 && k.t0 <= U.t),
+        const F = T.filter(
+            k => k.ax === 'P' && k.dir < 0 && k.t0 <= U.t && (k.t0 >= r0 - 0.2 || (k.t0 >= r0 - TWIST_LEAD && k.t1 >= r1 - 0.1))
+          ), // a flip already going as the turn starts and still going after it counts too
           fSum = F.reduce((s, k) => s + k.raw, 0);
         if (!F.length || fSum < TWIST_FLIP || Math.min(...F.map(k => k.t0)) > r1 + TWIST_FLOW) continue; // the flip follows at once
         if (U.t - r1 > TWIST_UNDER) continue; // and comes out under the object
@@ -6856,8 +6900,17 @@
         this.totRot = (this.totRot || 0) + len(d.w) * R2D * dt;
         const A = this.axRot || (this.axRot = [0, 0, 0]);
         for (let i = 0; i < 3; i++) A[i] += (rates[i] || 0) * dt;
+        // the turn about the camera's line of sight (owner, 2026-12-02: "where the drone is looking … vs its perceived angle"): with the
+        // camera tilted up, a twist the pilot makes round what he sees reads on the gyro as roll and yaw together, and with the nose
+        // pitching the split keeps moving; signed, so a net turn can be read off two samples. And how much roll + yaw turned in all.
+        {
+          const ct = Math.cos((this.camTilt || 0) * D2R),
+            st = Math.sin((this.camTilt || 0) * D2R);
+          this.viewRot = (this.viewRot || 0) + ((rates[0] || 0) * ct - (rates[2] || 0) * st) * dt;
+          this.ryRot = (this.ryRot || 0) + Math.hypot(rates[0] || 0, rates[2] || 0) * dt;
+        }
         if (!l || t - l[0] >= 0.01) {
-          H.push([t, up.y, this.totRot, A[0], A[1], A[2]]);
+          H.push([t, up.y, this.totRot, A[0], A[1], A[2], this.viewRot, this.ryRot]);
           if (H.length > 1100) H.splice(0, 100);
         }
         const C = this.crossLog;

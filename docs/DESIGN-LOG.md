@@ -1449,3 +1449,8 @@ for other reasons: one crosses over the counter-jib sideways (the witness skips 
 was already under way when the twist started. **Proposed**: judge the Twister's turn about the camera's line of sight from the attitude
 log (a full turn, about 300-420 deg), and look again at the sideways and flip-order checks against these labels; re-fly every labelled
 flight before and after. Wider idea: other tricks defined by "a roll" (Rubik's Cube, Power Roll, Juicy Flick) may read better the same way.
+- **Built** (owner, same day: "Yup."): the Twister's turn is read about the camera's line of sight when the gyro's pieces do not show the
+  roll; sideways over passes count only that way; a flip already under way may carry through the turn. Counter-jib 0 -> 3 of 4, nothing
+  lost on any labelled flight, the rejected Matty Flip on the jib run now a Twister. **Decided by Claude**: 75 % of the roll + yaw must be
+  about the line of sight (a flat yaw spin is 50 % at a 30 deg camera). **Watch**: 14 new Twister calls on older flights, 11 from sideways
+  over passes, nobody has labelled them yet. Not done: the same reading for other "roll at the top" tricks.
