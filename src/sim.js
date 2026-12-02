@@ -2278,6 +2278,28 @@
     TWIST_FLIP = 140,
     TWIST_VIEW = 0.75, // a Twister's turn read about the camera's line of sight: at least this share of all the roll and yaw turned
     TWIST_VIEW_T = 1.8, // in at most this long
+    // True Barani as pilots fly it (owner and toasty.fpv's labels, 2026-12-02, Haunt's coaster track): the juicy flick in reads as a half
+    // roll with the nose going forward (TB_FLICK_P deg of forward pitch or more: a Split Yaw's half roll has none), already upside down over
+    // the object; then an inverted yaw of TB_YAW deg or more (it may run on as the quad comes upright; at least half as much as the roll
+    // turned then), and out under the same object the other way within TB_UNDER s. Replaces the readings it was cut into (TB_OVER).
+    TB_UNDER = 3,
+    TB_FLICK_P = 20,
+    TB_FLICK_R = 100, // the flick's roll, deg
+    TB_FLICK_X = 1.8, // and at least this many times its pitch
+    TB_YAW = 80,
+    TB_OVER = new Set([
+      'Beginner Matty',
+      'Mavvy Roll',
+      'Matty Flip',
+      'Inverted Yaw Spin',
+      'Roll',
+      'Forani',
+      'Matty 360',
+      'Mavani',
+      'Half Matty',
+      'Split S',
+      'Juicy Flick'
+    ]),
     TWIST_ALSO = new Set(['Matty 360', 'Inverted Yaw Spin', 'Mavani', "Mavik's Loop", 'Forani']), // a Twister's turn read as a yaw by a tilted camera: the witness may replace these too (it does not wait for them)
     TWIST_OUT_UP = 0.3, // out under the object: still a little pitched as it passes under (the owner's measured 0.41 on a Crane Jib Twister)
     FORANI_ROLL = 200, // roll inside a Forani's inverted yaw: more is a twist (a Matty Twister through a tilted camera)
@@ -4200,6 +4222,8 @@
       if (pr && (!best || (best.clen || 0) < 3 || POWER_ROLL_OVER.has(best.name))) best = pr;
       const tw = !pr && this.twisterWitness && this.twisterWitness(byObj, toks);
       if (tw && (!best || TWIST_OVER.has(best.name) || TWIST_ALSO.has(best.name))) best = tw;
+      const tb = !pr && !tw && this.trueBaraniWitness && this.trueBaraniWitness(byObj, toks);
+      if (tb && (!best || TB_OVER.has(best.name))) best = tb;
       return best;
     }
     // Matty Twister as pilots fly it (owner's labels, 2026-12-02: six on Clappy's Crane Jib, none called). Read from what the move is,
@@ -4228,6 +4252,82 @@
         }
       }
       return best;
+    }
+    trueBaraniWitness(byObj, given = []) {
+      const H = this.attLog;
+      if (!H || !H.length || H[0].length < 6) return null;
+      const at = t => {
+        let r = H[0];
+        for (const h of H) {
+          if (h[0] > t) break;
+          r = h;
+        }
+        return r;
+      };
+      for (const id in byObj) {
+        const seq = byObj[id],
+          pos = seq
+            .map(c => c.kind)
+            .join('')
+            .lastIndexOf('OU');
+        if (pos < 0) continue;
+        const [O, U] = seq.slice(pos, pos + 2);
+        if (O.dir === U.dir || !(topUp(O) < UP_INV) || !(U.upY > TWIST_OUT_UP) || U.t - O.t > TB_UNDER || U.t - O.t < 0.3) continue;
+        // the flick: the last time it was upright before going over upside down, to the first time it was well on its back
+        let tb = null;
+        for (const h of H)
+          if (h[0] >= O.t - 1.5 && h[0] <= O.t + 0.4 && h[1] < -0.6) {
+            tb = h;
+            break;
+          }
+        if (!tb) continue;
+        let ta = null;
+        for (const h of H) {
+          if (h[0] >= tb[0]) break;
+          if (h[0] >= tb[0] - 1.2 && h[1] > 0.75) ta = h;
+        }
+        if (!ta) continue;
+        tb = at(tb[0] + 0.15); // the rest of the half turn
+        const fP = tb[4] - ta[4],
+          fR = tb[3] - ta[3];
+        // a half turn over, the nose going forward with it, mostly ROLL (a Mavani / Donkey Loop's pitch-down flick is all pitch)
+        if (fP > -TB_FLICK_P || Math.abs(fR) < TB_FLICK_R || Math.abs(fR) < TB_FLICK_X * Math.abs(fP)) continue;
+        // the inverted yaw: from the flick to upright again (by the pass under)
+        let tu = null;
+        for (const h of H)
+          if (h[0] > tb[0] && h[0] <= U.t + 0.2 && h[1] > UP_UPRIGHT) {
+            tu = h;
+            break;
+          }
+        if (!tu) continue;
+        const iY = tu[5] - tb[5],
+          iR = tu[3] - tb[3],
+          iP = tu[4] - tb[4];
+        if (Math.abs(iY) < TB_YAW || Math.abs(iY) < 0.5 * Math.abs(iR) || iP > 120) continue; // a turn about the top, not a roll or a loop back
+        if (
+          this.watcher &&
+          (this.vetoedFor('True Barani', ta[0]) || !this.watcher.pre('True Barani', { toks: [], part: [O, U], obj: +id, t0: ta[0] }))
+        )
+          continue;
+        const T = Array.isArray(this.toks) && this.toks.length ? this.toks : given;
+        if (this.tbLast != null && Math.abs(this.tbLast - ta[0]) < 1.5) continue; // the same move, read again off another part of the object
+        const raw = T.filter(k => k.t1 >= ta[0] && k.t0 <= tu[0] + 0.1 && k.raw >= 90 && k.t1 - k.t0 >= 0.15).map(k =>
+          k.spans ? k : { ...k, spans: [{ tok: k, a: k.t0, b: k.t1 }] }
+        );
+        if (!raw.length) continue;
+        return {
+          name: 'True Barani',
+          toks: raw,
+          err: 0.35,
+          obstacle: seq[0].name,
+          obj: +id,
+          clen: 2,
+          part: [O, U],
+          ct1: U.t,
+          trueBaraniWitness: true
+        };
+      }
+      return null;
     }
     twisterWitness(byObj, given = []) {
       const T = Array.isArray(this.toks) && this.toks.length ? this.toks : given;
@@ -7727,6 +7827,7 @@
         return;
       }
       for (const s of p.spans) s.tok.usedUntil = Math.max(s.tok.usedUntil, s.b);
+      if (p.trueBaraniWitness) this.tbLast = p.t0;
       if (p.twisterWitness) this.pend = this.pend.filter(x => !(TWIST_OVER.has(x.name) && x.t0 < p.tDone && x.tDone > p.t0 - 0.1)); // its pieces read as a Roll / Matty Flip / Half Matty
       for (const k of p.claims || []) this.claimUsed.add(k);
       if ((p.claims || []).some(k => k.startsWith('orb')))

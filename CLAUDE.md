@@ -1265,6 +1265,24 @@ a Forani whose inverted yaw carries 200+ deg of roll, and Mavani, Mavik's Loop a
 nothing lost (one apparent loss is a call on the edge of two overlapping labels), rejected calls unchanged; Forani calls 1 -> 0 and 9 more
 Twisters on unlabelled moves. test/twister.js 22 checks.
 
+## True Barani as pilots fly it (owner, 2026-12-02: "it should line up with what toasty and i labelled"; `trueBaraniWitness`, `TB_*` in sim.js; test/truebarani.js)
+The book: over the object a juicy flick, a 180 inverted yaw, the second half of a powerloop out under it. The table rule (`P-180 Ya180i
+P+180`) never fired: re-flown, toasty.fpv's three on Haunt's coaster track (the owner agreed on two) read as a **half ROLL with the nose
+going forward** (roll 126-191 deg, pitch 21-67 forward), already upside down at the over pass, then an inverted yaw of 85-250 deg that
+runs on as the quad comes upright (with some roll back), out under the track the other way. The witness reads that from the attitude
+log: over the object upside down (`topUp` < `UP_INV`), the flick from the last moment up.y > 0.75 to 0.15 s after it is on its back
+(up.y < -0.6, within 1.5 s before the over pass to 0.4 after): pitch at least `TB_FLICK_P` 20 forward, roll at least `TB_FLICK_R` 100 and
+`TB_FLICK_X` 1.8 times the pitch (a Mavani's / Donkey Loop's pitch-down flick is all pitch; a Split Yaw's half roll has no pitch); from
+there to upright again (> `UP_UPRIGHT`, by the pass under) yaw at least `TB_YAW` 80 and half the roll, pitch back under 120; the pass
+under the same object the other way, upY over `TWIST_OUT_UP`, within `TB_UNDER` 3 s. It replaces the readings it was cut into (`TB_OVER`:
+Beginner Matty, Mavvy Roll, Matty Flip, Inverted Yaw Spin, Roll, Forani, Matty 360, Mavani, Half Matty, Split S, Juicy Flick); one call per
+move (`tbLast`: a second object's passes within 1.5 s are not read again); knock spikes (tokens under 0.15 s) are left out of its tokens.
+The first version (no roll test) called 98 on old flights and took two Mavanis: every one of those had a pure-pitch flick. Re-flown on every
+labelled flight: confirmed found 287 -> 286 (the one is the owner's own "Inverted Yaw Spin, yes" at mx59f086dtgv 35.9, where Toasty said
+True Barani: the game now says True Barani), rejected calls still made 142 -> 139 (Toasty's Matty Flip / IYS corrections); True Barani calls
+2 -> 26, 17 of them unlabelled (Clappy's Footbridge and rail, the power lines, a race gate): watch them. Toasty's fourth (mx59ad5cln0k 429.8)
+stalled on the track and never passed under it: not called.
+
 ## Burrito Roll by the book (owner, 2026-11-23: "#1"; the Burrito branch of `matchObstacle`, `BURRITO_JR`; test/phase2.js)
 The site: "begin with one Jump Rope, then, as you initiate … another … before you cross over the object, do a roll in the opposite
 direction and rewind back down the same side and finish by going under". The rule now needs the **Jump Rope first** (a sideways,

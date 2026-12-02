@@ -1477,3 +1477,14 @@ Inverted Yaw Tracking 3/3; no rejected Barani, Mavani or Rollani call is still m
 Clappy, 394 deg of inverted yaw) called a plain Powerloop; one Mavani called Orbits + Matty Flip; three calls of Inverted Yaw Spin pilots
 said were a Donkey Loop, a Rollback and a True Barani (the game has no True Barani reading of its own). Few examples: Barani 6 from 4 pilots,
 Rollani 2, Inverted 360 Powerloop 1, Flipani and True Barani none. **Open**: the owner's pick of which of these to fix.
+
+### True Barani from the owner's and Toasty's labels (owner, 2026-12-02)
+"Here's the rules for the true barani, it should line up with what toasty and i labelled." Measured: Toasty's three on Haunt's coaster
+(the owner agreed on two) are a half roll with the nose going forward over the track, an inverted yaw that runs on as it comes upright,
+out under the track the other way; the book's pitch-flick-then-pitch-back pattern never matched. **Built** as an attitude witness (the
+flick mostly roll with some forward pitch; then the yaw; then the pass under). **Decided by Claude**: the "mostly roll" test (roll at least
+1.8x the pitch): without it the same shape fired 98 times on old flights, mostly Mavanis and Donkey Loops (their flick is all pitch); the
+end may be flying forward or backward (Toasty's end backward, the book's "second half of a powerloop" forward). **Result**: all three of
+Toasty's coaster True Baranis called; nothing confirmed lost except one moment the owner and Toasty disagree on (mx59f086dtgv at 35.9: the
+owner said Inverted Yaw Spin, Toasty True Barani; now True Barani). 17 new unlabelled calls, mostly round Clappy's footbridge. **Open**:
+that one moment; whether the unlabelled footbridge ones are True Baranis.
