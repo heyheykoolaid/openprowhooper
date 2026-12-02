@@ -5,7 +5,11 @@ but they never hold still long enough for hover, motor steps, drag or a clean st
 after a change of motors, props, frame or tune).
 
 ## Before
-- Blackbox on, 1 kHz or faster, logging from arm. A fresh, full pack. Indoors or a windless spot, 3 m of height if you can.
+- Blackbox on, logging from arm, at the **full rate** for this flight: `set blackbox_sample_rate = 1/1` (or `1/2`) in the CLI, then
+  `save`. At the usual 1/4 a whoop logs about 1,000 times a second, and anything shaking faster than 500 Hz (a 1S whoop's motors spin
+  near that) folds back into false, lower peaks. Erase the flash first: at full rate a 16 MB chip holds only a few minutes. Put the
+  rate back afterwards if you like longer logs. (From Over9kfpv's whooplog, which found the same thing on an Air65.)
+- A fresh, full pack. Indoors or a windless spot, 3 m of height if you can.
 - Weigh the quad with the pack on (all-up weight, to 0.1 g). Note motors, props (and how worn), pack, frame.
 - Save `diff all` from the Betaflight CLI.
 
@@ -28,5 +32,6 @@ after a change of motors, props, frame or tune).
   to the real one. They go in `blackbox/<date>-<craft>/`.
 
 ## Reading it
+Crashes and hard knocks (over 4 g) are left out of every measurement, with a second either side; the reading says how many.
 `node tools/feelfit.js blackbox/<folder>` (or the game's Feel Lab): hover, motor dead time and step, per-axis lag and tracking,
 the **average step response** (ms to half way and to 90 %, overshoot, where it settles), unasked wobble, and suggestions.

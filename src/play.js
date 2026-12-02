@@ -85,6 +85,22 @@ function initAudio() {
     SND.wh.push(o);
     SND.whGs.push(g);
   }
+  // the motors' own electrical whine (owner, 2026-12-02, after Over9kfpv's whooplog: a healthy whoop is blade pass plus a whine at
+  // the pole-pair count x rotation): a thin triangle tone per motor, 7 pole pairs (whoop motors are 12N14P), quieter than the blades
+  SND.ew = [];
+  SND.ewGs = [];
+  for (let i = 0; i < 4; i++) {
+    const o = actx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = 2000;
+    const g = actx.createGain();
+    g.gain.value = 0;
+    o.connect(g);
+    g.connect(master);
+    o.start();
+    SND.ew.push(o);
+    SND.ewGs.push(g);
+  }
   const wlp = actx.createBiquadFilter();
   wlp.type = 'lowpass';
   wlp.frequency.value = 260;
@@ -103,6 +119,7 @@ function initAudio() {
   SND.washLfo.start();
   SND.windBp = bp; // the old speed noise becomes wind: its pitch now rises with speed
 }
+const SND_POLE_PAIRS = 7;
 const SND = { wh: [], whGs: [], noise: null, hitAt: 0, prevC: false, seen: new WeakSet(), lastRpm: 0 };
 // a hit on anything: a plastic duct's knock, sharper on hard things, duller on the ground; with the props turning, a short
 // buzz of blades touching too. Played from the physics loop, at most every 70 ms.
@@ -367,6 +384,10 @@ function updateAudio() {
       rpmMax = Math.max(rpmMax, rpm);
       SND.wh[i].frequency.setTargetAtTime(Math.max(40, (rpm / 60) * blades), t, 0.012);
       SND.whGs[i].gain.setTargetAtTime(drone.armed ? (0.006 + 0.03 * k * k) * (0.7 + 0.3 * ld) : 0, t, 0.02);
+      if (SND.ew) {
+        SND.ew[i].frequency.setTargetAtTime(Math.max(60, (rpm / 60) * SND_POLE_PAIRS), t, 0.012);
+        SND.ewGs[i].gain.setTargetAtTime(drone.armed ? 0.0015 + 0.005 * k * (0.6 + 0.4 * ld) : 0, t, 0.02);
+      }
     }
     const kk = Math.min(1, rpmMax / params.stats.rpmMax);
     SND.whBp.frequency.setTargetAtTime(1400 + 3200 * kk, t, 0.04);
@@ -1352,7 +1373,7 @@ function frame(now) {
     stickHud(rc);
     if (race.on) raceHud();
   } else if (actx && mode !== 'viewer') {
-    for (const g of gains.concat(SND.whGs)) g.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+    for (const g of gains.concat(SND.whGs, SND.ewGs || [])) g.gain.setTargetAtTime(0, actx.currentTime, 0.05);
     if (SND.washG) SND.washG.gain.setTargetAtTime(0, actx.currentTime, 0.05);
     if (airG) airG.gain.setTargetAtTime(0, actx.currentTime, 0.05);
     if (noiseG) noiseG.gain.setTargetAtTime(0, actx.currentTime, 0.05);

@@ -25,7 +25,7 @@ function feelRender() {
     <li><b>Chops</b>: climb to ~3 m, throttle to zero for half a second, catch it. Three times.</li><li><b>Roll snaps</b>: full stick left for a third of a second, let go; then right. Five each.</li>
     <li><b>Pitch snaps</b>: the same, forward and back.</li><li><b>Yaw snaps</b>: full yaw left for a second, stop, right for a second. Three each.</li>
     <li><b>Coast</b>: a fast straight line, then level off and let it coast to a stop, no braking. Three times.</li><li><b>Punch-out</b>: full throttle straight up for a second, then down through your own wash.</li></ol>
-    <p>Blackbox at 1 kHz or faster, a full pack, no wind. Weigh the quad with its pack on and put the weight in the build sheet (Blackbox Lab): it is the cheapest calibration there is.</p></details>
+    <p>Blackbox at the full rate for this flight (<code>set blackbox_sample_rate = 1/1</code> or <code>1/2</code>, erase the flash first): at the usual 1/4 a whoop's motor vibration folds into false peaks. A full pack, no wind. Hard knocks are left out of the readings, so a crash does not spoil the log. Weigh the quad with its pack on and put the weight in the build sheet (Blackbox Lab): it is the cheapest calibration there is.</p></details>
     <div class="row"><label class="ghost">Choose a log… <input type="file" id="flFile" accept=".bbl,.bfl,.txt" hidden></label><button data-fl="pick">Choose a log…</button>
     <span class="note">${esc(FL.file || '')}${FL.logs ? ` · ${FL.logs.length} log${FL.logs.length === 1 ? '' : 's'}, ${logs.length} long enough` : ''}</span></div>`;
   if (logs.length)
@@ -35,6 +35,7 @@ function feelRender() {
         `<tr><td>${name}</td><td>${a}</td><td>${b}</td><td class="note">${unit}</td><td>${good == null ? '' : good ? '✓' : '·'}</td></tr>`,
       close = (a, b, tol) => (a == null || b == null ? null : Math.abs(a - b) <= tol);
     h += `<h3>Flight #${FL.pick}: ${R.span.from}–${R.span.to} s</h3><table class="flT"><tr><th></th><th>Your whoop</th><th>The sim</th><th></th><th></th></tr>
+      ${R.real.impacts ? `<tr><td colspan="5" class="note">${R.real.impacts} impact${R.real.impacts > 1 ? 's' : ''} (over 4 g) and a second either side left out of every measurement: ${R.real.masked} s of this flight.</td></tr>` : ''}
       ${row('Hover motor', fl1(R.real.hover) + '%', fl1(R.sim.hover) + '%', 'motor output while hovering calm', close(R.real.hover, R.sim.hover, 3))}
       ${['Roll', 'Pitch', 'Yaw'].map((a, k) => row(a + ' follows the sticks', fl1(R.real.axes[k].lag) + ' ms', fl1(R.sim.axes[k].lag) + ' ms', 'later = softer, earlier = locked-in', close(R.real.axes[k].lag, R.sim.axes[k].lag, 1.5))).join('')}
       ${['Roll', 'Pitch', 'Yaw'].map((a, k) => row(a + ' tracking error', fl1(R.real.axes[k].track) + '%', fl1(R.sim.axes[k].track) + '%', 'how far it strays from what you asked', close(R.real.axes[k].track, R.sim.axes[k].track, 2.5))).join('')}

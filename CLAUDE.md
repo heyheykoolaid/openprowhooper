@@ -128,6 +128,12 @@ parsers) to CSV, then compare logged gyro/motor/vbat response to the sim driven 
 `PARTS` numbers (motor Rm/KV, prop Ct/Cq, drag, inertia) in `src/sim.js`. Use the build sheet's weight and parts
 first; they are the cheapest calibration.
 
+**Impacts left out** (owner, 2026-12-02, after Over9kfpv's whooplog; `IMPACT_G` 4, `IMPACT_PAD` 1 s in feelfit.js; test/stepresp.js): `series`
+marks every sample within a second of an accelerometer jolt over 4 g (`s.bad`, `s.impacts`), the sim's run of the same sticks carries the
+same mask, and `measure` leaves them out of calm, lags, tracking error, step-response windows and wobble (`m.impacts`, `m.masked`; Feel
+Lab and tools/feelfit.js say so). On the 2026-11-18 logs tracking error had read 18-89 % from crashes (now 5-9 %); the owner's Air65 barely
+moved. The test card asks for `blackbox_sample_rate` 1/1 or 1/2: at 1/4 a whoop logs ~1 kHz and its motor vibration (~500 Hz) folds back.
+Fixed the same day: `measure` spread every sample into `Math.max` and overflowed on flights over ~2 minutes.
 **Average step response and the test card** (owner, 2026-11-21; `FeelFit.stepResponse`, test/stepresp.js, docs/FEEL-TEST-CARD.md): the
 method of Plasmatree's PID-Analyzer: every ~1 s window with stick movement (512 samples at ~500 Hz, Hann, a quarter apart) is
 deconvolved (Wiener: rotation over setpoint, damped where the setpoint has no energy, low-passed at 70 Hz), summed into a step and
@@ -2111,7 +2117,7 @@ follows). A seek of over 3 m snaps instead of easing. While flying, C still togg
 (1920 x 1080), 9:16 (1080 x 1920, the middle of the picture) or 1:1 (`#rcFmt`, `store 'clipFmt'`), 14 Mb/s; overlays scaled to the shape,
 long trick names shrunk to fit; recorded from whichever camera is on, with the camera look; where the browser can share files (phones,
 some desktops) a ↗ Share… button hands the file to another app (`navigator.share`).
-**Sound** (play.js `SND`, `audioHit`, `audioWhoosh`, `audioContact`): on top of the old soft motor tone and rushing air: each motor's real
+**Sound** (play.js `SND`, `audioHit`, `audioWhoosh`, `audioContact`): on top of the old soft motor tone and rushing air: each motor's electrical whine (a quiet triangle at 7 pole pairs x rotation, `SND.ew`, `SND_POLE_PAIRS`; 2026-12-02), each motor's real
 blade-pass whine (rpm x blades, sawtooth through a band-pass that opens with rpm; louder on the motor working hardest, from `motorI`), prop
 wash as a fluttering low rumble (`washLevel`), wind whose pitch rises with speed, a knock on every hit (from the physics loop: a new
 contact, or a hard one; duller on the ground; a short blade buzz with the props turning; at most every 70 ms), and a whoosh for each pass

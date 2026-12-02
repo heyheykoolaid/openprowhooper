@@ -1359,3 +1359,6 @@ findings, no raw logs). Checked against ours:
   the blade pass only.
 - **Fixed**: Feel Lab's measure crashed on flights over ~2 minutes (a spread of every sample into Math.max); a 129 s log hit it.
 Open: the owner's pick of the proposals.
+- **Built** (owner, same day: "sounds good"): impacts masked in Feel Lab and tools/feelfit.js (a second either side of anything over
+  4 g, the sim masked the same), the full-rate logging step on the test card, the motors' electrical whine (7 pole pairs, quiet).
+  Decided by Claude: 4 g and 1 s as whooplog uses; the whine's loudness is a guess for the owner's ears.

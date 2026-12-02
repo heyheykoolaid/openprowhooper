@@ -21,4 +21,9 @@ function flight(hz, secs, delayMs, tauMs, opt = {}) {   // sticks: smooth random
 { const { sp, gy } = flight(1000, 40, 5, 15, { gain: 0.8 }), r = FF.stepResponse(sp, gy, 1000);
   check('a quad that only reaches 80 % of the rate settles near 0.8 (the level is the roughest number: within ~7 %)', r && Math.abs(r.settle - 0.8) < 0.08, r && `settles at ${r.settle}`); }
 { const sp = new Array(20000).fill(0), gy = sp.map(() => (rnd() - 0.5) * 10); check('a hover with no stick movement gives nothing', FF.stepResponse(sp, gy, 1000) === null); }
+{ // impacts (owner, 2026-12-02): a crash throws the gyro about; with the moments masked the numbers are the clean quad's again
+  const { sp, gy } = flight(1000, 40, 6, 20), clean = FF.stepResponse(sp, gy, 1000), hit = gy.slice(), bad = new Uint8Array(sp.length);
+  for (const c of [8000, 19000, 31000]) for (let i = c - 1000; i < c + 1000; i++) { if (i > c - 20 && i < c + 400) hit[i] = (rnd() - 0.5) * 3000; bad[i] = 1; }
+  const raw = FF.stepResponse(sp, hit, 1000), masked = FF.stepResponse(sp, hit, 1000, { bad });
+  check('three crashes skew the step response; masking them gives the clean one back', raw && masked && Math.abs(masked.t50 - clean.t50) < 2 && Math.abs(masked.over - clean.over) < 3 && (Math.abs(raw.over - clean.over) > 3 || Math.abs(raw.settle - clean.settle) > 0.05), raw && masked && `clean t50 ${clean.t50} over ${clean.over} · crashes ${raw.t50} / ${raw.over} / settle ${raw.settle} · masked ${masked.t50} / ${masked.over}`); }
 console.log(`${ok}/${n} step response checks`); if (ok < n) process.exit(1);

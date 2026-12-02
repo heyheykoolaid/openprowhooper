@@ -20,6 +20,8 @@
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   // ---- a decoded log → plain series at the log rate (every column the fit needs)
+  const IMPACT_G = 4,
+    IMPACT_PAD = 1;
   function series(L, opts = {}) {
     const F = L.fields,
       ix = n => F.indexOf(n),
@@ -72,6 +74,35 @@
       if (hasE) for (let k = 0; k < 4; k++) (out.rpm4 || (out.rpm4 = [[], [], [], []]))[k].push(r[ix(`eRPM[${k}]`)]);
       out.vbat.push(ix('vbatLatest') >= 0 ? r[ix('vbatLatest')] / 100 : NaN);
     }
+    // impacts (owner, 2026-12-02, after Over9kfpv's whooplog): a hit throws the gyro and setpoint apart for a moment, and a crashy
+    // flight's tracking error and overshoot measured the crashes, not the tune. Every sample within IMPACT_PAD of a jolt over
+    // IMPACT_G is left out of the measurements (`bad`); the sim's run of the same sticks carries the same mask.
+    const ia = [ix('accSmooth[0]'), ix('accSmooth[1]'), ix('accSmooth[2]')];
+    if (ia[0] >= 0 && ia[1] >= 0 && ia[2] >= 0) {
+      const one = +(H.acc_1G || H.acc_1g || 2048) || 2048,
+        hits = [];
+      for (const r of R) {
+        const t = (r[ix('time')] - t0) / 1e6;
+        if (t < from - IMPACT_PAD || t > to + IMPACT_PAD) continue;
+        if (Math.hypot(r[ia[0]], r[ia[1]], r[ia[2]]) / one > IMPACT_G) hits.push(t);
+      }
+      if (hits.length) {
+        const bad = new Uint8Array(out.t.length);
+        let j = 0;
+        for (let i = 0; i < out.t.length; i++) {
+          while (j < hits.length && hits[j] < out.t[i] - IMPACT_PAD) j++;
+          if (j < hits.length && hits[j] <= out.t[i] + IMPACT_PAD) bad[i] = 1;
+        }
+        out.bad = bad;
+        let n = 0,
+          last = -1e9;
+        for (const h of hits) {
+          if (h - last > IMPACT_PAD) n++;
+          last = h;
+        }
+        out.impacts = n;
+      }
+    }
     const n = out.t.length;
     out.hz = n > 1 ? (n - 1) / (out.t[n - 1] - out.t[0]) : 1000;
     out.headers = H;
@@ -111,10 +142,10 @@
     }
     return out;
   };
-  function lagMs(x, y, hz, maxMs = 120) {
-    // the delay of y behind x, from the cross-correlation of their changes
-    const dx = x.map((v, i) => (i ? v - x[i - 1] : 0)),
-      dy = y.map((v, i) => (i ? v - y[i - 1] : 0)),
+  function lagMs(x, y, hz, maxMs = 120, bad = null) {
+    // the delay of y behind x, from the cross-correlation of their changes (none counted where `bad`: impacts)
+    const dx = x.map((v, i) => (i && !(bad && bad[i]) ? v - x[i - 1] : 0)),
+      dy = y.map((v, i) => (i && !(bad && bad[i]) ? v - y[i - 1] : 0)),
       maxL = Math.round((maxMs / 1000) * hz);
     let best = -Infinity,
       bl = 0,
@@ -150,7 +181,7 @@
     for (let i = 0; i < s.t.length; i++) {
       const st = Math.abs(s.stick[0][i]) + Math.abs(s.stick[1][i]) + Math.abs(s.stick[2][i]),
         w = Math.abs(s.gyro[0][i]) + Math.abs(s.gyro[1][i]) + Math.abs(s.gyro[2][i]);
-      if (st < 0.06 && w < 60 && s.duty[i] > 0.08) out.push(i);
+      if (st < 0.06 && w < 60 && s.duty[i] > 0.08 && !(s.bad && s.bad[i])) out.push(i);
     }
     return out;
   }
@@ -249,6 +280,7 @@
       };
     const x = down(sp),
       y = down(gy),
+      bd = opts.bad ? down(Array.from(opts.bad)) : null,
       N = 512,
       hop = 128,
       M = Math.min(N / 2, Math.round(0.5 * fs)),
@@ -266,6 +298,11 @@
         e += v * v;
       }
       if (peak < minIn) continue;
+      if (bd) {
+        let hit = false;
+        for (let i = 0; i < N && !hit; i++) if (bd[a + i] > 0) hit = true;
+        if (hit) continue; // a window with an impact in it
+      }
       const xr = new Float64Array(N),
         xi = new Float64Array(N),
         yr = new Float64Array(N),
@@ -326,9 +363,16 @@
   function measure(s) {
     const hz = s.hz,
       calm = calmIdx(s),
+      bad = s.bad || null,
       m = { hz: Math.round(hz), secs: +(s.t[s.t.length - 1] - s.t[0]).toFixed(1), calm: +(calm.length / hz).toFixed(1) };
+    if (bad) {
+      let k = 0;
+      for (const b of bad) k += b;
+      m.impacts = s.impacts || 0;
+      m.masked = +(k / hz).toFixed(1);
+    }
     m.hover = calm.length > hz * 0.5 ? +(avg(calm.map(i => s.duty[i])) * 100).toFixed(1) : null;
-    m.motorLag = s.hasRpm ? +lagMs(s.duty, s.rpm, hz, 60).toFixed(1) : null; // dead time before the motor starts to move
+    m.motorLag = s.hasRpm ? +lagMs(s.duty, s.rpm, hz, 60, bad).toFixed(1) : null; // dead time before the motor starts to move
     m.motorRise = s.hasRpm ? rise63(s, hz) : null; // then how long a throttle step takes (63 %)
     // axis response: setpoint → rotation (sign found from the correlation), tracking error over the busy parts
     m.axes = [0, 1, 2].map(k => {
@@ -338,10 +382,10 @@
       for (let i = 0; i < sp.length; i++) dot += sp[i] * g[i];
       const sg = dot < 0 ? -1 : 1,
         gg = g.map(v => v * sg);
-      const lag = lagMs(sp, gg, hz, 120),
+      const lag = lagMs(sp, gg, hz, 120, bad),
         L = Math.round((lag / 1000) * hz),
         busy = [];
-      for (let i = 0; i + L < sp.length; i++) if (Math.abs(sp[i]) > 60) busy.push(i);
+      for (let i = 0; i + L < sp.length; i++) if (Math.abs(sp[i]) > 60 && !(bad && (bad[i] || bad[i + L]))) busy.push(i);
       const err = busy.length
         ? Math.sqrt(avg(busy.map(i => (gg[i + L] - sp[i]) ** 2))) / Math.max(1, Math.sqrt(avg(busy.map(i => sp[i] ** 2))))
         : null;
@@ -349,7 +393,7 @@
         lag: +lag.toFixed(1),
         track: err == null ? null : +(err * 100).toFixed(1),
         peak: Math.round(gg.reduce((a, v) => Math.max(a, Math.abs(v)), 0)), // a loop: spreading a 2-minute log's samples overflowed the call stack
-        step: stepResponse(sp, gg, hz)
+        step: stepResponse(sp, gg, hz, { bad })
       };
     });
     // wobble the pilot did not ask for: gyro minus the setpoint it should follow (moved by the measured lag), 2-20 Hz, where
@@ -365,7 +409,8 @@
         f = movAvg(r, hz * 0.025),
         sl = movAvg(r, hz * 0.5),
         w = [];
-      for (let i = 0; i + L < sp.length; i++) if (Math.abs(sp[i]) < 150 && s.duty[i] > 0.08) w.push(f[i] - sl[i]);
+      for (let i = 0; i + L < sp.length; i++)
+        if (Math.abs(sp[i]) < 150 && s.duty[i] > 0.08 && !(bad && (bad[i] || bad[i + L]))) w.push(f[i] - sl[i]);
       return w.length > hz ? +sd(w).toFixed(2) : null;
     });
     // shake while hovering: 2-20 Hz wobble (25 ms average minus 500 ms average), > 40 Hz buzz (raw minus the 25 ms average)
@@ -412,6 +457,8 @@
     d.reset(W.spawn);
     d.armed = true;
     const out = {
+      bad: s.bad,
+      impacts: s.impacts,
       t: [],
       thr: s.thr,
       stick: s.stick,

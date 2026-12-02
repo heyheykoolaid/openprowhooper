@@ -15,7 +15,7 @@ for (const file of files) {
   logs.forEach((L, i) => { const sp = FF.flightSpan(L); if (!sp || sp.secs < minS) return;
     const r = FF.compare(L, { spec: S.PRESETS[preset], tune, maxSecs: maxS }); if (!r) return; all.push(r);
     const R = r.real, M = r.sim;
-    console.log(`\n${path.basename(file)} log ${i}: ${f1(r.span.from)}–${f1(r.span.to)} s (${R.calm} s calm)`);
+    console.log(`\n${path.basename(file)} log ${i}: ${f1(r.span.from)}–${f1(r.span.to)} s (${R.calm} s calm${R.impacts ? `, ${R.impacts} impact${R.impacts > 1 ? 's' : ''} left out: ${R.masked} s` : ''})`);
     console.log(`  hover motor      ${f1(R.hover)}%   sim ${f1(M.hover)}%`);
     console.log(`  motor dead time  ${f1(R.motorLag)} ms   sim ${f1(M.motorLag)} ms · step to 63 %: ${f1(R.motorRise)} ms   sim ${f1(M.motorRise)} ms`);
     ['roll', 'pitch', 'yaw'].forEach((a, k) => console.log(`  ${a.padEnd(6)} lag ${f1(R.axes[k].lag).padStart(5)} ms track err ${f1(R.axes[k].track).padStart(5)}%   sim ${f1(M.axes[k].lag).padStart(5)} ms ${f1(M.axes[k].track).padStart(5)}%   peak ${R.axes[k].peak}/${M.axes[k].peak} °/s`));
