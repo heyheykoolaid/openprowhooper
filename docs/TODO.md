@@ -20,6 +20,10 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    still missed in open air, Mavvy Roll read as Mavvelmann (3, RodFPV), Flip vs Powerloop on bars. Treat the custom name "Rubiks Cube"
    as Rubik's Cube.
 
+5a. **Detection follow-ups from the condition chart** (2026-12-02): bands, the 0.4 s top and sloped helpers are done. Left: a weekly
+   list of objects whose labelled tricks had no pass logged (proposal 4), and checking whether "one move, one trick" eats real passes
+   (proposal 5). The learned witness is still off (overdue for fresh numbers since 2026-11-28).
+
 ## Next
 4b. **RaceGOW from the real layouts** (owner, 2026-11-25): the importer and routes-as-steps are built (all 25 layouts ship;
    test/racegow.js). Next, in order: the Route Picker's click-the-opening tools (Pipes / Lap / Squares) inside the track editor; the
@@ -87,7 +91,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 ## Waiting on the owner
 - **Maps tabs and model import** (built 2026-12-01): try My maps (Edit / Share / Download all), the Community tab once the relay is
   redeployed (models, pictures and /mapmod need it), and Import model… with a real .glb or .stl. Next: textures, multi-piece scenes.
-- **Map Editor helpers and tools** (built 2026-12-01, the editor open to every pilot): try the overlay, handles, Fly it, the checks,
+- **Map Editor helpers and tools** (built 2026-12-01; the editor is the owner's again since 2026-12-02; share one changed map to check the live relay end to end): try the overlay, handles, Fly it, the checks,
   snap / measure / array. Redeploy the relay so shared maps keep their helpers. Say if opening it to everyone was too soon.
 - **Camera look, replay cameras, sound** (built 2026-12-01): fly with Analog / HD / Clean and breakup; listen (motor whine, wash,
   hits, whooshes: the mix is a guess); try the six replay cameras and a 9:16 export. Next from that list: the first ten minutes.

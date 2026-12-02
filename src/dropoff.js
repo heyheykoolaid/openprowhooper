@@ -368,6 +368,22 @@ function procHide() {
   proc.frac = 0;
   $('#procModal').classList.add('hide');
 }
+// a message that stays until the pilot presses OK (sharing a map: owner, 2026-12-02, "should have confirmation that it's been uploaded")
+function procNotice(title, sub, good) {
+  const el = $('#procModal');
+  clearInterval(proc.timer);
+  proc.on = true;
+  el.classList.remove('hide');
+  el.innerHTML = `<div class="fbPanel procPanel"><h3>${good ? '✓ ' : ''}${esc(title)}</h3><p class="note">${esc(sub || '')}</p><div class="row" style="justify-content:center"><button class="primary" data-procok>OK</button></div></div>`;
+  return new Promise(res => {
+    const b = el.querySelector('[data-procok]');
+    b.focus();
+    b.onclick = () => {
+      procHide();
+      res();
+    };
+  });
+}
 const procThanks = () => `Thanks for your submission and helping Open Pro Whooper${pilotName() ? ', ' + pilotName() : ''}!`;
 const procWait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r('slow'), ms))]);
 // a finished flight on its way to the project: pause, show progress, thank the pilot, then carry on with `after`

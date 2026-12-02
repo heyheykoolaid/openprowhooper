@@ -444,6 +444,12 @@
     for (const h of H) if (x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) return true;
     return false;
   }
+  // which way up, in four bands every trick rule shares (owner, 2026-12-02: seven different cut-offs had grown across the rules); up.y is
+  // the quad's up axis against the sky: 1 upright, 0 on its side, -1 flat on its back. The orbit / trippy pose and the physics keep their own
+  const UP_UPRIGHT = 0.5, // upright: within ~60 deg of level (passes under at a loop's end, levelling out, a Maverick's top)
+    UP_NEVER = -0.15, // never inverted: Cradle, Whiplash, Cinnamon Roll, a Jump Rope's top stay above this
+    UP_INV = -0.3, // upside down: went past ~107 deg (a flip or roll's middle, a Side Loop's top, a token flown inverted)
+    UP_BACK = -0.7; // on its back: within ~45 deg of flat upside-down (INVERTED points, Inverted Yaw Tracking, Uh-uh)
   const BROWNOUT = 2.9; // V a cell, under load (see Drone.step)
   function ocv1(soc, hv) {
     const tbl = [3.3, 3.5, 3.62, 3.68, 3.72, 3.76, 3.8, 3.85, 3.92, 4.02, 4.2];
@@ -1304,7 +1310,8 @@
       }
     }
     world.objs.push(...made);
-    if (opts.lowGaps !== false) report.lowGaps = surveyLowGaps(world, nid + made.length);
+    if (opts.slopes !== false) report.slopes = surveySlopes(world, nid + made.length, supportUnder);
+    if (opts.lowGaps !== false) report.lowGaps = surveyLowGaps(world, nid + made.length + (report.slopes || 0));
     report.overUnders = world.objs.filter(o => o.obstacle).length;
     report.gaps = world.objs.filter(o => o.gap).length;
     report.poles = world.objs.reduce(
@@ -1328,6 +1335,91 @@
     report.walls = world.objs.filter(o => o.kind === 'wall' || o.kind === 'building').length;
     world.survey = report;
     return world;
+  }
+
+  // Job 5 (owner, 2026-12-02: "do 1-3"; Haunt's slides needed code of their own): sloped bars, beams, rails, planks and slides (a box
+  // or capsule rising SLOPE_MIN..SLOPE_MAX along its length, at least SLOPE_LEN long, no thicker than 1.6 m, no wider than 5 m) get
+  // over/unders along themselves in pieces of about SLOPE_STEP, each where its underside has SLOPE_AIR of air or more: under = the
+  // piece's lowest underside, over = its highest top. Not trees (branches), foliage, trim, walls, buildings, fences or the map edge,
+  // and not an object that already has an over/under of its own (hand-made helpers carry its name: Haunt's slides, coaster track)
+  const SLOPE_MIN = 0.14, // sin of ~8 deg
+    SLOPE_MAX = 0.77, // ~50 deg: steeper is a post or a ladder
+    SLOPE_LEN = 1.5,
+    SLOPE_STEP = 1.3,
+    SLOPE_AIR = 0.6,
+    SLOPE_MAXN = 12;
+  function surveySlopes(world, nid, supportUnder) {
+    const tagged = new Set(world.objs.filter(o => o.obstacle || o.round).map(o => o.name)),
+      made = [];
+    for (const o of world.objs.slice()) {
+      if (o.auto || o.obstacle || o.round || tagged.has(o.name)) continue;
+      if (/^(pilot|gap|edge|wall|building|fence|tree|overunder)$/.test(o.kind || '')) continue;
+      let n = 0;
+      for (const p of o.prims) {
+        if (p.leaf || n >= SLOPE_MAXN) continue;
+        let A, B, vh, wid; // the centre line end to end, the vertical half-thickness, the width across
+        if (p.type === 'capsule') {
+          A = p.a;
+          B = p.b;
+          vh = p.r;
+          wid = 2 * p.r;
+        } else if (p.type === 'box') {
+          const m = p.m,
+            ax = [v3(m[0], m[3], m[6]), v3(m[1], m[4], m[7]), v3(m[2], m[5], m[8])],
+            h = [p.h.x, p.h.y, p.h.z];
+          let k = 0;
+          if (h[1] > h[k]) k = 1;
+          if (h[2] > h[k]) k = 2;
+          const o1 = (k + 1) % 3,
+            o2 = (k + 2) % 3,
+            nk = Math.abs(ax[o1].y) >= Math.abs(ax[o2].y) ? o1 : o2,
+            wk = nk === o1 ? o2 : o1; // the long axis, the thickness axis (the one nearest vertical), the width
+          if (Math.abs(ax[nk].y) < 0.5 || 2 * h[nk] > 1.6 || 2 * h[wk] > 5) continue;
+          A = sub(p.c, mul(ax[k], h[k]));
+          B = add(p.c, mul(ax[k], h[k]));
+          vh = Math.abs(ax[nk].y) * h[nk] + Math.abs(ax[wk].y) * h[wk];
+          wid = 2 * h[wk];
+        } else continue;
+        const D = sub(B, A),
+          L = len(D),
+          sl = L > 0 ? Math.abs(D.y) / L : 0,
+          run = Math.hypot(D.x, D.z);
+        if (L < SLOPE_LEN || sl < SLOPE_MIN || sl > SLOPE_MAX || run < 1) continue;
+        const pts = Math.max(1, Math.round(run / SLOPE_STEP)),
+          at = f => add(A, mul(D, f)),
+          ux = D.x / run,
+          uz = D.z / run;
+        for (let i = 0; i < pts && n < SLOPE_MAXN; i++) {
+          const P0 = at(i / pts),
+            P1 = at((i + 1) / pts),
+            M = at((i + 0.5) / pts),
+            bot = Math.min(P0.y, P1.y) - vh,
+            top = Math.max(P0.y, P1.y) + vh;
+          // air under the piece's middle and either side of it across its width (a post under the middle doesn't fill it)
+          let air = 0;
+          for (const s of [0, 0.35, -0.35]) {
+            const x = M.x - uz * s * wid,
+              z = M.z + ux * s * wid;
+            air = Math.max(air, bot - supportUnder(x, z, bot, p));
+          }
+          if (air < SLOPE_AIR) continue;
+          made.push({
+            id: nid++,
+            name: o.name,
+            kind: 'overunder',
+            prims: [],
+            vis: [],
+            obstacle: { a: v3(P0.x, 0, P0.z), b: v3(P1.x, 0, P1.z), under: bot, over: top },
+            auto: true,
+            slope: true,
+            parent: o.id
+          });
+          n++;
+        }
+      }
+    }
+    world.objs.push(...made);
+    return made.length;
   }
 
   // Job 4 (owner, 2026-11-20: "under the bench / through the picnic table / under the moose don't count as gaps"): every low flat
@@ -2175,9 +2267,9 @@
     ROLLBACK_HOLD = new Set(['Snapback', 'Juicy Flick', 'Roll', 'Yaw Spin']); // s from the pass under to the pass back under; the calls that wait that long for it
   const CINNAMON_VIEW = 0.35,
     UHUH_SWING = 25; /* the share of a Cinnamon Roll with its object within 40 deg of the camera line (a turn made looking anywhere reads about 0.2; a flown orbit of the object 0.4-0.6) */
-  const MAV_OVER_UP = 0.5,
+  const MAV_OVER_UP = UP_UPRIGHT,
     MAV_OVER_BACK = 0.5,
-    MAV_MIN_UP = -0.3; // Maverick Loop: up.y and backward travel at the pass over the top; the lowest up.y on the way round
+    MAV_MIN_UP = UP_INV; // Maverick Loop: up.y and backward travel at the pass over the top; the lowest up.y on the way round
   const TWIST_BEFORE = 0.6,
     TWIST_AFTER = 1.0,
     TWIST_FLOW = 0.5,
@@ -3524,6 +3616,7 @@
                   latDot,
                   latS,
                   upY: d.up().y,
+                  upMin: this.upAround(t, d.up().y),
                   spd: vh,
                   hOver: d.pos.y - over,
                   p: v3(d.pos.x, (under + over) / 2, d.pos.z)
@@ -3573,6 +3666,13 @@
       }
       if (this.crossLog.length && t - this.crossLog[0].t >= 20) this.crossLog = this.crossLog.filter(c => t - c.t < 20); // only when something has expired (it ran every step)
     }
+    // the most upside-down the quad was from UP_WIN before a pass (the attitude log) to now; the StreamDetector carries it on
+    // for UP_WIN after the pass (update), so 'over the top upside-down' is not judged from one sample of a roll still turning
+    upAround(t, uy) {
+      const H = this.attLog;
+      if (H) for (let i = H.length - 1; i >= 0 && H[i][0] >= t - UP_WIN; i--) if (H[i][1] < uy) uy = H[i][1];
+      return uy;
+    }
     tokenize(samples) {
       const toks = [];
       let cur = null;
@@ -3597,7 +3697,7 @@
           cur.t1 = s.t;
           cur.idleAfter = 0;
           cur.n++;
-          cur.inv += s.up.y < -0.2 ? 1 : 0;
+          cur.inv += s.up.y < UP_INV ? 1 : 0;
           cur.off += (ar[(k + 1) % 3] + ar[(k + 2) % 3]) * dt;
         } else {
           if (cur && cur.k === k && cur.dir === dir) {
@@ -3610,7 +3710,7 @@
             cur.n++;
             continue;
           }
-          cur = { k, ax: AX[k], dir, raw: ar[k] * dt, t0: s.t, t1: s.t, idleAfter: 0, n: 1, inv: s.up.y < -0.2 ? 1 : 0, off: 0 };
+          cur = { k, ax: AX[k], dir, raw: ar[k] * dt, t0: s.t, t1: s.t, idleAfter: 0, n: 1, inv: s.up.y < UP_INV ? 1 : 0, off: 0 };
           toks.push(cur);
         }
       }
@@ -3818,7 +3918,7 @@
             : r1
               ? this.stayedUpright(part[0].t, r1.t0 - 0.03) && this.stayedUpright(r1.t1 + 0.03, part[2].t)
               : this.stayedUpright(part[0].t, part[2].t); // maverick: forward-looking the whole way (body or camera view)
-          const sideOver = part[1].kind === 'O' && part[1].latDot > 0.85 && Math.abs(part[1].fwdDot) < 0.3 && part[1].upY < -0.3; // over the top sideways and upside-down: a Side Loop, never a maverick (owner's review of RodFPV)
+          const sideOver = part[1].kind === 'O' && part[1].latDot > 0.85 && Math.abs(part[1].fwdDot) < 0.3 && topUp(part[1]) < -0.3; // over the top sideways and upside-down: a Side Loop, never a maverick (owner's review of RodFPV)
           // a Maverick Loop (no roll) is judged by its top (owner, 2026-11-27: his Mavericks round Clappy's wires were missed, and every Maverick
           // call pilots rejected went over forward, sideways or nearly upside-down): over the object upright and travelling backward
           // (MAV_OVER_UP, MAV_OVER_BACK), and never on its back on the way round (MAV_MIN_UP), so a steep dive down the far side (nose straight
@@ -3895,9 +3995,9 @@
               /UOU$/.test(lk) &&
               (() => {
                 const o = pp[1];
-                return o.kind === 'O' && o.upY < -0.3 && !fast && (!this.sweptBetween || this.sweptBetween(pp[0].t, pp[2].t) >= 240);
+                return o.kind === 'O' && topUp(o) < -0.3 && !fast && (!this.sweptBetween || this.sweptBetween(pp[0].t, pp[2].t) >= 240);
               })();
-            if (sideLoop || (/UOU$/.test(lk) && !fast && pp[1].upY < 0 && R.some(x => Math.abs(x.raw - 360) < 80)))
+            if (sideLoop || (/UOU$/.test(lk) && !fast && topUp(pp[1]) < 0 && R.some(x => Math.abs(x.raw - 360) < 80)))
               pick('Side Loop', 3, pp);
             else if (
               /U$/.test(lk) &&
@@ -3918,7 +4018,7 @@
                 // the jump rope went round the object (a roll with it is a Side Loop's: there dir = -latS of the over pass)
                 const jO = lat.filter(c => c.kind === 'O' && c.t < rb.t0 && c.t > rb.t0 - BURRITO_JR).pop(),
                   jU = jO && lat.find(c => c.kind === 'U' && c.t > jO.t && c.t < rb.t0 + 0.3);
-                if (!jO || !jU || !(jO.upY > 0.2)) return false;
+                if (!jO || !jU || !(topUp(jO) > UP_NEVER)) return false;
                 if (jO.latS && Math.sign(rb.dir) !== jO.latS) return false;
                 return noOver;
               })()
@@ -3933,7 +4033,7 @@
                 // (owner, 2026-11-20: "a cinnamon roll is not an inverted trick") a jump rope with a slow yaw: upright over the top and all the way through, like a Cradle
                 const p2 = lat.slice(-2),
                   ov = p2.find(c => c.kind === 'O');
-                if (ov && ov.upY != null && ov.upY < -0.15) return false;
+                if (ov && ov.upY != null && topUp(ov) < UP_NEVER) return false;
                 if (this.trackFrac && this.trackFrac(p2[0].t - 0.3, p2[1].t) < CINNAMON_VIEW)
                   return false; /* the site: the object stays in view all the way round */
                 {
@@ -3941,7 +4041,7 @@
                     inPose = (this.circled || []).reduce((a, w) => a + Math.max(0, Math.min(w.t1, yb.t1) - Math.max(w.t0, yb.t0)), 0);
                   if (inPose >= 0.4 * Math.max(0.1, yb.t1 - yb.t0)) return false;
                 } // the yaw of a trippy going round its pole (HemmingsonFPV's warehouse trippy was called Cinnamon Roll twice), as for the Burrito
-                return !this.minUpBetween || this.minUpBetween(p2[0].t - 0.5, p2[1].t) > -0.15;
+                return !this.minUpBetween || this.minUpBetween(p2[0].t - 0.5, p2[1].t) > UP_NEVER;
               })()
             )
               pick('Cinnamon Roll', 2, lat.slice(-2));
@@ -3954,7 +4054,7 @@
               !R.some(x => x.raw > 120) &&
               !P.some(x => x.raw > 110) &&
               lat.slice(-2).every(c => c.latDot > 0.75 && Math.abs(c.fwdDot) < 0.6) &&
-              lat.slice(-2).every(c => c.kind !== 'O' || c.upY > 0.2)
+              lat.slice(-2).every(c => c.kind !== 'O' || topUp(c) > UP_NEVER)
             )
               pick('Jump Rope', 2, lat.slice(-2)); // upright over the top   // one over + one under, there and back
           }
@@ -4014,7 +4114,7 @@
           // over, back under flying BACKWARD and upright, up and over again — upright the whole way round
           const bm =
             p3[1].fwdDot < -0.2 &&
-            p3[1].upY > 0.45 &&
+            p3[1].upY > UP_UPRIGHT &&
             p3[0].dir !== p3[1].dir &&
             p3[1].dir !== p3[2].dir &&
             p3[2].t - p3[0].t < 6 &&
@@ -4065,7 +4165,7 @@
           const r = R[0],
             u = part[1];
           if (
-            !(u.upY > 0.5) ||
+            !(u.upY > UP_UPRIGHT) ||
             !(u.fwdDot > 0.2) ||
             part.every(c => c.latDot > 0.7) ||
             r.t0 > u.t ||
@@ -4104,7 +4204,7 @@
         if (pos < 0) continue;
         const [u0, o, u1] = seq.slice(pos, pos + 3);
         if (u0.dir === o.dir || o.dir === u1.dir || u1.t - u0.t > POWER_ROLL_SPAN) continue;
-        if (!(u1.upY > 0.5) || !(u1.fwdDot > 0.2)) continue;
+        if (!(u1.upY > UP_UPRIGHT) || !(u1.fwdDot > 0.2)) continue;
         const P = T.filter(k => k.ax === 'P' && k.dir > 0 && k.t1 > u0.t - 0.8 && k.t0 < u1.t + 0.3),
           pSum = P.reduce((s, k) => s + k.raw, 0);
         if (pSum < 300 || pSum > 460) continue;
@@ -4168,7 +4268,8 @@
         seq = cs.map(c => c.kind).join('');
       if (seq.endsWith(best.need) || (best.need.length > 1 && seq.includes(best.need))) {
         const last = cs[cs.length - 1];
-        if (last && last.upY < 0.45) return `Almost ${best.name} on ${last.name}: you weren't upright on the last pass ${words[last.kind]}`;
+        if (last && last.upY < UP_UPRIGHT)
+          return `Almost ${best.name} on ${last.name}: you weren't upright on the last pass ${words[last.kind]}`;
         if (best.end === 'back') return `Almost ${best.name} on ${last.name}: finish upright, facing the object, flying backward under it`;
         if (best.end === 'fwd') return `Almost ${best.name} on ${last.name}: finish flying forward under it`;
       }
@@ -4346,7 +4447,8 @@
               const drop = D.y0 - d.pos.y,
                 beside = D.T > 0 && D.near / D.T >= 0.5,
                 tumble = (this.totRot || 0) - D.rot > 420;
-              const committed = D.T >= 0.5 && D.nose / D.T >= 0.4 && D.minVy <= -7 && !D.hit && !tumble && up.y > 0.4 && d.pos.y < 3.5;
+              const committed =
+                D.T >= 0.5 && D.nose / D.T >= 0.4 && D.minVy <= -7 && !D.hit && !tumble && up.y > UP_UPRIGHT && d.pos.y < 3.5;
               if (committed && ((beside && D.y0 >= 6 && drop >= 4.5) || (D.y0 >= 12 && drop >= 9)))
                 this.emit({
                   name: 'Building Dive',
@@ -4413,7 +4515,7 @@
       }
       for (let i = Math.min(n0, L.length); i < L.length; i++) {
         const u2 = L[i];
-        if (u2.kind !== 'U' || !(u2.upY > 0.45) || !(u2.fwdDot < -0.4) || t - (this.rbT ?? -9) < 1.0) continue;
+        if (u2.kind !== 'U' || !(u2.upY > UP_UPRIGHT) || !(u2.fwdDot < -0.4) || t - (this.rbT ?? -9) < 1.0) continue;
         let u1 = null;
         for (let j = i - 1; j >= 0 && u2.t - L[j].t <= ROLLBACK_BACK; j--) {
           const c = L[j];
@@ -4488,13 +4590,13 @@
         return;
       }
       if (!U.inv) {
-        if (uy < -0.6) {
+        if (uy < UP_BACK) {
           U.inv = true;
           U.t0 = t;
         }
         return;
       }
-      if (uy > 0.6) {
+      if (uy > UP_UPRIGHT) {
         U.inv = false;
         const T = t - U.t0,
           own = () => {
@@ -4563,9 +4665,9 @@
     }
     iyTrack(a, b) {
       const A = this.fbIn(a, b),
-        W = A.filter(x => x.up.y < -0.3);
+        W = A.filter(x => x.up.y < UP_INV);
       if (W.length < 20) return null;
-      if (A.filter(x => x.up.y < -0.8).length < A.length * IYT_FLAT) return null; // held on its back, not rolling through it (a barrel roll round a pole)
+      if (A.filter(x => x.up.y < IYT_BACK).length < A.length * IYT_FLAT) return null; // IYT_BACK is deeper than UP_BACK on purpose: a barrel roll round a pole passes -0.7 but does not hold -0.8 // held on its back, not rolling through it (a barrel roll round a pole)
       if (this.crossLog.some(c => (c.kind === 'O' || c.kind === 'U') && c.t >= a - 0.3 && c.t <= b + 0.1)) return null; // over or under something on its back is a loop's top (a Barani yaws there too), not a pass beside a thing
       const c = Math.cos(this.camTilt * D2R),
         s = Math.sin(this.camTilt * D2R),
@@ -4807,7 +4909,7 @@
         const ys = Y.filter(y => a0 != null && y[0] >= a0 - 0.3),
           climb = ys.length ? Math.max(...ys.map(y => y[1])) - ys[0][1] : 0,
           vIn = ys.length ? Math.max(...ys.slice(0, 8).map(y => y[2])) : 0;
-        if (best >= DEAD_TURN && minUp < -0.5 && climb >= DEAD_LOOP_UP && vIn >= DEAD_LOOP_V && d.up().y > 0.4) {
+        if (best >= DEAD_TURN && minUp < UP_INV && climb >= DEAD_LOOP_UP && vIn >= DEAD_LOOP_V && d.up().y > UP_UPRIGHT) {
           name = 'Disarm Loop';
           deg = best;
         } // flown into, up and over: a flip on the spot is not a loop
@@ -5148,6 +5250,11 @@
   // "air" between the segments of a trick (pilot feedback): whoop tricks are built from basic segments, and real pilots
   // leave some space between them (to set up for an object, or just float). Up to AIR_OPEN s between two rotations still
   // makes one trick; a pending smaller trick waits that long (while the quad holds steady) for the next segment.
+  // how upside-down a pass over the top was: the most upside-down moment from UP_WIN before it to UP_WIN after (owner, 2026-12-02:
+  // one sample read a Side Loop still rolling over as sideways); passes logged before upMin existed keep their one sample
+  const UP_WIN = 0.2;
+  const IYT_BACK = -0.8; // Inverted Yaw Tracking's 'held on its back' (the shared UP_BACK let barrel rolls round poles in: test/feedback.js)
+  const topUp = c => c.upMin ?? c.upY;
   const AIR_OPEN = 1.0;
   function rawAt(tok, tt) {
     const tl = tok.tl;
@@ -6126,7 +6233,7 @@
       if (W.length < 6) return null;
       const a = W[0],
         b = W[W.length - 1];
-      if (Math.min(...W.map(x => x.up.y)) > -0.5 || b.up.y < 0.6 || a.up.y < 0.5 || a.p.y - b.p.y < SPLIT_DROP) return null;
+      if (Math.min(...W.map(x => x.up.y)) > UP_INV || b.up.y < UP_UPRIGHT || a.up.y < UP_UPRIGHT || a.p.y - b.p.y < SPLIT_DROP) return null;
       const h0 = Math.hypot(a.f.x, a.f.z),
         h1 = Math.hypot(b.f.x, b.f.z),
         sp = Math.hypot(b.v.x, b.v.z);
@@ -6488,7 +6595,7 @@
           e.raw <= 260 &&
           y.t0 - e.t1 <= this.airAllowed(e.t1, y.t0) &&
           this.lastD &&
-          this.lastD.up().y > 0.55 &&
+          this.lastD.up().y > UP_UPRIGHT &&
           !N.slice(yi + 1).some(k => k.raw >= 130) &&
           !this.claimUsed.has('iys' + y.t0.toFixed(2)) &&
           !this.orbiting()
@@ -6551,11 +6658,11 @@
           // pilot: lots of ordinary movement round a pole was being called a Whiplash. It has to be the real thing: a close pass,
           // whipped right round (heading turns ~180) with the pole kept in view, coming out level and travelling backward away
           // from it — and the game now waits to see that it holds (the Watcher's check, 0.7 s later) before confirming.
-          const levelOut = !!this.lastD && this.lastD.up().y > 0.55;
+          const levelOut = !!this.lastD && this.lastD.up().y > UP_UPRIGHT;
           const rewound = this.rewinds.some(r => r.t1 > ps.tc - 1.5 && r.t0 < t); // stopping and going back the way you came is a rewind, not a whip
           // owner, 2026-11-19: "Cradles and whiplashes are not inverted maneuvers": the quad never goes past upside-down-ish
           // (a whip's roll toward the pole may reach knife-edge; a cradle's pitch back keeps the nose up, the belly never skyward)
-          const upright = this.minUpBetween(ps.tc - 2.0, t) > -0.15;
+          const upright = this.minUpBetween(ps.tc - 2.0, t) > UP_NEVER;
           if (
             !obst &&
             !pBack &&
@@ -6688,6 +6795,8 @@
           H.push([t, up.y, this.totRot, A[0], A[1], A[2]]);
           if (H.length > 1100) H.splice(0, 100);
         }
+        const C = this.crossLog;
+        for (let i = C.length - 1; i >= 0 && t - C[i].t <= UP_WIN; i--) if (C[i].upMin != null && up.y < C[i].upMin) C[i].upMin = up.y;
       }
       let finished = false;
       const loopCtx = this.crossLog.some(c => t - c.t < 4);
@@ -6707,7 +6816,7 @@
             c.t1 = t;
             c.low = 0;
             c.n++;
-            if (up.y < -0.2) c.inv++;
+            if (up.y < UP_INV) c.inv++;
             c.off += (Math.abs(trates[(k + 1) % 3]) + Math.abs(trates[(k + 2) % 3])) * dt;
             c.rateSum += ar;
             c.rateSq += ar * ar;
@@ -6756,11 +6865,11 @@
         this.trigger(t, false);
       }
       // an upside-down yaw spin just ended: keep looking for a little while to see the quad come back upright
-      else if (t - this.lastRetrig > 0.1 && up.y > 0.45 && this.toks.length) {
+      else if (t - this.lastRetrig > 0.1 && up.y > UP_UPRIGHT && this.toks.length) {
         const k = this.toks[this.toks.length - 1];
         if (
           k.usedUntil < k.t1 &&
-          ((k.ax === 'Y' && k.raw > 250 && t - k.t1 < 2.0 && k.inv > k.n * 0.5 && up.y > 0.55) ||
+          ((k.ax === 'Y' && k.raw > 250 && t - k.t1 < 2.0 && k.inv > k.n * 0.5 && up.y > UP_UPRIGHT) ||
             (k.ax !== 'Y' && k.raw >= 150 && k.raw < 312 && t - k.t1 < 0.6))
         ) {
           this.lastRetrig = t;
@@ -6802,7 +6911,7 @@
             this.pend = this.pend.filter(x => x !== p);
             continue;
           }
-          if ((p.name === 'Whiplash' || p.name === 'Cradle') && this.minUpBetween(p.tDone, t) < -0.15) {
+          if ((p.name === 'Whiplash' || p.name === 'Cradle') && this.minUpBetween(p.tDone, t) < UP_NEVER) {
             this.pend = this.pend.filter(x => x !== p);
             continue;
           } // turned upside-down before it was confirmed: not a whip / cradle (owner: never inverted)
@@ -6832,7 +6941,7 @@
         t1: t,
         low: 0,
         n: 1,
-        inv: up.y < -0.2 ? 1 : 0,
+        inv: up.y < UP_INV ? 1 : 0,
         off: 0,
         rateSum: Math.abs(r),
         rateSq: r * r,
@@ -7004,7 +7113,7 @@
           if (h[0] >= t.t1 - 0.05) u1 = Math.max(u1, h[1]);
         }
         const tot = (r1 ?? 0) - (r0 ?? 0);
-        if (u0 >= 0.45 && uMin <= -0.5 && u1 >= 0.45 && tot >= 262 && tot <= 450 && t.raw >= 0.6 * tot) {
+        if (u0 >= UP_UPRIGHT && uMin <= UP_INV && u1 >= UP_UPRIGHT && tot >= 262 && tot <= 450 && t.raw >= 0.6 * tot) {
           t.rev = true;
           t.off += Math.max(0, 330 - t.raw) * 0.5;
           t.raw = Math.max(t.raw, 322);
@@ -7054,7 +7163,7 @@
           te = H[i1][0],
           tot = H[i1][2] - H[i0][2],
           onAx = Math.abs(H[i1][ai] - H[i0][ai]);
-        if (uMin > -0.5 || onAx < 262 || onAx > 450 || onAx < 0.6 * tot) continue;
+        if (uMin > UP_INV || onAx < 262 || onAx > 450 || onAx < 0.6 * tot) continue;
         if (
           [...this.toks, ...this.cur.filter(Boolean)].some(
             o => o !== t && o.ax !== t.ax && o.ax !== 'Y' && o.raw >= 110 && o.t0 < te && o.t1 > ts
@@ -7207,7 +7316,7 @@
         ? [{ N: this.normalized({ partial: true, splitAt: lapTok.laps.slice(0, -1) }), obstOnly: false }]
         : [{ N: this.normalized(), obstOnly: false }];
       if (byCross) variants.push({ N: this.normalized({ partial: true }), obstOnly: true });
-      const ups = this.crossLog.filter(c => c.kind === 'U' && !c.used && c.upY > 0.5 && t - c.t < 4).map(c => c.t);
+      const ups = this.crossLog.filter(c => c.kind === 'U' && !c.used && c.upY > UP_UPRIGHT && t - c.t < 4).map(c => c.t);
       if (ups.length) variants.push({ N: this.normalized({ partial: byCross, splitAt: ups }), obstOnly: true });
       let best = null;
       const knocked = c =>
@@ -7234,7 +7343,7 @@
       for (const p of overlap) if (!better(best, p)) return; // an existing pending trick is at least as good
       this.pend = this.pend.filter(p => !overlap.includes(p));
       const last = best.part && best.part[best.part.length - 1];
-      best.loopEnd = !!(last && last.kind === 'U' && last.upY > 0.5) || !!best.lap; // ends at an upright pass under (or a monitored open lap): done even if rotation carries on
+      best.loopEnd = !!(last && last.kind === 'U' && last.upY > UP_UPRIGHT) || !!best.lap; // ends at an upright pass under (or a monitored open lap): done even if rotation carries on
       const ctxPre =
         best.toks.length &&
         CONTEXT_TRICKS.some(
@@ -7921,7 +8030,7 @@
       const c = this.part && this.part[0];
       if (!c || c.kind !== 'U') return { ok: false, val: 'no pass under' };
       const okT = c.t <= this.t0 + 0.25 && c.t >= this.t0 - 1.0;
-      return { ok: okT && c.upY > 0.5 && c.fwdDot > 0.2, val: `${(c.t - this.t0).toFixed(2)} s, fwd ${c.fwdDot.toFixed(1)}` };
+      return { ok: okT && c.upY > UP_UPRIGHT && c.fwdDot > 0.2, val: `${(c.t - this.t0).toFixed(2)} s, fwd ${c.fwdDot.toFixed(1)}` };
     }
     notOrbit() {
       const d = this.det,
@@ -7972,29 +8081,29 @@
       return { ok };
     }
     inverted() {
-      return { ok: this.fr(this.t0, this.t1 + 0.1).some(x => x.up.y < -0.4) };
+      return { ok: this.fr(this.t0, this.t1 + 0.1).some(x => x.up.y < UP_INV) };
     }
     invertedAt(kind) {
       const c = this.cross(kind);
       if (!c) return { ok: true, val: 'n/a' };
-      return { ok: c.upY < -0.2, val: 'up ' + c.upY.toFixed(2) };
+      return { ok: c.upY < UP_INV, val: 'up ' + c.upY.toFixed(2) };
     }
     invertedNear(kind, a, b) {
       const c = this.cross(kind);
       if (!c) return { na: true };
-      return { ok: this.fr(c.t + a, c.t + b).some(x => x.up.y < -0.3) };
+      return { ok: this.fr(c.t + a, c.t + b).some(x => x.up.y < UP_INV) };
     }
     uprightAt(kind) {
       const c = this.cross(kind);
       if (!c) return { ok: true, val: 'n/a' };
-      return { ok: c.upY > 0.3, val: 'up ' + c.upY.toFixed(2) };
+      return { ok: c.upY > UP_UPRIGHT, val: 'up ' + c.upY.toFixed(2) };
     }
     invertedDuring(ax, frac) {
       const k = this.toks.find(x => x.ax === ax);
       if (!k) return { ok: true, val: 'n/a' };
       const F = this.fr(k.t0, k.t1);
       if (!F.length) return { ok: true };
-      const f = F.filter(x => x.up.y < -0.2).length / F.length;
+      const f = F.filter(x => x.up.y < UP_INV).length / F.length;
       return { ok: f >= frac, val: Math.round(f * 100) + '%' };
     }
     cleanRoll() {
@@ -8006,7 +8115,7 @@
       return { ok: rate >= 220 && off < 0.8, val: `${Math.round(rate)}°/s` };
     }
     endsUpright() {
-      return { ok: this.fr(this.t1, this.t1 + 0.6).some(x => x.up.y > 0.5) };
+      return { ok: this.fr(this.t1, this.t1 + 0.6).some(x => x.up.y > UP_UPRIGHT) };
     }
     endsFacing() {
       if (this.objId == null) return { ok: true, val: 'n/a' };
@@ -8037,7 +8146,7 @@
       if (!P) return { na: true };
       const F = this.fr(this.t1, this.t1 + 0.6);
       if (F.length < 10) return { na: true };
-      const lvl = F.filter(x => x.up.y > 0.5).length / F.length,
+      const lvl = F.filter(x => x.up.y > UP_UPRIGHT).length / F.length,
         see = this.det.poleView(P, this.t1, this.t1 + 0.6, 65),
         bk = this.det.backFrac(this.t1, this.t1 + 0.6),
         slow = F.every(x => Math.hypot(x.v.x, x.v.z) < 0.8);
@@ -8139,7 +8248,7 @@
   // how the trick has to finish at its last obstacle pass: upright, and flying forward or backward
   function endOK(tr, c) {
     if (!tr.end || !c) return true;
-    if (c.upY !== undefined && c.upY < 0.45) return false;
+    if (c.upY !== undefined && c.upY < UP_UPRIGHT) return false;
     if (!c.fwdDot) return true; // too slow to tell: don't block
     return tr.end === 'back' ? c.fwdDot < -0.2 : c.fwdDot > 0.2;
   }
@@ -8358,7 +8467,7 @@
   // the air, armed, scores INV_PTS. Any touch, a crash or disarming ends the stretch; seconds already scored stay. step() returns how
   // many seconds this step completed (0 or 1) and keeps `run`, the seconds in the current stretch.
   const INV_PTS = 200,
-    INV_UP = -0.7,
+    INV_UP = UP_BACK,
     INV_STEP = 50,
     INV_MAX = 1000;
   // the longer it lasts, the more each second pays (owner, 2026-11-27): second n of a stretch pays INV_PTS + INV_STEP x (n - 1), up to INV_MAX

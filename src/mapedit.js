@@ -143,71 +143,81 @@ function meLeaveMyMap() {
 // m: one of the pilot's own maps (from the editor: the one open; from Maps → My maps: any of them, by its saved layout)
 async function meShareMap(m = MY_MAP) {
   if (!m) return;
-  const inEd = mode === 'mapedit' && m === MY_MAP,
-    E = inEd ? ME.E : m.E,
-    base = m.base || MAP_ID,
-    baseTitle = (S.MAPS[base] && S.MAPS[base].title) || base;
-  const name = m.name,
-    by = pilotName();
-  if (!lbBase()) {
-    flash('<b>SHARING NEEDS THE ONLINE GAME</b><small>copy the map code instead</small>', 'warn');
-    return;
-  }
-  if (!/^[A-Za-z0-9_.,'!&()+ -]{1,40}$/.test(name)) {
-    flash("<b>RENAME IT FIRST</b><small>map names to share: letters, numbers, spaces and . , ' ! & ( ) + -</small>", 'warn');
-    return;
-  }
-  if (!lbNameOk(by)) {
-    flash('<b>PICK A PILOT NAME FIRST</b><small>Options → pilot name (letters, numbers, . _ - and spaces)</small>', 'warn');
-    return;
-  }
-  if (!meHas(E)) {
-    flash('<b>NOTHING TO SHARE YET</b><small>this map is still the same as ' + esc(baseTitle) + '</small>', 'near');
-    return;
-  }
-  if (!confirm(`Share "${name}" with every pilot? It will be listed in Maps → Community, built on ${baseTitle}, by ${by}.`)) return;
-  if (inEd) {
-    meSave();
-    await meXSnapshot(m);
-  }
-  procShow('Sharing your map…', `${name} · by ${by}`, 0.3);
-  const payload = {
-    format: 'pro-whooper-map/1',
-    build: '0.1',
-    name,
-    by,
-    pilot: telPilot(),
-    base,
-    at: new Date().toISOString(),
-    moved: E.moved,
-    removed: E.removed,
-    added: E.added,
-    helpers: E.helpers,
-    models: E.models,
-    thumb: m.thumb
-  };
-  let ok = false,
-    why = '';
+  // every outcome is a message that stays until OK (owner, 2026-12-02: no confirmation, and nothing reached the Community list:
+  // the old short flashes, e.g. "nothing to share yet" on a copy not changed yet, were easy to miss)
   try {
-    const r = await fetch(lbBase(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ kind: 'map', payload })
-    });
-    ok = r.ok;
-    if (!ok) why = (await r.text()).slice(0, 80);
-  } catch {
-    why = 'the drop-off could not be reached';
-  }
-  if (ok) {
+    const inEd = mode === 'mapedit' && m === MY_MAP,
+      E = inEd ? ME.E : m.E,
+      base = m.base || MAP_ID,
+      baseTitle = (S.MAPS[base] && S.MAPS[base].title) || base;
+    const name = m.name,
+      by = pilotName();
+    if (!lbBase()) return await procNotice('Not shared', 'Sharing needs the online game (openprowhooper.com). Copy the map code instead.');
+    if (!/^[A-Za-z0-9_.,'!&()+ -]{1,40}$/.test(name))
+      return await procNotice('Rename it first', "Map names to share can use letters, numbers, spaces and . , ' ! & ( ) + -");
+    if (!lbNameOk(by)) return await procNotice('Pick a pilot name first', 'Options → pilot name (letters, numbers, . _ - and spaces).');
+    if (inEd) meSave();
+    if (!meHas(E))
+      return await procNotice('Nothing to share yet', `"${name}" is still the same as ${baseTitle}. Move, add or remove something first.`);
+    if (!confirm(`Share "${name}" with every pilot? It will be listed in Maps → Community, built on ${baseTitle}, by ${by}.`)) return;
+    if (inEd) await meXSnapshot(m);
+    procShow('Sharing your map…', `${name} · by ${by}`, 0.3);
+    const payload = {
+      format: 'pro-whooper-map/1',
+      build: '0.1',
+      name,
+      by,
+      pilot: telPilot(),
+      base,
+      at: new Date().toISOString(),
+      moved: E.moved,
+      removed: E.removed,
+      added: E.added,
+      helpers: E.helpers,
+      models: E.models,
+      thumb: m.thumb
+    };
+    let ok = false,
+      why = '';
+    try {
+      const r = await fetch(lbBase(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ kind: 'map', payload })
+      });
+      ok = r.ok;
+      if (!ok) why = `the drop-off said ${r.status}: ${(await r.text()).slice(0, 80)}`;
+    } catch {
+      why = 'the drop-off could not be reached';
+    }
+    if (!ok) return await procNotice('Not shared', `${why}. Your map is safe here; try again later, or copy the map code.`);
     m.shared = new Date().toISOString();
     store.set('myMaps', MY_MAPS);
-    procShow(procThanks(), `"${name}" is in Maps → Community for every pilot (it can take a minute to appear).`, 1);
-  } else procShow('Not shared', `${why || 'the drop-off said no'}. Your map is safe here; try again later, or copy the map code.`, 1);
-  await new Promise(res => setTimeout(res, 2200));
-  procHide();
-  if (mode === 'mapedit') mePanels();
-  else if (typeof mapsRender === 'function') mapsRender();
+    if (typeof COMM === 'object' && COMM.at) COMM.at[base] = 0; // the Community tab reads the list again
+    procShow('Uploaded. Checking the Community list…', name, 0.8);
+    // confirm it is really listed (the relay drops its list cache on an upload)
+    let listed = false;
+    try {
+      const r = await fetch(`${lbBase()}/maps?base=${encodeURIComponent(base)}`, { cache: 'no-store' }),
+        j = await r.json();
+      listed = !!(j && Array.isArray(j.maps) && j.maps.some(x => x && x.name === name && x.by === by));
+    } catch {}
+    await procNotice(
+      'Map shared',
+      listed
+        ? `"${name}" is uploaded and listed in Maps → Community (${baseTitle}) for every pilot. ${procThanks()}`
+        : `"${name}" is uploaded. It should show in Maps → Community (${baseTitle}) within a minute. ${procThanks()}`,
+      true
+    );
+  } catch (err) {
+    await procNotice(
+      'Not shared',
+      `Something went wrong in the game (${String((err && err.message) || err).slice(0, 80)}). Your map is safe here.`
+    );
+  } finally {
+    if (mode === 'mapedit') mePanels();
+    else if (typeof mapsRender === 'function') mapsRender();
+  }
 }
 const meLockedHint = () => flash(`<b>OFFICIAL MAP</b><small>it can't be changed · make your own map from it (right panel)</small>`, 'near');
 // ---- the official map (owner only: pilot name heyheykoolaid, and a GitHub token that can write to the game repo)
@@ -543,6 +553,7 @@ function meRedo() {
 }
 
 function openMapEditor() {
+  if (!ghMenus()) return; // the owner's again (owner, 2026-12-02: "hide the map editor, as well, for everyone but me")
   ME.E = meClean(MY_MAP ? MY_MAP.E : COMM_MAP ? COMM_MAP.E : null);
   ME.E.map = MAP_ID;
   ME.sel.clear();
@@ -752,7 +763,7 @@ function mePanels() {
       ? `<div class="meLocked"><p>${COMM_MAP ? `<b>${esc(COMM_MAP.name)}</b> is ${esc(COMM_MAP.by)}'s map, built on ${baseT}. It can't be changed here, but you can make your own map from it (it starts as a copy).` : `<b>${baseT} is an official map.</b> Players can't change it. Make your own map from it: it is listed with ${baseT} in Maps, and the original stays as it is.`}</p>
       <label>Name <input id="meNewName" maxlength="40" value="${esc(COMM_MAP ? COMM_MAP.name : world.baseTitle || MAP_ID)} remix"></label><div class="row"><button data-me="newmap" class="primary">Make my own map</button><button data-me="pastecode">Paste a map code</button></div>
       ${mine.length ? `<p class="note">Your maps from ${baseT}: ${mine.map(m => `<b>${esc(m.name)}</b>`).join(', ')}. Pick one in Maps (main menu) to fly or edit it.</p>` : ''}</div>`
-      : `<p class="note"><b>${esc(MY_MAP.name)}</b> · your map, based on ${baseT}. Saved as you go, in this browser.</p><div class="row"><button data-me="sharemap" class="primary" title="List it with ${baseT} in Maps for every pilot, with your pilot name">${MY_MAP.shared ? 'Share the update' : 'Share with the community'}</button><button data-me="renamemap">Rename</button></div><div class="row"><button data-me="delmap" class="ghost">Delete map</button><button data-me="officialmap" class="ghost">Back to the official map</button></div>${MY_MAP.shared ? `<p class="note">Shared ${esc(new Date(MY_MAP.shared).toLocaleString())}. Changes since then stay yours until you share the update.</p>` : ''}`;
+      : `<p class="note"><b>${esc(MY_MAP.name)}</b> · your map, based on ${baseT}. Saved as you go, in this browser.</p><div class="row"><button data-me="sharemap" class="primary" title="List it with ${baseT} in Maps for every pilot, with your pilot name">${MY_MAP.shared ? 'Share the update' : 'Share with the community'}</button><button data-me="renamemap">Rename</button></div>${MY_MAP.shared ? `<p class="note">Shared ${esc(new Date(MY_MAP.shared).toLocaleString())}. Changes since then stay yours until you share the update.</p>` : ''}`;
   el.innerHTML = `<h3>MAP EDITOR <small>${esc(world.title || MAP_ID)}</small></h3>${modeH}${ownH}${ME.locked ? '' : selH}
     ${meXSections()}
     <h4>Layout</h4><p class="note">${nMoved} moved · ${E.removed.length} removed · ${E.added.length} added${world.edits && world.edits.lost ? ` · <span class="bad">${world.edits.lost} no longer match the map</span>` : ''}. ${ME.official ? 'A draft, kept in this browser until you publish.' : ME.locked ? 'The official layout.' : 'Saved as you go, in this browser.'}</p>
@@ -1422,7 +1433,8 @@ document.addEventListener('click', e => {
   if (mode !== 'mapedit') {
     const b = e.target.closest('[data-act="mapedit"]');
     if (b) {
-      // every pilot's since 2026-12-01 (it was the owner's from 2026-11-19)
+      // the owner's (every pilot's 2026-12-01..02)
+      if (!ghMenus()) return;
       const job = mode === 'paused' ? telCapture('mapedit') : null;
       if (job) procFlight(job, openMapEditor);
       else openMapEditor();

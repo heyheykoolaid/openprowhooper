@@ -563,7 +563,7 @@ function vaporMats() {
     metalness: 0.25
   });
 }
-// ---- Ship Drugs (theme 'vice'): a gaudy 1980s cruise ship in a night-time police raid. Materials first.
+// ---- Vessel Night Cruise (was Ship Drugs; theme 'vice'): a gaudy 1980s cruise ship in a night-time police raid. Materials first.
 function viceMats() {
   let c, g;
   const S2 = (hex, o = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5, metalness: 0.05, ...o }),

@@ -7919,7 +7919,7 @@
 
     return K.done({
       id: 'ship',
-      title: 'Ship Drugs',
+      title: 'Vessel Night Cruise',
       theme: 'vice',
       zones,
       spawn: { pos: v3(-23, 1.53, -17.5), yaw: Math.PI },
@@ -10010,7 +10010,7 @@
     },
     ship: {
       id: 'ship',
-      title: 'Ship Drugs',
+      title: 'Vessel Night Cruise',
       blurb: 'An 80s cruise ship mid police raid: a neon atrium, a drained pool, slide tubes and lots of gaps.',
       build: () => closeIn(S.surveyObstacles(edited('ship', buildShip())))
     },

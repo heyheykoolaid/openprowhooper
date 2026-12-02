@@ -113,7 +113,7 @@ async function commMapsLoad(base) {
     if (el()) el().innerHTML = commMapsHtml(base);
   }
   try {
-    const r = await fetch(`${lbBase()}/maps?base=${encodeURIComponent(base)}`);
+    const r = await fetch(`${lbBase()}/maps?base=${encodeURIComponent(base)}`, { cache: 'no-store' }); // a minute-old browser copy hid a map just shared
     if (!r.ok) throw 0;
     const j = await r.json();
     COMM.lists[base] = (Array.isArray(j.maps) ? j.maps : [])

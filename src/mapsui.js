@@ -30,6 +30,10 @@ function mapsRender() {
     list = $('#mapList'),
     note = $('#mapNote');
   if (!tabs || !other) return;
+  {
+    const eb = $('#mapsEdBtn');
+    if (eb) eb.classList.toggle('hide', !ghMenus());
+  } // the Map Editor is the owner's (2026-12-02)
   const T = MAPS_UI.tab;
   tabs.innerHTML = [
     ['official', 'Official'],
@@ -52,7 +56,7 @@ const mapsCard = (thumb, base, inner) =>
   `<div class="mapCard"><div class="mapCardPic" style="background-image:url('${thumb || (window.PW_MAPTHUMBS || {})[base] || ''}')"></div><div class="mapCardBody">${inner}</div></div>`;
 function mapsMineHtml() {
   const L = MY_MAPS.slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-  const top = `<div class="row mapTools"><button data-mm="new" class="primary" title="Opens the Map Editor on the map you are on: press Make my own map there">＋ New map</button><button data-mm="backup" ${L.length ? '' : 'disabled'}>⬇ Download all my maps</button><button data-mm="restore">⬆ Import maps…</button></div>
+  const top = `<div class="row mapTools">${ghMenus() ? `<button data-mm="new" class="primary" title="Opens the Map Editor on the map you are on: press Make my own map there">＋ New map</button>` : ''}<button data-mm="backup" ${L.length ? '' : 'disabled'}>⬇ Download all my maps</button><button data-mm="restore">⬆ Import maps…</button></div>
     <p class="note">Your maps are kept in this browser. Download them now and then: clearing the browser deletes them, and another computer does not have them.</p>`;
   if (!L.length) return top + '<p class="note">No maps yet. Open the Map Editor on any official map and press <b>Make my own map</b>.</p>';
   return (
@@ -65,7 +69,7 @@ function mapsMineHtml() {
         m.base,
         `<b>${esc(m.name)}</b><small>built on ${esc(mapTitle(m.base))} · ${nm} change${nm === 1 ? '' : 's'}${m.E && m.E.models ? ` · ${Object.keys(m.E.models).length} imported` : ''}</small>
         <small>edited ${esc(fmtDay(m.at))}${m.shared ? ` · shared ${esc(fmtDay(m.shared))}` : ''}${cur ? ' · <b>flying it now</b>' : ''}</small>
-        <div class="row">${cur ? '' : `<button data-mymap="${esc(m.id)}" class="primary">Fly</button>`}<button data-mm="edit" data-mid="${esc(m.id)}">Edit</button><button data-mm="rename" data-mid="${esc(m.id)}">Rename</button><button data-mm="share" data-mid="${esc(m.id)}">${m.shared ? 'Share update' : 'Share'}</button></div>
+        <div class="row">${cur ? '' : `<button data-mymap="${esc(m.id)}" class="primary">Fly</button>`}${ghMenus() ? `<button data-mm="edit" data-mid="${esc(m.id)}">Edit</button>` : ''}<button data-mm="rename" data-mid="${esc(m.id)}">Rename</button><button data-mm="share" data-mid="${esc(m.id)}">${m.shared ? 'Share update' : 'Share'}</button></div>
         <div class="row"><button data-mm="code" data-mid="${esc(m.id)}" class="ghost">Copy code</button><button data-mm="file" data-mid="${esc(m.id)}" class="ghost">Download</button><button data-mymapdel="${esc(m.id)}" class="ghost">Delete</button></div>`
       );
     }).join('')}</div>`
@@ -459,6 +463,10 @@ document.addEventListener(
   'click',
   e => {
     const ed = e.target.closest('[data-act="mapedit"]');
+    if (ed && !ghMenus()) {
+      e.stopImmediatePropagation();
+      return;
+    }
     if (ed && mode !== 'mapedit' && mode !== 'paused') {
       // the Maps screen's button: pick a base first (capture phase: before mapedit.js opens the editor)
       e.stopImmediatePropagation();
@@ -466,6 +474,10 @@ document.addEventListener(
       return;
     }
     const nw = e.target.closest('#mapOther [data-mm="new"]');
+    if (nw && !ghMenus()) {
+      e.stopImmediatePropagation();
+      return;
+    }
     if (nw) {
       e.stopImmediatePropagation();
       meBasePick();

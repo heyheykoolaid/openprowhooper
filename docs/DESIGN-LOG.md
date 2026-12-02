@@ -1362,3 +1362,39 @@ Open: the owner's pick of the proposals.
 - **Built** (owner, same day: "sounds good"): impacts masked in Feel Lab and tools/feelfit.js (a second either side of anything over
   4 g, the sim masked the same), the full-rate logging step on the test card, the motors' electrical whine (7 pole pairs, quiet).
   Decided by Claude: 4 g and 1 s as whooplog uses; the whine's loudness is a guess for the owner's ears.
+
+### Detection: what the condition chart showed (owner, 2026-12-02: "do 1-3")
+Laying every detector condition out in one chart showed three weak spots; the owner asked for the first three of five proposals:
+1. **"Upside down over the top" was read from one sample.** A pass recorded the quad's up.y at the instant it crossed the line, so a Side
+   Loop still rolling over could read sideways (and come out a Jump Rope). Now each over / under pass also keeps the most upside-down
+   moment from 0.2 s before to 0.2 s after it (`upMin`, `UP_WIN`), and the over-the-top checks of the jump-rope family (Side Loop, Jump
+   Rope, Burrito's jump rope, Cinnamon Roll, the maverick's sideways-upside-down exclusion) read that (`topUp`). Upright checks at a pass
+   (a Matty's finish under the bar, a Maverick's top) keep the instant: a window there would only make them stricter.
+2. **Seven "inverted" cut-offs had grown across the rules** (-0.15, -0.2, -0.3, -0.35, -0.4, -0.5, -0.6, -0.8; upright 0.4 to 0.6).
+   Now four named bands every trick rule shares: `UP_UPRIGHT` 0.5, `UP_NEVER` -0.15 (Cradle, Whiplash, Cinnamon, a Jump Rope's top),
+   `UP_INV` -0.3, `UP_BACK` -0.7 (INVERTED points, Inverted Yaw Tracking, Uh-uh). The orbit / trippy pose and the physics keep their own
+   numbers (they measure something else: rolled toward knife-edge, not upside down). Decided by Claude: a Jump Rope's top is "never
+   inverted" (above -0.15) rather than "fairly upright" (above 0.2); the camera-tilt shift of the bands was left for later (no data says
+   which way it should go).
+3. **Sloped things needed code of their own** (Haunt's slides). The Surveyor's job 5 (`surveySlopes`) gives sloped bars, beams, rails,
+   planks and slides (8-50 deg, 1.5 m or longer, thin) over/unders along themselves in ~1.3 m pieces where there is 0.6 m of air under
+   them; not trees (branches), foliage, trim, walls, buildings, fences, or objects that already have a hand-made helper by name. First
+   count: Moose's slides 6, Clappy's Twister Slide and footbridge stairs 11, the ship's Grand Staircase 10; none elsewhere.
+**Result**, every labelled flight re-flown before and after (159 flights, 373 confirmed labels, 259 rejected calls): confirmed tricks
+found 282 -> 282 (none lost, none gained), rejected calls still made 155 -> 147 (a Double Dutch, Flips, Half Mattys, a Roll, Mavvy Rolls).
+Benchmark 96.7 % and the bot's stress unchanged. One band was too loose for one trick: at -0.7 a barrel roll round a pole was called
+Inverted Yaw Tracking, so that trick keeps its own -0.8 (`IYT_BACK`). Unlabelled calls moved a little (Rolls +10, Split S +6 of ~250
+each). Not done: shifting the bands with camera tilt (no data yet says which way); proposals 4 (a weekly list of objects whose labelled
+tricks had no pass logged) and 5 (whether "one move, one trick" eats real passes) are still open.
+
+### Map Editor back to the owner, sharing that says what happened, the ship renamed (owner, 2026-12-02)
+- "Hide the map editor, as well, for everyone but me": the editor, the Maps screen's button and My maps' New map / Edit are the owner's
+  (pilot name + owner key) again. Other pilots keep flying, sharing and downloading the maps they already made.
+- The editor's panel loses **Delete map** and **Back to the official map** (Delete stays on My maps).
+- **Share with the community had no confirmation and nothing showed under Community.** Found: no shared map had ever reached the
+  relay (maps/community/ does not exist in the data repo), the live relay lists maps fine (GET /maps answers an empty list), and the relay
+  code accepts every map shape the game builds. What the game showed was a one-second flash at best: most likely "nothing to share yet"
+  on a copy that had not been changed. Now every outcome is a message that stays until OK, the relay's refusal is shown with its status,
+  and after an upload the game reads the list back and says the map is listed. Open: the owner shares one changed map to confirm it end
+  to end on the live relay.
+- **Ship Drugs is now Vessel Night Cruise** (title only; the map id, object names and every layout key stay).

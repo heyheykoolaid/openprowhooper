@@ -461,7 +461,7 @@ local hosts (name, builds, tune moved; owner key and token not).
   quad drawn by WebGL after the frame (`fxRender` in play.js; Options → Screen effects, `store 'screenFx'`); the filter is
   gone. Keep CSS filters, blend modes and backdrop-filter off anything that covers the game view.
 
-## The Map Editor (src/mapedit.js, src/mehelpers.js; the edit layer in maps.js) — every pilot's since 2026-12-01 (owner-only 2026-11-19..12-01)
+## The Map Editor (src/mapedit.js, src/mehelpers.js; the edit layer in maps.js) — the owner's again since 2026-12-02 (every pilot's 2026-12-01..02)
 A layout is a layer over the generated map (`pro-whooper-mapedit/1`: `moved` { key: { dx, dy, dz, ry°, s } }, `removed`
 [key], `added` [{ asset, x, y, z, ry, s }]), kept per map in `store 'mapEdits'` and applied at start-up (`MAP_EDITS` in
 game.js → `S.setMapEdits` → every `S.MAPS[id].build()` runs `applyMapEdits` before the Surveyor and `closeIn`). A piece
@@ -501,6 +501,11 @@ or a lamp; not walls or buildings) gets a gap (`low: true`, `auto`, `parent`) ea
 that stays 5 cm clear all the way through its depth (sampled every 5 cm), at least 0.2 m wide; one per direction per object (a
 picnic table's top and seats are one pass), at most two, none where a gap already is. Moose: 24 (benches, picnic tables, the carved
 moose, pickups); Slackvegan's cars, the school's tables, the Murderdome's pool and crawl tables, luggage carts. test/gaps.js.
+(5) **sloped things** (owner, 2026-12-02; `surveySlopes`, `SLOPE_*`): a box or capsule rising 8-50 deg along its length, 1.5 m or
+longer, no thicker than 1.6 m, no wider than 5 m, gets over/unders along itself in ~1.3 m pieces where its underside has 0.6 m of air
+(`slope: true`, `auto`, `parent`; under = the piece's lowest underside, over = its highest top); not trees, foliage, trim (`leaf`), walls,
+buildings, fences, or an object that already has a hand-made over/under by its name (Haunt's slides, coaster track). First count: Moose's
+slides 6, Clappy's Twister Slide and footbridge stairs 11, the ship's Grand Staircase 10. Pilots' own maps and imported models get them too.
 The base `buildPlayground()` used by the tests is not surveyed. `world.survey` reports the counts (shown on the Maps
 screen). While flying, the "what counted" list (`passFeed` in play.js, Z or Options) shows each over / under / gap /
 pole pass as the detector logs it: the first place to look when a pilot says an object did not count.
@@ -515,6 +520,19 @@ artists. Track names are remote text: always escaped.
 Credits: the main menu and README thank 8BiT_ and Infinity Loops for the music. `assets/graffiti/` holds the wall art:
 the pilot's own pieces plus the MoPenguinz FPV and ByTe_Me logos (their makers' marks, added at the pilot's request,
 for this game only).
+
+## Which way up: four bands, and a pass's top read over 0.4 s (owner, 2026-12-02: "do 1-3", from the condition chart)
+Every trick rule reads up.y (1 upright, 0 on its side, -1 flat on its back) through four named bands in sim.js: **`UP_UPRIGHT` 0.5**
+(levelled out, a pass under at a loop's end, a Maverick's top), **`UP_NEVER` -0.15** (Cradle, Whiplash, Cinnamon Roll, a Jump Rope's top),
+**`UP_INV` -0.3** (a token flown upside down, a flip's middle, a Side Loop's top, the revolution and sweep witnesses, the Watcher's
+inverted checks) and **`UP_BACK` -0.7** (INVERTED points, Uh-uh). Seven cut-offs had grown before (-0.15 to -0.8, upright 0.4 to 0.6).
+Kept apart on purpose: the orbit / trippy pose (it measures rolled toward knife-edge), the physics, Perch's 0.8, and **`IYT_BACK` -0.8**
+(Inverted Yaw Tracking held on its back: at -0.7 a barrel roll round a pole was called one, test/feedback.js). **Each over / under pass
+keeps `upMin`**, the most upside-down moment from `UP_WIN` 0.2 s before it to 0.2 s after (`upAround` from the attitude log, carried on in
+`update`); the over-the-top checks of the jump-rope family (Side Loop, Jump Rope, Burrito's jump rope, Cinnamon, the maverick's sideways
+exclusion) read it through `topUp(c)`; upright checks at a pass keep the instant. Re-flown on every labelled flight (159 with traces on
+the official maps, 373 confirmed labels, 259 rejected calls): confirmed found 282 -> 282, rejected calls still made 155 -> 147; bench
+96.7 % and stress unchanged.
 
 ## Fusing the witnesses (2026-11, from the first shared flights)
 One gyro axis under-reads real moves (camera tilt puts part of a roll on yaw, sticks are never straight, slow starts and
@@ -1615,7 +1633,7 @@ Options (`mePublish`, always to the game repo, `GAME_REPO` in mapedit.js). Setup
   birch is split when `spot(x, z) < 0.35` (a hash: the map's random draws, and every other tree's place, are unchanged:
   checked by comparing every piece key). Maple: a limb into every leaf clump.
 
-## Ship Drugs (`ship`, `buildShip` in maps.js, theme 'vice'; 2026-11-17, from the pilot's design brief)
+## Vessel Night Cruise (`ship`, `buildShip` in maps.js, theme 'vice'; 2026-11-17, from the pilot's design brief; called Ship Drugs until 2026-12-02, owner: the title only, ids and object names unchanged)
 A gaudy 1980s cruise ship in a night-time police raid. 1 unit = 1 m; x runs aft (-48) to bow (+52), z across (port -,
 the pier side). Water is the ground (y 0); the main deck is y 6; storeys L1 6-9.7, L2 10-13.7, L3 14-17.7, roof 18.
 Zones: the aft deck raid perimeter (sawhorses, luggage carts, crime-scene tape exactly 1.2 m up, contraband pallets with
@@ -2125,7 +2143,7 @@ under or through something or past a pole (the detector's passes, at over 3 m/s)
 it falls silent outside flying. Not heard here (headless browser): the mix is a first guess for the owner's ears.
 
 ## The Map Editor's helpers and tools (owner, 2026-12-01: "I like all of your ideas on the editor. Let's party."; src/mehelpers.js, test/helpers.js)
-**Open to every pilot** (`ownerMenus` no longer hides it; the editor's click no longer asks `ghMenus`). **A new map starts by picking its base** (owner, 2026-12-02; `meBasePick` / `meBaseGo` in mapsui.js, `#meBaseModal`): the Maps screen's ✎ Map Editor and My maps' New map open a picker of the official maps (a name box, "loaded now" / "reloads into it") and the pilot's own maps; another base reloads into it (`store 'meNewPending'` { name }) and then makes the map. The pause menu's "Back to Map Editor" still goes straight back. **Assets are placed by dragging** a library tile onto the view (`mePlaceAt`, HTML drag and drop on the canvas), or by clicking the tile and then the view (Shift: place more). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
+**The owner's again** (owner, 2026-12-02: "hide the map editor, as well, for everyone but me"): `openMapEditor`, the editor's click, the Maps screen's ✎ Map Editor (`#mapsEdBtn`, shown by `mapsRender`) and My maps' New map / Edit all ask `ghMenus()`; other pilots still fly, rename, share and download the maps they have. The editor's panel no longer has Delete map or Back to the official map (owner, same day; Delete stays on My maps). **Sharing a map** (`meShareMap`): every outcome is a message that stays until OK (`procNotice` in dropoff.js: not online, rename first, pick a pilot name, nothing changed yet, the relay's refusal with its status, an error in the game); after an upload the game reads the relay's list again (`cache: 'no-store'`) and says whether the map is listed; the Community tab reads with `no-store` too (the relay's list carried max-age 60). Until that day no shared map had ever reached the relay: maps/community/ did not exist in the data repo, while the relay itself accepts every shape of map the game builds (checked against tools/dropoff-worker.mjs); the old one-second flashes (likely "nothing to share yet" on an unchanged copy) were the only word the pilot got. **A new map starts by picking its base** (owner, 2026-12-02; `meBasePick` / `meBaseGo` in mapsui.js, `#meBaseModal`): the Maps screen's ✎ Map Editor and My maps' New map open a picker of the official maps (a name box, "loaded now" / "reloads into it") and the pilot's own maps; another base reloads into it (`store 'meNewPending'` { name }) and then makes the map. The pause menu's "Back to Map Editor" still goes straight back. **Assets are placed by dragging** a library tile onto the view (`mePlaceAt`, HTML drag and drop on the canvas), or by clicking the tile and then the view (Shift: place more). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
 edit their own maps as before. **The layout's `helpers`** (still `pro-whooper-mapedit/1`, an optional field; maps.js `cleanHelpers`, the
 relay's identical `cleanHelpers` in tools/dropoff-worker.mjs, both in test/helpers.js; carried by map codes, sharing, publishing and
 tools/mapcode.js): `set` { "<piece key>#<i>" | "add:<n>#<i>": { ob, rd, gp, off } } replaces the hand-tagged over/under (`ob`), round
