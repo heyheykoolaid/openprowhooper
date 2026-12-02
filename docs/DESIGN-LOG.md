@@ -1422,3 +1422,14 @@ during it are used up, so one flip past an awning, a window and a tree is one ca
 and compared: without it 4 confirmed tricks are lost (two Power Flips, a Double Dutch, a Yaw Spin), 2 rejected Double Dutch calls go
 away, and 77 more calls appear (64 Matty Flips, 11 Side Loops: one move called again on a second object). No confirmed trick came back
 with the rule off, so it eats no real passes. Left as it is.
+
+### The learned witness retrained (owner, 2026-12-02: "Yup", to fresh numbers)
+Off since 2026-11-21 (the owner: hold a week). Retrained on today's labels: 1229 confirmed examples of 59 tricks (877 / 47 before), tested on
+144 rejected calls (53 before). **Held-out scores**: names the trick 70 % (every pilot in training) / 52 % (a pilot it never saw); tells a
+confirmed call from a rejected one AUC 0.77 / 0.75 (0.75 / 0.70 before); a call it gives under 10 % is 52 % of the rejected and 16 % of the
+confirmed. **Against what the game has now**: the Watcher's confidence (library vote included), re-flown on 160 labelled flights, 243
+confirmed and 111 rejected calls: AUC 0.68; under 70 % = 17 % of confirmed, 39 % of rejected. So the witness separates them better than the
+Watcher alone does. Not measured: the two together (the training examples carry no flight time to join on); the benchmark is 96.7 % with
+it voting or not. Per trick it votes on 37 (Immelmann and Mavvelmann dropped below 70 %; Splitback, Blind Loop, Donkey Loop, Ceiling Tap
+joined). What it would change: only confidence (it never vetoes or names), so which calls come up in review and Quick check; scores are
+untouched. **Open**: the owner's yes to turn it on.
