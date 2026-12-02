@@ -197,12 +197,15 @@ function kwadDef(row) {
     next.remove();
     return;
   }
+  // one open at a time (owner, 2026-12-02): opening a trick closes the others in the same list
+  const box = row.parentElement;
+  if (box) for (const d of box.querySelectorAll('.kwDef')) d.remove();
   const t = (window.TPW_TRICKS || []).find(x => x.name.trim() === nm);
   if (!t) return;
   const url = typeof pwSiteUrl === 'function' ? pwSiteUrl(nm, t.cat) : '';
   row.insertAdjacentHTML(
     'afterend',
-    `<div class="kwDef"><small>${esc(t.diff)} · ${Number(t.pts) || 0} pts</small><p>${esc(t.desc || '')}</p><div class="row"><a href="#" class="pwHome" data-kwopen="${esc(nm)}">📖 in the Tricktionary</a>${url ? `<a class="pwHome" href="${url}" target="_blank" rel="noopener">↗ prowhooper.com</a>` : ''}</div></div>`
+    `<div class="kwDef"><small>${esc(t.diff)} · ${Number(t.pts) || 0} pts</small><p>${esc(t.desc || '')}</p><div class="row">${url ? `<a class="pwHome" href="${url}" target="_blank" rel="noopener">↗ prowhooper.com</a>` : ''}<a href="#" class="pwHome" data-kwopen="${esc(nm)}">📖 in the Tricktionary</a></div></div>`
   );
 }
 document.addEventListener('click', e => {

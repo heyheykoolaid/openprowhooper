@@ -1338,3 +1338,7 @@ Tools); left column only the logo, a pilot card (name, Skittle, best, quick chec
 the prowhooper.com line and the version in a footer; the radio note folded into the input line, shown only when it matters; equal heights.
 **Built the same day** (owner: "make it happen!"). Decided by Claude: the footer sits at the bottom of the left box (a strip across the
 bottom ran under the music player); on narrow screens the info box stays above the buttons. Open: the owner's look at it.
+
+### Small menu touches (owner, 2026-12-02)
+K.W.A.D. definitions: one open at a time (opening a trick closes the other), the prowhooper.com link first. The main menu's tagline is
+"By Whoopers, For Whoopers." (under the logo; the footer's "tiny whoop freestyle" went). News updated to Wednesday's text.
