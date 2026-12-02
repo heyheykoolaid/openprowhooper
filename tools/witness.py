@@ -210,6 +210,12 @@ def main():
     check = [{'t': str(T[i]), 'sig': {'c': E[i]['c'], 'u': E[i].get('u'), 'd': E[i]['d'], 'ps': E[i].get('ps'), 'k': E[i].get('k')},
               'p': round(float(pr[r][ci[T[i]]]), 4)} for r, i in enumerate(pick)]
     out['check'] = check
+    # whether it votes is the owner's call (2026-12-02: on): a retrain keeps the shipped file's `live` as it was
+    try:
+        if json.loads((ROOT / 'community' / 'witness.json').read_text()).get('live') is True:
+            out['live'] = True
+    except Exception:
+        pass
     txt = json.dumps(out, separators=(',', ':'))
     print(f'model: {len(trees)} trees, {sum(len(t["v"]) for t in trees)} leaves, {len(txt) / 1024:.0f} KB')
     if write:

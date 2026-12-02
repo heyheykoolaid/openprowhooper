@@ -1433,3 +1433,6 @@ Watcher alone does. Not measured: the two together (the training examples carry 
 it voting or not. Per trick it votes on 37 (Immelmann and Mavvelmann dropped below 70 %; Splitback, Blind Loop, Donkey Loop, Ceiling Tap
 joined). What it would change: only confidence (it never vetoes or names), so which calls come up in review and Quick check; scores are
 untouched. **Open**: the owner's yes to turn it on.
+- **Turned on** (owner, same day: "turn it on, let's try it out for a bit"). Decided by Claude: a retrain keeps it on (the trainer keeps
+  the `live` mark); it is retrained by hand when working the weekly results rather than in weekly-run.cmd (it needs Python and
+  scikit-learn on the owner's PC). The page grows by ~600 KB. Open: whether it stays on after the trial.

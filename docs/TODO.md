@@ -22,7 +22,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 
 5a. **Detection follow-ups from the condition chart** (2026-12-02): bands, the 0.4 s top and sloped helpers are done. Left: a weekly
    list of objects whose labelled tricks had no pass logged (proposal 4). Proposal 5 checked 2026-12-02: the rule eats no real passes,
-   kept. The learned witness was retrained 2026-12-02 and is still off: the owner decides whether it votes (numbers in the design log).
+   kept. The learned witness is on since 2026-12-02.
 
 ## Next
 4b. **RaceGOW from the real layouts** (owner, 2026-11-25): the importer and routes-as-steps are built (all 25 layouts ship;
@@ -84,8 +84,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Open-air Split-S** and the **late-bump grade** (both 2026-11-21): no real-flight review yet. Look mid-week at what the Review queue says.
 - 12 new **Burrito Roll** calls where Jump Rope / Double Dutch used to be, and the extra slow-sweep Rolls / Flips / Powerloops: unreviewed.
 - **Bump / crash line**: tune from `node tools/grades.js` once crash grades come in.
-- **The learned witness**: retrained 2026-12-02 (1229 examples, 59 tricks); still off, waiting on the owner's yes to let it vote. Then:
-  add tools/witness-data.js + witness.py to the weekly run.
+- **The learned witness**: ON since 2026-12-02, "for a bit" (owner). Watch whether Quick check and the queue fill with good doubts or
+  with confirmed tricks; retrain (tools/witness-data.js, then tools/witness.py --write) when working the weekly results.
 - **Feel**: the real Air65 measured quicker and springier than the sim (its feedforward). Fit it once a test-card log is in.
 
 ## Waiting on the owner

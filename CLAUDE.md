@@ -1273,6 +1273,10 @@ examples, 47 tricks; names the trick 78 % (every pilot in training) / 57 % (a pi
 0.75 / 0.70; the bot's clean Rolls held out score 40-47 % (14 % before; chance is ~2 %); a call it gives under 10 % is 36 % of the
 rejected and 10 % of the confirmed; bench with it voting 96.7 % (unchanged). **Still off: the owner decides** (a retrain never sets `live`).
 **Owner, 2026-11-21: hold off another week or so.** Do not turn it on; bring it up again with fresh numbers after 2026-11-28.
+**On since 2026-12-02** (owner: "turn it on, let's try it out for a bit"): retrained on 1229 examples of 59 tricks (held out AUC 0.77 / 0.75
+on a new pilot; the Watcher's own confidence on the same kind of calls, re-flown: 0.68), `live: true` in community/witness.json, so build.py
+ships it (+600 KB to the page) and it votes on 37 tricks. A retrain keeps `live` as it was (tools/witness.py); retrain it when working the
+weekly results (it needs Python and scikit-learn, so it is not in weekly-run.cmd).
 **It does not vote yet** (`WITNESS.live` false; build.py ships the model only when `live` is true): the library's pilot examples
 are measured over whole label tiles (a Roll example runs 1.8-3.8 s), a live call over the detector's tight window, and a clean 360
 roll measured that way gets 14 %. Next: train on call-window signatures (the bot's flights and the shared flights' calls re-flown,
