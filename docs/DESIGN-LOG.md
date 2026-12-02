@@ -1436,3 +1436,16 @@ untouched. **Open**: the owner's yes to turn it on.
 - **Turned on** (owner, same day: "turn it on, let's try it out for a bit"). Decided by Claude: a retrain keeps it on (the trainer keeps
   the `live` mark); it is retrained by hand when working the weekly results rather than in weekly-run.cmd (it needs Python and
   scikit-learn on the owner's PC). The page grows by ~600 KB. Open: whether it stays on after the trial.
+
+### Matty Twisters on the Crane Counter-jib: the camera's line of sight (owner asked, 2026-12-02; nothing built yet)
+"are those not getting called due to my camera angle? … it's more about where the drone is looking and how it's moving vs its
+perceived angle." Two new runs, both Clappy, camera 30 deg. **The Crane Jib run** (7 Twisters labelled): the build it was flown on
+predates this morning's Twister witness; re-flown on today's code 6 of 7 are called. **The Counter-jib run** (4 labelled, 0 called, still
+0 today). Measured from the attitude itself (the quaternion, not the gyro's tokens), the turn at the top of each is 276-353 deg about the
+**camera's line of sight**, 173-306 about the body's roll axis, ~0-140 about the direction of travel. The detector cuts the rotation into
+per-axis pieces, and with a 30 deg camera, the quad half pitched over and the flip already running, those pieces read as a big yaw and a
+small roll (e.g. yaw 308 / roll 0, yaw 306 / roll 69): so yes, the owner's read is right for the twist itself. Two of the four also fail
+for other reasons: one crosses over the counter-jib sideways (the witness skips sideways over passes as a jump rope's top), one's flip
+was already under way when the twist started. **Proposed**: judge the Twister's turn about the camera's line of sight from the attitude
+log (a full turn, about 300-420 deg), and look again at the sideways and flip-order checks against these labels; re-fly every labelled
+flight before and after. Wider idea: other tricks defined by "a roll" (Rubik's Cube, Power Roll, Juicy Flick) may read better the same way.
