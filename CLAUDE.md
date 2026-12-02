@@ -1256,6 +1256,14 @@ only this way. A forward flip already going up to 1.2 s before the turn counts i
 Inverted Yaw Spin reading (no wait for those). Re-flown: Counter-jib 0 -> 3 of 4 (the fourth comes out with no pass under the jib), Crane
 Jib 6 of 7 as before plus the Matty Flip he rejected there now a Twister; every labelled flight: confirmed 287 -> 287, rejected calls still
 made 144 -> 142; 14 new Twister calls on older flights, 11 of them from sideways over passes (RodFPV's Footbridge, the Power Lines), unlabelled.
+**Same day, his next three on the Crane Jib** (1 of 3 called; one called a Forani): (1) the flip was still turning at the pass under
+(it reads in pieces, the last one not yet ended), so the witness counts the pitch token in progress too (`cur`); (2) he came out under the
+jib still a little pitched (up 0.41), so the pass under needs `TWIST_OUT_UP` 0.3, not upright 0.5; (3) **Forani** (`P-180 Ya180i P*180`)
+matched the twist's yaw piece and ignored the 263 deg of roll beside it: a Watcher hard check (`WATCH.Forani`, `FORANI_ROLL` 200) refuses
+a Forani whose inverted yaw carries 200+ deg of roll, and Mavani, Mavik's Loop and Forani readings may be replaced by the witness
+(`TWIST_ALSO`). Re-flown: his three 3 of 3, the Counter-jib run 4 of 4, the first Jib run 5 of 6 as before; every labelled flight:
+nothing lost (one apparent loss is a call on the edge of two overlapping labels), rejected calls unchanged; Forani calls 1 -> 0 and 9 more
+Twisters on unlabelled moves. test/twister.js 22 checks.
 
 ## Burrito Roll by the book (owner, 2026-11-23: "#1"; the Burrito branch of `matchObstacle`, `BURRITO_JR`; test/phase2.js)
 The site: "begin with one Jump Rope, then, as you initiate … another … before you cross over the object, do a roll in the opposite

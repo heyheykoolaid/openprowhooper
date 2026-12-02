@@ -1454,3 +1454,14 @@ flight before and after. Wider idea: other tricks defined by "a roll" (Rubik's C
   lost on any labelled flight, the rejected Matty Flip on the jib run now a Twister. **Decided by Claude**: 75 % of the roll + yaw must be
   about the line of sight (a flat yaw spin is 50 % at a 30 deg camera). **Watch**: 14 new Twister calls on older flights, 11 from sideways
   over passes, nobody has labelled them yet. Not done: the same reading for other "roll at the top" tricks.
+
+### Matty Twister: three more on the Crane Jib, and the Forani (owner, 2026-12-02)
+"only one got called correct, why? one was called a forani, and what happened was way off from the description". **Why**: two of the
+three were Twisters by every measure but tripped on details: one's flip was still turning as he passed under the jib (the game only
+counted finished pieces of it), the other came out under the jib still a little tipped (up 0.41 where the check wanted 0.5). The
+**Forani** call: the Forani rule (half flip forward, a 180 inverted yaw, the second half of a Matty) found the yaw piece of his twist
+(175 deg of yaw, read beside 263 deg of roll through the 30 deg camera) and never looked at the roll. **Built**: the unfinished flip
+counts, the way out may be a little tipped, a Forani's inverted yaw may not carry 200 deg or more of roll, and the Twister reading may
+replace a Forani, Mavani or Mavik's Loop. All three of his are now Twisters, the Counter-jib run 4 of 4; nothing lost on any labelled
+flight. **Decided by Claude**: 0.3 for "upright enough" coming out, 200 deg of roll for "a twist, not a yaw". **Open**: the same
+camera-angle reading may be what is wrong with other yaw-while-inverted tricks (Barani, Mavani, Rollani, Inverted 360 Powerloop).

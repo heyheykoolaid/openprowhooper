@@ -2278,7 +2278,9 @@
     TWIST_FLIP = 140,
     TWIST_VIEW = 0.75, // a Twister's turn read about the camera's line of sight: at least this share of all the roll and yaw turned
     TWIST_VIEW_T = 1.8, // in at most this long
-    TWIST_ALSO = new Set(['Matty 360', 'Inverted Yaw Spin']), // a Twister's turn read as a yaw by a tilted camera: the witness may replace these too (it does not wait for them)
+    TWIST_ALSO = new Set(['Matty 360', 'Inverted Yaw Spin', 'Mavani', "Mavik's Loop", 'Forani']), // a Twister's turn read as a yaw by a tilted camera: the witness may replace these too (it does not wait for them)
+    TWIST_OUT_UP = 0.3, // out under the object: still a little pitched as it passes under (the owner's measured 0.41 on a Crane Jib Twister)
+    FORANI_ROLL = 200, // roll inside a Forani's inverted yaw: more is a twist (a Matty Twister through a tilted camera)
     TWIST_LEAD = 1.2, // a forward flip already going this long before the turn starts may carry on through it
     TWIST_SIDE = 0.7, // an over pass more sideways than this is a jump rope's top (Side Loop, Double Dutch), never a Twister's // the flip's forward pitch in all (it reads in pieces; a Matty's slow ends fall under the token threshold)
     TWIST_OVER = new Set(['Matty Flip', 'Matty Roll', 'Half Matty', 'Half Mavvy', 'Double Dutch', 'Roll', "Rubik's Cube"]); // Matty Twister: the roll starts this long before / after the over pass at most; the flip starts within this of the roll's end; the pass under within this
@@ -4236,7 +4238,7 @@
           pos = kinds.lastIndexOf('OU');
         if (pos < 0) continue;
         const [O, U] = seq.slice(pos, pos + 2);
-        if (O.dir === U.dir || !(topUp(O) < UP_INV) || !(U.upY > UP_UPRIGHT) || !(U.fwdDot < -0.2)) continue;
+        if (O.dir === U.dir || !(topUp(O) < UP_INV) || !(U.upY > TWIST_OUT_UP) || !(U.fwdDot < -0.2)) continue;
         const side = O.latDot > TWIST_SIDE; // over it sideways: a jump rope's top unless the turn is clearly about the line of sight
         const RY = T.filter(k => (k.ax === 'R' || k.ax === 'Y') && k.t0 <= O.t + TWIST_AFTER && k.t1 >= O.t - TWIST_BEFORE && k.t0 < U.t);
         const rs = RY.filter(k => k.ax === 'R').reduce((s, k) => s + k.raw, 0),
@@ -4269,8 +4271,14 @@
         const F = T.filter(
             k => k.ax === 'P' && k.dir < 0 && k.t0 <= U.t && (k.t0 >= r0 - 0.2 || (k.t0 >= r0 - TWIST_LEAD && k.t1 >= r1 - 0.1))
           ), // a flip already going as the turn starts and still going after it counts too
-          fSum = F.reduce((s, k) => s + k.raw, 0);
-        if (!F.length || fSum < TWIST_FLIP || Math.min(...F.map(k => k.t0)) > r1 + TWIST_FLOW) continue; // the flip follows at once
+          // the flip may still be going at the pass under (it reads in pieces and the last may not have ended yet): count it so far
+          cp =
+            T === this.toks && this.cur && this.cur[1] && this.cur[1].dir < 0 && this.cur[1].t0 <= U.t && this.cur[1].t0 >= r0 - 0.2
+              ? [this.cur[1]]
+              : [],
+          FF = [...F, ...cp],
+          fSum = FF.reduce((s, k) => s + k.raw, 0);
+        if (!FF.length || fSum < TWIST_FLIP || Math.min(...FF.map(k => k.t0)) > r1 + TWIST_FLOW) continue; // the flip follows at once
         if (U.t - r1 > TWIST_UNDER) continue; // and comes out under the object
         if (T.some(k => k.ax === 'P' && k.dir > 0 && k.raw > 120 && k.t1 > r0 && k.t0 < U.t)) continue;
         if (
@@ -7906,6 +7914,31 @@
     { id: 'air', src: 'path', label: 'held steady in the air between segments', fn: W => W.heldBetween() }
   ];
   const WATCH = {
+    // Forani (owner, 2026-12-02: a Matty Twister flown with a 30 deg camera was called one, "way off from the description"): the inverted
+    // turn has to be a yaw. A twist about the camera's line of sight reads as yaw AND roll together; with 200+ deg of roll inside the
+    // yaw it was a roll, not the book's 180 inverted yaw spin.
+    'Forani': [
+      {
+        id: 'yaw',
+        src: 'path',
+        label: 'the inverted turn was a yaw, not a twist',
+        hard: 'pre',
+        fn: W => {
+          const y = W.toks.find(k => k.ax === 'Y'),
+            H = W.det.attLog;
+          if (!y || !H || !H.length) return { ok: true };
+          let a = null,
+            b = null;
+          for (const h of H) {
+            if (a == null && h[0] >= y.t0) a = h;
+            if (h[0] <= y.t1) b = h;
+          }
+          if (!a || !b) return { ok: true };
+          const roll = Math.abs(b[3] - a[3]);
+          return { ok: roll < FORANI_ROLL, val: Math.round(roll) };
+        }
+      }
+    ],
     'Snapback': [
       {
         id: 'under',

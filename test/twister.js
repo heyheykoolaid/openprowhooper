@@ -32,11 +32,24 @@ r = det(top + 2).matchObstacle([...jibToks(), tok('P', 1, 200, 1.2, 1.9)], [crU(
   ok('turn read as yaw, a full turn about the line of sight: Matty Twister', name(r) === 'Matty Twister');
   r = att(det(top + 2), 0.95, 1.75, 165, 330).matchObstacle(yawToks(), [crU('O', 1.15, 1, -0.8, -0.85), crU('U', 3.0, -1, -0.9, 0.8)]);
   ok('a flat yaw spin upside down (half of it about the line of sight): not a Matty Twister', name(r) !== 'Matty Twister');
+  r = att(det(top + 2), 0.95, 1.75, 330, 360).matchObstacle(yawToks(), [crU('O', 1.15, 1, -0.8, -0.85), crU('U', 3.0, -1, -0.9, 0.41)]);
+  ok('still a little pitched as it passes under (up 0.41): Matty Twister', name(r) === 'Matty Twister');
+  { const d = att(det(top + 2), 0.95, 1.75, 330, 360); d.toks = [tok('Y', 1, 308, 0.95, 1.7), tok('R', -1, 40, 1.1, 1.3), tok('P', -1, 104, 1.6, 2.1)]; d.cur = [null, { ax: 'P', dir: -1, raw: 60, t0: 2.2, t1: 2.9 }, null];
+    r = d.matchObstacle(d.toks, [crU('O', 1.15, 1, -0.8, -0.85), crU('U', 3.0, -1, -0.9, 0.8)]);
+    ok('the flip still going at the pass under counts so far: Matty Twister', name(r) === 'Matty Twister'); }
   const side = (kind, t, dir, fwdDot, upY) => ({ ...crU(kind, t, dir, fwdDot, upY), latDot: 0.99 });
   r = att(det(top + 2), 0.95, 1.75, 300, 340).matchObstacle(yawToks(), [side('O', 1.15, 1, 0.1, -0.98), crU('U', 3.0, -1, -0.9, 0.8)]);
   ok('over it sideways, a full turn about the line of sight: Matty Twister', name(r) === 'Matty Twister');
   r = det(top + 2).matchObstacle(jibToks(), [side('O', 1.15, 1, 0.1, -0.98), crU('U', 3.0, -1, -0.7, 0.8)]);
   ok('over it sideways, no turn about the line of sight on record: not the Twister witness', name(r) !== 'Matty Twister');
+}
+// a Forani's inverted turn has to be a yaw: 200+ deg of roll inside it is a twist (the owner's Crane Jib Twister was called a Forani)
+{
+  const d = new S.TrickDetector(W), tk = (ax, dir, raw, t0, t1) => ({ ax, dir, raw, t0, t1, deg: 180, inv: true, n: 100 });
+  const att = roll => { d.attLog = []; for (let i = 0; i <= 300; i++) { const t = i * 0.01; d.attLog.push([t, -0.9, 0, roll * Math.min(1, Math.max(0, t - 1)), 0, 0, 0, 0]); } };
+  const fo = () => d.watcher.pre('Forani', { toks: [tk('P', -1, 180, 0.5, 1), tk('Y', 1, 180, 1, 2), tk('P', -1, 180, 2, 2.6)] });
+  att(250); ok('a Forani whose yaw carried 250 deg of roll: refused', fo() === false);
+  att(30); ok('a Forani with a plain inverted yaw: allowed', fo() === true);
 }
 // passes over a tall thing count higher above it (the jib's over line is 36.9 m; the owner crossed it 10 m above)
 {
