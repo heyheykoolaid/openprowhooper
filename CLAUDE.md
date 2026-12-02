@@ -982,6 +982,14 @@ has changed a lot since), recent ones pass. `node tools/boardindex.js <data repo
 The weekly scheduled task should run boardverify and push verified.json to the data repo (its prompt still needs that step: changing a scheduled task needs the owner's go-ahead). **Redeploy the relay** (the workflow does it once its
 secrets are set).
 
+**Board runs play in the flight viewer** (owner, 2026-12-01: "it should just replay as the run was flown with the games main UI"; `lbWatch`
+in dropoff.js, `FV.of.back` / `review` / `posted` / `day` in viewer.js): ▶ on the board and "Watch the run" open the run in the FLIGHT VIEWER
+(the ordinary flying view, live HUD, score, combos, call-outs, K.W.A.D. of the run's day), titled BOARD RUN with the posted score beside it.
+The posted calls carry no object or base points, so each takes them from the scoring sheet in order (`basePts`: a 29-lap trippy is paid as
+it was, points as they were that day); the score lands on the posted total less gap points and INVERTED (not in the events): MoPenguinz's
+14,575 replays to 14,512 + 63 gaps. ✎ Review the calls opens the old review player (votes); ✕ goes back to the board. The Review Hub's Board
+runs section still opens the review player.
+
 ## Learning from every pilot (tools/community.js, community/, Judge the community) — docs/DATA.md
 The project's main loop: everything pilots send (flights with their calls, Watcher confidence and F/Q flags, review
 labels, reviewer labels, judge votes, leaderboard runs) is re-flown through the current detector by

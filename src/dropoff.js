@@ -1583,17 +1583,39 @@ setTimeout(async () => {
   await lbWatch();
 }, 1500);
 async function lbWatch() {
+  // a board run plays as it was flown, in the main flying view with the live HUD and scoring (owner, 2026-12-01: "it should just replay
+  // as the run was flown with the games main UI"); ✎ Review the calls opens the review player for votes
   const R = LB.open;
   if (!R || !R.run || !R.run.trace || R.run.map !== MAP_ID) return;
   try {
-    guestOpen(
-      await FlightLog.unpack(R.run.trace),
-      R.run.events,
-      { name: R.run.name, flight: R.run.flight || R.id, source: 'board', ref: R.id },
-      false
-    );
+    const rows = await FlightLog.unpack(R.run.trace),
+      sheet = Array.isArray(R.run.sheet) ? R.run.sheet : [];
+    // the posted calls carry no object or base points: take them from the scoring sheet, in order, so K.W.A.D.'s A and D and the
+    // laps of a trippy count as they did
+    let k = 0;
+    const events = (Array.isArray(R.run.events) ? R.run.events : []).map(e => {
+      if (!e || typeof e.name !== 'string') return e;
+      for (let j = k; j < sheet.length; j++)
+        if (sheet[j] && sheet[j].name === e.name) {
+          k = j + 1;
+          const x = { ...e };
+          if (sheet[j].obstacle) x.obstacle = sheet[j].obstacle;
+          if (Number.isFinite(sheet[j].base) && sheet[j].base > 0) x.basePts = sheet[j].base; // laps of a trippy, points of the day
+          return x;
+        }
+      return e;
+    });
+    const at = +(/-(\d{10,16})$/.exec(R.id) || [0, 0])[1] || undefined;
+    fvOpen(rows, events, {
+      name: R.run.name,
+      at,
+      day: R.day || LB.day,
+      posted: R.run.score,
+      back: 'board',
+      review: () => guestOpen(rows, R.run.events, { name: R.run.name, flight: R.run.flight || R.id, source: 'board', ref: R.id }, true)
+    });
   } catch {
-    LB.open = { id: R.id, run: R.run, error: 'That replay could not be opened.' };
+    LB.open = { id: R.id, run: R.run, day: R.day, error: 'That replay could not be opened.' };
     lbRender();
   }
 }

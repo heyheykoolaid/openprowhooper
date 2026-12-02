@@ -1307,3 +1307,10 @@ name (some pilots post from two devices); the week starts Monday 00:00 UTC and a
 finished season's top three per map; "verified" is re-fly-based and only ever adds a tick (no run is hidden for failing); records for combo and
 INVERTED start with runs posted from this build (older runs did not send them). Open: whether old runs that fail only because the detector has
 changed since should get a "from before the check" mark instead of nothing.
+
+### Board runs replay as flown (owner, 2026-12-01)
+"When reviewing the runs, it should just replay as the run was flown with the games main UI." Done: the board's ▶ and Watch open the
+flight viewer (live HUD and scoring), with a "✎ Review the calls" button for votes. Also checked MoPenguinz's 14,575 (Clappy, 11-28): its
+Trippy Spin is a real one (29 laps round the Campus Flagpole in 55 s, wonky nips 95 % of the time), paid 7,375 base (29.5 laps x 500 / 2)
+-> 8,924. The owner's label on it arrived as "Trippy Spin, yes", so nothing changes; asked what he meant to relabel it as. Open: whether a
+trippy's points should keep growing with laps without a cap (today base x laps / 2).

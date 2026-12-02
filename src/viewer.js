@@ -55,7 +55,7 @@ function fvRow(t) {
 }
 function fvScore() {
   const O = FV.of || {},
-    day = new Date(O.started || O.at || Date.now()).toISOString().slice(0, 10),
+    day = /^\d{4}-\d\d-\d\d$/.test(O.day || '') ? O.day : new Date(O.started || O.at || Date.now()).toISOString().slice(0, 10),
     names = new Set(world.objs.map(o => o.name));
   return new S.ScoreKeeper(
     null,
@@ -168,7 +168,7 @@ function fvStep(dt) {
   renderCombo();
   $('#osdTimer').textContent = fmtT(FV.t - FV.T0);
   $('#osdState').textContent = drone.crashed ? 'CRASH' : drone.armed ? '' : 'DISARMED';
-  $('#sessionT').textContent = 'FLIGHT VIEWER';
+  $('#sessionT').textContent = (FV.of || {}).back === 'board' ? 'BOARD RUN' : 'FLIGHT VIEWER';
   fvHead();
 }
 // ---- the bar: ✕ · ◂ flight ▸ · ⏮ −5 ⏯ +5 · the timeline (a tick per call, red for crashes) · speed · camera · sticks
@@ -186,7 +186,7 @@ function fvBarHtml() {
     O.started || O.at
       ? new Date(O.started || O.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
       : '';
-  return `<div class="fvTop"><b>FLIGHT VIEWER</b><span>${esc(O.name || '(no name)')} · ${esc(lbMapTitle(MAP_ID))}${when ? ' · ' + esc(when) : ''} · ${FV.tl.filter(x => !x.crash).length} calls</span></div>
+  return `<div class="fvTop"><b>${O.back === 'board' ? 'BOARD RUN' : 'FLIGHT VIEWER'}</b><span>${esc(O.name || '(no name)')} · ${esc(lbMapTitle(MAP_ID))}${when ? ' · ' + esc(when) : ''} · ${FV.tl.filter(x => !x.crash).length} calls${Number.isFinite(O.posted) ? ` · posted ${Number(O.posted).toLocaleString()}` : ''}</span>${O.review ? '<button data-fv="review" title="Open this run in the review player to say whether the calls were right">✎ Review the calls</button>' : ''}</div>
     <div class="fvRow"><button data-fv="close" title="Back to the list (Esc)">✕</button><button data-fv="prevf" title="The flight before in the list" ${FV.idx > 0 ? '' : 'disabled'}>◂</button><button data-fv="nextf" title="The next flight in the list" ${FV.list && FV.idx < FV.list.length - 1 ? '' : 'disabled'}>▸</button>
     <span class="fvSep"></span><button data-fv="start" title="From the start (Home)">⏮</button><button data-fv="back" title="5 s back (←; Shift: 1 s)">−5</button><button data-fv="play" id="fvPlay" title="Play / pause (Space)">⏸</button><button data-fv="fwd" title="5 s on (→; Shift: 1 s)">+5</button>
     <div id="fvTrack" title="Click or drag to go there">${ticks}<b id="fvHead"></b></div><span id="fvTime"></span>
@@ -234,7 +234,8 @@ function fvOpen(rows, events, of) {
         name: S.canonTrick(fvPlain(e.name).slice(0, 60)),
         exec: ['CLEAN', 'SLOPPY', 'BUMP', 'MISSED', 'CRASH'].includes(e.exec) ? e.exec : 'CLEAN',
         clean: Number.isFinite(e.clean) ? e.clean : undefined,
-        obstacle: typeof e.obstacle === 'string' ? fvPlain(e.obstacle).slice(0, 60) : null
+        obstacle: typeof e.obstacle === 'string' ? fvPlain(e.obstacle).slice(0, 60) : null,
+        basePts: Number.isFinite(e.basePts) && e.basePts > 0 && e.basePts < 100000 ? e.basePts : undefined
       }
     }));
   for (let i = 1; i < rows.length; i++) if (rows[i][14] && !rows[i - 1][14]) tl.push({ t: rows[i][0], crash: true });
@@ -274,7 +275,12 @@ function fvClose(toHub = true) {
   drone.reset(activeWorld.spawn);
   detector.reset();
   $('#hud').classList.add('hide');
-  if (toHub) hubOpen('viewer');
+  const back = (FV.of || {}).back;
+  if (back === 'board') {
+    mode = 'menu';
+    show('#lbScreen');
+    lbRender();
+  } else if (toHub) hubOpen('viewer');
   else {
     mode = 'menu';
     show('#mainMenu');
@@ -331,6 +337,13 @@ document.addEventListener('click', e => {
   if (!b || !FV.on) return;
   const a = b.dataset.fv;
   if (a === 'close') fvClose();
+  if (a === 'review' && FV.of && FV.of.review) {
+    const go = FV.of.review;
+    FV.of.back = null; // the review player brings its own way back
+    fvClose(false);
+    go();
+    return;
+  }
   if (a === 'prevf') fvStepFlight(-1);
   if (a === 'nextf') fvStepFlight(1);
   if (a === 'start') {
