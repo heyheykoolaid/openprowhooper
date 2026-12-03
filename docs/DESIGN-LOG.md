@@ -1655,3 +1655,8 @@ class on race times; slowing the line's speeds so a perfect lap lands near the r
   per track (made from the structure plus a margin, editable), drawn as faint netting, with a choice of what it does: a soft **net**
   that bounces you back, an **out-of-bounds** rule (pass through, the lap is marked and does not count), or **off** (wide is allowed;
   boards may want a separate "open" class). Waiting on the owner's pick.
+- **Wide turns, decided (same day; owner: "it's more that just, going wide costs distance and time")**: no race box, nets or
+  out-of-bounds rule. Like Velocidrone (an open hillside, nothing round the structure), the distance a wide turn adds is what keeps
+  pilots tight. Our part is only to keep that true in the sim: a whoop must not carry so much speed through a turn that a wide sweep
+  beats the tight line (the racing line's 9 s on RaceGOW 6 Track 5 against the real 12.4 s record says cornering may be too easy; check
+  before tuning).
