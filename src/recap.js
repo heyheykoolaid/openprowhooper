@@ -350,8 +350,9 @@ const recapChBtn = nm =>
   nm && !recap.guest && recapCustom().includes(nm)
     ? `<button data-rc="challenge" title="Put this new trick on the trick board: other pilots watch it and try it; once 2 of them match it, it is a community trick">🏆 Post as a challenge</button>`
     : '';
-const recapNewHtml = () =>
-  `<span class="rcNew"><input data-rcnew="1" maxlength="40" placeholder="or name a new trick…" onkeydown="event.stopPropagation(); if (event.key === 'Enter') this.nextElementSibling.click()"><button data-rc="newtrick" title="Use this name for the selected trick (it is remembered for next time)">Use</button></span>`;
+// k / i: the row it belongs to (the list's rows); none: the picked trick (the bar under the view)
+const recapNewHtml = (k, i) =>
+  `<span class="rcNew"><input data-rcnew="1" maxlength="40" placeholder="or name a new trick…" onkeydown="event.stopPropagation(); if (event.key === 'Enter') this.nextElementSibling.click()"><button data-rc="newtrick"${k ? ` data-k="${k}" data-i="${i}"` : ''} title="Use this name for this trick (it is remembered for next time)">Use</button></span>`;
 function recapVariant(name) {
   if (name && recapCustom().includes(name)) return { actual: name, custom: true };
   if (!name || !RECAP_VARIANTS.includes(name)) return { actual: name || null };
@@ -917,6 +918,7 @@ function renderRecap() {
         if (it.kind === 'miss') {
           const f = it.f;
           return `<div class="rvItem pilot ${on ? 'on' : ''} ${pk} ${gr}" data-rvkey="${it.kind + it.i}"><span class="t">${fmtT(recapSpanOf(it)[0] - T0)}</span>${gTag}<b>${f.added ? 'You added a trick' : 'You flagged a missed trick'}</b><div class="row"><button data-rc="go" data-k="miss" data-i="${it.i}">▶</button><select data-rcmiss="${it.i}"><option value="">what was it?</option>${names.map(n => `<option ${f.actual === n ? 'selected' : ''}>${n}</option>`).join('')}</select><button data-rc="delmiss" data-i="${it.i}">✕</button></div>
+          ${on || !f.actual || recapCustom().includes(f.actual) ? `<div class="row">${recapNewHtml('miss', it.i)}${on ? recapChBtn(f.actual) : ''}</div>` : ''}
           <div class="row">${thenB}<span class="rcExec" title="How was it flown?">${[
             ['CLEAN', 'clean'],
             ['SLOPPY', 'sloppy'],
@@ -933,7 +935,7 @@ function renderRecap() {
           cls = e.verdict === 'yes' ? 'ok' : e.verdict === 'no' ? 'bad' : '',
           unsure = e.conf != null && e.conf < 0.7;
         return `<div class="rvItem ${cls} ${on ? 'on' : ''} ${pk} ${gr}" data-rvkey="${it.kind + it.i}"><span class="t">${fmtT(recapSpanOf(it)[0] - T0)}</span>${gTag}<b>${esc(e.name)}</b> <small>${e.exec}${e.obstacle ? ' · ' + e.obstacle : ''}${e.flag ? ' · <span style="color:#ff8b7d">you flagged this</span>' : e.maybe ? ' · <span style="color:#7fd0f2">maybe: the trick library\'s guess, not scored</span>' : unsure ? ' · <span style="color:#ffd34d">the game wasn\'t sure</span>' : ''}</small>
-        ${recapSaidHtml(e)}<div class="row">${recapYesBtn(it.i, e)}<button data-rc="go" data-k="call" data-i="${it.i}" title="Play it">▶</button>${recapCallSelect(it.i, e, names)}${recapExecBtns(it.i, e)}${thenB}</div></div>`;
+        ${recapSaidHtml(e)}<div class="row">${recapYesBtn(it.i, e)}<button data-rc="go" data-k="call" data-i="${it.i}" title="Play it">▶</button>${recapCallSelect(it.i, e, names)}${recapExecBtns(it.i, e)}${thenB}</div>${on ? `<div class="row">${recapNewHtml('call', it.i)}${recapChBtn(e.verdict === 'no' ? e.actual : null)}</div>` : ''}</div>`;
       })
       .join('')}
     <div class="row">${recap.guest ? '' : `<button data-rc="allyes" class="ghost" title="Mark every call you haven't judged as correct">✓ The rest were right</button>`}${recapHiddenN() ? `<button data-rc="restore" class="ghost" title="Put every deleted trick back on the timeline">↩ Bring back deleted (${recapHiddenN()})</button>` : ''}</div>
@@ -1719,7 +1721,7 @@ document.addEventListener('click', e => {
       if (a === 'newtrick') {
         const inp = b.parentElement.querySelector('[data-rcnew]'),
           nm = recapAddCustom(inp && inp.value),
-          it = recapSel();
+          it = b.dataset.k ? recapItems().find(x => x.kind === b.dataset.k && x.i === +b.dataset.i) : recapSel();
         if (nm && it) {
           if (it.kind === 'call') recapSetCall(it.i, nm);
           else {
