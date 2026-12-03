@@ -29,13 +29,21 @@ const RG2 = {
 };
 scene.add(RG2.g);
 const RG2_MODES = ['track', 'beginner', 'normal', 'minimal', 'off'];
-if (race.opts.guide === undefined) race.opts.guide = 'track';
+if (race.opts.guide === undefined) race.opts.guide = 'off';
 if (race.opts.adaptive === undefined) race.opts.adaptive = true;
-if (race.opts.ghostLine === undefined) race.opts.ghostLine = true;
+if (race.opts.ghostLine === undefined) race.opts.ghostLine = false;
 // what is drawn over the race (owner, 2026-12-03: "controls on these overlays … it's really hard to see anything"): the on-screen
 // Overlays panel (O). Calm by default: the line ahead, brackets at the next gate, the next two gates; no floor band, no breadcrumbs.
-const RG2_OV_DEF = { line: true, floor: false, brackets: true, crumbs: false, gates: 'next2', dim: 0.6 };
+// The owner's own setup became everyone's default (2026-12-03, "make this the default settings"): guidance off, nothing drawn but the
+// next gate, no ghosts, adaptive on. Every pilot is moved to it once (`store 'rg.ovDef2'`); Defaults in the panel goes back to it.
+const RG2_OV_DEF = { line: false, floor: false, brackets: false, crumbs: false, gates: 'next', dim: 0.9 },
+  RG2_OPT_DEF = { guide: 'off', adaptive: true, ghostLine: false, ghostPB: false, ghostPrev: false };
 race.opts.ov = Object.assign({}, RG2_OV_DEF, race.opts.ov || {});
+if (!store.get('rg.ovDef2', false)) {
+  Object.assign(race.opts, RG2_OPT_DEF, { ov: Object.assign({}, RG2_OV_DEF) });
+  rgSaveOpts();
+  store.set('rg.ovDef2', true);
+}
 const rg2Ov = () => race.opts.ov;
 const rg2Hash = s => {
   let h = 2166136261;
@@ -932,8 +940,12 @@ document.addEventListener('click', e => {
     RG2.modeStep = 0;
     RG2.firstRun = false;
   } else if (k === 'gates') OV.gates = v;
-  else if (k === 'reset') o.ov = Object.assign({}, RG2_OV_DEF);
-  else if (k === 'adaptive') o.adaptive = !o.adaptive;
+  else if (k === 'reset') {
+    Object.assign(o, RG2_OPT_DEF);
+    o.ov = Object.assign({}, RG2_OV_DEF);
+    RG2.modeStep = 0;
+    RG2.firstRun = false;
+  } else if (k === 'adaptive') o.adaptive = !o.adaptive;
   else if (['ghostLine', 'ghostPB', 'ghostPrev'].includes(k)) o[k] = !o[k];
   else if (k in OV && typeof OV[k] === 'boolean') {
     OV[k] = !OV[k];

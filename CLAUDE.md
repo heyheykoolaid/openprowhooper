@@ -305,8 +305,10 @@ record); a gate counts by the quad's centre; the ribbon is white with a speed ti
 - **The Overlays panel** (owner, same day, after a first look: "really hard to see anything and it's just a terrible mess"; `#rgOv`,
   `rg2OvRender`, `race.opts.ov`, `RG2_OV_DEF`; O while racing): guidance mode, racing line / floor band / gate brackets / breadcrumbs,
   gates Next / Next two / All / None (`pm.userData.outline` hides with its panel), the three ghosts, line brightness, adaptive, Defaults.
-  **Calm by default**: the line ahead (brightness 0.6), brackets, the next two gates only; no floor band, no breadcrumbs, other gates
-  hidden (the old "every invisible gate faint" is the All setting). The floor band now finds the floor only on the room and floor
+  **Defaults = the owner's own setup** (same day: "make this the default settings"; `RG2_OV_DEF`, `RG2_OPT_DEF`, everyone moved to it
+  once: `store 'rg.ovDef2'`): guidance Off, nothing drawn but the next gate (no line, floor band, brackets or breadcrumbs), no ghosts
+  (line ghost, my best and last lap off), brightness 0.9, adaptive on; Defaults in the panel goes back to it. With guidance off the
+  first race on a track is not forced to Beginner. The floor band now finds the floor only on the room and floor
   pieces, upward faces (it climbed onto pipes and gate panels).
 
 ## Blackbox Lab (src/bblab.js)

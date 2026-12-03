@@ -1138,7 +1138,7 @@ const race = {
   darkF: 1,
   results: null,
   online: null,
-  opts: Object.assign({ mode: 'hotlaps', laps: 3, ghostPB: true, ghostPrev: false, arrow: true, panel: true }, store.get('rg.opts', {}))
+  opts: Object.assign({ mode: 'hotlaps', laps: 3, ghostPB: false, ghostPrev: false, arrow: true, panel: true }, store.get('rg.opts', {}))
 };
 const rgSaveOpts = () => store.set('rg.opts', race.opts);
 function rgGhostMesh(color) {

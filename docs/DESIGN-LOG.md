@@ -1617,3 +1617,6 @@ practice should start from the line ghost when there is no best lap, the bot thr
   racing (O): guidance mode, each drawing on or off, gates Next / Next two / All / None, the ghosts, line brightness. Defaults made calm:
   the line ahead dimmer, brackets at the next gate, only the next two gates; the floor band, breadcrumbs and every-gate-faint are off
   unless turned on. The floor band no longer climbs onto pipes and panels.
+- **The owner's overlay setup is the default (same day, "make this the default settings")**: guidance Off, only the next gate shown,
+  no racing line, floor band, brackets, breadcrumbs or ghosts, adaptive on. Every pilot is moved to it once; the panel's Defaults
+  button goes back to it. Everything else stays one click away in the Overlays panel (O).
