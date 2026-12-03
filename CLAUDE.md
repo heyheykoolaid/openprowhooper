@@ -1805,7 +1805,7 @@ nothing (the old "OK counts them ✓" is gone; with nothing answered: Back to it
 your own runs. **My answers** (a Review Hub section for every pilot, second in the list; `answersLog`, `answersHtml`, `answersChange`,
 `store 'myAnswers'`, 500): every answer this browser sent (reviewer labels from `reviewerSend`; own-run labels when sharing is on), newest
 first, a dropdown and Send change per row: one new label for the same moment (`via: 'answer-change'`, `changedFrom`), queued at once;
-tools/evidence.js already takes a person's newest word on a moment. Checked in a headless browser (strip, tags, dropdown, summary, Edit,
+tools/evidence.js already takes a person's newest word on a moment. **▶ on each row** (owner, 2026-12-03; `answersItems`, `answersOpen`, `ansSeek`) opens that moment again in the review player: your own runs from the 12 kept here, board runs from the relay (the answer's day and the day before), other shared flights through the desk / review queue's reading (the last few days); another map reloads into it (`hubPending` sec 'answers'). Only the button was checked in a headless browser, not a real replay. Checked in a headless browser (strip, tags, dropdown, summary, Edit,
 Send, My answers change, leave without sending); not used by hand yet.
 
 ## The bot's Barani keeps moving (2026-11-17, pilot: "there should always be forward momentum with a barani")

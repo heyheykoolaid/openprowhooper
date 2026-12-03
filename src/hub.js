@@ -98,7 +98,7 @@ function answersHtml() {
         `<option ${cur === 'not a trick' ? 'selected' : ''}>not a trick</option>`,
         ...names.filter(n => n !== tgt).map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`)
       ].join('');
-      return `<div class="hubRow ansRow"><div><b>${tgt ? `The game said ${esc(tgt)}` : 'You added a trick'} · you said <span class="${l.verdict === 'yes' ? 'ok' : 'bad'}">${esc(ansSaid(l))}</span></b><small>${x.own ? 'your run' : esc(x.runOf || 'a pilot') + "'s run"} · ${esc(hubMapT(x.map))} · at ${fmtT(+l.repStart || 0)} · ${hubAgo(x.at)}${x.changed ? ' · changed' : ''}</small></div><span><select data-anspick="${esc(x.id)}">${opts}</select><button data-anssend="${esc(x.id)}" class="ghost" disabled>Send change</button></span></div>`;
+      return `<div class="hubRow ansRow"><div><b>${tgt ? `The game said ${esc(tgt)}` : 'You added a trick'} · you said <span class="${l.verdict === 'yes' ? 'ok' : 'bad'}">${esc(ansSaid(l))}</span></b><small>${x.own ? 'your run' : esc(x.runOf || 'a pilot') + "'s run"} · ${esc(hubMapT(x.map))} · at ${fmtT(+l.repStart || 0)} · ${hubAgo(x.at)}${x.changed ? ' · changed' : ''}</small></div><span><button data-ansplay="${esc(x.id)}" class="ghost" title="Watch this moment again">▶</button><select data-anspick="${esc(x.id)}">${opts}</select><button data-anssend="${esc(x.id)}" class="ghost" disabled>Send change</button></span></div>`;
     })
     .join('');
   return `<div class="hubFilters"><input data-hubf="q" type="search" placeholder="Search tricks or pilots" value="${esc(HUB.f.q || '')}"></div><div class="hubList" id="hubList">${rows || '<p class="note">Nothing sent from this browser yet. Answers you give in your runs (with sharing on) and on other pilots\' runs show up here.</p>'}</div>`;
@@ -148,6 +148,105 @@ document.addEventListener('change', e => {
     b.disabled = false;
     b.classList.add('primary');
   }
+});
+// ▶ on a row: the moment again, in the review player (owner, 2026-12-03). Own runs from the runs kept here, other pilots' from the
+// shared flights (the desk / review queue's reading) or the board; another map reloads into it like any hub item
+const ansTime = l =>
+  Array.isArray(l.gameSpan) && Number.isFinite(l.gameSpan[1]) ? l.gameSpan[1] : Number.isFinite(l.t) ? l.t : +l.repStart || 0;
+function ansSeek(l) {
+  const tt = ansTime(l);
+  let best = null;
+  for (const x of recapItems()) if (!best || Math.abs(x.t - tt) < Math.abs(best.t - tt)) best = x;
+  if (best && Math.abs(best.t - tt) < 3) recapPlay(best);
+  else if (recap.play) recapSeek(Math.max(0, (+l.repStart || tt) - 2));
+  renderRecap();
+}
+function answersItems() {
+  return store.get('myAnswers', []).map(x => ({
+    key: 'answers:' + x.id,
+    title: x.l.target === 'unknown' ? 'You added a trick' : x.l.target,
+    sub: '',
+    map: x.map,
+    guest: !x.own,
+    tricks: [],
+    at: x.at,
+    done: false,
+    open: () => answersOpen(x)
+  }));
+}
+async function answersOpen(x) {
+  const l = x.l,
+    tt = ansTime(l);
+  if (x.own) {
+    if (!recap.guest && recap.id === x.flight && recap.trace.length >= TRACE_HZ) {
+      openRecap('hub');
+      ansSeek(l);
+      return;
+    }
+    await hubLoadMine();
+    const r = (HUB.mine || []).find(r => (r.mine ? r.run : String(r.id).replace(/^review-/, '')) === x.flight);
+    if (!r) {
+      flash('<b>THAT RUN IS NO LONGER KEPT HERE</b><small>this browser keeps your last 12 runs</small>', 'near');
+      return;
+    }
+    await hubOpenMine(r);
+    ansSeek(l);
+    return;
+  }
+  if (x.src === 'board' && x.ref) {
+    const d0 = new Date(x.at || Date.now());
+    for (const day of [0, 1].map(k => new Date(d0 - k * 864e5).toISOString().slice(0, 10))) {
+      try {
+        const r = await fetch(`${lbBase()}/run?day=${day}&id=${encodeURIComponent(x.ref)}`);
+        if (!r.ok) continue;
+        const run = await r.json();
+        if (!run || !run.trace || run.map !== MAP_ID) continue;
+        guestOpen(
+          await FlightLog.unpack(run.trace),
+          run.events,
+          { name: run.name, flight: run.flight || x.ref, source: 'board', ref: x.ref, clip: 'board:' + x.ref },
+          true
+        );
+        ansSeek(l);
+        return;
+      } catch {
+        /* the next day */
+      }
+    }
+    flash('<b>THAT BOARD RUN COULD NOT BE READ</b>', 'near');
+    return;
+  }
+  if (!deskVia()) {
+    flash("<b>THE SHARED FLIGHTS CANNOT BE READ</b><small>pick a pilot name (and be online) to watch other pilots' runs</small>", 'near');
+    return;
+  }
+  if (!desk.list) await hubLoad('queue');
+  let it = hubFlightOf(x.flight);
+  if (!it) {
+    await deskDetails(120);
+    it = hubFlightOf(x.flight);
+  }
+  const i = it && desk.info[it.file];
+  if (!i || i.bad) {
+    flash('<b>THAT FLIGHT IS NOT IN THE LAST FEW DAYS OF SHARED FLIGHTS</b>', 'near');
+    return;
+  }
+  const evs = (i.p.events || []).filter(e => e && Number.isFinite(e.t));
+  let e = null;
+  for (const c of evs) if (Math.abs(c.t - tt) < 2.5 && (!e || Math.abs(c.t - tt) < Math.abs(e.t - tt))) e = c;
+  const a = +l.repStart || tt - 1;
+  await deskQOpen(
+    e
+      ? { file: it.file, kind: 'call', e, t: e.t, name: String(e.name).slice(0, 60) }
+      : { file: it.file, kind: 'missed', t: tt, a, b: tt, says: l.actual && l.actual !== 'not a trick' ? [l.actual] : [] }
+  );
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-ansplay]');
+  if (!b) return;
+  const L = answersItems(),
+    k = L.findIndex(it => it.key === 'answers:' + b.dataset.ansplay);
+  if (k >= 0) hubOpenItem(L, k);
 });
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-anssend]');
@@ -399,6 +498,7 @@ function hubItems(sec) {
           }
         })
       );
+  if (sec === 'answers') out.push(...answersItems());
   if (sec === 'disagree') for (const d of hubDisagreements()) out.push(d);
   if (sec === 'trick' && HUB.trick) for (const d of hubTrickMoments(HUB.trick)) out.push(d);
   return out;
@@ -684,8 +784,9 @@ async function hubOpenItem(list, k) {
     return;
   }
   const guestSec =
-    ['board', 'queue', 'flights', 'community', 'disagree', 'trick', 'viewer'].includes(HUB.sec) &&
-    !String(it.key).startsWith('trick:mine:');
+    (['board', 'queue', 'flights', 'community', 'disagree', 'trick', 'viewer'].includes(HUB.sec) &&
+      !String(it.key).startsWith('trick:mine:')) ||
+    !!it.guest;
   if (it.map && S.MAPS[it.map] && (it.map !== MAP_ID || (guestSec && MAP_EDITS))) {
     hubReloadTo(it.map, HUB.sec, it.key);
     return;
@@ -984,7 +1085,7 @@ setTimeout(async () => {
   await hubLoad(P.sec);
   if (P.sec === 'queue' || P.sec === 'flights' || P.sec === 'disagree' || P.sec === 'viewer')
     await deskDetails(P.sec === 'viewer' ? 120 : 60);
-  const L = hubFilter(hubItems(P.sec)),
+  const L = P.sec === 'answers' ? hubItems(P.sec) : hubFilter(hubItems(P.sec)),
     k = L.findIndex(it => it.key === P.key);
   if (k >= 0) hubOpenItem(L, k);
 }, 1700);
