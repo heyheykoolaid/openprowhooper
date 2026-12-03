@@ -1594,3 +1594,5 @@ Doc: https://claude.ai/artifact/97gNoV7SkPfd6Lnsn5CCmR. Builds on racegow.js / r
 - Build order: judge, validation, logical path cues, generated line, practice tools, line ghost, editor tools, adaptive,
   analysis, import the events' flight lines. Open: invalid vs untimed laps with a miss; quad centre vs whole quad through a gate;
   ribbon colour; line ghost as par; the relay redeploy.
+- **Decided (owner, same day)**: a lap with a missed gate is invalid (timed, no record); a gate counts by the quad's centre (the
+  racing norm; may adjust later); ribbon white with a speed tint; no line-ghost par on the board; relay redeploy once it is all built.
