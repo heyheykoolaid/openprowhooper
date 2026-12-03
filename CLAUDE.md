@@ -302,6 +302,12 @@ record); a gate counts by the quad's centre; the ribbon is white with a speed ti
   Fit to gates, Fly the line (red where the bot failed; when it holds the line it becomes the line ghost), Preview (fly along the line
   in the chase view with the guidance), the track's default guidance, Show), Make raceable with tiers and Fix buttons, sector names.
   Checked in a headless browser (race, frame drawing, practice, keys, review, editor tools, preview); **not flown by hand**.
+- **The Overlays panel** (owner, same day, after a first look: "really hard to see anything and it's just a terrible mess"; `#rgOv`,
+  `rg2OvRender`, `race.opts.ov`, `RG2_OV_DEF`; O while racing): guidance mode, racing line / floor band / gate brackets / breadcrumbs,
+  gates Next / Next two / All / None (`pm.userData.outline` hides with its panel), the three ghosts, line brightness, adaptive, Defaults.
+  **Calm by default**: the line ahead (brightness 0.6), brackets, the next two gates only; no floor band, no breadcrumbs, other gates
+  hidden (the old "every invisible gate faint" is the All setting). The floor band now finds the floor only on the room and floor
+  pieces, upward faces (it climbed onto pipes and gate panels).
 
 ## Blackbox Lab (src/bblab.js)
 Reads logs and `diff all` from the quad over USB (or picks log files), replays them, and saves them to the pilot's computer

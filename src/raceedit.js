@@ -975,6 +975,7 @@ function rgElementMesh(o, opts = {}) {
         ol.matrixAutoUpdate = false;
         ol.matrix.copy(pm.matrix);
         ol.renderOrder = 5;
+        pm.userData.outline = ol; // shown and hidden with its panel (RaceGOW 2's gate overlay setting)
         g.add(ol);
       }
       if (opts.editor) {

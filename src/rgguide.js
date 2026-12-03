@@ -32,6 +32,11 @@ const RG2_MODES = ['track', 'beginner', 'normal', 'minimal', 'off'];
 if (race.opts.guide === undefined) race.opts.guide = 'track';
 if (race.opts.adaptive === undefined) race.opts.adaptive = true;
 if (race.opts.ghostLine === undefined) race.opts.ghostLine = true;
+// what is drawn over the race (owner, 2026-12-03: "controls on these overlays … it's really hard to see anything"): the on-screen
+// Overlays panel (O). Calm by default: the line ahead, brackets at the next gate, the next two gates; no floor band, no breadcrumbs.
+const RG2_OV_DEF = { line: true, floor: false, brackets: true, crumbs: false, gates: 'next2', dim: 0.6 };
+race.opts.ov = Object.assign({}, RG2_OV_DEF, race.opts.ov || {});
+const rg2Ov = () => race.opts.ov;
 const rg2Hash = s => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
@@ -126,13 +131,30 @@ function rg2Build() {
   // the floor under each sample: a ray straight down against the track and the room
   const rc = new THREE.Raycaster(),
     down = new THREE.Vector3(0, -1, 0),
-    targets = [rgRoot, ...(rgVenueOn ? [rgVenueOn] : [])];
+    targets = [
+      ...(rgVenueOn ? [rgVenueOn] : []),
+      ...[...race.meshes]
+        .filter(([eid]) => {
+          const e = race.track.elements.find(x => x.id === eid);
+          return e && (e.layer === 'floor' || e.type === 'floor' || e.type === 'platform' || e.type === 'ramp');
+        })
+        .map(([, m]) => m)
+    ]; // the room and floor pieces only: pipes and gate panels made the band jump up onto them
   RG2.floorY = new Float32Array(L.pos.length);
   for (let i = 0; i < L.pos.length; i += 5) {
     const p = L.pos[i];
     rc.set(new THREE.Vector3(p.x, p.y - 0.05, p.z), down);
     rc.far = 30;
-    const h = rc.intersectObjects(targets, true).find(x => x.object.visible && !x.object.isSprite && !x.object.isLine);
+    const h = rc
+      .intersectObjects(targets, true)
+      .find(
+        x =>
+          x.object.visible &&
+          !x.object.isSprite &&
+          !x.object.isLine &&
+          !(x.object.material && x.object.material.transparent) &&
+          (!x.face || Math.abs(x.face.normal.y) > 0.5)
+      );
     const y = h ? h.point.y : 0;
     for (let k = i; k < Math.min(L.pos.length, i + 5); k++) RG2.floorY[k] = y + 0.008;
   }
@@ -200,7 +222,8 @@ function rg2Frame(dt) {
     P = rib.attributes.position,
     C = rib.attributes.color;
   let n = 0;
-  if (lvl >= 0.45) {
+  const OV = rg2Ov();
+  if (lvl >= 0.45 && OV.line) {
     const k0 = Math.round(1.5 / step),
       k1 = Math.round(8 / step),
       every = Math.max(1, Math.ceil((k1 - k0) / 210)),
@@ -232,7 +255,7 @@ function rg2Frame(dt) {
       P.setXYZ(2 * n + 1, p.x + sx, p.y + sy, p.z + sz);
       // white with a speed tint: blue where slow, white where fast (owner, 2026-12-03)
       const f = Math.min(1, L.v[i] / 6),
-        b = 0.25 * a * lvl * onF * spd * 1.6;
+        b = 0.25 * a * lvl * onF * spd * 1.6 * OV.dim;
       C.setXYZ(2 * n, (0.55 + 0.45 * f) * b, (0.75 + 0.25 * f) * b, b);
       C.setXYZ(2 * n + 1, (0.55 + 0.45 * f) * b, (0.75 + 0.25 * f) * b, b);
       n++;
@@ -246,7 +269,7 @@ function rg2Frame(dt) {
     FP = fl.attributes.position,
     FC = fl.attributes.color;
   let m = 0;
-  if (lvl > 0) {
+  if (lvl > 0 && OV.floor) {
     let k0 = -Math.round(2 / step),
       k1 = Math.round(12 / step);
     if (lvl < 0.45 && !RG2.drill) {
@@ -273,7 +296,7 @@ function rg2Frame(dt) {
         sz = (tn.x / h) * 0.05,
         a = Math.min(1, (k - k0) / (1 / step)) * Math.min(1, (k1 - k) / (1 / step)),
         f = Math.min(1, L.v[i] / 6),
-        b = 0.3 * a * Math.min(1, lvl / 0.6 + 0.4) * (p.y - y < 6 ? 1 : 0);
+        b = 0.3 * a * Math.min(1, lvl / 0.6 + 0.4) * (p.y - y < 6 ? 1 : 0) * OV.dim;
       FP.setXYZ(2 * m, p.x - sx, y, p.z - sz);
       FP.setXYZ(2 * m + 1, p.x + sx, y, p.z + sz);
       FC.setXYZ(2 * m, (0.3 + 0.7 * f) * b, (0.55 + 0.45 * f) * b, b);
@@ -288,7 +311,7 @@ function rg2Frame(dt) {
   const want = R.done ? null : race.B.seq[R.on ? R.next : 0];
   const BP = RG2.brackets.geometry.attributes.position;
   RG2.brackets.visible = false;
-  if (want && lvl >= 0.45) {
+  if (want && lvl >= 0.45 && OV.brackets) {
     const cp = want.cps[0],
       c = RG.centreOf(cp),
       d = S.sub(drone.pos, c),
@@ -333,7 +356,7 @@ function rg2Frame(dt) {
     }
   }
   // breadcrumbs (Beginner): eaten as the quad passes within the corridor
-  const showC = lvl >= 0.9 || RG2.drill;
+  const showC = OV.crumbs && (lvl >= 0.9 || RG2.drill);
   RG2.crumbs.visible = showC;
   if (showC) {
     let cnt = 0;
@@ -571,6 +594,7 @@ raceStart = function (track, rmode, opts = {}) {
     }
   } else RG2.firstRun = false;
   $('#rgHud').classList.toggle('more', !!race.more);
+  rg2OvRender();
   if (RG2.preview) rg2PreviewStart();
 };
 const _rg2Off = raceOff;
@@ -766,21 +790,32 @@ raceVisuals = function (dt) {
   if (!race.R) return;
   if (RG2.firstRun) RG2.level = Math.max(RG2.level, 1);
   rg2Frame(dt);
-  // the gate after next, faint; the next one's outline as before
+  // the gates: all faint (as before), the next two, the next one, or none (Overlays panel)
   const R = race.R,
     nI = R.done ? -1 : R.on ? R.next : 0,
-    n2 = nI < 0 ? null : race.B.seq[(nI + 1) % race.B.seq.length];
-  const lvl = RG2.level;
+    want = nI >= 0 ? race.B.seq[nI] : null,
+    n2 = nI < 0 ? null : race.B.seq[(nI + 1) % race.B.seq.length],
+    gm2 = rg2Ov().gates,
+    lvl = RG2.level;
   for (const [eid, m] of race.meshes)
     for (const p of m.userData.panels) {
-      const want = nI >= 0 ? race.B.seq[nI] : null,
-        isNext = race.opts.panel && want && want.eid === eid,
+      const isNext = race.opts.panel && want && want.eid === eid,
         isAfter = race.opts.panel && n2 && n2.eid === eid && !isNext;
-      if (lvl <= 0.01 && !isNext) p.visible = !!p.userData.faint;
-      if (isAfter && lvl > 0.2) {
-        p.visible = true;
-        if (p.userData.faint) p.material.opacity = 0.25;
+      let vis = false,
+        op = 0.38;
+      if (gm2 === 'all') {
+        vis = isNext || isAfter || !!p.userData.faint;
+        op = isNext ? 0.38 : isAfter ? 0.25 : 0.1;
+      } else if (gm2 === 'next2') {
+        vis = isNext || (isAfter && lvl > 0.2);
+        op = isNext ? 0.32 : 0.14;
+      } else if (gm2 === 'next') {
+        vis = isNext;
+        op = 0.32;
       }
+      p.visible = vis;
+      if (p.userData.faint || gm2 !== 'all') p.material.opacity = op * (p.userData.faint ? 1 : 0.8);
+      if (p.userData.outline) p.userData.outline.visible = vis;
     }
   // the rim cue: only when the next gate is off screen, and only with guidance on
   const ar = $('#rgArrow');
@@ -855,6 +890,69 @@ addEventListener(
   },
   true
 );
+
+// ------------------------------------------------------------------ the Overlays panel, on screen while racing (O)
+function rg2OvHtml() {
+  const o = race.opts,
+    OV = rg2Ov(),
+    sw = (k, l, on, tip) => `<button class="${on ? 'on' : ''}" data-rgov="${k}" title="${tip}">${l}</button>`,
+    pick = (k, v, l) => `<button class="${(k === 'guide' ? o.guide : OV[k]) === v ? 'on' : ''}" data-rgov="${k}:${v}">${l}</button>`;
+  return `<button class="rgOvTab" data-rgov="open" title="What is drawn over the race (O)">👁 Overlays</button>${
+    RG2.ovOpen
+      ? `<div class="rgOvBox">
+    <div><b>Guidance</b> ${pick('guide', 'track', 'Track')}${pick('guide', 'beginner', 'Beginner')}${pick('guide', 'normal', 'Normal')}${pick('guide', 'minimal', 'Minimal')}${pick('guide', 'off', 'Off')}</div>
+    <div><b>Draw</b> ${sw('line', 'Racing line', OV.line, 'The thin line ahead of you')}${sw('floor', 'Floor band', OV.floor, 'The line on the floor')}${sw('brackets', 'Gate brackets', OV.brackets, 'Corner marks round the next gate')}${sw('crumbs', 'Breadcrumbs', OV.crumbs, 'Dots to collect along the line (Beginner)')}</div>
+    <div><b>Gates</b> ${pick('gates', 'next', 'Next')}${pick('gates', 'next2', 'Next two')}${pick('gates', 'all', 'All')}${pick('gates', 'none', 'None')}</div>
+    <div><b>Ghosts</b> ${sw('ghostLine', 'Line ghost', o.ghostLine, 'The bot along the line, until you have a best lap')}${sw('ghostPB', 'My best', o.ghostPB, 'Your best lap')}${sw('ghostPrev', 'Last lap', o.ghostPrev, 'Your last lap')}</div>
+    <div><b>Brightness</b> <input type="range" min="0.15" max="1.5" step="0.05" value="${OV.dim}" data-rgov="dim"> <button data-rgov="adaptive" class="${o.adaptive ? 'on' : ''}" title="Less help where you fly clean">Adaptive</button> <button data-rgov="reset" title="Back to the calm defaults">Defaults</button></div>
+    <p class="hint">O shows / hides this. J changes the guidance, Tab shows best laps.</p></div>`
+      : ''
+  }`;
+}
+function rg2OvRender() {
+  let el = $('#rgOv');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'rgOv';
+    $('#rgHud').appendChild(el);
+  }
+  el.innerHTML = rg2OvHtml();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rgov]');
+  if (!b || !b.closest('#rgOv')) return;
+  e.preventDefault();
+  b.blur();
+  const [k, v] = b.dataset.rgov.split(':'),
+    o = race.opts,
+    OV = rg2Ov();
+  if (k === 'open') RG2.ovOpen = !RG2.ovOpen;
+  else if (k === 'guide') {
+    o.guide = v;
+    RG2.modeStep = 0;
+    RG2.firstRun = false;
+  } else if (k === 'gates') OV.gates = v;
+  else if (k === 'reset') o.ov = Object.assign({}, RG2_OV_DEF);
+  else if (k === 'adaptive') o.adaptive = !o.adaptive;
+  else if (['ghostLine', 'ghostPB', 'ghostPrev'].includes(k)) o[k] = !o[k];
+  else if (k in OV && typeof OV[k] === 'boolean') {
+    OV[k] = !OV[k];
+    if (k === 'crumbs' && OV.crumbs) RG2.firstRun = false;
+  }
+  rgSaveOpts();
+  rg2OvRender();
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.rgov === 'dim') {
+    rg2Ov().dim = +e.target.value;
+    rgSaveOpts();
+  }
+});
+addEventListener('keydown', e => {
+  if (!race.on || mode !== 'fly' || e.code !== 'KeyO' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  RG2.ovOpen = !RG2.ovOpen;
+  rg2OvRender();
+});
 
 // ------------------------------------------------------------------ the track list: guidance options
 const _rg2Menu = rgRenderMenu;

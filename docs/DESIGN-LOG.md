@@ -1613,3 +1613,7 @@ All ten steps of the design are in (CLAUDE.md "RaceGOW 2" has the detail). What 
 - **"Gates facing away from the route" is a note**: hairpins through a gate are real layouts.
 Open for the owner after flying it: how strong the ribbon and floor shadow look, the adaptive pace (3 clean laps = 15 % less), whether
 practice should start from the line ghost when there is no best lap, the bot through PVC.
+- **Overlays on screen (owner, same day, with a screenshot: "really hard to see anything … a terrible mess")**: an Overlays panel while
+  racing (O): guidance mode, each drawing on or off, gates Next / Next two / All / None, the ghosts, line brightness. Defaults made calm:
+  the line ahead dimmer, brackets at the next gate, only the next two gates; the floor band, breadcrumbs and every-gate-faint are off
+  unless turned on. The floor band no longer climbs onto pipes and panels.
