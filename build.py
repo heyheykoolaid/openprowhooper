@@ -61,8 +61,8 @@ for f in sorted((root / 'maps' / 'official').glob('*.json')) if (root / 'maps' /
     except Exception: pass
 # the real RaceGOW layouts (tracks/racegow/layouts.json -> RG.LAYOUTS in racegow.js); the flight lines stay in the repo for now
 rgl = json.loads((root / 'tracks' / 'racegow' / 'layouts.json').read_text())
-# the flight lines ship too (RaceGOW 2, 2026-12-03: each sample's first racing line)
-t = t.replace('<script>/*OFFICIAL*/</script>', '<script>window.PW_OFFICIAL=' + json.dumps(official) + ';window.PW_RG_LAYOUTS=' + json.dumps(rgl, separators=(',', ':')) + ';</script>')
+for L in rgl['layouts']: L.pop('guide', None)  # the flight lines are worked into tracks/racegow/lines.json (tools/rglines.js)
+t = t.replace('<script>/*OFFICIAL*/</script>', '<script>window.PW_OFFICIAL=' + json.dumps(official) + ';window.PW_RG_LAYOUTS=' + json.dumps(rgl, separators=(',', ':')) + ';window.PW_RG_LINES=' + (root / 'tracks' / 'racegow' / 'lines.json').read_text().strip() + ';</script>')
 t = t.replace('<script>/*ART*/</script>', '<script>window.PW_ART=' + json.dumps(art) + ';</script>')
 # dist/index.html (the hosted game: openprowhooper.com, 2026-11-20): the pictures (graffiti, club flags, map thumbnails, ~1.3 MB
 # of the 3.4 MB page) change rarely, so they go in their own files named by their content (data/<name>.<hash>.js); pilots'

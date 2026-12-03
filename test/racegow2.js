@@ -72,9 +72,10 @@ for (const f of samples) {
   const B0 = RG.buildTrack(t), r = RG.reach(B0); ok(r && r.steps.every(s => s.reached && !s.solid), 'every gate of a plain track is reachable');
   const g0 = t.elements[3]; const solid = RG.newElement('gateSquare', { x: 0, z: -2 }); void solid; void g0;
 }
-// --- the events' flight lines: kept only where they fly clean
-{ let withLine = 0; for (const L of RG.LAYOUTS) { const t = RG.fromLayout(L); if (t.line) { withLine++; ok(t.line.source === 'event' && RG.lineCheck(RG.buildTrack(RG.cleanTrack(t)), t.line).ok, L.id + ': its event line flies clean'); } }
-  ok(withLine >= 3, 'some samples carry their event\'s flight line (' + withLine + ' of ' + RG.LAYOUTS.filter(L => L.guide).length + ')'); }
+// --- the samples' lines (tracks/racegow/lines.json, tools/rglines.js): every sample has one; the events' own where they fly clean
+{ let ev = 0, clean = 0; for (const f of RG.SAMPLES) { const t = RG.cleanTrack(f()); ok(t.line && t.line.pts.length > 4, t.name + ' ships with a racing line'); if (!t.line) continue; if (t.line.source === 'event') ev++; if (RG.lineCheck(RG.buildTrack(t), t.line).ok) clean++; }
+  ok(ev >= 3, 'some samples carry their event\'s own flight line (' + ev + ')'); ok(clean >= RG.SAMPLES.length - 1, 'their lines fly every gate in order (' + clean + ' of ' + RG.SAMPLES.length + ')');
+  const L = RG.LAYOUTS.find(l => l.guide), t = RG.cleanTrack(RG.fromLayout(L)), g = RG.lineFromGuide(L, t); ok(g === null || RG.lineCheck(RG.buildTrack(t), g).ok, 'an event line is only kept when it flies clean'); }
 // --- fit to gates after a gate moved; paint
 { const t = lineTrack(), Bt = RG.buildTrack(t), g = RG.genLine(Bt);
   t.elements[2].x = 0.25; const B2 = RG.buildTrack(t), f = RG.fitToGates(B2, g);

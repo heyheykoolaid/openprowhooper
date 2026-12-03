@@ -4514,18 +4514,37 @@
     }
     return o;
   };
-  // the samples get their events' flight lines
+  // the samples' lines, worked out once by tools/rglines.js (tracks/racegow/lines.json: the event's own flight line where it flies
+  // every pass clean, else the generated one) and shipped with the game (window.PW_RG_LINES)
+  let SAMPLE_LINES = {};
+  {
+    let doc = root.PW_RG_LINES || null;
+    if (!doc && typeof require === 'function' && typeof __dirname === 'string') {
+      try {
+        doc = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'tracks', 'racegow', 'lines.json'), 'utf8'));
+      } catch {
+        doc = null;
+      }
+    }
+    if (doc && doc.lines && typeof doc.lines === 'object') SAMPLE_LINES = doc.lines;
+  }
+  // keyed by the track id, or by name for samples whose ids are made fresh each time (Track 8)
+  const sampleKey = t => (/^rgl-/.test(t.id || '') ? t.id : 'name:' + t.name);
   const _from = RG.fromLayout;
   RG.fromLayout = function (L) {
-    const t = _from(L);
-    try {
-      const l = lineFromGuide(L, t);
-      if (l) t.line = l;
-    } catch (e) {
-      /* a guide that does not fit: no line, the game generates one */
-    }
+    const t = _from(L),
+      l = cleanLine(SAMPLE_LINES[sampleKey(t)]);
+    if (l) t.line = l;
     return t;
   };
+  RG.SAMPLES = RG.SAMPLES.map(f => () => {
+    const t = f(),
+      l = !t.line && cleanLine(SAMPLE_LINES[sampleKey(t)]);
+    if (l) t.line = l;
+    return t;
+  });
+  RG.SAMPLE_LINES = SAMPLE_LINES;
+  RG.sampleKey = sampleKey;
 
   Object.assign(RG, {
     JUDGE,
