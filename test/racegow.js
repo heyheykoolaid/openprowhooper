@@ -49,8 +49,9 @@ ok(fin && fin.laps.length === 2 && R.done, 'time attack: finished after 2 laps')
 ok(fin && near(fin.total, fin.laps[0] + fin.laps[1], 1e-6), 'total = sum of laps');
 // skipping a gate: fly round it
 R = new RG.Race(B, { mode: 'hotlaps' }); R.step(v3(0, 0.5, 4.2), v3(0, 0.5, 3.8), 0); const sk = R.step(v3(0, 0.5, 0.2), v3(0, 0.5, -0.2), 1);
-ok(sk.some(e => e.type === 'skip') && R.next === 1, 'flying through a later gate is a skip, the wanted gate stays wanted');
-ok(R.step(v3(0, 0.5, 1.8), v3(0, 0.5, 2.2), 1.2).some(e => e.type === 'wrong'), 'backward through the wanted gate is "wrong way"');
+ok(!sk.some(e => e.type === 'skip') && sk.some(e => e.type === 'ahead') && R.next === 1, 'one pass through a later gate is only remembered (PVC openings sit side by side)');
+{ const e2 = R.step(v3(0, 0.5, -1.8), v3(0, 0.5, -2.2), 1.2); ok(e2.some(e => e.type === 'skip' && e.missed.join() === '1') && e2.filter(e => e.type === 'gate').length === 2 && R.invalid, 'and the next one after it: the gate before is missed, the lap goes on marked invalid (RaceGOW 2)'); }
+{ const R3 = new RG.Race(B, { mode: 'hotlaps' }); R3.step(v3(0, 0.5, 4.2), v3(0, 0.5, 3.8), 0); ok(R3.step(v3(0, 0.5, 1.8), v3(0, 0.5, 2.2), 1.2).some(e => e.type === 'wrong'), 'backward through the wanted gate is "wrong way"'); }
 // hot laps: best lap, sectors and deltas against a reference
 R = new RG.Race(B, { mode: 'hotlaps' }); const h1 = flyLap(R, 0, 0.02, 3), h2 = flyLap(R, h1.t, 0.02, 4);
 const L = [...h1.ev, ...h2.ev, ...flyLap(R, h2.t, 0.02, 4).ev].filter(e => e.type === 'lap');
@@ -191,7 +192,7 @@ ok(df.pos.z < dn.pos.z - 0.05, 'fan zone pushes the quad (' + (df.pos.z - dn.pos
         o = c.axis === 'u' ? W(c.u, m, z) : W(m, c.v, z); d = v3(c.direction[0], 0, -c.direction[1]); }
       return [S.sub(o, S.mul(d, 0.2)), S.add(o, S.mul(d, 0.2))]; };
     const R = new RG.Race(B, { mode: 'hotlaps' }), ev = []; let t = 0;
-    for (const c of [...L.cps, L.cps[0]]) { const [p0, p1] = flyAt(c); ev.push(...R.step(p0, p1, t += 0.5)); }
+    for (const c of [...L.cps, L.cps[0]]) { if (c === L.cps[0] && ev.some(e => e.type === 'lap')) continue; const [p0, p1] = flyAt(c); ev.push(...R.step(p0, p1, t += 0.5)); } // a last pass on the start line closes the lap itself
     const kinds = ev.map(e => e.type).join(' ');
     ok(ev[0] && ev[0].type === 'start' && ev.filter(e => e.type === 'gate').length === L.cps.length && ev.some(e => e.type === 'lap') && !/wrong|skip/.test(kinds), L.id + ' its lap flies clean, pass by pass (' + kinds.replace(/gate /g, 'g').slice(0, 80) + ')');
     // the wrong way through the first pass after the start is refused

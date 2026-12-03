@@ -1874,7 +1874,7 @@
       t.preset,
       t.section,
       t.venue,
-      t.route,
+      t.strict ? ['strict', ...(t.route || [])] : t.route,
       t.elements.map(e => [
         e.type,
         +e.x.toFixed(2),
@@ -1960,7 +1960,7 @@
       seen.add(e.id);
       out.push({ e, rev: st.endsWith('!'), s: e.id + (st.endsWith('!') ? '!' : '') });
     }
-    for (const e of gates) if (!seen.has(e.id)) out.push({ e, rev: false, s: e.id });
+    if (!track.strict) for (const e of gates) if (!seen.has(e.id)) out.push({ e, rev: false, s: e.id }); // strict laps (RaceGOW 2): only the route
     return out;
   }
   const routeIds = track => routeSteps(track).map(x => x.s);
@@ -2969,7 +2969,7 @@
     }
     if (doc && Array.isArray(doc.layouts)) LAYOUTS = doc.layouts;
   }
-  const SAMPLES = [sampleTrack8, ...LAYOUTS.map(L => () => fromLayout(L)), sampleAtrium];
+  const SAMPLES = [sampleTrack8, ...LAYOUTS.map(L => () => root.RG.fromLayout(L)), sampleAtrium]; // root.RG: with RaceGOW 2's flight lines
   root.RG = {
     U,
     PIPE_R,
@@ -3031,4 +3031,1533 @@
     SAMPLES
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.RG;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ==================================================================== RaceGOW 2 (owner, 2026-12-03: "complete 1 through 10"; the design:
+// https://claude.ai/artifact/97gNoV7SkPfd6Lnsn5CCmR). Pure, Node-tested (test/racegow2.js):
+//   the gate judge (every nearby gate, arming, missed gates = an invalid lap, snapshots for rewind), validation in three tiers with
+//   fixes and a reachability grid, the racing line (a logical gate-to-gate path, a generated line, an authored one; sampled as a
+//   spline), the line autopilot (the bot flies the line with the real physics: the line ghost and "Fly the line"), adaptive
+//   guidance, lap analysis. Guidance is a layer over the race: gates alone judge a lap.
+(function (root) {
+  const RG = root.RG,
+    S = root.Sim;
+  const { v3, add, sub, mul, dot, cross, len, norm } = S;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
+    fin = x => typeof x === 'number' && isFinite(x);
+  const lerp3 = (a, b, f) => v3(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f);
+
+  // ------------------------------------------------------------------ 1. the gate judge
+  // A crossing counts when the swept segment goes through an opening. Every opening near the quad is tested (a 2 m grid built once),
+  // not only the wanted one. Arming: the same opening counts the same way again only after the quad has been JUDGE.ARM back on its
+  // entry side (a quad hovering in a gate's plane counts once). A later step crossed the right way = the gates between were missed:
+  // the lap goes on, marked invalid (timed, never a record; owner, 2026-12-03). Earlier steps are ignored. Repeated gates resolve by
+  // order. The judge never throws: bad input makes it idle.
+  const JUDGE = { CELL: 2, REACH: 2.5, ARM: 0.15, WRONG_GAP: 0.6 };
+  function cpReach(cp) {
+    let r = 0;
+    if (cp.circle) r = Math.hypot(cp.circle.cx, cp.circle.cy) + cp.circle.r;
+    else for (const P of cp.polys || [cp.poly]) for (const q of P) r = Math.max(r, Math.hypot(q[0], q[1]));
+    return r * cp.s;
+  }
+  function judgeGrid(B) {
+    const cells = new Map(),
+      infos = [],
+      byCp = new Map(),
+      C = JUDGE.CELL;
+    B.seq.forEach((st, si) =>
+      st.cps.forEach(cp => {
+        let inf = byCp.get(cp);
+        if (!inf) {
+          inf = { cp, steps: [], id: infos.length, lastPos: -1e9, lastNeg: -1e9, count: null };
+          byCp.set(cp, inf);
+          infos.push(inf);
+          const r = cpReach(cp) + JUDGE.REACH;
+          for (let i = Math.floor((cp.o.x - r) / C); i <= Math.floor((cp.o.x + r) / C); i++)
+            for (let j = Math.floor((cp.o.y - r) / C); j <= Math.floor((cp.o.y + r) / C); j++)
+              for (let k = Math.floor((cp.o.z - r) / C); k <= Math.floor((cp.o.z + r) / C); k++) {
+                const key = i + ',' + j + ',' + k;
+                if (!cells.has(key)) cells.set(key, []);
+                cells.get(key).push(inf);
+              }
+        }
+        inf.steps.push(si);
+      })
+    );
+    return { cells, infos };
+  }
+  function judgeNear(G, p0, p1) {
+    const out = new Set(),
+      C = JUDGE.CELL,
+      n = Math.max(1, Math.ceil(len(sub(p1, p0)) / 1));
+    for (let i = 0; i <= n; i++) {
+      const p = lerp3(p0, p1, i / n),
+        L = G.cells.get(Math.floor(p.x / C) + ',' + Math.floor(p.y / C) + ',' + Math.floor(p.z / C));
+      if (L) for (const inf of L) out.add(inf);
+    }
+    return out;
+  }
+  // which way through cp counts for step st (+1 along cp.fwd, -1 against, 0 either)
+  const stepWay = st => (st.rev ? -1 : 1);
+  RG.Race.prototype.step = function (p0, p1, t) {
+    const ev = [];
+    try {
+      if (this.done || this.n < 2 || !p0 || !p1 || ![p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, t].every(fin)) return ev;
+      if (!this.G) this.G = judgeGrid(this.B);
+      const hits = [];
+      for (const inf of judgeNear(this.G, p0, p1)) {
+        const cp = inf.cp,
+          z0 = dot(sub(p0, cp.o), cp.fwd),
+          z1 = dot(sub(p1, cp.o), cp.fwd);
+        // the side before this step counts toward arming
+        if (z0 <= -JUDGE.ARM) inf.lastNeg = t;
+        if (z0 >= JUDGE.ARM) inf.lastPos = t;
+        const c = RG.crossing(cp, p0, p1);
+        if (c) {
+          // the same way again needs an excursion back to the entry side since the last time it counted that way
+          const prev = inf.count,
+            again = prev && prev.c === c && (c > 0 ? inf.lastNeg : inf.lastPos) < prev.t;
+          if (!again) hits.push({ inf, c });
+        }
+        if (z1 <= -JUDGE.ARM) inf.lastNeg = t;
+        if (z1 >= JUDGE.ARM) inf.lastPos = t;
+      }
+      // one physics step: after a gate has counted, only the next wanted one may count too (two planes in one pass, a stacked dive);
+      // another opening crossed in the same instant (overlapping openings of a PVC structure) is never read as a skip
+      // the wanted opening first; after a wrong-way through it, nothing else in that instant counts (an opening in the same place)
+      hits.sort((a, b) => (b.inf.steps.includes(this.next) ? 1 : 0) - (a.inf.steps.includes(this.next) ? 1 : 0));
+      let advanced = false,
+        wrong = false;
+      for (const h of hits) {
+        if (wrong || (advanced && !h.inf.steps.includes(this.next))) continue;
+        if (this.on && h.inf.steps.includes(this.next) && !(h.inf.cp.both || h.c * stepWay(this.B.seq[this.next]) > 0)) wrong = true;
+        const before = this.next + ',' + this.lap + ',' + this.on;
+        this.judgeHit(h, t, ev, advanced);
+        if (before !== this.next + ',' + this.lap + ',' + this.on) advanced = true;
+      }
+    } catch (err) {
+      if (!this.err) this.err = String((err && err.message) || err);
+    }
+    return ev;
+  };
+  // the meaning of one crossing
+  RG.Race.prototype.judgeHit = function (h, t, ev, quiet) {
+    const { inf, c } = h,
+      seq = this.B.seq,
+      ok = (si, cc) => {
+        const st = seq[si];
+        return inf.cp.both || cc * stepWay(st) > 0;
+      };
+    const lapEnd = this.B.loop ? 0 : this.n - 1;
+    // not racing yet: only the start counts
+    if (!this.on) {
+      if (inf.steps.includes(0) && ok(0, c) && seq[0].start) {
+        inf.count = { c, t };
+        this.advance(0, t, ev);
+      }
+      return;
+    }
+    const want = this.next;
+    if (inf.steps.includes(want)) {
+      if (ok(want, c)) {
+        this.pend = null;
+        inf.count = { c, t };
+        this.advance(want, t, ev);
+      } else if (!quiet && (t - (this.wrongT ?? -1e9) > JUDGE.WRONG_GAP || this.wrongI !== want)) {
+        this.wrongT = t;
+        this.wrongI = want;
+        ev.push({ type: 'wrong', i: want, t });
+      }
+      return;
+    }
+    // a later step of this lap, the right way. In a PVC structure the openings sit side by side and a pilot often passes through one
+    // that comes later on the way to the wanted one, so one such pass is only remembered (pend). The gates before it count as missed
+    // when the pilot then flies the step after it too, or the lap's end, without coming back for the wanted one.
+    const order = [];
+    if (want !== 0 || !this.B.loop) {
+      // waiting for the lap's end (step 0 of a loop) there is nothing later to skip to
+      for (let k = want + 1; k < this.n; k++) order.push(k);
+      if (this.B.loop) order.push(0);
+    }
+    for (const k of order) {
+      if (!inf.steps.includes(k) || !ok(k, c)) continue;
+      const after = p => (p + 1 >= this.n ? (this.B.loop ? 0 : -1) : p + 1),
+        end = (this.B.loop && k === 0) || (!this.B.loop && k === this.n - 1),
+        P = this.pend;
+      if (!end && !(P && after(P.k) === k)) {
+        if (!P || P.k !== k) {
+          this.pend = { k, t };
+          ev.push({ type: 'ahead', i: want, at: k, t });
+        }
+        return;
+      }
+      const to = P && after(P.k) === k ? P.k : k,
+        missed = [];
+      for (let m = want; m !== to; m = m + 1 >= this.n ? 0 : m + 1) missed.push(m);
+      this.invalid = true;
+      this.missed = (this.missed || []).concat(missed);
+      this.pend = null;
+      ev.push({ type: 'skip', i: want, at: to, missed, t });
+      inf.count = { c, t };
+      this.next = to;
+      this.advance(to, t, ev);
+      if (to !== k) this.advance(k, t, ev);
+      return;
+    }
+    void lapEnd;
+  };
+  // step si was flown: split times, sectors, laps (the old Race.step's bookkeeping)
+  RG.Race.prototype.advance = function (si, t, ev) {
+    const want = this.B.seq[si];
+    if (want.start && !this.on) {
+      this.on = true;
+      this.t0 = t;
+      this.lapT0 = t;
+      this.lap = 1;
+      this.gateTimes = [0];
+      this.curSectors = [];
+      this.invalid = false;
+      this.missed = [];
+      this.next = 1;
+      ev.push({ type: 'start', t });
+      return;
+    }
+    const lt = t - this.lapT0,
+      endOfLap = want.start || want.finish;
+    const ref = this.ref && this.ref.gateTimes ? this.ref.gateTimes[endOfLap ? this.n : si] : null;
+    this.gateTimes[endOfLap ? this.n : si] = lt;
+    this.lastGate = si;
+    ev.push({ type: 'gate', i: si, t, lt, delta: ref != null && !this.invalid ? lt - ref : null, invalid: !!this.invalid });
+    const sIdx = this.sectors.indexOf(endOfLap ? this.n : si);
+    if (sIdx >= 0) {
+      const prev = sIdx ? this.gateTimes[this.sectors[sIdx - 1]] : 0,
+        st = prev != null ? lt - prev : null,
+        best = this.bestSectors[sIdx],
+        isBest = !this.invalid && st != null && (best == null || st < best);
+      this.curSectors[sIdx] = this.invalid ? null : st;
+      if (isBest) this.bestSectors[sIdx] = st;
+      ev.push({ type: 'sector', s: sIdx, time: st, best: isBest, invalid: !!this.invalid, t });
+    }
+    if (endOfLap) {
+      const inv = !!this.invalid,
+        isBest = !inv && (this.bestLap == null || lt < this.bestLap);
+      this.lapTimes.push(lt);
+      (this.lapInvalid || (this.lapInvalid = [])).push(inv);
+      const lapGates = this.gateTimes.slice();
+      if (isBest) {
+        this.bestLap = lt;
+        this.bestGates = lapGates;
+      }
+      ev.push({
+        type: 'lap',
+        lap: this.lap,
+        time: lt,
+        best: isBest,
+        invalid: inv,
+        missed: (this.missed || []).slice(),
+        sectors: this.curSectors.slice(),
+        gateTimes: lapGates,
+        t
+      });
+      this.invalid = false;
+      this.missed = [];
+      const finished = !this.B.loop || (this.mode === 'timeattack' && this.lap >= this.laps);
+      if (finished && this.mode !== 'hotlaps') {
+        this.done = true;
+        this.total = t - this.t0;
+        ev.push({ type: 'finish', total: this.total, laps: this.lapTimes.slice(), invalid: (this.lapInvalid || []).slice(), t });
+        return;
+      }
+      if (!this.B.loop) {
+        this.on = false;
+        this.next = 0;
+        this.lap = 0;
+        return;
+      }
+      this.lap++;
+      this.lapT0 = t;
+      this.gateTimes = [0];
+      this.curSectors = [];
+      this.next = 1;
+      return;
+    }
+    this.next = si + 1 >= this.n ? 0 : si + 1;
+  };
+  // the judge's whole state, for rewind (gate snapshots) and replays
+  const JKEYS = ['pend', 'on', 'next', 'lap', 't0', 'lapT0', 'gateTimes', 'lapTimes', 'sectorTimes', 'curSectors', 'bestLap', 'bestGates', 'bestSectors', 'done', 'total', 'lastGate', 'invalid', 'missed', 'lapInvalid'];
+  RG.Race.prototype.snapshot = function () {
+    const o = {};
+    for (const k of JKEYS) o[k] = Array.isArray(this[k]) ? this[k].slice() : this[k];
+    if (this.G) o.arm = this.G.infos.map(i => [i.lastPos, i.lastNeg, i.count ? i.count.c : 0, i.count ? i.count.t : 0]);
+    return o;
+  };
+  RG.Race.prototype.restore = function (o) {
+    if (!o) return;
+    for (const k of JKEYS) this[k] = Array.isArray(o[k]) ? o[k].slice() : o[k];
+    if (o.arm && this.G)
+      o.arm.forEach((a, i) => {
+        const inf = this.G.infos[i];
+        if (!inf) return;
+        inf.lastPos = a[0];
+        inf.lastNeg = a[1];
+        inf.count = a[2] ? { c: a[2], t: a[3] } : null;
+      });
+  };
+  const _reset = RG.Race.prototype.reset;
+  RG.Race.prototype.reset = function () {
+    _reset.call(this);
+    this.invalid = false;
+    this.missed = [];
+    this.lapInvalid = [];
+    this.pend = null;
+    if (this.G) for (const i of this.G.infos) Object.assign(i, { lastPos: -1e9, lastNeg: -1e9, count: null });
+  };
+
+  // ------------------------------------------------------------------ geometry helpers: a clearance field over the colliders
+  // dist(p): metres to the nearest collider (a 1 m hash of the prims' boxes); the ground plane counts as y = 0 unless a hole
+  function field(prims) {
+    const C = 1,
+      cells = new Map();
+    for (const P of prims) {
+      const a = P.aabb;
+      if (!a) continue;
+      const big = (a.max.x - a.min.x) * (a.max.y - a.min.y) * (a.max.z - a.min.z) > 4e4;
+      if (big) continue; // a whole-map box: nothing to fly near
+      for (let i = Math.floor((a.min.x - 1) / C); i <= Math.floor((a.max.x + 1) / C); i++)
+        for (let j = Math.floor((a.min.y - 1) / C); j <= Math.floor((a.max.y + 1) / C); j++)
+          for (let k = Math.floor((a.min.z - 1) / C); k <= Math.floor((a.max.z + 1) / C); k++) {
+            const key = i + ',' + j + ',' + k;
+            if (!cells.has(key)) cells.set(key, []);
+            cells.get(key).push(P);
+          }
+    }
+    const dist = p => {
+      let d = 1;
+      const L = cells.get(Math.floor(p.x / C) + ',' + Math.floor(p.y / C) + ',' + Math.floor(p.z / C));
+      if (L) for (const P of L) d = Math.min(d, S.primDist(P, p));
+      return Math.min(d, p.y);
+    };
+    const grad = p => {
+      const e = 0.02,
+        g = v3(dist(v3(p.x + e, p.y, p.z)) - dist(v3(p.x - e, p.y, p.z)), dist(v3(p.x, p.y + e, p.z)) - dist(v3(p.x, p.y - e, p.z)), dist(v3(p.x, p.y, p.z + e)) - dist(v3(p.x, p.y, p.z - e)));
+      const L = len(g);
+      return L > 1e-9 ? mul(g, 1 / L) : v3(0, 1, 0);
+    };
+    return { dist, grad };
+  }
+
+  // ------------------------------------------------------------------ 3. the logical path: gate to gate, bent through each opening
+  // each step: its centre, the way it is flown (cp.fwd, the other way for '!', toward the next for both-way gates)
+  // a point surely inside an opening: the middle of its biggest piece (a shaped opening's average can fall outside it)
+  function openCentre(cp) {
+    if (cp.circle || !cp.polys || cp.polys.length < 2) return RG.centreOf(cp);
+    let best = null,
+      ba = -1;
+    for (const P of cp.polys) {
+      const xs = P.map(q => q[0]),
+        ys = P.map(q => q[1]),
+        a = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+      if (a > ba) {
+        ba = a;
+        best = P;
+      }
+    }
+    const x = best.reduce((t, q) => t + q[0], 0) / best.length,
+      y = best.reduce((t, q) => t + q[1], 0) / best.length;
+    return add(cp.o, add(mul(cp.right, x * cp.s), mul(cp.up, y * cp.s)));
+  }
+  function stepFrames(B) {
+    const seq = B.seq,
+      cs = seq.map(st => openCentre(st.cps[0]));
+    return seq.map((st, i) => {
+      const cp = st.cps[0],
+        nx = cs[(i + 1) % cs.length],
+        pv = cs[(i - 1 + cs.length) % cs.length];
+      let d = mul(cp.fwd, stepWay(st));
+      if (cp.both) {
+        const want = sub(nx, pv);
+        if (dot(want, d) < 0) d = mul(d, -1);
+      }
+      return { c: cs[i], d, cp, st };
+    });
+  }
+  const herm = (p0, m0, p1, m1, u) => {
+    const u2 = u * u,
+      u3 = u2 * u;
+    return add(add(mul(p0, 2 * u3 - 3 * u2 + 1), mul(m0, u3 - 2 * u2 + u)), add(mul(p1, -2 * u3 + 3 * u2), mul(m1, u3 - u2)));
+  };
+  // straight through each opening (LOGICAL_RUN either side, so the path really crosses its plane the right way), a Hermite curve
+  // between one gate's exit and the next one's entry
+  const LOGICAL_RUN = 0.2;
+  function logicalPath(B, step = LINE.step, opts = {}) {
+    const F = stepFrames(B),
+      n = F.length,
+      legs = B.loop ? n : n - 1,
+      pts = [],
+      gate = [],
+      e = LOGICAL_RUN;
+    if (n < 2) return { pts: F.map(f => f.c), gate: F.map((_, i) => i), loop: B.loop };
+    const run = (a, b) => {
+      const m = Math.max(1, Math.round(len(sub(b, a)) / step));
+      for (let j = 0; j < m; j++) pts.push(lerp3(a, b, j / m));
+    };
+    if (!B.loop) run(add(F[0].c, mul(F[0].d, -e)), F[0].c);
+    for (let i = 0; i < legs; i++) {
+      const a = F[i],
+        b = F[(i + 1) % n],
+        A = add(a.c, mul(a.d, e)),
+        Bq = add(b.c, mul(b.d, -e));
+      gate[i] = pts.length;
+      run(a.c, A);
+      const D = len(sub(Bq, A)),
+        k = clamp(D * 1.2, 0.6, 6),
+        m = Math.max(2, Math.ceil((D * 1.3) / step)),
+        leg = [];
+      for (let j = 0; j < m; j++) leg.push(herm(A, mul(a.d, k), Bq, mul(b.d, k), j / m));
+      // a curve through another opening or into something: go round it through the air grid instead
+      let bad = false;
+      if (opts.air !== false) {
+        const fl = opts.fld || (opts.fld = field([...(opts.extraPrims || []), ...B.prims]));
+        for (let j = 0; j < leg.length && !bad; j++) {
+          const p = leg[j],
+            q = j + 1 < leg.length ? leg[j + 1] : Bq;
+          if (fl.dist(p) < 0.04) bad = true;
+          for (const st of B.seq) for (const cp of st.cps) if (!bad && RG.crossing(cp, p, q)) bad = true;
+        }
+      }
+      let way = null;
+      if (bad) {
+        const air = airGrid(B, opts.extraPrims, 0.06);
+        way = air && airPath(air, A, Bq);
+      }
+      if (way) {
+        for (let j = 0; j + 1 < way.length; j++) run(way[j], way[j + 1]);
+      } else pts.push(...leg);
+      run(Bq, b.c);
+    }
+    if (!B.loop) {
+      gate[n - 1] = pts.length;
+      pts.push(F[n - 1].c);
+      pts.push(add(F[n - 1].c, mul(F[n - 1].d, e)));
+    }
+    return { pts, gate, loop: B.loop };
+  }
+
+  // ------------------------------------------------------------------ 4. the generated line
+  const LINE = {
+    step: 0.25,
+    iters: 160,
+    clear: 0.12,
+    inset: 0.09,
+    floor: 0.15,
+    aLat: 25,
+    vCap: 6,
+    vMin: 1.2,
+    aAcc: 12,
+    aBrake: 15,
+    wMin: 0.15,
+    wMax: 1,
+    every: 1,
+    maxPts: 4000
+  };
+  // keep a gate's sample inside its opening (inset), on its plane
+  function intoOpening(cp, p, inset) {
+    const d = sub(p, cp.o);
+    let x = dot(d, cp.right) / cp.s,
+      y = dot(d, cp.up) / cp.s;
+    const m = inset / cp.s,
+      inside = (a, b) => RG.inOpening(cp, a + m, b) && RG.inOpening(cp, a - m, b) && RG.inOpening(cp, a, b + m) && RG.inOpening(cp, a, b - m);
+    const c0 = openCentre(cp),
+      cl = sub(c0, cp.o),
+      cx = dot(cl, cp.right) / cp.s,
+      cy = dot(cl, cp.up) / cp.s;
+    let f = 0;
+    while (!inside(x, y) && f < 1) {
+      f = Math.min(1, f + 0.1);
+      x = x + (cx - x) * 0.25;
+      y = y + (cy - y) * 0.25;
+    }
+    if (!inside(x, y)) {
+      x = cx;
+      y = cy;
+    }
+    return add(cp.o, add(mul(cp.right, x * cp.s), mul(cp.up, y * cp.s)));
+  }
+  // the generated line: relaxed as far as it still flies every gate in order and clear of things (checked by the judge itself),
+  // less and less relaxed until it does; the logical path with a speed profile at worst
+  function genLine(B, opts = {}) {
+    let last = null;
+    for (const iters of opts.iters != null ? [opts.iters] : [LINE.iters, 60, 20, 0]) {
+      const l = genLine1(B, { ...opts, iters });
+      if (!l) return null;
+      last = l;
+      const c = lineCheck(B, l, opts.extraPrims);
+      if (c.ok) return { ...l, relax: iters };
+    }
+    // the logical path itself, if that flies clean
+    const lg = logicalLine(B, opts.extraPrims);
+    if (lg && lineCheck(B, lg, opts.extraPrims).ok) return { ...lg, source: 'generated', relax: -1 };
+    return last && { ...last, relax: 0, unchecked: true };
+  }
+  function genLine1(B, opts = {}) {
+    const ITER = opts.iters ?? LINE.iters;
+    const L0 = logicalPath(B, LINE.step, { extraPrims: opts.extraPrims }),
+      P = L0.pts.map(p => v3(p.x, p.y, p.z)),
+      N = P.length;
+    if (N < 3) return null;
+    const F = stepFrames(B),
+      fld = field([...(opts.extraPrims || []), ...B.prims]),
+      gateAt = new Map();
+    L0.gate.forEach((si, k) => gateAt.set(si, k));
+    const pin = new Map(); // sample index -> step frame
+    L0.gate.forEach((idx, k) => pin.set(idx, F[k]));
+    const wrap = i => (L0.loop ? (i + N) % N : clamp(i, 0, N - 1));
+    for (let it = 0; it < ITER; it++) {
+      const Q = P.map(p => v3(p.x, p.y, p.z));
+      for (let i = 0; i < N; i++) {
+        if (!L0.loop && (i === 0 || i === N - 1)) continue;
+        const a = P[wrap(i - 1)],
+          b = P[wrap(i + 1)],
+          mid = mul(add(a, b), 0.5);
+        Q[i] = lerp3(P[i], mid, 0.5);
+      }
+      for (let i = 0; i < N; i++) {
+        let q = Q[i];
+        const f = pin.get(i);
+        if (f) q = intoOpening(f.cp, q, LINE.inset);
+        else {
+          // the samples near a gate stay on its entry / exit side, further out the further they are (a pass straight through: the
+          // judge's arming wants the quad 15 cm back before a repeated opening counts again)
+          for (let k = 1; k <= 3; k++) {
+            const want = Math.min(0.2, 0.07 * k),
+              fb = pin.get(wrap(i + k)),
+              fa = pin.get(wrap(i - k));
+            if (fb) {
+              const z = dot(sub(q, fb.c), fb.d);
+              if (z > -want) q = add(q, mul(fb.d, -want - z));
+            }
+            if (fa) {
+              const z = dot(sub(q, fa.c), fa.d);
+              if (z < want) q = add(q, mul(fa.d, want - z));
+            }
+          }
+          if (it % 4 === 3 || it === ITER - 1) {
+            const d = fld.dist(q);
+            if (d < LINE.clear) q = add(q, mul(fld.grad(q), LINE.clear - d));
+          }
+          if (q.y < LINE.floor) q = v3(q.x, LINE.floor, q.z);
+        }
+        P[i] = q;
+      }
+    }
+    // speed from curvature, then acceleration and braking limits (twice round a loop)
+    const v = new Array(N).fill(LINE.vCap),
+      ds = i => len(sub(P[wrap(i + 1)], P[i])) || 1e-3;
+    for (let i = 0; i < N; i++) {
+      if (!L0.loop && (i === 0 || i === N - 1)) continue;
+      const a = P[wrap(i - 2)],
+        b = P[i],
+        c = P[wrap(i + 2)],
+        A = len(sub(b, a)),
+        Bl = len(sub(c, b)),
+        C = len(sub(c, a)),
+        area = len(cross(sub(b, a), sub(c, a))) / 2,
+        r = area > 1e-9 ? (A * Bl * C) / (4 * area) : 1e9;
+      v[i] = clamp(Math.sqrt(LINE.aLat * r), LINE.vMin, LINE.vCap);
+    }
+    for (let pass = 0; pass < (L0.loop ? 2 : 1); pass++) {
+      for (let i = 1; i < N + (L0.loop ? 1 : 0); i++) {
+        const k = wrap(i),
+          j = wrap(i - 1);
+        v[k] = Math.min(v[k], Math.sqrt(v[j] * v[j] + 2 * LINE.aAcc * ds(j)));
+      }
+      for (let i = N - 2; i >= (L0.loop ? -1 : 0); i--) {
+        const k = wrap(i),
+          j = wrap(i + 1);
+        v[k] = Math.min(v[k], Math.sqrt(v[j] * v[j] + 2 * LINE.aBrake * ds(k)));
+      }
+    }
+    // control points: every LINE.every-th sample and every gate sample
+    const keep = new Set();
+    for (let i = 0; i < N; i += LINE.every) keep.add(i);
+    for (const g of L0.gate) for (let k = -2; k <= 2; k++) keep.add(L0.loop ? (g + k + N) % N : clamp(g + k, 0, N - 1)); // a gate and its neighbours: the spline crosses its plane square
+    if (!L0.loop) keep.add(N - 1);
+    const idx = [...keep].filter(i => i >= 0 && i < N).sort((a, b) => a - b),
+      r3 = x => +x.toFixed(3);
+    const pts = idx.map(i => [r3(P[i].x), r3(P[i].y), r3(P[i].z), +v[i].toFixed(2), +clamp(fld.dist(P[i]), LINE.wMin, LINE.wMax).toFixed(2)]);
+    const anchors = L0.gate.map((g, si) => ({ step: si, at: idx.indexOf(g) }));
+    return { v: 1, source: 'generated', pts, anchors, loop: L0.loop };
+  }
+  // the logical path as a line (when there is nothing better): speeds from the same curvature rule
+  function logicalLine(B, extraPrims) {
+    const L0 = logicalPath(B, 0.5, { extraPrims });
+    if (L0.pts.length < 2) return null;
+    return {
+      v: 1,
+      source: 'logical',
+      pts: L0.pts.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), 3, 0.4]),
+      anchors: L0.gate.map((g, si) => ({ step: si, at: g })),
+      loop: L0.loop
+    };
+  }
+  // a stored line, cleaned (untrusted)
+  function cleanLine(l) {
+    if (!l || typeof l !== 'object' || !Array.isArray(l.pts)) return undefined;
+    const pts = l.pts
+      .filter(q => Array.isArray(q) && q.length >= 3 && q.slice(0, 5).every(fin))
+      .slice(0, LINE.maxPts)
+      .map(q => [clamp(q[0], -500, 500), clamp(q[1], -5, 100), clamp(q[2], -500, 500), clamp(fin(q[3]) ? q[3] : 3, 0.3, 30), clamp(fin(q[4]) ? q[4] : 0.4, 0.05, 3)].map(x => +x.toFixed(3)));
+    if (pts.length < 2) return undefined;
+    const anchors = (Array.isArray(l.anchors) ? l.anchors : [])
+      .filter(a => a && Number.isInteger(a.step) && Number.isInteger(a.at) && a.step >= 0 && a.step < 400 && a.at >= 0 && a.at < pts.length)
+      .slice(0, 400)
+      .map(a => ({ step: a.step, at: a.at }));
+    const source = ['generated', 'painted', 'pilots', 'event', 'logical'].includes(l.source) ? l.source : 'painted';
+    return { v: 1, source, pts, anchors, loop: l.loop !== false };
+  }
+  const GUIDE_STRENGTH = ['beginner', 'normal', 'minimal', 'off'];
+  function cleanGuide(g) {
+    if (!g || typeof g !== 'object') return undefined;
+    return {
+      strength: GUIDE_STRENGTH.includes(g.strength) ? g.strength : 'normal',
+      fadeAfterLaps: clamp(Math.round(fin(g.fadeAfterLaps) ? g.fadeAfterLaps : 3), 1, 20)
+    };
+  }
+  // the line as dense samples: Catmull-Rom through the control points, with speed, width, distance along and the turn ahead
+  function lineSamples(line, step = 0.1) {
+    if (!line || !line.pts || line.pts.length < 2) return null;
+    const C = line.pts.map(q => ({ p: v3(q[0], q[1], q[2]), v: q[3], w: q[4] })),
+      n = C.length,
+      loop = line.loop !== false,
+      at = i => C[loop ? (i + n) % n : clamp(i, 0, n - 1)];
+    const pos = [],
+      sp = [],
+      wd = [],
+      seg = [];
+    const segs = loop ? n : n - 1;
+    for (let i = 0; i < segs; i++) {
+      const p0 = at(i - 1).p,
+        p1 = at(i).p,
+        p2 = at(i + 1).p,
+        p3 = at(i + 2).p,
+        D = len(sub(p2, p1)),
+        m = Math.max(1, Math.ceil(D / step));
+      for (let j = 0; j < m; j++) {
+        const u = j / m,
+          u2 = u * u,
+          u3 = u2 * u;
+        const q = mul(
+          add(add(mul(p1, 2), mul(sub(p2, p0), u)), add(mul(add(sub(mul(p0, 2), mul(p1, 5)), sub(mul(p2, 4), p3)), u2), mul(add(sub(mul(p1, 3), p0), sub(p3, mul(p2, 3))), u3))),
+          0.5
+        );
+        pos.push(q);
+        sp.push(at(i).v + (at(i + 1).v - at(i).v) * u);
+        wd.push(at(i).w + (at(i + 1).w - at(i).w) * u);
+        seg.push(i);
+      }
+    }
+    if (!loop) {
+      pos.push(C[n - 1].p);
+      sp.push(C[n - 1].v);
+      wd.push(C[n - 1].w);
+      seg.push(n - 1);
+    }
+    const N = pos.length,
+      s = [0];
+    for (let i = 1; i < N; i++) s.push(s[i - 1] + len(sub(pos[i], pos[i - 1])));
+    const total = s[N - 1] + (loop ? len(sub(pos[0], pos[N - 1])) : 0);
+    const tan = pos.map((p, i) => norm(sub(pos[loop ? (i + 1) % N : Math.min(N - 1, i + 1)], pos[loop ? (i - 1 + N) % N : Math.max(0, i - 1)])));
+    // how sharply the line turns within 3 m ahead (Normal guidance draws the ribbon only there)
+    const turn = new Array(N).fill(0),
+      k30 = Math.max(1, Math.round(3 / step));
+    for (let i = 0; i < N; i++) {
+      const j = loop ? (i + k30) % N : Math.min(N - 1, i + k30);
+      turn[i] = Math.acos(clamp(dot(tan[i], tan[j]), -1, 1)) / (Math.PI / 180);
+    }
+    return { pos, v: sp, w: wd, s, tan, turn, seg, total, loop, step };
+  }
+  // the nearest sample to p, searched near a previous index (progress along the lap); a full search when lost
+  function lineNearest(L, p, hint = -1, span = 40) {
+    const N = L.pos.length;
+    let bi = -1,
+      bd = 1e9;
+    const test = i => {
+      const q = L.pos[i],
+        d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2;
+      if (d < bd) {
+        bd = d;
+        bi = i;
+      }
+    };
+    if (hint >= 0) for (let k = -span; k <= span * 2; k++) test(L.loop ? (((hint + k) % N) + N) % N : clamp(hint + k, 0, N - 1));
+    if (bi < 0 || Math.sqrt(bd) > 2) for (let i = 0; i < N; i++) test(i);
+    return { i: bi, d: Math.sqrt(bd) };
+  }
+  // the line a track flies: its own, else the generated one (cached by the caller), else the logical path
+  function lineFor(B, cache) {
+    const l = cleanLine(B.track.line);
+    if (l) return l;
+    if (cache) return cache;
+    return logicalLine(B);
+  }
+  // after gates moved: re-fit the stretches whose gate moved (anchors), keeping the author's line elsewhere
+  function fitToGates(B, line) {
+    const l = cleanLine(line);
+    if (!l) return genLine(B);
+    const F = stepFrames(B),
+      pts = l.pts.map(q => q.slice());
+    let moved = 0;
+    for (const a of l.anchors) {
+      const f = F[a.step];
+      if (!f) continue;
+      const q = pts[a.at],
+        p = v3(q[0], q[1], q[2]),
+        np = intoOpening(f.cp, add(p, mul(f.d, -dot(sub(p, f.c), f.d))), LINE.inset),
+        d = sub(np, p);
+      if (len(d) < 0.02) continue;
+      moved++;
+      // move the anchor and spread the move over the points up to the neighbouring anchors
+      const ats = l.anchors.map(x => x.at).sort((x, y) => x - y),
+        lo = ats.filter(x => x < a.at).pop() ?? 0,
+        hi = ats.find(x => x > a.at) ?? pts.length - 1;
+      for (let i = lo + 1; i < hi; i++) {
+        const f2 = i <= a.at ? (i - lo) / Math.max(1, a.at - lo) : (hi - i) / Math.max(1, hi - a.at);
+        pts[i][0] = +(pts[i][0] + d.x * f2).toFixed(3);
+        pts[i][1] = +(pts[i][1] + d.y * f2).toFixed(3);
+        pts[i][2] = +(pts[i][2] + d.z * f2).toFixed(3);
+      }
+    }
+    return { ...l, pts, moved };
+  }
+  // paint: blend a stroke into the line (a soft brush, falloff in metres)
+  function paintLine(line, stroke, falloff = 1) {
+    const l = cleanLine(line);
+    if (!l || !Array.isArray(stroke) || stroke.length < 2) return l;
+    const pts = l.pts.map(q => q.slice());
+    for (const q of pts) {
+      const p = v3(q[0], q[1], q[2]);
+      let bd = 1e9,
+        bp = null;
+      for (let i = 0; i + 1 < stroke.length; i++) {
+        const a = stroke[i],
+          b = stroke[i + 1],
+          ab = sub(b, a),
+          L2 = dot(ab, ab),
+          u = L2 ? clamp(dot(sub(p, a), ab) / L2, 0, 1) : 0,
+          c = add(a, mul(ab, u)),
+          d = len(sub(p, c));
+        if (d < bd) {
+          bd = d;
+          bp = c;
+        }
+      }
+      if (bd >= falloff) continue;
+      const f = 0.5 + 0.5 * Math.cos((Math.PI * bd) / falloff);
+      q[0] = +(q[0] + (bp.x - q[0]) * f).toFixed(3);
+      q[1] = +(q[1] + (bp.y - q[1]) * f).toFixed(3);
+      q[2] = +(q[2] + (bp.z - q[2]) * f).toFixed(3);
+    }
+    return { ...l, pts, source: 'painted' };
+  }
+  // does the line go through every opening, in route order, the right way, and stay clear of geometry
+  function lineCheck(B, line, extraPrims) {
+    const L = lineSamples(line, 0.05),
+      out = { ok: true, gates: [], clear: [] };
+    if (!L) return { ok: false, gates: [], clear: [], none: true };
+    const R = new RG.Race(B, { mode: 'hotlaps' }),
+      ev = [],
+      N = L.pos.length;
+    // fly it from a little before the start (the line starts on the start's plane), round once and through the start again
+    const k0 = L.loop ? N - Math.min(N - 1, 20) : 0,
+      pre = L.loop ? null : sub(L.pos[0], mul(L.tan[0], 1));
+    if (pre) ev.push(...R.step(pre, L.pos[0], 0));
+    const n2 = L.loop ? N + 20 + (N - k0) : N;
+    for (let k = k0 + 1; k < k0 + n2; k++) {
+      const a = L.pos[(k - 1) % N],
+        b = L.pos[k % N];
+      ev.push(...R.step(a, b, k * 0.01));
+      if (ev.some(e => e.type === 'lap' || e.type === 'finish')) break;
+    }
+    if (!L.loop) ev.push(...R.step(L.pos[N - 1], add(L.pos[N - 1], mul(L.tan[N - 1], 1)), n2 * 0.01));
+    const missed = new Set(ev.filter(e => e.type === 'skip').flatMap(e => e.missed));
+    const wrong = new Set(ev.filter(e => e.type === 'wrong').map(e => e.i));
+    out.gates = B.seq.map((st, i) => ({ i, eid: st.eid, missed: missed.has(i), wrong: wrong.has(i) }));
+    const lapped = ev.some(e => e.type === 'lap' || e.type === 'finish');
+    if (!lapped || missed.size || wrong.size) out.ok = false;
+    out.lapped = lapped;
+    const fld = field([...(extraPrims || []), ...B.prims]);
+    let run = null;
+    for (let i = 0; i < N; i += 2) {
+      const d = fld.dist(L.pos[i]);
+      if (d < 0.03) {
+        if (!run) run = { s: L.s[i], i, d };
+        run.d = Math.min(run.d, d);
+      } else if (run) {
+        out.clear.push(run);
+        run = null;
+      }
+    }
+    if (run) out.clear.push(run);
+    if (out.clear.length) out.ok = false;
+    return out;
+  }
+
+  // ------------------------------------------------------------------ 2. validation: three tiers, each finding with a fix where one exists
+  // tiers: 'error' (blocks racing and publishing; test fly still works), 'warning' (blocks publishing), 'note'
+  const VOX = 0.1;
+  // reachability: a 10 cm grid of the air round the track (gates + 3 m), flood-filled from the start's entry side
+  function airGrid(B, extraPrims, margin = 0.03) {
+    const ck = 'air' + margin;
+    if (B[ck] !== undefined) return B[ck];
+    return (B[ck] = airGrid0(B, extraPrims, margin));
+  }
+  function airGrid0(B, extraPrims, margin) {
+    const ps = B.seq.flatMap(st => st.cps.map(cp => ({ o: RG.centreOf(cp), r: cpReach(cp) })));
+    if (!ps.length) return null;
+    const lo = v3(Math.min(...ps.map(p => p.o.x - p.r)) - 3, 0, Math.min(...ps.map(p => p.o.z - p.r)) - 3),
+      hi = v3(Math.max(...ps.map(p => p.o.x + p.r)) + 3, Math.min(B.ceiling || 30, Math.max(...ps.map(p => p.o.y + p.r)) + 3), Math.max(...ps.map(p => p.o.z + p.r)) + 3);
+    const nx = Math.ceil((hi.x - lo.x) / VOX),
+      ny = Math.max(1, Math.ceil((hi.y - lo.y) / VOX)),
+      nz = Math.ceil((hi.z - lo.z) / VOX);
+    if (nx * ny * nz > 1.2e7) return null; // too big to grid: skip the check
+    const G = new Uint8Array(nx * ny * nz),
+      id = (i, j, k) => i + nx * (j + ny * k),
+      cen = (i, j, k) => v3(lo.x + (i + 0.5) * VOX, lo.y + (j + 0.5) * VOX, lo.z + (k + 0.5) * VOX);
+    for (const P of [...(extraPrims || []), ...B.prims]) {
+      const a = P.aabb;
+      if (!a) continue;
+      const i0 = Math.max(0, Math.floor((a.min.x - lo.x) / VOX)),
+        i1 = Math.min(nx - 1, Math.floor((a.max.x - lo.x) / VOX)),
+        j0 = Math.max(0, Math.floor((a.min.y - lo.y) / VOX)),
+        j1 = Math.min(ny - 1, Math.floor((a.max.y - lo.y) / VOX)),
+        k0 = Math.max(0, Math.floor((a.min.z - lo.z) / VOX)),
+        k1 = Math.min(nz - 1, Math.floor((a.max.z - lo.z) / VOX));
+      if (i1 < i0 || j1 < j0 || k1 < k0 || (i1 - i0 + 1) * (j1 - j0 + 1) * (k1 - k0 + 1) > 3e6) continue;
+      for (let k = k0; k <= k1; k++)
+        for (let j = j0; j <= j1; j++)
+          for (let i = i0; i <= i1; i++) {
+            const q = id(i, j, k);
+            if (!G[q] && S.primDist(P, cen(i, j, k)) < margin) G[q] = 1;
+          }
+    }
+    const cellOf = p => [Math.floor((p.x - lo.x) / VOX), Math.floor((p.y - lo.y) / VOX), Math.floor((p.z - lo.z) / VOX)];
+    const inside = (i, j, k) => i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz;
+    // the openings themselves (2): a path between gates never goes through another opening
+    const op = new Uint8Array(nx * ny * nz);
+    for (const st of B.seq)
+      for (const cp of st.cps) {
+        const r = cpReach(cp),
+          o = cp.o;
+        const [i0, j0, k0] = cellOf(v3(o.x - r - 0.1, o.y - r - 0.1, o.z - r - 0.1)),
+          [i1, j1, k1] = cellOf(v3(o.x + r + 0.1, o.y + r + 0.1, o.z + r + 0.1));
+        for (let k = Math.max(0, k0); k <= Math.min(nz - 1, k1); k++)
+          for (let j = Math.max(0, j0); j <= Math.min(ny - 1, j1); j++)
+            for (let i = Math.max(0, i0); i <= Math.min(nx - 1, i1); i++) {
+              const c = cen(i, j, k),
+                d = sub(c, cp.o);
+              if (Math.abs(dot(d, cp.fwd)) > 0.06) continue;
+              if (RG.inOpening(cp, dot(d, cp.right) / cp.s, dot(d, cp.up) / cp.s)) op[id(i, j, k)] = 1;
+            }
+      }
+    return { G, op, lo, nx, ny, nz, id, cen, cellOf, inside };
+  }
+  // a way from a to b through free air that crosses no opening (breadth first on the grid), then pulled straight where it can be
+  function airPath(A, a, b) {
+    const { G, op, nx, ny, nz, id, cen, cellOf, inside } = A;
+    const ca = cellOf(a),
+      cb = cellOf(b);
+    if (!inside(...ca) || !inside(...cb)) return null;
+    const free = q => !G[q] && !op[q];
+    const sA = id(...ca),
+      sB = id(...cb);
+    // search only a box round the two ends (2 m margin)
+    const m = 20,
+      bi0 = Math.max(0, Math.min(ca[0], cb[0]) - m),
+      bi1 = Math.min(nx - 1, Math.max(ca[0], cb[0]) + m),
+      bj0 = Math.max(0, Math.min(ca[1], cb[1]) - m),
+      bj1 = Math.min(ny - 1, Math.max(ca[1], cb[1]) + m),
+      bk0 = Math.max(0, Math.min(ca[2], cb[2]) - m),
+      bk1 = Math.min(nz - 1, Math.max(ca[2], cb[2]) + m);
+    const prev = new Map([[sA, -1]]),
+      Q = [sA];
+    let found = false;
+    for (let h = 0; h < Q.length && !found; h++) {
+      const q = Q[h],
+        i = q % nx,
+        j = Math.floor(q / nx) % ny,
+        k = Math.floor(q / (nx * ny));
+      for (const [x, y, z] of [
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, 1, 0],
+        [0, -1, 0],
+        [0, 0, 1],
+        [0, 0, -1]
+      ]) {
+        const I = i + x,
+          J = j + y,
+          K = k + z;
+        if (I < bi0 || I > bi1 || J < bj0 || J > bj1 || K < bk0 || K > bk1) continue;
+        const r = id(I, J, K);
+        if (prev.has(r)) continue;
+        if (r !== sB && !free(r)) continue;
+        prev.set(r, q);
+        if (r === sB) {
+          found = true;
+          break;
+        }
+        Q.push(r);
+      }
+    }
+    if (!found) return null;
+    const cells = [];
+    for (let q = sB; q !== -1; q = prev.get(q)) cells.push(q);
+    cells.reverse();
+    const pts = cells.map(q => cen(q % nx, Math.floor(q / nx) % ny, Math.floor(q / (nx * ny))));
+    pts[0] = a;
+    pts[pts.length - 1] = b;
+    // pull it straight: from each point, the furthest point seen in a straight line through free cells
+    const clear = (p, q) => {
+      const n = Math.max(1, Math.ceil(len(sub(q, p)) / 0.04));
+      for (let s = 1; s < n; s++) {
+        const c = cellOf(lerp3(p, q, s / n));
+        if (!inside(...c) || !free(id(...c))) return false;
+      }
+      return true;
+    };
+    const out = [pts[0]];
+    let i = 0;
+    while (i < pts.length - 1) {
+      let j = pts.length - 1;
+      while (j > i + 1 && !clear(pts[i], pts[j])) j--;
+      out.push(pts[j]);
+      i = j;
+    }
+    return out;
+  }
+  function reach(B, extraPrims) {
+    const A = airGrid(B, extraPrims);
+    if (!A) return null;
+    const { G, lo, nx, ny, nz, id, cen, cellOf, inside } = A;
+    void lo;
+    void cen;
+    const F = stepFrames(B);
+    const seed = F.length ? add(F[0].c, mul(F[0].d, -0.6)) : B.spawn.pos;
+    let [si, sj, sk] = cellOf(seed);
+    si = clamp(si, 0, nx - 1);
+    sj = clamp(sj, 0, ny - 1);
+    sk = clamp(sk, 0, nz - 1);
+    const seen = new Uint8Array(nx * ny * nz),
+      Q = new Int32Array(nx * ny * nz);
+    let qh = 0,
+      qt = 0;
+    if (!G[id(si, sj, sk)]) {
+      seen[id(si, sj, sk)] = 1;
+      Q[qt++] = id(si, sj, sk);
+    }
+    while (qh < qt) {
+      const q = Q[qh++],
+        i = q % nx,
+        j = Math.floor(q / nx) % ny,
+        k = Math.floor(q / (nx * ny));
+      for (const [a, b, c] of [
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, 1, 0],
+        [0, -1, 0],
+        [0, 0, 1],
+        [0, 0, -1]
+      ]) {
+        const I = i + a,
+          J = j + b,
+          K = k + c;
+        if (!inside(I, J, K)) continue;
+        const r = id(I, J, K);
+        if (seen[r] || G[r]) continue;
+        seen[r] = 1;
+        Q[qt++] = r;
+      }
+    }
+    const steps = F.map(f => {
+      const [i, j, k] = cellOf(f.c);
+      if (!inside(i, j, k)) return { reached: true, solid: false };
+      // any free cell within 6 cm of the centre (a 25 cm gate is open there even if the centre cell grazes a pipe)
+      let reached = false,
+        solid = true;
+      for (let a = -1; a <= 1; a++)
+        for (let b = -1; b <= 1; b++)
+          for (let c = -1; c <= 1; c++) {
+            if (!inside(i + a, j + b, k + c)) continue;
+            const r = id(i + a, j + b, k + c);
+            if (!G[r]) solid = false;
+            if (seen[r]) reached = true;
+          }
+      return { reached, solid };
+    });
+    return { steps, cells: nx * ny * nz, seedFree: qt > 0 };
+  }
+  function validate(B, opts = {}) {
+    const T = B.track,
+      out = [],
+      add1 = (tier, code, text, ids, fix) => out.push({ tier, code, text, ids: ids || [], fix: fix || null });
+    // what the old checklist says, by tier
+    const old = RG.checks(B);
+    for (const c of old.checks) {
+      if (c.level === 'pass') continue;
+      const tier = c.level === 'fail' ? 'error' : c.level === 'warn' ? 'warning' : 'note';
+      const code = /No start/.test(c.text) ? 'no-start' : /More than one start/.test(c.text) ? 'starts' : /Only \d+ gate/.test(c.text) ? 'few-gates' : /smaller than/.test(c.text) ? 'small' : /float/.test(c.text) ? 'floating' : /through each other/.test(c.text) ? 'clash' : /walls or the ceiling/.test(c.text) ? 'outside' : /ceiling/.test(c.text) ? 'ceiling' : /floor/.test(c.text) ? 'cushion' : /prop wash/.test(c.text) ? 'wash' : /bigger/.test(c.text) ? 'big' : 'check';
+      const fix = code === 'no-start' && /No start/.test(c.text) ? 'addStart' : code === 'starts' ? 'oneStart' : null;
+      add1(tier, code, c.text, c.ids, fix);
+    }
+    // route ids that name nothing (a raw track: cleanTrack drops them)
+    const els = new Set(T.elements.map(e => e.id)),
+      dead = (T.route || []).filter(s => typeof s !== 'string' || !els.has(s.replace(/!$/, '')));
+    if (dead.length) add1('error', 'dead-route', `${dead.length} step${dead.length > 1 ? 's' : ''} in the route name${dead.length > 1 ? '' : 's'} nothing`, [], 'dropDeadRoute');
+    // strict laps: every gate must be in the route
+    if (T.strict) {
+      const inRoute = new Set((T.route || []).map(s => String(s).replace(/!$/, '')));
+      const loose = T.elements.filter(e => RG.CATALOG[e.type] && RG.CATALOG[e.type].gate && !e.hidden && !RG.CATALOG[e.type].start && !RG.CATALOG[e.type].finish && !inRoute.has(e.id)).map(e => e.id);
+      if (loose.length) add1('error', 'unlisted', `${loose.length} gate${loose.length > 1 ? 's are' : ' is'} not in the route (strict laps)`, loose, 'appendUnlisted');
+    }
+    // two openings in the same place facing the same way: a pass would be ambiguous
+    const cps = [];
+    B.seq.forEach(st => st.cps.forEach(cp => cps.push({ cp, eid: st.eid })));
+    const ovl = [];
+    for (let i = 0; i < cps.length; i++)
+      for (let j = i + 1; j < cps.length; j++) {
+        const a = cps[i],
+          b = cps[j];
+        if (a.eid === b.eid || a.cp === b.cp || a.cp.start || b.cp.start || a.cp.finish || b.cp.finish) continue; // a gate on the start line closes the lap
+        const ca = RG.centreOf(a.cp),
+          cb = RG.centreOf(b.cp);
+        if (Math.abs(dot(a.cp.fwd, b.cp.fwd)) > 0.9 && Math.abs(dot(sub(cb, ca), a.cp.fwd)) < 0.3 && len(sub(cb, ca)) < 0.3) ovl.push(a.eid, b.eid);
+      }
+    if (ovl.length) add1('warning', 'overlap', `${ovl.length / 2} pair${ovl.length > 2 ? 's' : ''} of openings sit on top of each other (the route order decides which counts)`, [...new Set(ovl)]);
+    // long legs and gates flown against the way they face
+    const F = stepFrames(B),
+      far = [],
+      against = [];
+    for (let i = 0; i + 1 < F.length + (B.loop ? 1 : 0); i++) {
+      const a = F[i],
+        b = F[(i + 1) % F.length],
+        leg = sub(b.c, a.c);
+      if (len(leg) > 25) far.push(b.st.eid);
+      if (!b.cp.both && !b.st.start && !b.st.finish && len(leg) > 0.5 && dot(norm(leg), b.d) < Math.cos((150 * Math.PI) / 180)) against.push(b.st.eid);
+    }
+    if (far.length) add1('warning', 'far', `${far.length} leg${far.length > 1 ? 's are' : ' is'} over 25 m between gates: add a gate between`, far);
+    // a note, not a warning: a hairpin through a gate is a real layout; the fix flips the step when it was a mistake
+    if (against.length) add1('note', 'against', `${against.length} gate${against.length > 1 ? 's face' : ' faces'} away from where the route arrives`, against, 'faceGates');
+    // reachability and gates in solids (Make raceable / save; skipped while editing: opts.quick)
+    if (!opts.quick) {
+      const R = reach(B, opts.extraPrims);
+      if (R) {
+        const solid = [],
+          cut = [];
+        R.steps.forEach((s, i) => {
+          if (s.solid) solid.push(B.seq[i].eid);
+          else if (!s.reached && R.seedFree) cut.push(B.seq[i].eid);
+        });
+        if (!R.seedFree) add1('error', 'start-blocked', 'The way into the start is inside something solid', [B.seq[0] && B.seq[0].eid].filter(Boolean));
+        if (solid.length) add1('error', 'in-solid', `${solid.length} opening${solid.length > 1 ? 's are' : ' is'} inside something solid`, [...new Set(solid)]);
+        if (cut.length) add1('error', 'unreachable', `${new Set(cut).size} gate${cut.length > 1 ? 's' : ''} cannot be reached from the start (walled off)`, [...new Set(cut)]);
+      }
+    }
+    // the line
+    if (opts.line) {
+      const lc = lineCheck(B, opts.line, opts.extraPrims);
+      if (lc.none) add1('warning', 'no-line', 'No racing line yet', [], 'genLine');
+      else {
+        const bad = lc.gates.filter(g => g.missed || g.wrong).map(g => g.eid);
+        if (!lc.lapped || bad.length) add1('warning', 'line-gates', bad.length ? `The racing line misses ${bad.length} gate${bad.length > 1 ? 's' : ''} or goes the wrong way` : 'The racing line does not make a lap', bad, 'fitLine');
+        if (lc.clear.length) add1('warning', 'line-clear', `The racing line runs into something at ${lc.clear.length} place${lc.clear.length > 1 ? 's' : ''} (${lc.clear.map(c => c.s.toFixed(1) + ' m').slice(0, 4).join(', ')})`, [], 'genLine');
+      }
+    } else if (!T.line) add1('note', 'no-line', 'No authored racing line: pilots get a generated one', [], 'genLine');
+    // the bot is a fair pilot in open rooms, not yet through tight PVC: what it could not hold is a note for the author
+    if (opts.fly && !opts.fly.ok) add1('note', 'fly-line', `The bot could not hold the line at ${opts.fly.fails.length} place${opts.fly.fails.length > 1 ? 's' : ''} (${opts.fly.fails.map(f => f.s.toFixed(1) + ' m').slice(0, 4).join(', ')}): too tight at that speed`, [], 'slowLine');
+    const errors = out.filter(f => f.tier === 'error'),
+      warnings = out.filter(f => f.tier === 'warning');
+    return { findings: out, errors: errors.length, warnings: warnings.length, notes: out.length - errors.length - warnings.length, raceable: !errors.length, publishable: !errors.length && !warnings.length, estimate: old.estimate };
+  }
+  // fixes: each takes a track (copied) and returns it changed. "Fix all safe" = the ones that move nothing more than 0.3 m.
+  const SAFE_FIXES = ['dropDeadRoute', 'faceGates', 'oneStart', 'genLine', 'fitLine', 'appendUnlisted', 'nameSectors'];
+  function applyFix(track, fix, ctx = {}) {
+    const T = JSON.parse(JSON.stringify(track));
+    const els = new Set(T.elements.map(e => e.id));
+    if (fix === 'dropDeadRoute') T.route = (T.route || []).filter(s => typeof s === 'string' && els.has(s.replace(/!$/, '')));
+    if (fix === 'appendUnlisted') T.route = RG.routeIds(T);
+    if (fix === 'oneStart') {
+      const st = T.elements.filter(e => e.type === 'start' && !e.hidden);
+      st.slice(1).forEach(e => (e.hidden = true));
+    }
+    if (fix === 'addStart') {
+      const B = RG.buildTrack(T, ctx.mapWorld),
+        f = stepFrames(B)[0];
+      if (f) {
+        const p = add(f.c, mul(f.d, -1.5)),
+          e = RG.newElement('start', { x: p.x, y: 0, z: p.z, ry: (Math.atan2(-f.d.x, -f.d.z) * 180) / Math.PI });
+        T.elements.unshift(e);
+      }
+    }
+    if (fix === 'faceGates') {
+      // turn the route step round (id <-> id!) where the route arrives from the gate's back
+      const B = RG.buildTrack(T, ctx.mapWorld),
+        F = stepFrames(B),
+        route = RG.routeIds(T);
+      let k = 0;
+      for (let i = 0; i < F.length; i++) {
+        const st = F[i].st;
+        if (st.start || st.finish) continue;
+        const prev = F[(i - 1 + F.length) % F.length],
+          leg = sub(F[i].c, prev.c);
+        if (!F[i].cp.both && len(leg) > 0.5 && dot(norm(leg), F[i].d) < 0) {
+          const r = route[k];
+          if (r) route[k] = r.endsWith('!') ? r.slice(0, -1) : r + '!';
+        }
+        k++;
+      }
+      T.route = route;
+    }
+    if (fix === 'genLine' || fix === 'fitLine' || fix === 'slowLine') {
+      const B = RG.buildTrack(T, ctx.mapWorld);
+      if (fix === 'genLine' || !T.line) T.line = genLine(B, { extraPrims: ctx.extraPrims }) || undefined;
+      else if (fix === 'fitLine') T.line = fitToGates(B, T.line);
+      if (fix === 'slowLine' && T.line && ctx.fails)
+        for (const f of ctx.fails) {
+          // the control points within 2 m of the trouble: 20 % slower
+          const L = lineSamples(T.line, 0.25),
+            c = L.pos[clamp(Math.round(f.s / 0.25), 0, L.pos.length - 1)];
+          for (const q of T.line.pts) if (Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z) < 2) q[3] = +Math.max(0.8, q[3] * 0.8).toFixed(2);
+        }
+      if (T.line) delete T.line.moved;
+    }
+    if (fix === 'nameSectors') {
+      const B = RG.buildTrack(T, ctx.mapWorld),
+        n = RG.sectorPlan(B).length;
+      T.sectorNames = Array.from({ length: n }, (_, i) => (T.sectorNames && T.sectorNames[i]) || 'Sector ' + (i + 1));
+    }
+    return T;
+  }
+  function fixAllSafe(track, B, ctx = {}) {
+    const v = validate(B, { quick: true });
+    let T = track;
+    const done = [];
+    for (const f of v.findings) if (f.fix && SAFE_FIXES.includes(f.fix) && !done.includes(f.fix)) {
+      T = applyFix(T, f.fix, ctx);
+      done.push(f.fix);
+    }
+    if (!T.line) {
+      T = applyFix(T, 'genLine', ctx);
+      done.push('genLine');
+    }
+    if (!T.sectorNames) {
+      T = applyFix(T, 'nameSectors', ctx);
+      done.push('nameSectors');
+    }
+    return { track: T, done };
+  }
+
+  // ------------------------------------------------------------------ 6. the line autopilot: the bot flies the line with the real physics
+  // Angle mode: a position and velocity loop on the line gives the thrust direction (tilt up to 65 deg), the throttle follows the thrust
+  // asked for (a slow integral learns the hover), the nose follows the line. Recorded at 30 Hz like a pilot's lap, judged by the gate
+  // judge; where it leaves the corridor it is put back on the line and that place is reported ("too tight at this speed").
+  function physWorld(B, mapWorld) {
+    const V = B.venue,
+      map = B.track.venue.kind === 'map';
+    return {
+      ...(map && mapWorld ? mapWorld : {}),
+      objs: map && mapWorld ? [...mapWorld.objs, ...B.objs] : [...(V.objs || []), ...B.objs],
+      prims: map && mapWorld ? [...mapWorld.prims, ...B.prims] : B.prims,
+      zones: map && mapWorld ? mapWorld.zones : V.zones || [],
+      spawn: B.spawn,
+      fields: B.fields,
+      ceiling: B.ceiling,
+      groundSurf: map ? null : V.floorSurf,
+      raceTrack: true
+    };
+  }
+  function flyLine(B, line, opts = {}) {
+    const L = lineSamples(line, 0.05);
+    if (!L) return null;
+    const params = opts.params || S.buildDrone(S.PRESETS['Air65 Racing']),
+      tune = { ...(opts.tune || S.defaultTune()), flightMode: 'angle', angleLimit: 65, angleStrength: 8, rcSmooth: 'off', batteryLife: false, rcLinkHz: 0, rcDelayMs: 0 },
+      W = opts.world || physWorld(B, opts.mapWorld),
+      d = new S.Drone(params, tune, W),
+      g = 9.81,
+      speed = opts.speed ?? 0.5,
+      dt = 0.001,
+      N = L.pos.length;
+    const R = new RG.Race(B, { mode: B.loop ? 'timeattack' : 'timeattack', laps: 1 });
+    const start = L.pos[0],
+      t0 = L.tan[0];
+    const place = (i, vel) => {
+      const p = L.pos[i],
+        tn = L.tan[i],
+        yaw = Math.atan2(-tn.x, -tn.z);
+      d.reset({ pos: v3(p.x, p.y - 0.02, p.z), yaw }, true);
+      d.vel = mul(tn, vel);
+      d.armed = true;
+    };
+    // start 0.8 m back along the line, already moving
+    {
+      const back = sub(start, mul(t0, 0.8)),
+        yaw = Math.atan2(-t0.x, -t0.z);
+      d.reset({ pos: v3(back.x, back.y - 0.02, back.z), yaw }, true);
+      d.vel = mul(t0, L.v[0] * speed);
+      d.armed = true;
+    }
+    let idx = 0,
+      hov = 0.35,
+      t = 0,
+      out = 0,
+      lastRec = -1,
+      yawT = Math.atan2(-t0.x, -t0.z);
+    const frames = [],
+      fails = [],
+      ev = [],
+      maxT = opts.maxT || Math.max(20, (L.total / 1.2) * 2 + 10);
+    let recT0 = null,
+      lapDone = false,
+      prev = v3(d.pos.x, d.pos.y, d.pos.z);
+    while (t < maxT && !lapDone) {
+      // progress only forward along the line, a little at a time (a tight line passes close to itself)
+      let nr = { i: idx, d: 1e9 };
+      for (let k = -4; k <= 30; k++) {
+        const i2 = L.loop ? (((idx + k) % N) + N) % N : clamp(idx + k, 0, N - 1),
+          q = L.pos[i2],
+          dd = Math.hypot(q.x - d.pos.x, q.y - d.pos.y, q.z - d.pos.z);
+        if (dd < nr.d) nr = { i: i2, d: dd };
+      }
+      idx = nr.i;
+      const vT = Math.max(LINE.vMin * 0.7, L.v[idx] * speed),
+        look = Math.min(N - 1, Math.round((0.08 + vT * 0.06) / 0.05)),
+        j = L.loop ? (idx + look) % N : Math.min(N - 1, idx + look),
+        tgt = L.pos[j],
+        tan = L.tan[j];
+      const ep = sub(tgt, d.pos),
+        vDes = mul(tan, vT),
+        ev2 = sub(vDes, d.vel);
+      let a = add(mul(ep, opts.kp ?? 20), mul(ev2, opts.kd ?? 7));
+      const aH = Math.hypot(a.x, a.z),
+        aMax = g * Math.tan((60 * Math.PI) / 180);
+      if (aH > aMax) a = v3((a.x * aMax) / aH, a.y, (a.z * aMax) / aH);
+      a = v3(a.x, clamp(a.y, -0.8 * g, 2.5 * g), a.z);
+      let T = add(a, v3(0, g, 0));
+      // never more than 50 deg of lean in all (roll and pitch together)
+      {
+        const h = Math.hypot(T.x, T.z),
+          hMax = T.y * Math.tan((50 * Math.PI) / 180);
+        if (T.y <= 0.3 * g) T = v3(T.x, 0.3 * g, T.z);
+        if (h > hMax) T = v3((T.x * hMax) / h, T.y, (T.z * hMax) / h);
+      }
+      const Tn = len(T),
+        tu = mul(T, 1 / Tn);
+      // the nose: along the line (horizontal part); kept through dives
+      const hh = Math.hypot(tan.x, tan.z);
+      if (hh > 0.3) yawT = Math.atan2(-tan.x, -tan.z);
+      const f = v3(-Math.sin(yawT), 0, -Math.cos(yawT)),
+        r = v3(Math.cos(yawT), 0, -Math.sin(yawT));
+      const pitchUp = -Math.atan2(dot(tu, f), tu.y) * (180 / Math.PI),
+        rollR = Math.atan2(dot(tu, r), Math.hypot(tu.y, dot(tu, f))) * (180 / Math.PI);
+      const fw = d.fwd(),
+        yawNow = Math.atan2(-fw.x, -fw.z);
+      let dy = yawT - yawNow;
+      while (dy > Math.PI) dy -= 2 * Math.PI;
+      while (dy < -Math.PI) dy += 2 * Math.PI;
+      // throttle: the thrust asked for over the hover's, through a slowly learned hover throttle
+      const vErr = vDes.y + ep.y * 3 - d.vel.y;
+      hov = clamp(hov + vErr * 0.6 * dt, 0.12, 0.8);
+      const thr = clamp(hov * Math.sqrt(Tn / g) + vErr * 0.04, 0.03, 1);
+      const rc = { thr, roll: clamp(rollR / 65, -1, 1), pitch: clamp(-pitchUp / 65, -1, 1), yaw: clamp(-dy * 1.6, -1, 1) };
+      prev = { vy: d.vel.y };
+      const p0 = v3(d.pos.x, d.pos.y, d.pos.z);
+      d.step(rc, dt);
+      t += dt;
+      for (const e of R.step(p0, d.pos, t)) {
+        ev.push(e);
+        if (e.type === 'start') recT0 = t;
+        if (e.type === 'lap' || e.type === 'finish') lapDone = true;
+      }
+      if (recT0 != null && t - recT0 - lastRec >= 1 / RG.GHZ - 1e-9) {
+        lastRec = t - recT0;
+        frames.push({ t: lastRec, p: { x: d.pos.x, y: d.pos.y, z: d.pos.z }, q: { w: d.q.w, x: d.q.x, y: d.q.y, z: d.q.z } });
+      }
+      // off the line: past the corridor for 0.3 s, or crashed: report it and put the quad back on the line
+      const off = nr.d > L.w[idx] + 0.25;
+      out = off ? out + dt : 0;
+      if (out > 0.3 || d.crashed) {
+        fails.push({ s: +L.s[idx].toFixed(2), i: idx, crash: !!d.crashed });
+        if (opts.debug) opts.debug({ idx, d: nr.d, w: L.w[idx], v: L.v[idx], vel: len(d.vel), pos: d.pos, line: L.pos[idx], up: d.up(), thr: hov });
+        if (fails.length > 30) break;
+        const k = L.loop ? (idx + 4) % N : Math.min(N - 1, idx + 4);
+        place(k, L.v[k] * speed * 0.7);
+        out = 0;
+      }
+    }
+    const lap = ev.find(e => e.type === 'lap' || e.type === 'finish');
+    return {
+      ok: !!lap && !fails.length && !ev.some(e => e.type === 'skip' || e.type === 'wrong'),
+      lapped: !!lap,
+      time: lap ? (lap.type === 'lap' ? lap.time : lap.total) : null,
+      gateTimes: lap && lap.gateTimes ? lap.gateTimes : null,
+      frames,
+      fails,
+      events: ev,
+      speed
+    };
+  }
+  // the line ghost when the physics flight fails everywhere: the line itself at its speed, nose along it, banked for the turn
+  function lineGhostKinematic(line, speed = 0.85) {
+    const L = lineSamples(line, 0.05);
+    if (!L) return null;
+    const frames = [];
+    let t = 0,
+      s = 0,
+      i = 0;
+    const N = L.pos.length;
+    while (i < N) {
+      const p = L.pos[i],
+        tn = L.tan[i],
+        yaw = Math.atan2(-tn.x, -tn.z);
+      frames.push({ t, p: { x: p.x, y: p.y, z: p.z }, q: { w: Math.cos(yaw / 2), x: 0, y: Math.sin(yaw / 2), z: 0 } });
+      // advance 1/30 s at the line's speed
+      let go = (Math.max(0.5, L.v[i] * speed) * 1) / RG.GHZ;
+      while (go > 0 && i < N) {
+        const ds = i + 1 < N ? len(sub(L.pos[i + 1], L.pos[i])) : 1e9;
+        if (ds > go) break;
+        go -= ds;
+        i++;
+        s += ds;
+      }
+      if (go > 0) i++;
+      t += 1 / RG.GHZ;
+    }
+    return { frames, time: t };
+  }
+
+  // ------------------------------------------------------------------ 8. adaptive guidance: a level per sector, moved between laps
+  // record per sector: { clean, n, lvl }. A sector flown clean (no miss, no crash, line % over 70) 3 times running: -0.15; a miss, a
+  // wrong way or a crash there: +0.25 next lap. Held between the pilot's floor and their chosen mode's level.
+  const MODE_LEVEL = { beginner: 1, normal: 0.6, minimal: 0.25, off: 0 };
+  function adaptStep(rec, lap, floor = 0.25, ceil = 1) {
+    const R = rec && Array.isArray(rec.s) ? rec : { s: [] },
+      changed = [];
+    lap.sectors.forEach((sx, i) => {
+      const r = R.s[i] || (R.s[i] = { clean: 0, lvl: ceil });
+      const before = r.lvl;
+      if (sx.bad) {
+        r.clean = 0;
+        r.lvl = Math.min(ceil, r.lvl + 0.25);
+      } else if (sx.linePct == null || sx.linePct >= 0.7) {
+        r.clean++;
+        if (r.clean >= 3) {
+          r.lvl = Math.max(floor, r.lvl - 0.15);
+          r.clean = 0;
+        }
+      } else r.clean = 0;
+      r.lvl = +clamp(r.lvl, floor, ceil).toFixed(2);
+      if (r.lvl !== before) changed.push({ s: i, from: before, to: r.lvl });
+    });
+    return { rec: R, changed };
+  }
+
+  // ------------------------------------------------------------------ 9. lap analysis: time against the reference per metre, gate table,
+  // heat map, consistency
+  // where along the line each frame of a lap is, and the time there; then the lap's time at every metre of line
+  function lapProfile(Ls, frames) {
+    if (!Ls || !frames || frames.length < 2) return null;
+    const N = Ls.pos.length;
+    let hint = -1,
+      lastS = 0,
+      wraps = 0;
+    const tAt = [],
+      off = [];
+    for (const f of frames) {
+      const nr = lineNearest(Ls, f.p, hint, 60);
+      hint = nr.i;
+      let s = Ls.s[nr.i];
+      if (Ls.loop && s + wraps * Ls.total < lastS - Ls.total / 2) wraps++;
+      s += wraps * Ls.total;
+      lastS = Math.max(lastS, s);
+      tAt.push([lastS, f.t]);
+      off.push([lastS, nr.d]);
+    }
+    const M = Math.ceil(Ls.total),
+      tm = new Array(M + 1).fill(null),
+      dev = new Array(M + 1).fill(null);
+    let k = 0;
+    for (let m = 0; m <= M; m++) {
+      while (k + 1 < tAt.length && tAt[k + 1][0] < m) k++;
+      if (tAt[k][0] <= m && k + 1 < tAt.length) {
+        const [s0, t0] = tAt[k],
+          [s1, t1] = tAt[k + 1];
+        tm[m] = s1 > s0 ? t0 + ((t1 - t0) * (m - s0)) / (s1 - s0) : t0;
+        dev[m] = off[k][1];
+      }
+    }
+    void N;
+    return { t: tm, dev, total: Ls.total };
+  }
+  // delta per metre (positive = slower than the reference)
+  function lapDelta(a, b) {
+    if (!a || !b) return null;
+    return a.t.map((x, i) => (x != null && b.t[i] != null ? +(x - b.t[i]).toFixed(3) : null));
+  }
+  // the spread of sector times and of the path across the line
+  function consistency(laps) {
+    const ok = laps.filter(l => l && l.sectors && l.sectors.every(x => x != null));
+    if (ok.length < 2) return null;
+    const n = ok[0].sectors.length,
+      sd = a => {
+        const m = a.reduce((x, y) => x + y, 0) / a.length;
+        return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length);
+      };
+    return {
+      laps: ok.length,
+      sectors: Array.from({ length: n }, (_, i) => +sd(ok.map(l => l.sectors[i])).toFixed(3)),
+      path: ok.every(l => l.prof)
+        ? +(
+            ok
+              .map(l => l.prof.dev.filter(x => x != null))
+              .flat()
+              .reduce((x, y) => x + y, 0) / Math.max(1, ok.map(l => l.prof.dev.filter(x => x != null).length).reduce((x, y) => x + y, 0))
+          ).toFixed(3)
+        : null
+    };
+  }
+  // heat: how often the last laps passed through each 10 cm cell near the line (cells with counts, for a point cloud)
+  function heat(lapsFrames, cell = 0.1) {
+    const H = new Map();
+    for (const fr of lapsFrames)
+      for (const f of fr) {
+        const k = Math.round(f.p.x / cell) + ',' + Math.round(f.p.y / cell) + ',' + Math.round(f.p.z / cell);
+        H.set(k, (H.get(k) || 0) + 1);
+      }
+    return [...H.entries()].map(([k, n]) => {
+      const [i, j, m] = k.split(',').map(Number);
+      return { x: i * cell, y: j * cell, z: m * cell, n };
+    });
+  }
+
+  // ------------------------------------------------------------------ 10. the events' own flight lines (tracks/racegow/layouts.json `guide`)
+  // in sections (u, v, z): the same frame fromLayout places the pipes in
+  function lineFromGuide(L, track) {
+    if (!L || !Array.isArray(L.guide) || L.guide.length < 4 || !Array.isArray(L.segs)) return null;
+    const U = RG.U,
+      pts0 = L.segs.flat(),
+      us = pts0.map(q => q[0]),
+      vs = pts0.map(q => q[1]),
+      cu = (Math.min(...us) + Math.max(...us)) / 2,
+      cv = (Math.min(...vs) + Math.max(...vs)) / 2;
+    const pts = L.guide.filter(q => Array.isArray(q) && q.length >= 3 && q.every(fin)).map(q => [+((q[0] - cu) * U).toFixed(3), +(q[2] * U).toFixed(3), +(-(q[1] - cv) * U).toFixed(3), 3, 0.4]);
+    if (pts.length < 4) return null;
+    // thin to ~0.5 m spacing, then speeds and widths like a generated line
+    const thin = [pts[0]];
+    for (const q of pts) {
+      const p = thin[thin.length - 1];
+      if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) >= 0.5) thin.push(q);
+    }
+    const line = { v: 1, source: 'event', pts: thin, anchors: [], loop: true };
+    if (track) {
+      const B = RG.buildTrack(track),
+        Ls = lineSamples(line, 0.25),
+        fld = field(B.prims);
+      // anchors: the point nearest each step's centre
+      const F = stepFrames(B);
+      line.anchors = F.map((f, si) => {
+        let bi = 0,
+          bd = 1e9;
+        thin.forEach((q, i) => {
+          const d = Math.hypot(q[0] - f.c.x, q[1] - f.c.y, q[2] - f.c.z);
+          if (d < bd) {
+            bd = d;
+            bi = i;
+          }
+        });
+        return { step: si, at: bi };
+      });
+      // speed from curvature at each control point
+      thin.forEach((q, i) => {
+        const k = Math.round((i / thin.length) * Ls.pos.length) % Ls.pos.length,
+          tr = Ls.turn[k];
+        q[3] = +clamp(LINE.vCap * (1 - tr / 200), LINE.vMin, LINE.vCap).toFixed(2);
+        q[4] = +clamp(fld.dist(v3(q[0], q[1], q[2])), LINE.wMin, LINE.wMax).toFixed(2);
+      });
+      // an animation's line is approximate: pulled into each opening; kept only if it then flies every pass in order
+      if (lineCheck(B, line).ok) return line;
+      const fit = fitToGates(B, line);
+      if (!lineCheck(B, fit).ok) return null;
+      delete fit.moved;
+      fit.source = 'event';
+      return fit;
+    }
+    return line;
+  }
+
+  // ------------------------------------------------------------------ the track format: the new optional fields kept by cleanTrack
+  // The format string stays 'pro-whooper-track/2' so older copies of the game still open these tracks (they drop the new fields);
+  // '/3' is read too. trackHash is unchanged by the line, the guide and sector names (boards never split over them); `strict` is
+  // geometry of the lap, so it is in the hash only when set.
+  const _clean = RG.cleanTrack;
+  RG.cleanTrack = function (t) {
+    const t2 = t && t.format === 'pro-whooper-track/3' ? { ...t, format: 'pro-whooper-track/2' } : t;
+    const o = _clean(t2);
+    if (t && typeof t === 'object') {
+      const l = cleanLine(t.line);
+      if (l) o.line = l;
+      const g = cleanGuide(t.guide);
+      if (g) o.guide = g;
+      if (t.strict === true) o.strict = true;
+      if (Array.isArray(t.sectorNames))
+        o.sectorNames = t.sectorNames
+          .slice(0, 64)
+          .map(x => String(x || '').replace(/[^\w .,'!&()+\-]/g, '').slice(0, 24));
+    }
+    return o;
+  };
+  // the samples get their events' flight lines
+  const _from = RG.fromLayout;
+  RG.fromLayout = function (L) {
+    const t = _from(L);
+    try {
+      const l = lineFromGuide(L, t);
+      if (l) t.line = l;
+    } catch (e) {
+      /* a guide that does not fit: no line, the game generates one */
+    }
+    return t;
+  };
+
+  Object.assign(RG, {
+    JUDGE,
+    LINE,
+    MODE_LEVEL,
+    GUIDE_STRENGTH,
+    SAFE_FIXES,
+    field,
+    stepFrames,
+    logicalPath,
+    logicalLine,
+    genLine,
+    cleanLine,
+    cleanGuide,
+    lineSamples,
+    lineNearest,
+    lineFor,
+    fitToGates,
+    paintLine,
+    lineCheck,
+    reach,
+    validate,
+    applyFix,
+    fixAllSafe,
+    physWorld,
+    flyLine,
+    lineGhostKinematic,
+    adaptStep,
+    lapProfile,
+    lapDelta,
+    consistency,
+    heat,
+    lineFromGuide
+  });
 })(typeof window !== 'undefined' ? window : globalThis);
