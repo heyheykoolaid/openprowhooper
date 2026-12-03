@@ -1664,3 +1664,10 @@ class on race times; slowing the line's speeds so a perfect lap lands near the r
   by a pilot's skill")**: the generated line is one sensible way round, not THE line, and its speeds are not a target. So its 9 s on
   Track 5 is not evidence that cornering is too easy, and the sim is not tuned to it (the note above is withdrawn). Open: the delta
   still measures against the line ghost until a pilot has a best lap of their own (`race.R.ref` in rgguide.js), even with the ghost hidden.
+- **Free flight round the track (proposed, same day; owner: "a system that will allow for better free flight around the track, so long
+  as the appropriate gates are hit")**: today's judge punishes wandering: passing through ANY later opening the right way is remembered,
+  and a second later one in order, or the start / finish line, marks every gate between as missed and the lap invalid (`pend` / `skip`
+  in `Race.prototype.step`). A wide loop through the structure can therefore kill a good lap. Proposed: only the next gate counts and
+  every other opening is ignored, either way (no "wrong way", no "ahead"); the start / finish closes a lap only when every gate was hit;
+  a gate is called missed only when it is unmistakable (the pilot flies the next three gates after it, in order, the right way): then the
+  lap carries on, timed but invalid, as decided before. The marker and edge arrow always point at the gate still owed. Waiting on the owner.
