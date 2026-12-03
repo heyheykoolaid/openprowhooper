@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -310,6 +310,34 @@ record); a gate counts by the quad's centre; the ribbon is white with a speed ti
   (line ghost, my best and last lap off), brightness 0.9, adaptive on; Defaults in the panel goes back to it. With guidance off the
   first race on a track is not forced to Beginner. The floor band now finds the floor only on the room and floor
   pieces, upward faces (it climbed onto pipes and gate panels).
+
+## RaceGOW race day and the new RaceGOW screen (owner, 2026-12-03: "1, 2, 3, 4" and "overhaul the whole racegow submenu", after his
+Velocidrone run of RaceGOW 6 Track 5; src/rgrace.js, src/rgmenu.js, both after rgguide.js; docs/DESIGN-LOG.md)
+- **Glowing PVC** (`rgrGlow`, Overlays → Glowing PVC, `ov.glow`, on by default): while racing every `rgPvc*` material is lit (white
+  pipes and the joints lime `RGR_NEON`, coloured pipes their own colour) and its meshes join the bloom layer; put back on `raceOff`
+  (the editor shares the materials).
+- **The next-gate marker** (`rgrMarker`): four prop rings (a quad from behind) in the middle of the next opening (`RG.stepCentre`), a
+  sprite of constant screen size drawn over everything, fading within 0.35-0.85 m. Gates mode `marker` (Overlays → Gates → Marker) is
+  the default; pilots on Next moved to it once (`store 'rg.ovMarker'`). In marker mode a painted / invisible opening keeps a faint
+  outline. The old arc is now a cyan **edge arrow** (`#rgArrow`), shown in marker mode even with guidance off.
+- **Formats**: Practice = hot laps (no pad, laps forever); **3-lap race** and **Time attack** (1, 2, 5, 10 laps) = `timeattack`,
+  started from the **pad**: the quad waits (`rgHeld()`, play.js skips physics as for Train's hold), "ARM TO START" (or Enter),
+  a 3-2-1 with beeps (`rgrCountTick`, real time), GO. **Holeshot** = GO to the start line (`race.holeshot`); race time = holeshot +
+  the laps; a race's best is kept in `rgBest(t).rt[laps]` (the old `ta` stays). R in a race goes back to the pad.
+- **After every lap** a flash (`#rgLapFlash`): LAP n · time, and the place it would take on the track's board (`/raceboard`, loaded
+  at race start, the pilot's own posted lap left out) and the gap to first; offline, against your own best; PERSONAL BEST in green.
+- **Results** (`raceResults` replaced): the race time, a sheet (holeshot, each lap and the running race time, best lap green), the PB
+  line, **Rate this track** (1-5 stars: `POST /rate` { track hash, stars, pilot id } -> KV `rates:v1`, one vote per pilot, newest wins;
+  `GET /ratings` = { hash: [sum, n] }; your own in `store 'rg.myRate'`), Race again (Enter: back on the pad), Post my best lap,
+  Practice this track, Lap review, Tracks. **Redeploy the relay** for ratings (the workflow does it once its secrets are set).
+- **The RaceGOW screen** (`rgRenderMenu` replaced; `RGMU`, `store 'rg.tab'`, `'rg.sel'`, `'rg.fav'`): tabs Events (event layouts and
+  samples, grouped by event, newest first, "Track n" with its designer), Your tracks, Community (Get it), Favourites (★ on any row), a
+  search over names and designers. Each row: gates, the estimate, your best lap, your best 3-lap race, the rating. The side panel: a
+  plan from above (`rgmPlan`: the pipes and frames in lime, the route through the gates dashed), where and how long, the track record
+  and your place, the board's top 8 with ▶ ghost, the format, one Race button (double-click a row does the same), Share / Delete on
+  your own tracks, Save a copy on others'. Build a track and Import open small panels under the list. The racing settings that sat on
+  top of the old screen are gone (the Overlays panel has them all). Checked in a headless browser (tabs, search, favourites, formats,
+  pad, countdown, flash, results, rating); **not raced by hand**.
 
 ## Blackbox Lab (src/bblab.js)
 Reads logs and `diff all` from the quad over USB (or picks log files), replays them, and saves them to the pilot's computer

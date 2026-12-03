@@ -36,13 +36,20 @@ if (race.opts.ghostLine === undefined) race.opts.ghostLine = false;
 // Overlays panel (O). Calm by default: the line ahead, brackets at the next gate, the next two gates; no floor band, no breadcrumbs.
 // The owner's own setup became everyone's default (2026-12-03, "make this the default settings"): guidance off, nothing drawn but the
 // next gate, no ghosts, adaptive on. Every pilot is moved to it once (`store 'rg.ovDef2'`); Defaults in the panel goes back to it.
-const RG2_OV_DEF = { line: false, floor: false, brackets: false, crumbs: false, gates: 'next', dim: 0.9 },
+const RG2_OV_DEF = { line: false, floor: false, brackets: false, crumbs: false, gates: 'marker', glow: true, dim: 0.9 },
   RG2_OPT_DEF = { guide: 'off', adaptive: true, ghostLine: false, ghostPB: false, ghostPrev: false };
 race.opts.ov = Object.assign({}, RG2_OV_DEF, race.opts.ov || {});
 if (!store.get('rg.ovDef2', false)) {
   Object.assign(race.opts, RG2_OPT_DEF, { ov: Object.assign({}, RG2_OV_DEF) });
   rgSaveOpts();
   store.set('rg.ovDef2', true);
+}
+// 2026-12-03 (after Velocidrone): the next gate is a small marker in its opening, and the PVC glows; pilots on "Next" move to it once
+if (!store.get('rg.ovMarker', false)) {
+  if (race.opts.ov.gates === 'next') race.opts.ov.gates = 'marker';
+  race.opts.ov.glow = true;
+  rgSaveOpts();
+  store.set('rg.ovMarker', true);
 }
 const rg2Ov = () => race.opts.ov;
 const rg2Hash = s => {
@@ -817,6 +824,9 @@ raceVisuals = function (dt) {
       } else if (gm2 === 'next2') {
         vis = isNext || (isAfter && lvl > 0.2);
         op = isNext ? 0.32 : 0.14;
+      } else if (gm2 === 'marker') {
+        vis = isNext && !!p.userData.faint; // an opening with no frame of its own keeps a faint outline
+        op = 0.1;
       } else if (gm2 === 'next') {
         vis = isNext;
         op = 0.32;
@@ -827,7 +837,7 @@ raceVisuals = function (dt) {
     }
   // the rim cue: only when the next gate is off screen, and only with guidance on
   const ar = $('#rgArrow');
-  if (lvl <= 0.01 && !RG2.drill) ar.style.display = 'none';
+  if (lvl <= 0.01 && !RG2.drill && gm2 !== 'marker') ar.style.display = 'none';
   // the line ghost
   const lapU = R.on ? race.t - R.lapT0 : -1,
     gm = race.gm.line;
@@ -909,8 +919,8 @@ function rg2OvHtml() {
     RG2.ovOpen
       ? `<div class="rgOvBox">
     <div><b>Guidance</b> ${pick('guide', 'track', 'Track')}${pick('guide', 'beginner', 'Beginner')}${pick('guide', 'normal', 'Normal')}${pick('guide', 'minimal', 'Minimal')}${pick('guide', 'off', 'Off')}</div>
-    <div><b>Draw</b> ${sw('line', 'Racing line', OV.line, 'The thin line ahead of you')}${sw('floor', 'Floor band', OV.floor, 'The line on the floor')}${sw('brackets', 'Gate brackets', OV.brackets, 'Corner marks round the next gate')}${sw('crumbs', 'Breadcrumbs', OV.crumbs, 'Dots to collect along the line (Beginner)')}</div>
-    <div><b>Gates</b> ${pick('gates', 'next', 'Next')}${pick('gates', 'next2', 'Next two')}${pick('gates', 'all', 'All')}${pick('gates', 'none', 'None')}</div>
+    <div><b>Draw</b> ${sw('line', 'Racing line', OV.line, 'The thin line ahead of you')}${sw('floor', 'Floor band', OV.floor, 'The line on the floor')}${sw('brackets', 'Gate brackets', OV.brackets, 'Corner marks round the next gate')}${sw('crumbs', 'Breadcrumbs', OV.crumbs, 'Dots to collect along the line (Beginner)')}${sw('glow', 'Glowing PVC', OV.glow !== false, 'The pipes light up, so the structure stands out')}</div>
+    <div><b>Gates</b> ${pick('gates', 'marker', 'Marker')}${pick('gates', 'next', 'Next')}${pick('gates', 'next2', 'Next two')}${pick('gates', 'all', 'All')}${pick('gates', 'none', 'None')}</div>
     <div><b>Ghosts</b> ${sw('ghostLine', 'Line ghost', o.ghostLine, 'The bot along the line, until you have a best lap')}${sw('ghostPB', 'My best', o.ghostPB, 'Your best lap')}${sw('ghostPrev', 'Last lap', o.ghostPrev, 'Your last lap')}</div>
     <div><b>Brightness</b> <input type="range" min="0.15" max="1.5" step="0.05" value="${OV.dim}" data-rgov="dim"> <button data-rgov="adaptive" class="${o.adaptive ? 'on' : ''}" title="Less help where you fly clean">Adaptive</button> <button data-rgov="reset" title="Back to the calm defaults">Defaults</button></div>
     <p class="hint">O shows / hides this. J changes the guidance, Tab shows best laps.</p></div>`
@@ -950,7 +960,8 @@ document.addEventListener('click', e => {
   else if (k in OV && typeof OV[k] === 'boolean') {
     OV[k] = !OV[k];
     if (k === 'crumbs' && OV.crumbs) RG2.firstRun = false;
-  }
+  } else if (k === 'glow') OV.glow = OV.glow === false;
+  if (typeof rgrGlow === 'function' && race.on) rgrGlow(OV.glow !== false);
   rgSaveOpts();
   rg2OvRender();
 });

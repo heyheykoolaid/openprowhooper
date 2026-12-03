@@ -945,7 +945,7 @@ function hud() {
   const noDev = inputCfg.mode !== 'keyboard' && !readPad();
   $('#osdState').textContent = noDev
     ? `${inputCfg.mode.toUpperCase()} NOT DETECTED · MOVE A STICK`
-    : drone.armed || (typeof RG2 !== 'undefined' && RG2.preview)
+    : drone.armed || (typeof RG2 !== 'undefined' && RG2.preview) || (race.on && race.pad)
       ? ''
       : usingSwitch
         ? armBlock || 'DISARMED'
@@ -1312,7 +1312,7 @@ function frame(now) {
     const rc = getRC(dt);
     lastRC = rc;
     const cts = coachTimeScale(dt);
-    if (coachFrozen() || coachHeld(rc)) acc = 0;
+    if (coachFrozen() || coachHeld(rc) || rgHeld()) acc = 0;
     else acc += dt * cts;
     let n = 0; // Train's pauses between steps ease in and out; stopped, nothing moves, nothing is judged or recorded
     while (acc >= DT && n < 120) {

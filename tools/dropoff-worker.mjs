@@ -225,6 +225,26 @@ async function badges(env, reply) {
   const kv = env.BADGES || env.LIMITS; if (!kv) return reply(404, 'badges are not set up: bind a KV namespace as BADGES (or LIMITS)');
   if (!badgeCache || Date.now() - badgeCache.at > 60000) { let all = null; try { all = JSON.parse((await kv.get(BADGE_KEY)) || 'null'); } catch { /* none yet */ } badgeCache = { at: Date.now(), body: JSON.stringify(all || { since: null, n: {} }) }; }
   return reply(200, badgeCache.body, { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=60' }); }
+// RaceGOW track ratings (owner, 2026-12-03, after Velocidrone's "Rate track"): one vote of 1-5 stars per pilot id per track (by its
+// geometry hash), kept in KV (env.BADGES or LIMITS) as rates:v1 = { <hash>: { <pilot>: stars } }. POST /rate { track, stars, pilot },
+// GET /ratings = { ratings: { <hash>: [sum, n] } }. A pilot's newer vote replaces their older one.
+const RATE_KEY = 'rates:v1'; let rateCache = null;
+async function rateGet(env, reply) {
+  const kv = env.BADGES || env.LIMITS; if (!kv) return reply(404, 'ratings are not set up: bind a KV namespace as BADGES (or LIMITS)');
+  if (!rateCache || Date.now() - rateCache.at > 60000) { let all = null; try { all = JSON.parse((await kv.get(RATE_KEY)) || 'null'); } catch { /* none yet */ }
+    const out = {}; for (const [h, v] of Object.entries(all || {})) { if (!v || typeof v !== 'object') continue; const s = Object.values(v).filter(x => Number.isInteger(x) && x >= 1 && x <= 5); if (s.length) out[h] = [s.reduce((a, b) => a + b, 0), s.length]; }
+    rateCache = { at: Date.now(), body: JSON.stringify({ ratings: out }) }; }
+  return reply(200, rateCache.body, { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=60' }); }
+async function ratePost(request, env, reply, origin, allowed) {
+  if (!allowed.includes(origin)) return reply(403, 'not from the game');
+  const kv = env.BADGES || env.LIMITS; if (!kv) return reply(404, 'ratings are not set up');
+  const text = await request.text(); if (text.length > 400) return reply(413, 'too large');
+  let j; try { j = JSON.parse(text); } catch { return reply(400, 'not JSON'); }
+  if (!j || !/^[a-z0-9]{6,20}$/.test(j.track) || !Number.isInteger(j.stars) || j.stars < 1 || j.stars > 5 || !/^[a-z0-9]{6,40}$/.test(j.pilot)) return reply(400, 'bad rating');
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown'; if (!(await bump(env, `rate:${ip}:${Math.floor(Date.now() / 3600000)}`, 3600, 60))) return reply(429, 'slow down');
+  try { const all = JSON.parse((await kv.get(RATE_KEY)) || 'null') || {}; const t = all[j.track] && typeof all[j.track] === 'object' ? all[j.track] : (Object.keys(all).length >= 3000 ? null : {}); if (!t) return reply(429, 'full');
+    if (!(j.pilot in t) && Object.keys(t).length >= 5000) return reply(429, 'full'); t[j.pilot] = j.stars; all[j.track] = t; await kv.put(RATE_KEY, JSON.stringify(all)); rateCache = null; return reply(200, 'ok');
+  } catch { return reply(502, 'could not store it'); } }
 const mem = new Map();   // best-effort counters for this machine: key -> { n, until }
 async function bump(env, key, ttl, limit, shared) {
   if (shared && env.LIMITS) { try { const n = +(await env.LIMITS.get(key)) || 0; if (n >= limit) return false; await env.LIMITS.put(key, String(n + 1), { expirationTtl: ttl }); return true; } catch { return false; } }   // can't count: don't accept
@@ -555,11 +575,12 @@ async function handle(request, env, fetchImpl = fetch) {
   const reply = (status, text, extra) => new Response(text, { status, headers: { ...cors, ...(extra || {}) } });
   if (request.method === 'OPTIONS') return reply(204, '');
   if (env.ENABLED === '0' || !env.GITHUB_TOKEN || !env.GITHUB_REPO) return reply(503, 'closed');
-  if (request.method === 'GET') { const pth = new URL(request.url).pathname.replace(/\/+$/, ''); if (pth.endsWith('/badges')) return badges(env, reply); if (pth.endsWith('/challenges')) return challengeList(request, env, fetchImpl, reply); if (pth.endsWith('/challenge')) return challengeOne(request, env, fetchImpl, reply); if (pth.endsWith('/boards')) return boardsGet(request, env, fetchImpl, reply); if (pth.endsWith('/board')) return board(request, env, fetchImpl, reply); if (pth.endsWith('/run')) return oneRun(request, env, fetchImpl, reply); if (pth.endsWith('/maps')) return mapList(request, env, fetchImpl, reply); if (pth.endsWith('/map')) return oneMap(request, env, fetchImpl, reply); { const rr = raceGet(request, env, fetchImpl, reply, pth); if (rr) return rr; } return reply(405, 'POST only'); }
+  if (request.method === 'GET') { const pth = new URL(request.url).pathname.replace(/\/+$/, ''); if (pth.endsWith('/badges')) return badges(env, reply); if (pth.endsWith('/ratings')) return rateGet(env, reply); if (pth.endsWith('/challenges')) return challengeList(request, env, fetchImpl, reply); if (pth.endsWith('/challenge')) return challengeOne(request, env, fetchImpl, reply); if (pth.endsWith('/boards')) return boardsGet(request, env, fetchImpl, reply); if (pth.endsWith('/board')) return board(request, env, fetchImpl, reply); if (pth.endsWith('/run')) return oneRun(request, env, fetchImpl, reply); if (pth.endsWith('/maps')) return mapList(request, env, fetchImpl, reply); if (pth.endsWith('/map')) return oneMap(request, env, fetchImpl, reply); { const rr = raceGet(request, env, fetchImpl, reply, pth); if (rr) return rr; } return reply(405, 'POST only'); }
   if (request.method !== 'POST') return reply(405, 'POST only');
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/official')) return official(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/chmod')) return challengeMod(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/mapmod')) return mapMod(request, env, fetchImpl, reply, origin, allowed);
+  if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/rate')) return ratePost(request, env, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/owner')) return ownerCheck(request, env, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/desk')) return deskApi(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/review')) return deskApi(request, env, fetchImpl, reply, origin, allowed, true);

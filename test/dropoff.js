@@ -196,5 +196,15 @@
     r = await get('/raceboard?track=' + h); j = await r.json(); check('GET /raceboard lists the laps of that track', r.status === 200 && j.times.length === 1 && j.times[0].lap === 9123);
     r = await get(`/ghost?track=${h}&id=${j.times[0].id}`); j = await r.json(); check('GET /ghost returns the lap with its ghost', r.status === 200 && j.ghost && j.ghost.n === 90);
     r = await get(`/ghost?track=zzzzzz9&id=00009123-${b('Tester')}-abc1234-1700000000000`); check('a ghost filed under another track is not served', r.status === 404); }
+  // RaceGOW track ratings (KV): one vote per pilot per track, newest wins; GET /ratings sums them
+  { const store = new Map(), kv = { get: async k => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); } }, E = () => ({ ...env(), LIMITS: kv });
+    const rate = (body, ip) => handle(new Request('https://drop/rate', { method: 'POST', headers: { Origin: GAME, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip || '5.5.5.5' }, body: JSON.stringify(body) }), E(), async () => ({ ok: true }));
+    let r = await rate({ track: 'abc123x', stars: 4, pilot: 'pilot001' }); check('a rating is accepted', r.status === 200);
+    await rate({ track: 'abc123x', stars: 2, pilot: 'pilot001' }); await rate({ track: 'abc123x', stars: 5, pilot: 'pilot002' });
+    r = await rate({ track: 'abc123x', stars: 9, pilot: 'pilot003' }); check('stars must be 1 to 5', r.status === 400);
+    r = await rate({ track: '../x', stars: 3, pilot: 'pilot003' }); check('a rating needs a track hash', r.status === 400);
+    r = await handle(new Request('https://drop/rate', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: '{}' }), E(), async () => ({ ok: true })); check('ratings only come from the game', r.status === 403);
+    r = await handle(new Request('https://drop/ratings', { headers: { Origin: GAME } }), E(), async () => ({ ok: false, status: 404 })); const j = await r.json();
+    check('GET /ratings sums one vote per pilot (newest wins)', r.status === 200 && j.ratings.abc123x && j.ratings.abc123x[0] === 7 && j.ratings.abc123x[1] === 2); }
   console.log(`\n${ok}/${n} drop-off checks`); process.exitCode = ok === n ? 0 : 1;
 })();

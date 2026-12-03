@@ -1644,3 +1644,9 @@ Ideas put to the owner (nothing built yet): glowing PVC as a venue / track optio
 holeshot plus lap 1 timed from the first gate; a "last lap / your rank / gap to first" flash after each lap; per-track 1-lap and 3-lap
 bests on the cards; a Perpetual (practice) vs Three-lap race choice with a 3-2-1; a Back-to-the-pad retry loop and Rate track; a quad
 class on race times; slowing the line's speeds so a perfect lap lands near the real world's best.
+- **Built the same day (owner: "1, 2, 3, 4", and "how can we overhaul the whole racegow submenu to something that makes sense?")**:
+  glowing PVC, a next-gate marker with an edge arrow, holeshot and a flash after each lap (place on the board, gap to first), a
+  start pad with a 3-2-1 for races and time attacks, a results sheet with Rate this track (needs the relay redeployed), Practice /
+  3-lap race / Time attack, and a new RaceGOW screen: tracks as a list grouped by event with your bests and the rating, the picked
+  track in a side panel (plan from above, record, top laps, format, one Race button), build and import under the list, and no
+  racing settings on it (they live in the Overlays panel). The line-speed calibration (item 6) is still open.
