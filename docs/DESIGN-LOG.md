@@ -1650,3 +1650,8 @@ class on race times; slowing the line's speeds so a perfect lap lands near the r
   3-lap race / Time attack, and a new RaceGOW screen: tracks as a list grouped by event with your bests and the rating, the picked
   track in a side panel (plan from above, record, top laps, format, one Race button), build and import under the list, and no
   racing settings on it (they live in the Overlays panel). The line-speed calibration (item 6) is still open.
+- **Wide turns (open question, same day; owner: "you COULD take that turn wide super wide … what system could we come up with")**: in
+  the mall's atrium nothing stops a pilot swinging far outside a 24 in track, where a real event's room would. Proposed: a **race box**
+  per track (made from the structure plus a margin, editable), drawn as faint netting, with a choice of what it does: a soft **net**
+  that bounces you back, an **out-of-bounds** rule (pass through, the lap is marked and does not count), or **off** (wide is allowed;
+  boards may want a separate "open" class). Waiting on the owner's pick.
