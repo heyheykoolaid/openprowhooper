@@ -3908,8 +3908,9 @@ function addGraffiti(v) {
   if (hh > 10) opts = { heaven: true, stencil: 'NO WHOOPS', ppm: 64 };
   if (w < 3) opts.big = (opts.big || 1) * 0.5;
   // the pilot's pieces: a big wall of all three on the building, one per graffiti-wall section, small ones on props
-  const turn = () => ['heyhey', 'mopenguinz', 'roguemonkey', 'clappy', 'fpvyourworld', 'byteme', 'ridgeripper', 'rwdc'][artTurn++ % 8]; // the pilot's pieces, and friends of the project (MoPenguinz FPV, ByTe_Me, Rogue Monkey FPV, FPV Your World, RidgeRipper FPV)
-  const AH = { roguemonkey: 0.7, ridgeripper: 0.55 }; // the wide logos painted a little smaller, so they fit the wall like the rest
+  const turn = () =>
+    ['heyhey', 'mopenguinz', 'roguemonkey', 'clappy', 'fpvyourworld', 'byteme', 'ridgeripper', 'rwdc', 'toasty'][artTurn++ % 9]; // the pilot's pieces, and friends of the project (MoPenguinz FPV, ByTe_Me, Rogue Monkey FPV, FPV Your World, RidgeRipper FPV, toasty.fpv)
+  const AH = { roguemonkey: 0.7, ridgeripper: 0.55, toasty: 0.9 }; // the wide logos painted a little smaller, so they fit the wall like the rest
   const piece = (x, y, h, rot) => {
     const name = turn();
     return { name, x, y, h: h * (AH[name] || 1), rot };

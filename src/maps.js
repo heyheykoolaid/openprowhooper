@@ -4961,7 +4961,10 @@
       const pt = O('Portable', 'building', { tall: 3.4 });
       box(pt, v3(38.8, 1.9, -2), v3(5, 1.5, 6.6), 'portWhite', 0, 0, 0, {
         graffiti: 'south',
-        art: [{ name: 'heyhey', x: 0.3, y: 1.5, h: 1.7, rot: -0.03 }]
+        art: [
+          { name: 'heyhey', x: 0.3, y: 1.5, h: 1.7, rot: -0.03 },
+          { name: 'toasty', x: 0.72, y: 1.55, h: 2.2, rot: 0.04 }
+        ]
       });
       box(pt, v3(38.8, 3.5, -2), v3(5.2, 0.12, 6.8), 'portTeal');
       box(pt, v3(38.8, 0.2, -2), v3(4.8, 0.2, 6.4), 'oldWood');
@@ -8910,7 +8913,7 @@
     const AV0 = 0,
       AV1 = 12,
       XW = 50,
-      LOGOS = ['heyhey', 'mopenguinz', 'roguemonkey', 'clappy', 'fpvyourworld', 'byteme', 'ridgeripper', 'rwdc'];
+      LOGOS = ['heyhey', 'mopenguinz', 'roguemonkey', 'clappy', 'fpvyourworld', 'byteme', 'ridgeripper', 'rwdc', 'toasty'];
 
     // ---- the ground: sidewalks, curbs, lane lines, crosswalks, the plaza, the painted start box
     zones.push(
