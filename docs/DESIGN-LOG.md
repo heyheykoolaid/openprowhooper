@@ -1505,3 +1505,22 @@ buttons, the picked trick named on the button. **Open**: which to build; whether
   "it was…" dropdown listed "✓ <the call> (correct)" first, right under the placeholder: the likeliest way the slip happened. Decided by
   Claude: the strip shows for 8 s at the top of the view; "✓ The rest were right" is gone from other pilots' runs; "My answers" lists
   answers from this browser only (500), own-run answers only when sharing was on; a change to an own run needs sharing on.
+
+## 2026-12-03 — How to make RaceGOW better (proposals, nothing built)
+- **Asked** (owner): "how could we make the racegow section better and function better?" RaceGOW is open to the owner and
+  MoPenguinz (since 2026-12-02).
+- **Found**: no shared track and no race time has ever reached the data repo (no tracks/ or racetimes/ folders), though the game
+  posts them and the relay code has the routes. Either the deployed relay predates them, or the posts fail quietly. Sharing,
+  community tracks, race boards and downloaded ghosts are therefore untested in real use.
+- **Proposed**, in order:
+  1. Make sharing work and say so: check the live relay's /tracks and /raceboard, redeploy if old, and show the relay's answer
+     when a share or a lap post fails (as map sharing does since 2026-12-02).
+  2. A track browser: the 25 real layouts grouped by event (RaceGOW 1, 2, 3, 6) with a picture each, filters, difficulty and lap
+     estimate, separate from "My tracks"; community tracks with pictures and who made them.
+  3. A results screen after each run: lap and sector splits against your best, the theoretical lap, a "race my ghost again" button
+     and a beat-this link like the trick boards.
+  4. The racing line: draw the layouts' own flight lines (`guide`, in the repo, unused) as a line on the floor or a guide ghost.
+  5. Fixed ids for Track 8, so every pilot's copy has the same board.
+  6. Route tools in the editor: click an opening to add it to the lap, the same tools the Route Picker had.
+  7. Then open RaceGOW to every pilot.
+- **Open**: which of these to build, and in what order. Not proposed again: RaceGOW event rules (the owner passed on them 2026-11-27).
