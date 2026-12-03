@@ -211,6 +211,22 @@ front-left arm and leg, posts of 1 / 2.25 / 2 / 3.5 / 2 sections, a top bar; eve
 the openings the animation lights up; test/racegow.js checks it is raceable and that every pipe end meets the floor,
 another pipe, or is a free post top. The editor's palette: category tabs, then the blocks in their own tinted panel.
 
+**The Galleria, RaceGOW's default venue** (owner, 2026-12-03: "the main racegow room is quite small … claustrophobic … the interior of a
+3 story 90's shopping mall, and racegow tracks take place in a big atrium in the center"; `buildMall` / `ROOMS.mall` in racegow.js,
+`rgMallMats` / `RG_DENS` in raceedit.js; test/racegow.js): a room like the others (`venue: { kind: 'room', room: 'mall' }`), first in the
+picker and the default for new tracks; the 25 layouts and Track 8 stand in it (their bare sized rooms are gone; saved copies move once,
+`store 'rg.mall'`; the hash includes the venue, so their old bests no longer match). x east, z south: floors at 0 / 5 / 10 m, the roof at 15;
+the atrium x -12..12, z -9..9 open to a skylight (`trackArea`: the editor frames it, a new track's start is 1.4 m in from its edge); galleries
+on floors 2 and 3 with glass railings, painted bands and neon under the edges; shop rows north and south and two wings to x ±48 (light wells,
+a crisscross of escalators at each end, skylights); 72 shops (glass front with a door, fascia, a lit sign from 12 invented 90s names, a
+display wall, counter, tables); a glass elevator, three palms, benches and two banners in the atrium (the middle 9 x 9 m kept clear); food
+court (west) and kiosks (east), anchor signs HOLLOWAY'S / SUPERSAVE. Everything collides except signs, lights, displays, fronds and banners.
+Built once (`MALL`), ~700 colliders, ~1200 drawn pieces merged by material (`E.merge`); slabs and roof cast shadows (`shellShadow`), the sun
+comes down through the skylights (`E.sun`), the sky colour shows through them (`E.sky`), the hemisphere's ground colour is pale
+(`hemiGround`), four real lights without panels (`[x, y, z, { panel: false }]`), zones may be drawn `once` (the atrium medallion).
+**Fixed on the way**: the bloom pass drew a colour background as it was, so a sky colour lit the whole picture white (`bloomRender` now hides
+`scene.background` for its black pass; outdoor maps were not affected only because their sky is a mesh).
+
 ## Blackbox Lab (src/bblab.js)
 Reads logs and `diff all` from the quad over USB (or picks log files), replays them, and saves them to the pilot's computer
 (with the optional build sheet as `<name>-build.json`). The GitHub upload button and its Options switch were removed

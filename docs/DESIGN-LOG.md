@@ -1524,3 +1524,15 @@ buttons, the picked trick named on the button. **Open**: which to build; whether
   6. Route tools in the editor: click an opening to add it to the lap, the same tools the Route Picker had.
   7. Then open RaceGOW to every pilot.
 - **Open**: which of these to build, and in what order. Not proposed again: RaceGOW event rules (the owner passed on them 2026-11-27).
+
+## 2026-12-03 — RaceGOW moves to a mall
+- **Asked** (owner): "the main racegow room is quite small. i hate it. it's claustrophobic. can we make the default racegow level the
+  interior of a 3 story 90's shopping mall, and racegow tracks take place in a big atrium in the center?"
+- **Built**: The Galleria, a three-storey 90s mall (terrazzo, peach plaster, teal rails, neon, invented shop names, a skylit atrium 24 x 18 m
+  and 15 m tall, two wings with escalators, a food court, a glass elevator, palms). It is the default venue; the 25 real layouts and Track 8
+  stand in the middle of the atrium. The other rooms stay in the picker for new tracks.
+- **Decided by Claude**: tracks stay their real size (RaceGOW tracks are 2-3 m across, so the atrium feels big around them); the whole mall
+  is flyable and solid; shop names are made up (no real brands); the atrium's middle 9 x 9 m is kept clear; old personal bests on the
+  built-in tracks no longer show (the venue is part of a track's key; no lap times had been shared).
+- **Open**: the owner's look and feel after flying it; whether the old rooms should go; more in the atrium (a fountain, kiosks) if he
+  wants it busier; a mall-wide time trial using the wings and escalators.

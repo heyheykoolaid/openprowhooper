@@ -1136,12 +1136,15 @@ function bloomRender(cam) {
   renderer.setClearColor(0x000000, 1);
   renderer.clear();
   scene.overrideMaterial = B.black;
+  const bg = scene.background;
+  scene.background = null; // a plain colour background is not drawn black by the override: it lit the whole picture (the mall's sky)
   renderer.render(scene, cam);
   scene.overrideMaterial = null;
   renderer.autoClear = false;
   cam.layers.set(1);
   renderer.render(scene, cam);
   cam.layers.set(0);
+  scene.background = bg;
   // 2. blur, at half and at quarter size
   const pass = (mat, to) => {
     B.quad.material = mat;

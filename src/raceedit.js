@@ -128,6 +128,209 @@ function rgRoomMats() {
   MAT.rackBlue = MAT.rackBlue || new THREE.MeshStandardMaterial({ color: 0x2b55a8, roughness: 0.55, metalness: 0.3 });
   MAT.lightPanel = MAT.lightPanel || new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dc, emissiveIntensity: 1.2 });
 }
+// The Galleria's surfaces (RG.ROOMS.mall): terrazzo, a drop ceiling, peach plaster, 90s paint, glass, neon, the shop signs
+function rgMallMats() {
+  if (MAT.mallTerrazzo) return;
+  const mk = (draw, w = 256, h = 256) => {
+    const [c, g] = cnv(w, h);
+    draw(g, w, h);
+    return tex(c);
+  };
+  const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
+  MAT.mallTerrazzo = new THREE.MeshStandardMaterial({
+    map: mk((g, w, h) => {
+      g.fillStyle = '#ece3d3';
+      g.fillRect(0, 0, w, h);
+      speckle(g, w, h, 2600, ['#1fb5ad', '#d8348c', '#6b3fc4', '#2a2a33', '#f2c14e', '#b9ad98'], 1, 3.5, 0.75);
+      g.strokeStyle = 'rgba(90,80,70,0.35)';
+      g.lineWidth = 2;
+      g.strokeRect(1, 1, w / 2 - 2, h / 2 - 2);
+      g.strokeRect(w / 2 + 1, 1, w / 2 - 2, h / 2 - 2);
+      g.strokeRect(1, h / 2 + 1, w / 2 - 2, h / 2 - 2);
+      g.strokeRect(w / 2 + 1, h / 2 + 1, w / 2 - 2, h / 2 - 2);
+    }),
+    roughness: 0.28,
+    metalness: 0.05
+  });
+  MAT.mallCeiling = new THREE.MeshStandardMaterial({
+    map: mk((g, w, h) => {
+      g.fillStyle = '#efece4';
+      g.fillRect(0, 0, w, h);
+      speckle(g, w, h, 1400, ['#d9d4c8', '#f7f5ef'], 1, 2, 0.5);
+      g.fillStyle = '#c9c3b6';
+      g.fillRect(0, 0, w, 3);
+      g.fillRect(0, 0, 3, h);
+      g.fillRect(0, h / 2, w, 3);
+      g.fillRect(w / 2, 0, 3, h);
+    }),
+    roughness: 0.95
+  });
+  MAT.mallWall = new THREE.MeshStandardMaterial({
+    map: mk((g, w, h) => {
+      g.fillStyle = '#f0c8ae';
+      g.fillRect(0, 0, w, h);
+      speckle(g, w, h, 1800, ['#e6b99d', '#f7d6c0'], 1, 3, 0.5);
+    }),
+    roughness: 0.9
+  });
+  MAT.mallGlass = new THREE.MeshStandardMaterial({
+    color: 0xbfeff0,
+    roughness: 0.05,
+    metalness: 0.2,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  MAT.mallTeal = std(0x1fb5ad, { roughness: 0.35, metalness: 0.4 });
+  MAT.mallMagenta = std(0xd8348c);
+  MAT.mallPurple = std(0x6b3fc4);
+  MAT.mallYellow = std(0xf2c14e);
+  MAT.mallCoral = std(0xff6f61);
+  MAT.mallMint = std(0x7fe0c4);
+  MAT.mallChrome = std(0xd0d4da, { roughness: 0.18, metalness: 0.9 });
+  MAT.mallSteel = std(0x4c535c, { roughness: 0.4, metalness: 0.7 });
+  MAT.mallRubber = std(0x15161a, { roughness: 0.7 });
+  MAT.mallColumn = std(0xf4efe6, { roughness: 0.5 });
+  MAT.mallPlanter = std(0x23918b, { roughness: 0.4 });
+  MAT.mallPalm = std(0x7a5a3a, { roughness: 0.95 });
+  MAT.mallFrond = std(0x3f8f3a, { roughness: 0.8, side: THREE.DoubleSide });
+  MAT.mallBench = std(0x6b3fc4, { roughness: 0.5 });
+  MAT.mallTable = std(0xf3f0ea, { roughness: 0.4 });
+  MAT.mallEscalator = new THREE.MeshStandardMaterial({
+    map: mk((g, w, h) => {
+      g.fillStyle = '#3a3e45';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#62676f';
+      for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 3, h);
+      g.fillStyle = '#f2c14e';
+      g.fillRect(0, 0, w, 6);
+    }),
+    roughness: 0.5,
+    metalness: 0.6
+  });
+  const neon = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2.2, roughness: 0.4 });
+  MAT.mallNeonPink = neon(0xff3fb4);
+  MAT.mallNeonCyan = neon(0x34f2ff);
+  ['#1fb5ad', '#d8348c', '#6b3fc4', '#f2c14e', '#ff6f61', '#7fe0c4'].forEach(
+    (c, i) => (MAT['mallDisplay' + i] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.45, roughness: 0.8 }))
+  );
+  // signs: invented 90s shop names (no real brands), neon letters on a dark board, lit from inside
+  const sign = (text, col, w = 512, h = 96) => {
+    const [c, g] = cnv(w, h);
+    g.fillStyle = '#160d2a';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = col;
+    g.lineWidth = 4;
+    g.strokeRect(6, 6, w - 12, h - 12);
+    let fs = Math.round(h * 0.56);
+    g.font = `italic 900 ${fs}px "Trebuchet MS", Arial, sans-serif`;
+    while (g.measureText(text).width > w - 40 && fs > 12) g.font = `italic 900 ${(fs -= 2)}px "Trebuchet MS", Arial, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.shadowColor = col;
+    g.shadowBlur = 14;
+    g.fillStyle = col;
+    g.fillText(text, w / 2, h / 2 + 2);
+    g.shadowBlur = 0;
+    g.fillStyle = '#ffffff';
+    g.globalAlpha = 0.55;
+    g.fillText(text, w / 2, h / 2 + 2);
+    g.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.8, roughness: 0.6 });
+  };
+  const NEONS = ['#34f2ff', '#ff3fb4', '#f2e14e', '#7dff6a', '#b18cff', '#ff8a3d'];
+  [
+    'RADICAL RAGS',
+    'PIXEL PALACE',
+    'TOTALLY TUBULAR',
+    'REWIND VIDEO',
+    'CYBER CAFE',
+    'NEON SOLES',
+    'DIAL-UP DREAMS',
+    'MIXTAPE MUSIC',
+    'SCRUNCHIE CITY',
+    'BEEPER BARN',
+    'GADGET GROTTO',
+    'SLAP BRACELET CO.'
+  ].forEach((n, i) => (MAT['mallSign' + i] = sign(n, NEONS[i % NEONS.length])));
+  MAT.mallSignFood = sign('FOOD COURT', '#ff8a3d');
+  MAT.mallSignAnchorE = sign("HOLLOWAY'S", '#ff3fb4', 1024, 192);
+  MAT.mallSignAnchorW = sign('SUPERSAVE', '#34f2ff', 1024, 192);
+  const banner = (top, bot, text) => {
+    const [c, g] = cnv(128, 384);
+    const gr = g.createLinearGradient(0, 0, 0, 384);
+    gr.addColorStop(0, top);
+    gr.addColorStop(1, bot);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 384);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 6;
+    g.beginPath();
+    for (let y = 0; y <= 384; y += 8) g[y ? 'lineTo' : 'moveTo'](64 + Math.sin(y / 18) * 34, y);
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    g.font = 'italic 900 30px "Trebuchet MS", Arial, sans-serif';
+    g.textAlign = 'center';
+    text.split(' ').forEach((wd, i) => g.fillText(wd, 64, 300 + i * 34));
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide });
+  };
+  MAT.mallBanner0 = banner('#d8348c', '#6b3fc4', 'WHOOP GALLERIA');
+  MAT.mallBanner1 = banner('#1fb5ad', '#2b55a8', 'EST. 1994');
+  // the atrium floor: a 90s medallion of rings, triangles and squiggles, drawn once over the terrazzo
+  const [mc, mg] = cnv(1024, 1024);
+  const C = 512;
+  const ring = (r, w, col) => {
+    mg.strokeStyle = col;
+    mg.lineWidth = w;
+    mg.beginPath();
+    mg.arc(C, C, r, 0, Math.PI * 2);
+    mg.stroke();
+  };
+  ring(490, 26, '#1fb5ad');
+  ring(455, 10, '#d8348c');
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    mg.fillStyle = i % 2 ? '#6b3fc4' : '#f2c14e';
+    mg.beginPath();
+    mg.moveTo(C + Math.cos(a) * 440, C + Math.sin(a) * 440);
+    mg.lineTo(C + Math.cos(a + 0.13) * 360, C + Math.sin(a + 0.13) * 360);
+    mg.lineTo(C + Math.cos(a - 0.13) * 360, C + Math.sin(a - 0.13) * 360);
+    mg.fill();
+  }
+  ring(330, 14, '#1fb5ad');
+  mg.strokeStyle = '#d8348c';
+  mg.lineWidth = 9;
+  mg.beginPath();
+  for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.02) {
+    const r = 260 + Math.sin(a * 9) * 22;
+    mg[a ? 'lineTo' : 'moveTo'](C + Math.cos(a) * r, C + Math.sin(a) * r);
+  }
+  mg.stroke();
+  ring(150, 12, '#6b3fc4');
+  mg.fillStyle = '#1fb5ad';
+  mg.beginPath();
+  mg.arc(C, C, 60, 0, Math.PI * 2);
+  mg.fill();
+  const mt = new THREE.CanvasTexture(mc);
+  mt.colorSpace = THREE.SRGBColorSpace;
+  mt.anisotropy = 8;
+  MAT.mallMedallion = new THREE.MeshStandardMaterial({
+    map: mt,
+    transparent: true,
+    alphaTest: 0.4,
+    roughness: 0.3,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -4
+  });
+}
+const RG_DENS = { mallTerrazzo: 0.625, mallCeiling: 0.5, mallWall: 0.5, mallEscalator: 1.5, cinder: 0.5, drywall: 0.5 };
 // the track's materials, by the names racegow.js gives them (made on first use)
 function rgMat(name) {
   if (RGM[name]) return RGM[name];
@@ -240,17 +443,20 @@ function rgRoomGroup(venue) {
   const key = rgRoomKey(venue);
   if (rgRooms[key]) return rgRooms[key];
   rgRoomMats();
+  if (venue.room === 'mall') rgMallMats();
   const E = RG.ROOMS[venue.room].build(venue.size),
     g = new THREE.Group();
+  g.userData.E = E;
+  const merge = new Map(); // E.merge: everything but the cut-away walls, merged by material (the mall is ~1200 pieces)
   g.userData.walls = [];
   g.userData.size = E.size;
   g.userData.lights = [];
   for (const z of E.zones) {
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(z.h.x * 2, z.h.z * 2), MAT[z.mat] || MAT.hardwood),
       uv = pl.geometry.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * z.h.x * 2) / 1.6, (uv.getY(i) * z.h.z * 2) / 1.6);
+    if (!z.once) for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * z.h.x * 2) / 1.6, (uv.getY(i) * z.h.z * 2) / 1.6);
     pl.rotation.x = -Math.PI / 2;
-    pl.position.set(z.c.x, 0.001, z.c.z);
+    pl.position.set(z.c.x, z.once ? 0.003 : 0.001, z.c.z);
     pl.receiveShadow = true;
     g.add(pl);
   }
@@ -258,21 +464,62 @@ function rgRoomGroup(venue) {
     for (const v of o.vis) {
       let m;
       if (v.shape === 'box') {
-        m = new THREE.Mesh(boxGeo(v.h, v.mat === 'cinder' || v.mat === 'drywall' ? 0.5 : 1), MAT[v.mat] || MAT.concrete);
+        m = new THREE.Mesh(
+          v.sign ? new THREE.BoxGeometry(v.h.x * 2, v.h.y * 2, v.h.z * 2) : boxGeo(v.h, RG_DENS[v.mat] || 1),
+          MAT[v.mat] || MAT.concrete
+        );
         m.position.set(v.c.x, v.c.y, v.c.z);
         m.rotation.set(v.euler[0], v.euler[1], v.euler[2], 'YXZ');
       } else if (v.shape === 'pipe') m = pipeMesh(v.a, v.b, v.r, MAT[v.mat] || MAT.galv);
       if (!m) continue;
-      m.castShadow = o.kind !== 'wall' && o.kind !== 'building';
-      m.receiveShadow = true;
+      const cut = o.kind === 'wall' || o.kind === 'building',
+        clear = m.material.transparent;
+      m.castShadow = E.shellShadow ? !clear && !v.glow : !cut;
+      m.receiveShadow = !v.glow;
+      if (v.glow) m.layers.enable(1);
+      if (E.merge && !cut) {
+        const key = m.material.uuid + '|' + (m.castShadow ? 1 : 0) + (m.receiveShadow ? 1 : 0) + (v.glow ? 'g' : '');
+        if (!merge.has(key)) merge.set(key, { mat: m.material, cast: m.castShadow, recv: m.receiveShadow, glow: !!v.glow, geos: [] });
+        m.updateMatrix();
+        merge.get(key).geos.push((m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix));
+        m.geometry.dispose();
+        continue;
+      }
       g.add(m);
-      if (o.kind === 'wall' || o.kind === 'building') g.userData.walls.push({ m, c: v.c, h: v.h, ceiling: o.kind === 'building' });
+      if (cut) g.userData.walls.push({ m, c: v.c, h: v.h, ceiling: o.kind === 'building' });
     }
+  for (const M of merge.values()) {
+    let n = 0;
+    for (const x of M.geos) n += x.attributes.position.count;
+    const pos = new Float32Array(n * 3),
+      nor = new Float32Array(n * 3),
+      uvs = new Float32Array(n * 2);
+    let k = 0;
+    for (const x of M.geos) {
+      const c = x.attributes.position.count;
+      pos.set(x.attributes.position.array, k * 3);
+      nor.set(x.attributes.normal.array, k * 3);
+      if (x.attributes.uv) uvs.set(x.attributes.uv.array, k * 2);
+      k += c;
+      x.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, M.mat);
+    mesh.castShadow = M.cast;
+    mesh.receiveShadow = M.recv;
+    if (M.glow) mesh.layers.enable(1);
+    g.add(mesh);
+  }
   const hemi = new THREE.HemisphereLight(0xfff6ea, 0x6d5f50, 1.1);
   g.add(hemi);
   g.userData.hemi = hemi;
   const sun = new THREE.DirectionalLight(0xfff2e0, 1.6);
-  sun.position.set(E.size.x * 0.2, E.size.h + 6, E.size.z * 0.3);
+  if (E.sun) sun.position.set(E.sun[0], E.sun[1], E.sun[2]);
+  else sun.position.set(E.size.x * 0.2, E.size.h + 6, E.size.z * 0.3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   g.userData.sun = sun;
@@ -283,16 +530,18 @@ function rgRoomGroup(venue) {
   sc.top = M;
   sc.bottom = -M;
   sc.near = 0.5;
-  sc.far = E.size.h + 20;
+  sc.far = (E.sun ? E.sun[1] : E.size.h) + 20;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
   g.add(sun);
   g.add(sun.target);
-  for (const [x, y, z] of E.lights) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.03, 0.4), MAT.lightPanel);
-    p.position.set(x, y - 0.02, z);
-    g.add(p);
-    g.userData.walls.push({ m: p, c: { x, y, z }, h: { x: 0.5, y: 0.015, z: 0.2 }, ceiling: true });
+  for (const [x, y, z, lo] of E.lights) {
+    if (!lo || lo.panel !== false) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.03, 0.4), MAT.lightPanel);
+      p.position.set(x, y - 0.02, z);
+      g.add(p);
+      g.userData.walls.push({ m: p, c: { x, y, z }, h: { x: 0.5, y: 0.015, z: 0.2 }, ceiling: true });
+    }
     const l = new THREE.PointLight(0xfff1dc, 3, E.size.x, 1.6);
     l.position.set(x, y - 0.3, z);
     g.add(l);
@@ -326,8 +575,9 @@ function rgVenue(track) {
   g.visible = true;
   playRoot.visible = false;
   scene.fog = null;
-  scene.background = new THREE.Color(L.bg);
+  scene.background = new THREE.Color(g.userData.E.sky && L === LIGHTS.default ? g.userData.E.sky : L.bg); // the mall's skylight shows the sky
   g.userData.hemi.color.setHex(L.hemi[0]);
+  g.userData.hemi.groundColor.setHex(g.userData.E.hemiGround || 0x6d5f50); // the mall's ceilings are lit by its pale floors
   g.userData.hemi.intensity = L.hemi[1];
   g.userData.sun.intensity = L.sun;
   for (const l of g.userData.lights) l.intensity = L.pt;
@@ -542,6 +792,16 @@ const rgBest = t => store.get(rgBestKey(t), {});
     } catch {}
   }
   store.set('rg.migrated', true);
+})();
+(function rgToMall() {
+  // owner, 2026-12-03: the built-in tracks move from their bare rooms (and Track 8's garage) into the mall's atrium, once
+  if (store.get('rg.mall', false)) return;
+  const all = rgTracks();
+  for (const t of Object.values(all))
+    if (t && t.venue && t.venue.kind === 'room' && (/^rgl-/.test(t.id || '') || t.by === 'sample'))
+      t.venue = { kind: 'room', room: 'mall' };
+  store.set('rg.tracks', all);
+  store.set('rg.mall', true);
 })();
 (function rgSamples() {
   const have = store.get('rg.samples', []);
@@ -1347,14 +1607,14 @@ function edOpen(track, keep) {
   edRebuild();
   if (!keep) {
     const V = ed.B.venue,
-      sz = V.size || { x: 20, z: 20 };
+      sz = V.trackArea || V.size || { x: 20, z: 20 }; // the mall: frame the atrium, not the whole building
     const st = ed.track.elements.find(e => e.type === 'start');
     ed.cam.t.set(st && ed.track.venue.kind === 'map' ? st.x : 0, 0.4, st && ed.track.venue.kind === 'map' ? st.z : 0);
-    ed.cam.dist = Math.min(40, Math.max(sz.x, sz.z) * 0.85);
+    ed.cam.dist = V.trackArea ? 6.5 : Math.min(40, Math.max(sz.x, sz.z) * 0.85); // the mall: close in on the track, inside the atrium
     ed.cam.yaw = 0.5;
     ed.cam.pitch = 0.8;
     ed.topCam.t.copy(ed.cam.t);
-    ed.topCam.dist = Math.min(60, Math.max(sz.x, sz.z) * 1.1);
+    ed.topCam.dist = V.trackArea ? 12 : Math.min(60, Math.max(sz.x, sz.z) * 1.1);
   }
   mode = 'editor';
   drone.armed = false;
@@ -2474,3 +2734,11 @@ document.addEventListener('change', e => {
     edPanels();
   }
 });
+// for tests in a browser (headless checks of the mall and the menu)
+window.__pw.rg = {
+  list: () => rgList(),
+  race: (t, m = 'hotlaps') => raceStart(t, m, { laps: 3 }),
+  edit: t => edOpen(t),
+  menu: () => openRaceMenu(),
+  drone: () => drone
+};

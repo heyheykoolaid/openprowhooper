@@ -87,6 +87,13 @@ c2.elements[0].x = 3; ok(RG.trackHash(c) !== RG.trackHash(c2), 'hash follows the
 const v1 = { format: 'pro-whooper-track/1', name: 'Old', env: 'garage', launch: { pos: [0, 0.03, 2], yaw: 0 }, gates: [{ id: 'a', type: 'gate', pos: [0, 0, 0], rot: [0, 0, 0], w: 1, h: 1, lift: 0.5 }, { id: 'b', type: 'hurdle', pos: [0, 0, -2], rot: [90, 0, 0] }] };
 const cv = RG.cleanTrack(v1); ok(cv.format === 'pro-whooper-track/2' && cv.preset === 'racegow' && cv.venue.room === 'garage' && cv.elements.some(e => e.type === 'start') && cv.elements.some(e => e.type === 'pvcGate'), 'old tracks convert');
 
+// the mall (owner, 2026-12-03): the default venue; every sample stands in its atrium, clear of the mall's own things
+{ const M = RG.ROOMS.mall.build(); ok(RG.newTrack({}).venue.room === 'mall' && RG.SAMPLES.every(f => f().venue.room === 'mall'), 'new tracks and every sample are in the mall');
+  ok(M === RG.ROOMS.mall.build() && M.prims.length > 300 && M.trackArea.x >= 24, 'the mall is built once, big, with an atrium for tracks');
+  const inAtrium = p => { const b = p.type === 'capsule' ? { x0: Math.min(p.a.x, p.b.x) - p.r, x1: Math.max(p.a.x, p.b.x) + p.r, z0: Math.min(p.a.z, p.b.z) - p.r, z1: Math.max(p.a.z, p.b.z) + p.r } : null; return b && b.x1 > -4.5 && b.x0 < 4.5 && b.z1 > -4.5 && b.z0 < 4.5; };
+  ok(!M.prims.some(p => p.type === 'capsule' && inAtrium(p)) && !M.prims.some(p => p.c && Math.abs(p.c.x) < 4.5 && Math.abs(p.c.z) < 4.5 && p.c.y < 6), 'nothing of the mall stands in the middle of the atrium');
+  let worst = 0; for (const f of RG.SAMPLES) { const B = RG.buildTrack(RG.cleanTrack(f())); for (const o of B.objs) for (const p of o.prims) { const pts = p.type === 'capsule' ? [p.a, p.b] : [p.c]; for (const q of pts) worst = Math.max(worst, Math.abs(q.x), Math.abs(q.z)); } }
+  ok(worst < 6, 'every sample fits well inside the atrium (furthest part ' + worst.toFixed(1) + ' m from the centre)'); }
 // --- checks ("Make raceable")
 const ck = RG.checks(B); ok(ck.ok && ck.estimate.lap > 0 && ck.estimate.difficulty >= 1, 'a simple loop is raceable (' + ck.estimate.lap + ' s, difficulty ' + ck.estimate.difficulty + ')');
 const tn = RG.newTrack({}); tn.elements = []; ok(!RG.checks(RG.buildTrack(tn)).ok, 'no start: not raceable');
@@ -106,7 +113,7 @@ ok(!RG.checks(RG.buildTrack(tr)).checks.some(x => x.level === 'warn' && /PVC/.te
 // the sample RaceGOW track: a connected PVC structure, raceable, every gate an opening of it
 { const sm = RG.cleanTrack(RG.SAMPLES[0]()), Bs = RG.buildTrack(sm), cs = RG.checks(Bs);
   ok(cs.ok, 'the RaceGOW Track 8 sample is raceable (' + cs.checks.filter(x => x.level !== 'pass').map(x => x.text).join('; ') + ')');
-  const pipes = Bs.prims.filter(p => p.type === 'capsule'), ends = pipes.flatMap(p => [p.a, p.b]), joined = p => ends.filter(q => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < 0.01).length;
+  const pipes = Bs.objs.flatMap(o => o.prims).filter(p => p.type === 'capsule'), ends = pipes.flatMap(p => [p.a, p.b]), joined = p => ends.filter(q => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < 0.01).length;
   ok(pipes.length >= 20 && pipes.every(p => (p.a.y < 0.02 || joined(p.a) >= 2) && (p.b.y < 0.02 || joined(p.b) >= 2 || p.b.y > 1.2)), 'every pipe end sits on the floor, meets another pipe at a joint, or is a free post top');
   ok(Bs.seq.length >= 9, 'its route has ' + (Bs.seq.length - 1) + ' gates'); }
 

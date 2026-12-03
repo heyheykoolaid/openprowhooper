@@ -975,8 +975,365 @@
       ]
     };
   }
+  // The Galleria (owner, 2026-12-03: "the main racegow room is quite small … claustrophobic … the interior of a 3 story 90's shopping
+  // mall, and racegow tracks take place in a big atrium in the center"). x east, z south, metres. Three storeys (floors at 0, 5 and
+  // 10 m, the roof at 15) round a central court open to a skylight: the atrium, x -12..12, z -9..9, where tracks stand (centred on the
+  // origin like every room). Galleries ring it on the upper floors; shop rows north and south; two wings east and west to x ±48 with
+  // a light well, a crisscross of escalators at each end and a skylight; food court tables in the west wing, kiosks in the east, an
+  // anchor store's sign at each end; a glass elevator, palms in planters and benches round the atrium. All of it collides (shop
+  // glass, railings, columns, the escalators), except signs, lights, displays, fronds and banners. Built once and kept (`MALL`).
+  let MALL = null;
+  function buildMall() {
+    if (MALL) return MALL;
+    const objs = [];
+    let nid = 0;
+    const O = (nm, kind, extra = {}) => {
+      const o = { id: 'v' + nid++, name: nm, kind, prims: [], vis: [], ...extra };
+      objs.push(o);
+      return o;
+    };
+    const box = (o, c, h, mat, opts = {}) => {
+      const ry = opts.ry || 0,
+        rx = opts.rx || 0,
+        rz = opts.rz || 0;
+      if (!opts.noCollide) {
+        const b = S.makeBox(c, h, ry, rx, rz);
+        b.surf = opts.surf || (mat === 'mallGlass' ? SURF.glass : SURF.concrete);
+        o.prims.push(b);
+      }
+      o.vis.push({ shape: 'box', c, h, mat, euler: [rx, ry, rz], sign: !!opts.sign, glow: !!opts.glow });
+    };
+    const pipe = (o, a, b, r, mat, opts = {}) => {
+      if (!opts.noCollide) {
+        const p = S.makeCapsule(a, b, r);
+        p.surf = mat === 'mallGlass' ? SURF.glass : SURF.concrete;
+        o.prims.push(p);
+      }
+      o.vis.push({ shape: 'pipe', a, b, r, mat, glow: !!opts.glow });
+    };
+    // a rectangle [x0, x1, z0, z1] less axis-aligned holes: strips along x, each split along z
+    const minus = (R, holes) => {
+      const xs = [...new Set([R[0], R[1], ...holes.flatMap(h => [h[0], h[1]]).filter(x => x > R[0] && x < R[1])])].sort((a, b) => a - b),
+        out = [];
+      for (let i = 0; i + 1 < xs.length; i++) {
+        const a = xs[i],
+          b = xs[i + 1];
+        let iv = [[R[2], R[3]]];
+        for (const h of holes)
+          if (h[0] <= a && h[1] >= b)
+            iv = iv.flatMap(([z0, z1]) =>
+              h[3] <= z0 || h[2] >= z1 ? [[z0, z1]] : [...(h[2] > z0 ? [[z0, h[2]]] : []), ...(h[3] < z1 ? [[h[3], z1]] : [])]
+            );
+        for (const [z0, z1] of iv) {
+          const prev = out.find(r => r[1] === a && r[2] === z0 && r[3] === z1);
+          if (prev) prev[1] = b;
+          else out.push([a, b, z0, z1]);
+        }
+      }
+      return out;
+    };
+    const FL = [0, 5, 10],
+      ROOF = 15,
+      SLAB = 0.35,
+      CLEAR = 5 - SLAB;
+    const BLOCKS = [
+      [-16, 16, -22, 22],
+      [16, 48, -16, 16],
+      [-48, -16, -16, 16]
+    ];
+    const ATRIUM = [-12, 12, -9, 9],
+      WELL2 = s => (s > 0 ? [20, 44, -3, 3] : [-44, -20, -3, 3]),
+      WELL3 = s => (s > 0 ? [20, 35.3, -3, 3] : [-35.3, -20, -3, 3]);
+    const PAINT = ['mallTeal', 'mallMagenta', 'mallPurple', 'mallYellow', 'mallCoral', 'mallMint'];
+    const SIGNS = 12;
+
+    // ---- the shell: outer walls (kind 'wall', so the editor can cut them away) and partition walls at x ±16
+    const shell = O('Mall walls', 'wall');
+    const wallZ = (z, x0, x1) => box(shell, v3((x0 + x1) / 2, ROOF / 2, z), v3((x1 - x0) / 2 + 0.15, ROOF / 2, 0.15), 'mallWall');
+    const wallX = (x, z0, z1) => box(shell, v3(x, ROOF / 2, (z0 + z1) / 2), v3(0.15, ROOF / 2, (z1 - z0) / 2 + 0.15), 'mallWall');
+    wallZ(-22.15, -16, 16);
+    wallZ(22.15, -16, 16);
+    for (const s of [-1, 1]) {
+      wallZ(-16.15, s > 0 ? 16 : -48, s > 0 ? 48 : -16);
+      wallZ(16.15, s > 0 ? 16 : -48, s > 0 ? 48 : -16);
+      wallX(s * 48.15, -16, 16);
+    }
+    const inner = O('Shop walls', 'mall');
+    for (const s of [-1, 1])
+      for (const [z0, z1] of [
+        [-22, -7],
+        [7, 22]
+      ])
+        box(inner, v3(s * 16, ROOF / 2, (z0 + z1) / 2), v3(0.1, ROOF / 2, (z1 - z0) / 2), 'mallWall');
+
+    // ---- floors 2 and 3, and the roof
+    const floors = O('Upper floors', 'mall');
+    const roof = O('Roof', 'building');
+    for (const [li, Y] of [
+      [1, 5],
+      [2, 10]
+    ]) {
+      const holes = [ATRIUM, li === 1 ? WELL2(1) : WELL3(1), li === 1 ? WELL2(-1) : WELL3(-1)];
+      for (const B of BLOCKS)
+        for (const r of minus(B, holes)) {
+          const c = v3((r[0] + r[1]) / 2, 0, (r[2] + r[3]) / 2),
+            hx = (r[1] - r[0]) / 2,
+            hz = (r[3] - r[2]) / 2;
+          box(floors, v3(c.x, Y - SLAB / 2 - 0.01, c.z), v3(hx, SLAB / 2 - 0.01, hz), 'mallCeiling');
+          box(floors, v3(c.x, Y - 0.01, c.z), v3(hx, 0.01, hz), 'mallTerrazzo');
+        }
+    }
+    const skyHoles = [ATRIUM, WELL2(1), WELL2(-1)];
+    for (const B of BLOCKS)
+      for (const r of minus(B, skyHoles))
+        box(roof, v3((r[0] + r[1]) / 2, ROOF + 0.2, (r[2] + r[3]) / 2), v3((r[1] - r[0]) / 2, 0.2, (r[3] - r[2]) / 2), 'mallCeiling');
+    const sky = O('Skylights', 'building');
+    for (const H of skyHoles) {
+      box(sky, v3((H[0] + H[1]) / 2, ROOF + 0.05, (H[2] + H[3]) / 2), v3((H[1] - H[0]) / 2, 0.05, (H[3] - H[2]) / 2), 'mallGlass');
+    }
+    const frame = O('Skylight frames', 'mall');
+    for (const H of skyHoles) {
+      const step = 3;
+      for (let x = H[0]; x <= H[1] + 0.01; x += step)
+        pipe(frame, v3(x, ROOF - 0.08, H[2]), v3(x, ROOF - 0.08, H[3]), 0.06, 'mallSteel', { noCollide: true });
+      for (let z = H[2]; z <= H[3] + 0.01; z += step)
+        pipe(frame, v3(H[0], ROOF - 0.08, z), v3(H[1], ROOF - 0.08, z), 0.06, 'mallSteel', { noCollide: true });
+    }
+
+    // ---- the edges of the openings: glass railings with a teal top rail, a painted band and a neon tube under the edge
+    const rails = O('Railings', 'mall');
+    const edge = (Y, H, gaps = []) => {
+      const [x0, x1, z0, z1] = H,
+        o = 0.1,
+        band = Y === 5 ? 'mallPurple' : 'mallTeal',
+        neon = Y === 5 ? 'mallNeonPink' : 'mallNeonCyan';
+      const run = (axis, fixed, a, b, out) => {
+        // a railing along one edge from a to b, less the gaps [{ axis, fixed, a, b }]
+        let segs = [[a, b]];
+        for (const g of gaps)
+          if (g.axis === axis && Math.abs(g.fixed - fixed) < 0.01)
+            segs = segs.flatMap(([p, q]) =>
+              g.b <= p || g.a >= q ? [[p, q]] : [...(g.a > p ? [[p, g.a]] : []), ...(g.b < q ? [[g.b, q]] : [])]
+            );
+        for (const [p, q] of segs) {
+          if (q - p < 0.15) continue;
+          const m = (p + q) / 2,
+            l = (q - p) / 2,
+            at = (u, y) => (axis === 'x' ? v3(u, y, fixed + out * o) : v3(fixed + out * o, y, u));
+          box(rails, at(m, Y + 0.55), axis === 'x' ? v3(l, 0.55, 0.015) : v3(0.015, 0.55, l), 'mallGlass');
+          pipe(rails, at(p, Y + 1.12), at(q, Y + 1.12), 0.035, 'mallTeal');
+        }
+        const m = (a + b) / 2,
+          l = (b - a) / 2,
+          at = (u, y, d) => (axis === 'x' ? v3(u, y, fixed - out * d) : v3(fixed - out * d, y, u));
+        box(rails, at(m, Y - 0.2, 0.02), axis === 'x' ? v3(l, 0.2, 0.01) : v3(0.01, 0.2, l), band, { noCollide: true });
+        pipe(rails, at(a, Y - 0.5, 0.06), at(b, Y - 0.5, 0.06), 0.025, neon, { noCollide: true, glow: true });
+      };
+      run('x', z0, x0 - o, x1 + o, -1);
+      run('x', z1, x0 - o, x1 + o, 1);
+      run('z', x0, z0, z1, -1);
+      run('z', x1, z0, z1, 1);
+    };
+    edge(5, ATRIUM);
+    edge(10, ATRIUM);
+    for (const s of [-1, 1]) {
+      const end2 = s > 0 ? 44 : -44,
+        end3 = s > 0 ? 35.3 : -35.3;
+      edge(5, WELL2(s), [
+        { axis: 'z', fixed: end2, a: -1.9, b: -0.5 },
+        { axis: 'z', fixed: end2, a: 0.5, b: 1.9 }
+      ]);
+      edge(10, WELL3(s), [{ axis: 'z', fixed: end3, a: 0.5, b: 1.9 }]);
+    }
+
+    // ---- columns round the atrium and the wells
+    const cols = O('Columns', 'pillar');
+    const colAt = (x, z) => pipe(cols, v3(x, 0, z), v3(x, ROOF, z), 0.3, 'mallColumn');
+    for (const x of [-12.6, -4, 4, 12.6]) for (const z of [-9.6, 9.6]) colAt(x, z);
+    for (const x of [-12.6, 12.6]) colAt(x, 0);
+    for (const s of [-1, 1]) for (const x of [19.4, 44.6]) for (const z of [-3.6, 3.6]) colAt(s * x, z);
+
+    // ---- escalators: in each wing, floor 1 -> 2 rising toward the wing's end, then 2 -> 3 back toward the atrium beside it
+    const esc = O('Escalators', 'mall');
+    const escalator = (xLow, xHigh, yLow, z) => {
+      const dx = xHigh - xLow,
+        L = Math.hypot(dx, 5),
+        th = Math.atan2(5, Math.abs(dx)) * Math.sign(dx),
+        n = v3(-Math.sin(th), Math.cos(th), 0),
+        mid = v3((xLow + xHigh) / 2, yLow + 2.5, z);
+      box(esc, add(mid, mul(n, -0.25)), v3(L / 2 + 0.3, 0.25, 0.6), 'mallEscalator', { rz: th });
+      for (const sd of [-1, 1]) {
+        box(esc, add(add(mid, mul(n, 0.48)), v3(0, 0, sd * 0.62)), v3(L / 2, 0.45, 0.015), 'mallGlass', { rz: th });
+        const a = add(v3(xLow, yLow, z + sd * 0.62), mul(n, 0.95)),
+          b = add(v3(xHigh, yLow + 5, z + sd * 0.62), mul(n, 0.95));
+        pipe(esc, a, b, 0.035, 'mallRubber');
+        box(esc, add(add(mid, mul(n, -0.25)), v3(0, 0, sd * 0.66)), v3(L / 2 + 0.3, 0.45, 0.04), 'mallChrome', { rz: th, noCollide: true });
+      }
+    };
+    for (const s of [-1, 1]) {
+      escalator(s * 35.3, s * 44, 0, -1.2);
+      escalator(s * 44, s * 35.3, 5, 1.2);
+    }
+
+    // ---- shops: a glass front with a door, a fascia in a 90s colour, a lit sign, a display wall, a counter and two tables
+    const shops = O('Shops', 'mall');
+    let shopN = 0;
+    const row = (x0, x1, n, zF, zB) => {
+      const nz = Math.sign(zF - zB),
+        w = (x1 - x0) / n;
+      for (const Y of FL)
+        for (let k = 0; k < n; k++) {
+          const xa = x0 + k * w,
+            xb = xa + w,
+            mid = (xa + xb) / 2,
+            paint = PAINT[shopN % PAINT.length],
+            sign = 'mallSign' + ((shopN * 5 + (Y / 5) * 3) % SIGNS),
+            zm = (zF + zB) / 2;
+          shopN++;
+          if (k > 0) box(shops, v3(xa, Y + CLEAR / 2, zm), v3(0.08, CLEAR / 2, Math.abs(zF - zB) / 2), 'mallWall');
+          for (const [p, q] of [
+            [xa + 0.05, mid - 1.1],
+            [mid + 1.1, xb - 0.05]
+          ])
+            box(shops, v3((p + q) / 2, Y + 1.6, zF), v3((q - p) / 2, 1.6, 0.02), 'mallGlass');
+          box(shops, v3(mid, Y + 3.2 + (CLEAR - 3.2) / 2, zF), v3(w / 2, (CLEAR - 3.2) / 2, 0.12), paint);
+          box(shops, v3(mid, Y + 3.92, zF + nz * 0.16), v3(Math.min(3, w / 2 - 0.7), 0.42, 0.03), sign, {
+            noCollide: true,
+            sign: true,
+            ry: nz > 0 ? 0 : Math.PI
+          });
+          box(shops, v3(mid, Y + 1.9, zB + nz * 0.05), v3(w / 2 - 0.4, 1.3, 0.01), 'mallDisplay' + (shopN % 6), { noCollide: true });
+          box(shops, v3(mid, Y + 0.5, zB + nz * 2.2), v3(1.3, 0.5, 0.35), paint);
+          for (const sx of [-2.2, 2.2]) box(shops, v3(mid + sx, Y + 0.4, zm + nz * 0.6), v3(0.6, 0.4, 0.6), 'mallTable');
+          box(shops, v3(mid, Y + CLEAR - 0.03, zm), v3(0.6, 0.02, 0.3), 'lightPanel', { noCollide: true });
+        }
+    };
+    row(-16, 16, 4, -13, -22);
+    row(-16, 16, 4, 13, 22);
+    for (const s of [-1, 1]) {
+      const a = s > 0 ? 16 : -48,
+        b = s > 0 ? 48 : -16;
+      row(a, b, 4, -7, -16);
+      row(a, b, 4, 7, 16);
+    }
+
+    // ---- ceiling lights along the galleries and the wings
+    const lamps = O('Ceiling lights', 'mall');
+    for (const Y of FL) {
+      const top = Y + CLEAR - 0.03;
+      for (const s of [-1, 1]) {
+        for (let x = 19; x <= 46; x += 5)
+          for (const z of [-5, 5]) box(lamps, v3(s * x, top, z), v3(0.6, 0.02, 0.3), 'lightPanel', { noCollide: true });
+        if (Y < 10)
+          for (const z of [-11, 11])
+            for (let x = -14; x <= 14; x += 4) box(lamps, v3(x, top, z), v3(0.6, 0.02, 0.3), 'lightPanel', { noCollide: true });
+      }
+    }
+
+    // ---- the atrium: a glass elevator, palms in planters, benches, two banners from the skylight
+    const lift = O('Glass elevator', 'mall');
+    const LX = -10.8,
+      LZ = -7.8;
+    pipe(lift, v3(LX, 0, LZ), v3(LX, ROOF, LZ), 0.95, 'mallGlass');
+    for (const dx of [-0.6, 0.6]) pipe(lift, v3(LX + dx, 0, LZ), v3(LX + dx, ROOF, LZ), 0.04, 'mallSteel', { noCollide: true });
+    box(lift, v3(LX, 6.3, LZ), v3(0.62, 1.3, 0.62), 'mallChrome', { noCollide: true });
+    for (const Y of [0.05, 5, 10, ROOF - 0.05])
+      pipe(lift, v3(LX - 0.97, Y, LZ), v3(LX + 0.97, Y, LZ), 0.05, 'mallTeal', { noCollide: true });
+    const palm = (x, z) => {
+      const o = O('Palm', 'tree');
+      box(o, v3(x, 0.35, z), v3(0.8, 0.35, 0.8), 'mallPlanter');
+      const top = v3(x + 0.25, 5.4, z - 0.2);
+      pipe(o, v3(x, 0.7, z), top, 0.14, 'mallPalm');
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        box(o, add(top, v3(Math.cos(a) * 1.0, -0.25, Math.sin(a) * 1.0)), v3(1.1, 0.02, 0.24), 'mallFrond', {
+          noCollide: true,
+          ry: -a,
+          rz: -0.45
+        });
+      }
+    };
+    palm(10.8, 7.8);
+    palm(10.8, -7.8);
+    palm(-10.8, 7.8);
+    const benches = O('Benches', 'furniture');
+    for (const x of [-5.5, 5.5]) for (const z of [-8.2, 8.2]) box(benches, v3(x, 0.22, z), v3(1.0, 0.22, 0.3), 'mallBench');
+    const banners = O('Banners', 'decor');
+    for (const s of [-1, 1])
+      box(banners, v3(s * 11.3, 12, 0), v3(0.9, 2.8, 0.02), 'mallBanner' + (s > 0 ? 0 : 1), {
+        noCollide: true,
+        sign: true,
+        ry: s > 0 ? -Math.PI / 2 : Math.PI / 2
+      });
+
+    // ---- the wings: food court tables (west), kiosks (east), anchor signs at the ends
+    const food = O('Food court', 'furniture');
+    for (const x of [-23, -27, -31])
+      for (const z of [-4.5, 0, 4.5]) {
+        pipe(food, v3(x, 0, z), v3(x, 0.73, z), 0.05, 'mallChrome');
+        pipe(food, v3(x, 0.73, z), v3(x, 0.77, z), 0.55, 'mallTable');
+      }
+    box(food, v3(-20.05, 4.1, 0), v3(2.6, 0.4, 0.03), 'mallSignFood', { noCollide: true, sign: true, ry: -Math.PI / 2 });
+    const carts = O('Kiosks', 'furniture');
+    for (const x of [25, 31]) {
+      box(carts, v3(x, 0.5, 0), v3(1.0, 0.5, 0.6), 'mallMagenta');
+      box(carts, v3(x, 2.2, 0), v3(1.1, 0.04, 0.7), 'mallYellow');
+      for (const dx of [-0.95, 0.95]) pipe(carts, v3(x + dx, 1.0, 0), v3(x + dx, 2.18, 0), 0.03, 'mallChrome');
+    }
+    const anchors = O('Anchor stores', 'decor');
+    for (const s of [-1, 1]) {
+      const x = s * 47.98,
+        ry = s > 0 ? -Math.PI / 2 : Math.PI / 2;
+      box(anchors, v3(x, 1.7, 0), v3(5, 1.7, 0.01), 'mallGlass', { noCollide: true, ry });
+      box(anchors, v3(x - s * 0.02, 13.2, 0), v3(5, 0.9, 0.02), s > 0 ? 'mallSignAnchorE' : 'mallSignAnchorW', {
+        noCollide: true,
+        sign: true,
+        ry
+      });
+    }
+
+    const prims = [];
+    for (const o of objs)
+      for (const pr of o.prims) {
+        pr.owner = o.id;
+        prims.push(pr);
+      }
+    MALL = {
+      name: 'The Galleria',
+      indoor: true,
+      objs,
+      prims,
+      zones: [
+        { shape: 'zone', mat: 'mallTerrazzo', c: v3(0, 0.004, 0), h: v3(48, 0, 22) },
+        { shape: 'zone', mat: 'mallMedallion', c: v3(0, 0.006, 0), h: v3(8, 0, 8), once: true }
+      ],
+      floorSurf: SURF.tile,
+      size: { x: 96, z: 44, h: ROOF },
+      ceiling: ROOF,
+      trackArea: { x: 24, z: 18 },
+      spawn: { pos: v3(0, 0.03, 7), yaw: 0 },
+      bounds: { x: [-48, 48], z: [-22, 22] },
+      merge: true,
+      shellShadow: true,
+      sun: [9, 60, 13],
+      sky: 0xa9cfe9,
+      hemiGround: 0xd9cdbb,
+      lights: [
+        [0, 13, 0, { panel: false }],
+        [0, 3.8, 11.5, { panel: false }],
+        [32, 4.3, 0, { panel: false }],
+        [-32, 4.3, 0, { panel: false }]
+      ]
+    };
+    return MALL;
+  }
   const ROOMS = {
     __proto__: null,
+    mall: {
+      label: 'The Galleria (mall atrium)',
+      desc: 'A three-storey 90s shopping mall: tracks stand in the atrium, 24 x 18 m and 15 m up to the skylight',
+      build: buildMall
+    },
     livingroom: {
       label: 'Living room',
       desc: '7.2 x 5.4 m, 2.5 m ceiling: couch, coffee table, TV, bookshelf',
@@ -1071,6 +1428,7 @@
   // ------------------------------------------------------------------ tracks
   const stepId = st => String(st).replace(/!$/, '');
   const uid = (p = 'e') => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
+  const roomArea = R => R.trackArea || R.size; // where tracks stand: a mall's atrium, a room's whole floor
   function newTrack(opts = {}) {
     const preset = 'racegow',
       venue =
@@ -1078,7 +1436,7 @@
           ? { kind: 'map', map: String(opts.venue.map || 'moose') }
           : {
               kind: 'room',
-              room: ROOMS[opts.venue && opts.venue.room] ? opts.venue.room : 'livingroom',
+              room: ROOMS[opts.venue && opts.venue.room] ? opts.venue.room : 'mall',
               size: opts.venue && opts.venue.size
             };
     const t = {
@@ -1099,7 +1457,7 @@
     t.elements.push(
       newElement(
         'start',
-        venue.kind === 'room' ? { x: 0, y: 0, z: ROOMS[venue.room].build(venue.size).size.z / 2 - 1.4 } : { x: 0, y: 0, z: 0 }
+        venue.kind === 'room' ? { x: 0, y: 0, z: roomArea(ROOMS[venue.room].build(venue.size)).z / 2 - 1.4 } : { x: 0, y: 0, z: 0 }
       )
     );
     return t;
@@ -2043,7 +2401,7 @@
     ];
     route[8].y = +(U + 0.03).toFixed(4);
     return {
-      ...newTrack({ name: 'RaceGOW 5 - Track 8', by: 'sample', venue: { kind: 'room', room: 'garage' } }),
+      ...newTrack({ name: 'RaceGOW 5 - Track 8', by: 'sample', venue: { kind: 'room', room: 'mall' } }),
       elements: [st, ...els],
       route: route.map(e => e.id),
       tags: ['racegow', 'technical'],
@@ -2156,12 +2514,8 @@
       }
       route.push(o.e.id + (dir === o.dir ? '' : '!'));
     });
-    const room = {
-      x: Math.max(8, r4((Math.max(...us) - Math.min(...us)) * U + 6)),
-      z: Math.max(7, r4((Math.max(...vs) - Math.min(...vs)) * U + 6)),
-      h: Math.max(3, Math.ceil((top + 3) * U + 0.4))
-    };
-    const t = newTrack({ name: L.name || 'RaceGOW', by: L.designer || 'RaceGOW', venue: { kind: 'room', room: 'empty', size: room } });
+    // every layout stands in the mall's atrium (owner, 2026-12-03; it had a bare room sized round it)
+    const t = newTrack({ name: L.name || 'RaceGOW', by: L.designer || 'RaceGOW', venue: { kind: 'room', room: 'mall' } });
     return { ...t, id: 'rgl-' + id0, elements: els, route, tags: ['racegow', 'technical'], laps: 3, created: '' };
   }
   // the layouts that ship: the build puts the file in window.PW_RG_LAYOUTS; Node reads it from the repo
