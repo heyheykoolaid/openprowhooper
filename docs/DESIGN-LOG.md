@@ -1566,3 +1566,12 @@ buttons, the picked trick named on the button. **Open**: which to build; whether
 - **Not built** from the brief: its race modes, swaying banners, falling debris, dust that cuts visibility (the world is static; the shafts
   are drawn only).
 - **Open**: the owner's look at the mall (too dark?); the race modes; whether unclicked gates should drop out of a lap built with the Lap tool.
+
+## 2026-12-03 — Does the Donkey Loop rule match the book? (owner asked; nothing changed)
+- **Book**: a Maverick loop; during it a 180 pitch down to invert, a 360 yaw spin, then complete the loop.
+- **Rule** (`OBSTACLE_TRICKS`, draft): `P-~180 Ya360i P*~180` with under, over, under of one object. The shape matches: pitch down to
+  inverted, a 360 yaw while upside down, a half flip to finish, round one object. On 2026-12-02's check all 3 confirmed Donkey Loops were
+  called (their yaw read 297-482 deg).
+- **Looser than the book**: it does not check the Maverick part (the climb and the start of the loop flown upright, looking forward), when
+  the pitch down happens relative to the pass over, or which way it finishes. Offered: tighten like Mavvelmann (upright and travelling
+  backward up to the flick, the flick near the over pass, out under the object). Open: the owner's call; 2 pilots, 6 confirmations so far.
