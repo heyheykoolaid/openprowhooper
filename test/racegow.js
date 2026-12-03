@@ -91,9 +91,35 @@ const cv = RG.cleanTrack(v1); ok(cv.format === 'pro-whooper-track/2' && cv.prese
 { const M = RG.ROOMS.mall.build(); ok(RG.newTrack({}).venue.room === 'mall' && RG.SAMPLES.every(f => f().venue.room === 'mall'), 'new tracks and every sample are in the mall');
   ok(M === RG.ROOMS.mall.build() && M.prims.length > 300 && M.trackArea.x >= 24, 'the mall is built once, big, with an atrium for tracks');
   const inAtrium = p => { const b = p.type === 'capsule' ? { x0: Math.min(p.a.x, p.b.x) - p.r, x1: Math.max(p.a.x, p.b.x) + p.r, z0: Math.min(p.a.z, p.b.z) - p.r, z1: Math.max(p.a.z, p.b.z) + p.r } : null; return b && b.x1 > -4.5 && b.x0 < 4.5 && b.z1 > -4.5 && b.z0 < 4.5; };
-  ok(!M.prims.some(p => p.type === 'capsule' && inAtrium(p)) && !M.prims.some(p => p.c && Math.abs(p.c.x) < 4.5 && Math.abs(p.c.z) < 4.5 && p.c.y < 6), 'nothing of the mall stands in the middle of the atrium');
-  let worst = 0; for (const f of RG.SAMPLES) { const B = RG.buildTrack(RG.cleanTrack(f())); for (const o of B.objs) for (const p of o.prims) { const pts = p.type === 'capsule' ? [p.a, p.b] : [p.c]; for (const q of pts) worst = Math.max(worst, Math.abs(q.x), Math.abs(q.z)); } }
+  ok(!M.prims.some(p => p.type === 'capsule' && inAtrium(p) && Math.min(p.a.y, p.b.y) < 6) && !M.prims.some(p => p.c && Math.abs(p.c.x) < 4.5 && Math.abs(p.c.z) < 4.5 && p.c.y < 6), 'nothing of the mall stands in the middle of the atrium');
+  let worst = 0; for (const f of RG.SAMPLES) { const t0 = f(); if (!/^RaceGOW/.test(t0.name)) continue; const B = RG.buildTrack(RG.cleanTrack(t0)); for (const o of B.objs) for (const p of o.prims) { const pts = p.type === 'capsule' ? [p.a, p.b] : [p.c]; for (const q of pts) worst = Math.max(worst, Math.abs(q.x), Math.abs(q.z)); } }
   ok(worst < 6, 'every sample fits well inside the atrium (furthest part ' + worst.toFixed(1) + ' m from the centre)'); }
+// the Atrium Circuit (owner, 2026-12-03): a lap round the whole dead mall, raceable, every opening clear of the mall
+{ const t = RG.cleanTrack(RG.SAMPLES[RG.SAMPLES.length - 1]()), B = RG.buildTrack(t), c = RG.checks(B), M = RG.ROOMS.mall.build();
+  ok(t.name === 'The Atrium Circuit' && c.ok && B.seq.length === 20, 'the Atrium Circuit is raceable (' + B.seq.length + ' steps)');
+  const clear = B.seq.every(st => { const cc = RG.stepCentre(st); return M.prims.every(p => S.primDist(p, cc) > 0.45); });
+  ok(clear, 'every Atrium Circuit opening is clear of the mall'); }
+// the grid (owner, 2026-12-03): pipes on the lattice, faces they close, painting gates (joining, wiping), the way through
+{ const t = RG.cleanTrack(RG.SAMPLES[1]()), G = RG.gridOf(t), segs = RG.gridSegs(t, G);
+  ok(segs.length === t.elements.filter(e => e.type === 'pvcPipe').length && G.U > 0.6 && G.U < 0.62, 'a layout\'s pipes all lie on its grid (' + segs.length + ')');
+  const E = RG.gridEdges(segs); let closed = 0; for (const ax of ['x', 'z']) for (let c = -5; c <= 5; c++) for (let a = -5; a <= 5; a++) for (let b = 0; b < 5; b++) if (RG.faceClosed({ ax, c, a, b }, E)) closed++;
+  ok(closed > 0, 'the pipes close some faces (' + closed + ')');
+  for (const ax of ['x', 'y', 'z']) {
+    const tr = JSON.parse(JSON.stringify(t)); tr.route = [];
+    const f = { ax, c: 1, a: 0, b: 1 }, id = RG.gridPaint(tr, G, f), e = tr.elements.find(x => x.id === id), cp = RG.elementParts(e, { section: G.U }).gates[0];
+    const q = RG.faceCorners(G, f), m = q.reduce((s2, p) => ({ x: s2.x + p.x / 4, y: s2.y + p.y / 4, z: s2.z + p.z / 4 }), { x: 0, y: 0, z: 0 }), d = RG.faceFwd(ax);
+    const p0 = { x: m.x - d.x * 0.1, y: m.y - d.y * 0.1, z: m.z - d.z * 0.1 }, p1 = { x: m.x + d.x * 0.1, y: m.y + d.y * 0.1, z: m.z + d.z * 0.1 };
+    ok(RG.crossing(cp, p0, p1) === 1 && RG.crossing(cp, p1, p0) === -1, 'a painted ' + ax + ' face counts flown through its way, and the other way is the other way');
+    RG.gridPaint(tr, G, { ax, c: 1, a: 1, b: 1 }); RG.gridPaint(tr, G, { ax, c: 1, a: 3, b: 1 });
+    const gs = tr.elements.filter(x => x.gsq);
+    ok(gs.length === 2 && gs.find(x => x.id === id).gsq.sq.length === 2 && JSON.stringify(RG.cleanTrack(tr).elements.find(x => x.id === id).gsq.sq) === '[[0,1],[1,1]]', ax + ': a touching square joins the gate, one apart starts another, the squares survive cleaning');
+    tr.route = [id, id + '!']; RG.gridPaint(tr, G, { ax, c: 1, a: 0, b: 1 }); RG.gridPaint(tr, G, { ax, c: 1, a: 1, b: 1 });
+    ok(!tr.elements.some(x => x.id === id) && tr.route.length === 0, ax + ': wiping the last square removes the gate and its steps');
+  }
+  const tp = JSON.parse(JSON.stringify(t)), n0 = tp.elements.length; RG.gridPipe(tp, G, [0, 0, 0], [0, 0, 6]); RG.gridPipe(tp, G, [0, 0, 0], [0, 3, 0]);
+  const segs2 = RG.gridSegs(tp, G);
+  ok(tp.elements.length === n0 + 3 && segs2.some(s2 => s2.ax === 2 && Math.abs(s2.b[2] - s2.a[2]) === 4) && segs2.some(s2 => s2.ax === 1 && Math.abs(s2.b[1] - s2.a[1]) === 3), 'a pipe drawn 6 sections along z is cut into 4 + 2, one up stands 3 high, both on the grid');
+  ok(RG.gridPipe(tp, G, [0, 0, 0], [1, 1, 0]).length === 0, 'no pipe off the grid\'s lines'); }
 // --- checks ("Make raceable")
 const ck = RG.checks(B); ok(ck.ok && ck.estimate.lap > 0 && ck.estimate.difficulty >= 1, 'a simple loop is raceable (' + ck.estimate.lap + ' s, difficulty ' + ck.estimate.difficulty + ')');
 const tn = RG.newTrack({}); tn.elements = []; ok(!RG.checks(RG.buildTrack(tn)).ok, 'no start: not raceable');
@@ -140,7 +166,7 @@ ok(df.pos.z < dn.pos.z - 0.05, 'fan zone pushes the quad (' + (df.pos.z - dn.pos
 // --- the real RaceGOW layouts (tracks/racegow/layouts.json): every one imports, cleans, builds, and its lap can be flown
 // pass by pass; the geometry is checked against the file with this test's own arithmetic (u, v, z -> x, y up, -v)
 {
-  ok(RG.LAYOUTS.length === 25, '25 layouts ship (' + RG.LAYOUTS.length + ')'); ok(RG.SAMPLES.length === 26, 'samples: Track 8 and the 25');
+  ok(RG.LAYOUTS.length === 25, '25 layouts ship (' + RG.LAYOUTS.length + ')'); ok(RG.SAMPLES.length === 27, 'samples: Track 8, the 25 and the Atrium Circuit');
   let passes = 0, repeats = 0, revs = 0, shaped = 0;
   for (const L of RG.LAYOUTS) {
     let T; try { T = RG.fromLayout(L); } catch (err) { ok(false, L.id + ' imports: ' + err.message); continue; }

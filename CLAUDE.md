@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -211,21 +211,49 @@ front-left arm and leg, posts of 1 / 2.25 / 2 / 3.5 / 2 sections, a top bar; eve
 the openings the animation lights up; test/racegow.js checks it is raceable and that every pipe end meets the floor,
 another pipe, or is a free post top. The editor's palette: category tabs, then the blocks in their own tinted panel.
 
-**The Galleria, RaceGOW's default venue** (owner, 2026-12-03: "the main racegow room is quite small … claustrophobic … the interior of a
-3 story 90's shopping mall, and racegow tracks take place in a big atrium in the center"; `buildMall` / `ROOMS.mall` in racegow.js,
-`rgMallMats` / `RG_DENS` in raceedit.js; test/racegow.js): a room like the others (`venue: { kind: 'room', room: 'mall' }`), first in the
-picker and the default for new tracks; the 25 layouts and Track 8 stand in it (their bare sized rooms are gone; saved copies move once,
-`store 'rg.mall'`; the hash includes the venue, so their old bests no longer match). x east, z south: floors at 0 / 5 / 10 m, the roof at 15;
-the atrium x -12..12, z -9..9 open to a skylight (`trackArea`: the editor frames it, a new track's start is 1.4 m in from its edge); galleries
-on floors 2 and 3 with glass railings, painted bands and neon under the edges; shop rows north and south and two wings to x ±48 (light wells,
-a crisscross of escalators at each end, skylights); 72 shops (glass front with a door, fascia, a lit sign from 12 invented 90s names, a
-display wall, counter, tables); a glass elevator, three palms, benches and two banners in the atrium (the middle 9 x 9 m kept clear); food
-court (west) and kiosks (east), anchor signs HOLLOWAY'S / SUPERSAVE. Everything collides except signs, lights, displays, fronds and banners.
-Built once (`MALL`), ~700 colliders, ~1200 drawn pieces merged by material (`E.merge`); slabs and roof cast shadows (`shellShadow`), the sun
-comes down through the skylights (`E.sun`), the sky colour shows through them (`E.sky`), the hemisphere's ground colour is pale
-(`hemiGround`), four real lights without panels (`[x, y, z, { panel: false }]`), zones may be drawn `once` (the atrium medallion).
-**Fixed on the way**: the bloom pass drew a colour background as it was, so a sky colour lit the whole picture white (`bloomRender` now hides
-`scene.background` for its black pass; outdoor maps were not affected only because their sky is a mesh).
+**The Galleria, RaceGOW's default venue, now a dead mall** (owner, 2026-12-03: first "the interior of a 3 story 90's shopping mall,
+and racegow tracks take place in a big atrium in the center", then "dial back the 90's theme … it's so hard to see the racegow gates
+against the signs … can we make it an abandoned mall?" with a level brief; `buildMall` / `ROOMS.mall` in racegow.js, `rgMallMats` /
+`rgMallTick` / `RG_DENS` / `RGA` (sound) in raceedit.js; test/racegow.js): a room like the others (`venue: { kind: 'room', room: 'mall' }`),
+first in the picker and the default for new tracks; the 25 layouts and Track 8 stand in its atrium (their bare sized rooms are gone; saved
+copies moved once, `store 'rg.mall'`; the hash includes the venue). x east, z south: floors at 0 / 5 / 10 m, roof 15; the atrium x -12..12,
+z -9..9 (`trackArea`; its middle 9 x 9 m kept clear), galleries on floors 2 and 3, shop rows north and south, wings to x ±48 with light wells
+and a crisscross of escalators at each end (fixed: floor 3's opening now sits over the 2 -> 3 escalator, `WELL3`, so it lands on floor, not
+in the void), skylights. **Abandoned**: grimy terrazzo, stained ceiling, faded paint, dark open storefronts (glass gone, a mullion either side
+of the old door, some shutters down or half down, signs faded with letters missing, some fallen or hanging), tipped tables, fallen tiles;
+railings are posts and rails with a few panes left and bent stretches; escalators rusted skeletons; the elevator a steel frame with its car
+stuck; dead palms (one planter tipped); a **dead fountain** at x -8 (its bowl an octagon of boxes: a capsule's round cap had stood 0.9 m
+above it, as the food-court table tops did); the **atrium bridge** on floor 3 at x 4.8..7.2; an old **mobile** under the skylight; about a
+quarter of the atrium's skylight panes **fallen in** (`fallen`; debris round the atrium's edge only, an invisible lid 1.6 m over the roof),
+each with a **shaft of light** following the sun (`mallShaft`: a box with 0..1 faces, additive, fading to the floor); most ceiling tubes dead,
+a few on, a few flickering (`mallTubeFlicker`, `rgMallTick` from `rgLedTick`); green EXIT signs and red emergency lamps glow; the walls
+between floor 1's north-row shops at x ±8 are broken through. Light: `E.hemi` / `E.sunPower` / `E.fog` / light `k` (used only with the track's
+lighting "As built"), `E.sky`. **Sound** (`rgAmbSet` / `rgAmbTick`, `E.ambient: 'deadmall'`, while racing): an echo send on the game's sound
+(0.23 / 0.41 s, feedback 0.42), drips, groans, a rattle. Built once (`MALL`), ~1500 colliders, ~2100 drawn pieces merged by material.
+**The bloom pass** hides `scene.background` for its black pass (a colour background had lit the whole picture white).
+**The Atrium Circuit** (`sampleAtrium`, the 27th sample, id `rgl-atrium`, gates `rgac*`): the brief's lap: start / finish over the fountain,
+the food court, a wide gate under the first escalator, up the floor 2 -> 3 escalator through three gates between its handrails, two gates
+over the floor-3 walkway, the bridge, a four-gate spiral round the mobile, the big drop, into a shop, through the broken wall, out of the next,
+back to the fountain. Every opening clears the mall by 0.45 m (test). Not built from the brief: its race modes (Vertical Only, Storefront
+Trial, Ghost Echo, Dust Storm, Abandonment Chaos), moving banners, falling debris.
+**Invisible gates show faintly while racing** (owner, same day): checkpoints, painted gates and invisible start lines draw their opening at
+10 % with an outline (`pm.userData.faint`, the LineLoop in `rgElementMesh`), the next one at 38 % (raceVisuals).
+
+**Building on the grid** (owner, 2026-12-03: "what if like, the world worked on a grid space … place the pipes, then the pipes create an
+invisible 'face' which can be created as a gate, or even open space/squares can be gates, too, which could be 'painted'"; then "24 inches,
+show faintly, yes" (flat faces for dives); src/rggrid.js (`GRID`, `gridBar`, `gridAct`, `gridDraw`, `gridAdopt`, `gridNodePick`,
+`gridFacePick`, `gridGatePick`), the pure part in racegow.js (`gridOf`, `gridSegs`, `gridEdges`, `faceEdges`, `faceClosed`, `faceCorners`,
+`faceFwd`, `faceGate`, `gridPaint`, `gridPipe`); test/racegow.js): the race editor's **Grid** group. The lattice is the track's section
+(24 in) from an origin read off its PVC (`gridOf`: the commonest offset of pipe ends; layouts centred on half sections line up). **▦ Pipe**:
+click a lattice point, then another straight along x, z or up: a pipe (cut into pieces of at most 4 sections); it carries on from the second
+point; Esc / right-click lets go. **▧ Paint**: click a square next to the structure (closed by pipes, or with two sides on pipes or the
+floor, or touching a painted square) or open space beside it: a gate (a `checkpoint` with `gsq` { ax 'x' | 'y' | 'z', c, o, sq } and the
+`cells` made from it, kept by `cleanTrack`); squares touching on one plane join one gate (16 at most); clicking a painted square wipes it,
+and the last square takes the gate and its steps with it. Openings closed by pipes are outlined faintly. The layouts' own checkpoints become
+painted gates the first time (`gridAdopt`; their geometry unchanged). **⟳ Lap**: click gates in the order flown; each step is flown the way
+the camera looks through it (`!` the other way); Shift-click flips the last step, Ctrl-click takes it off, New lap clears; gates not clicked
+still come at the end (as routes always did). A face's own way: -x for 'x', -z for 'z', up for 'y'. Checked in a headless browser (pipes,
+paint, lap with a flip); not used by hand.
 
 ## Blackbox Lab (src/bblab.js)
 Reads logs and `diff all` from the quad over USB (or picks log files), replays them, and saves them to the pilot's computer

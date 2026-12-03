@@ -975,18 +975,23 @@
       ]
     };
   }
-  // The Galleria (owner, 2026-12-03: "the main racegow room is quite small … claustrophobic … the interior of a 3 story 90's shopping
-  // mall, and racegow tracks take place in a big atrium in the center"). x east, z south, metres. Three storeys (floors at 0, 5 and
-  // 10 m, the roof at 15) round a central court open to a skylight: the atrium, x -12..12, z -9..9, where tracks stand (centred on the
-  // origin like every room). Galleries ring it on the upper floors; shop rows north and south; two wings east and west to x ±48 with
-  // a light well, a crisscross of escalators at each end and a skylight; food court tables in the west wing, kiosks in the east, an
-  // anchor store's sign at each end; a glass elevator, palms in planters and benches round the atrium. All of it collides (shop
-  // glass, railings, columns, the escalators), except signs, lights, displays, fronds and banners. Built once and kept (`MALL`).
+  // The Galleria, abandoned (owner, 2026-12-03: first "the interior of a 3 story 90's shopping mall, and racegow tracks take place in a big
+  // atrium in the center", then "dial back the 90's theme … it's so hard to see the racegow gates against the signs … can we make it an
+  // abandoned mall?", with a level brief: a dead mall's atrium, a dirty, partly collapsed skylight, a few working tubes and exit signs,
+  // overturned planters, a dead fountain, dark open storefronts, bridges and escalator skeletons, dust in the light). x east, z south,
+  // metres. Three storeys (floors at 0, 5 and 10 m, the roof at 15) round a central court open to a skylight: the atrium, x -12..12,
+  // z -9..9, where tracks stand (centred on the origin like every room; its middle 9 x 9 m is kept clear). Galleries ring it on the upper
+  // floors; shop rows north and south; two wings east and west to x ±48 with light wells, a crisscross of escalators at each end (1 -> 2
+  // rising toward the wing's end, 2 -> 3 back toward the atrium beside it, landing on floor) and skylights. A pedestrian bridge crosses
+  // the atrium on floor 3 at x 6; an old mobile hangs under the skylight; the dead fountain stands at x -8. Everything collides except
+  // signs, tubes, displays, fronds, shards, banners and the dust in the light. Built once and kept (`MALL`).
   let MALL = null;
   function buildMall() {
     if (MALL) return MALL;
     const objs = [];
-    let nid = 0;
+    let nid = 0,
+      seed = 7349;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; // its own stream: the layout is the same every time
     const O = (nm, kind, extra = {}) => {
       const o = { id: 'v' + nid++, name: nm, kind, prims: [], vis: [], ...extra };
       objs.push(o);
@@ -998,15 +1003,15 @@
         rz = opts.rz || 0;
       if (!opts.noCollide) {
         const b = S.makeBox(c, h, ry, rx, rz);
-        b.surf = opts.surf || (mat === 'mallGlass' ? SURF.glass : SURF.concrete);
+        b.surf = opts.surf || SURF.concrete;
         o.prims.push(b);
       }
-      o.vis.push({ shape: 'box', c, h, mat, euler: [rx, ry, rz], sign: !!opts.sign, glow: !!opts.glow });
+      if (!opts.noDraw) o.vis.push({ shape: 'box', c, h, mat, euler: [rx, ry, rz], sign: !!opts.sign, glow: !!opts.glow });
     };
     const pipe = (o, a, b, r, mat, opts = {}) => {
       if (!opts.noCollide) {
         const p = S.makeCapsule(a, b, r);
-        p.surf = mat === 'mallGlass' ? SURF.glass : SURF.concrete;
+        p.surf = SURF.concrete;
         o.prims.push(p);
       }
       o.vis.push({ shape: 'pipe', a, b, r, mat, glow: !!opts.glow });
@@ -1043,9 +1048,20 @@
     ];
     const ATRIUM = [-12, 12, -9, 9],
       WELL2 = s => (s > 0 ? [20, 44, -3, 3] : [-44, -20, -3, 3]),
-      WELL3 = s => (s > 0 ? [20, 35.3, -3, 3] : [-35.3, -20, -3, 3]);
-    const PAINT = ['mallTeal', 'mallMagenta', 'mallPurple', 'mallYellow', 'mallCoral', 'mallMint'];
+      WELL3 = s =>
+        s > 0
+          ? [
+              [20, 30, -3, 3],
+              [35.3, 44, -3, 3]
+            ]
+          : [
+              [-30, -20, -3, 3],
+              [-44, -35.3, -3, 3]
+            ],
+      BRIDGE = [4.8, 7.2]; // the atrium bridge on floor 3, along z
+    const PAINT = ['mallFade0', 'mallFade1', 'mallFade2', 'mallFade3', 'mallFade4', 'mallFade5'];
     const SIGNS = 12;
+    const sun = norm(v3(9, 60, 13)); // the same direction as the room's sun (E.sun): the dust in the light follows it
 
     // ---- the shell: outer walls (kind 'wall', so the editor can cut them away) and partition walls at x ±16
     const shell = O('Mall walls', 'wall');
@@ -1073,7 +1089,7 @@
       [1, 5],
       [2, 10]
     ]) {
-      const holes = [ATRIUM, li === 1 ? WELL2(1) : WELL3(1), li === 1 ? WELL2(-1) : WELL3(-1)];
+      const holes = [ATRIUM, ...(li === 1 ? [WELL2(1), WELL2(-1)] : [...WELL3(1), ...WELL3(-1)])];
       for (const B of BLOCKS)
         for (const r of minus(B, holes)) {
           const c = v3((r[0] + r[1]) / 2, 0, (r[2] + r[3]) / 2),
@@ -1087,28 +1103,48 @@
     for (const B of BLOCKS)
       for (const r of minus(B, skyHoles))
         box(roof, v3((r[0] + r[1]) / 2, ROOF + 0.2, (r[2] + r[3]) / 2), v3((r[1] - r[0]) / 2, 0.2, (r[3] - r[2]) / 2), 'mallCeiling');
+    // skylights: grimy panes in a steel grid; over the atrium about a quarter of them have fallen in (light and dust come through), and a
+    // lid you cannot see 1.5 m above stops you flying out into the sky
     const sky = O('Skylights', 'building');
-    for (const H of skyHoles) {
-      box(sky, v3((H[0] + H[1]) / 2, ROOF + 0.05, (H[2] + H[3]) / 2), v3((H[1] - H[0]) / 2, 0.05, (H[3] - H[2]) / 2), 'mallGlass');
-    }
     const frame = O('Skylight frames', 'mall');
+    const dust = O('Light through the skylight', 'decor');
+    const fallen = [];
     for (const H of skyHoles) {
-      const step = 3;
+      const step = 3,
+        atr = H === ATRIUM;
+      for (let x = H[0]; x < H[1] - 0.01; x += step)
+        for (let z = H[2]; z < H[3] - 0.01; z += step) {
+          const cx = x + step / 2,
+            cz = z + step / 2,
+            gone = atr && rnd() < 0.26 && !(Math.abs(cx) < 1.6 && Math.abs(cz) < 1.6); // not over the mobile's hook
+          if (gone) {
+            fallen.push([cx, cz]);
+            const L = ROOF / sun.y,
+              c = sub(v3(cx, ROOF, cz), mul(sun, L / 2)),
+              sz = Math.sqrt(1 - sun.x * sun.x);
+            box(dust, c, v3(1.25, L / 2, 1.25), 'mallShaft', {
+              noCollide: true,
+              sign: true,
+              rz: Math.asin(-sun.x),
+              rx: Math.atan2(sun.z / sz, sun.y / sz)
+            });
+          } else box(sky, v3(cx, ROOF + 0.05, cz), v3(step / 2, 0.05, step / 2), 'mallGlassDirty', { surf: SURF.glass });
+        }
       for (let x = H[0]; x <= H[1] + 0.01; x += step)
         pipe(frame, v3(x, ROOF - 0.08, H[2]), v3(x, ROOF - 0.08, H[3]), 0.06, 'mallSteel', { noCollide: true });
       for (let z = H[2]; z <= H[3] + 0.01; z += step)
         pipe(frame, v3(H[0], ROOF - 0.08, z), v3(H[1], ROOF - 0.08, z), 0.06, 'mallSteel', { noCollide: true });
     }
+    box(sky, v3(0, ROOF + 1.6, 0), v3(12, 0.1, 9), 'mallGlassDirty', { noDraw: true });
 
-    // ---- the edges of the openings: glass railings with a teal top rail, a painted band and a neon tube under the edge
+    // ---- the edges of the openings: the glass is gone; posts, a top rail and a mid rail remain (with a few gaps), a faded band under
+    // the edge and the dead neon tube that ran along it
     const rails = O('Railings', 'mall');
     const edge = (Y, H, gaps = []) => {
       const [x0, x1, z0, z1] = H,
         o = 0.1,
-        band = Y === 5 ? 'mallPurple' : 'mallTeal',
-        neon = Y === 5 ? 'mallNeonPink' : 'mallNeonCyan';
+        band = Y === 5 ? 'mallFade2' : 'mallFade0';
       const run = (axis, fixed, a, b, out) => {
-        // a railing along one edge from a to b, less the gaps [{ axis, fixed, a, b }]
         let segs = [[a, b]];
         for (const g of gaps)
           if (g.axis === axis && Math.abs(g.fixed - fixed) < 0.01)
@@ -1117,25 +1153,38 @@
             );
         for (const [p, q] of segs) {
           if (q - p < 0.15) continue;
-          const m = (p + q) / 2,
-            l = (q - p) / 2,
-            at = (u, y) => (axis === 'x' ? v3(u, y, fixed + out * o) : v3(fixed + out * o, y, u));
-          box(rails, at(m, Y + 0.55), axis === 'x' ? v3(l, 0.55, 0.015) : v3(0.015, 0.55, l), 'mallGlass');
-          pipe(rails, at(p, Y + 1.12), at(q, Y + 1.12), 0.035, 'mallTeal');
+          const at = (u, y) => (axis === 'x' ? v3(u, y, fixed + out * o) : v3(fixed + out * o, y, u)),
+            n = Math.max(1, Math.round((q - p) / 1.5));
+          for (let i = 0; i <= n; i++) pipe(rails, at(p + ((q - p) * i) / n, Y), at(p + ((q - p) * i) / n, Y + 1.1), 0.03, 'mallSteel');
+          if (rnd() < 0.12 && q - p > 4) {
+            // a bent, broken stretch: the top rail sags to the floor half way along
+            const m = p + (q - p) * (0.3 + rnd() * 0.4);
+            pipe(rails, at(p, Y + 1.1), at(m, Y + 1.1), 0.035, 'mallSteel');
+            pipe(rails, at(m, Y + 1.1), at(m + 1.2, Y + 0.1), 0.035, 'mallSteel');
+            pipe(rails, at(m + 1.4, Y + 1.1), at(q, Y + 1.1), 0.035, 'mallSteel');
+          } else pipe(rails, at(p, Y + 1.1), at(q, Y + 1.1), 0.035, 'mallSteel');
+          pipe(rails, at(p, Y + 0.55), at(q, Y + 0.55), 0.02, 'mallSteel');
+          for (let u = p + 0.75; u < q - 0.75; u += 1.5)
+            if (rnd() < 0.15)
+              box(rails, at(u, Y + 0.55), axis === 'x' ? v3(0.7, 0.5, 0.012) : v3(0.012, 0.5, 0.7), 'mallGlassOld', { surf: SURF.glass });
         }
         const m = (a + b) / 2,
           l = (b - a) / 2,
           at = (u, y, d) => (axis === 'x' ? v3(u, y, fixed - out * d) : v3(fixed - out * d, y, u));
         box(rails, at(m, Y - 0.2, 0.02), axis === 'x' ? v3(l, 0.2, 0.01) : v3(0.01, 0.2, l), band, { noCollide: true });
-        pipe(rails, at(a, Y - 0.5, 0.06), at(b, Y - 0.5, 0.06), 0.025, neon, { noCollide: true, glow: true });
+        pipe(rails, at(a, Y - 0.5, 0.06), at(b, Y - 0.5, 0.06), 0.025, 'mallTubeOld', { noCollide: true });
       };
       run('x', z0, x0 - o, x1 + o, -1);
       run('x', z1, x0 - o, x1 + o, 1);
       run('z', x0, z0, z1, -1);
       run('z', x1, z0, z1, 1);
     };
+    const bridgeGaps = [
+      { axis: 'x', fixed: -9, a: BRIDGE[0], b: BRIDGE[1] },
+      { axis: 'x', fixed: 9, a: BRIDGE[0], b: BRIDGE[1] }
+    ];
     edge(5, ATRIUM);
-    edge(10, ATRIUM);
+    edge(10, ATRIUM, bridgeGaps);
     for (const s of [-1, 1]) {
       const end2 = s > 0 ? 44 : -44,
         end3 = s > 0 ? 35.3 : -35.3;
@@ -1143,17 +1192,28 @@
         { axis: 'z', fixed: end2, a: -1.9, b: -0.5 },
         { axis: 'z', fixed: end2, a: 0.5, b: 1.9 }
       ]);
-      edge(10, WELL3(s), [{ axis: 'z', fixed: end3, a: 0.5, b: 1.9 }]);
+      edge(10, WELL3(s)[0]);
+      edge(10, WELL3(s)[1], [{ axis: 'z', fixed: end3, a: 0.5, b: 1.9 }]);
     }
 
-    // ---- columns round the atrium and the wells
+    // ---- the atrium bridge (floor 3, x 4.8..7.2): a deck with rails, ends resting on the galleries
+    const bridge = O('Atrium Bridge', 'mall');
+    box(bridge, v3((BRIDGE[0] + BRIDGE[1]) / 2, 10 - SLAB / 2, 0), v3((BRIDGE[1] - BRIDGE[0]) / 2, SLAB / 2, 9.3), 'mallCeiling');
+    box(bridge, v3((BRIDGE[0] + BRIDGE[1]) / 2, 10.01, 0), v3((BRIDGE[1] - BRIDGE[0]) / 2, 0.01, 9.3), 'mallTerrazzo', { noCollide: true });
+    for (const x of [BRIDGE[0] + 0.06, BRIDGE[1] - 0.06]) {
+      for (let z = -9; z <= 9.01; z += 1.5) pipe(bridge, v3(x, 10, z), v3(x, 11.1, z), 0.03, 'mallSteel');
+      pipe(bridge, v3(x, 11.1, -9.2), v3(x, 11.1, 9.2), 0.035, 'mallSteel');
+      pipe(bridge, v3(x, 10.55, -9.2), v3(x, 10.55, 9.2), 0.02, 'mallSteel');
+    }
+
+    // ---- columns round the atrium and the wells (stained)
     const cols = O('Columns', 'pillar');
     const colAt = (x, z) => pipe(cols, v3(x, 0, z), v3(x, ROOF, z), 0.3, 'mallColumn');
     for (const x of [-12.6, -4, 4, 12.6]) for (const z of [-9.6, 9.6]) colAt(x, z);
     for (const x of [-12.6, 12.6]) colAt(x, 0);
     for (const s of [-1, 1]) for (const x of [19.4, 44.6]) for (const z of [-3.6, 3.6]) colAt(s * x, z);
 
-    // ---- escalators: in each wing, floor 1 -> 2 rising toward the wing's end, then 2 -> 3 back toward the atrium beside it
+    // ---- escalators, stopped years ago: rusted, the glass sides gone, the rubber handrails still on
     const esc = O('Escalators', 'mall');
     const escalator = (xLow, xHigh, yLow, z) => {
       const dx = xHigh - xLow,
@@ -1163,11 +1223,15 @@
         mid = v3((xLow + xHigh) / 2, yLow + 2.5, z);
       box(esc, add(mid, mul(n, -0.25)), v3(L / 2 + 0.3, 0.25, 0.6), 'mallEscalator', { rz: th });
       for (const sd of [-1, 1]) {
-        box(esc, add(add(mid, mul(n, 0.48)), v3(0, 0, sd * 0.62)), v3(L / 2, 0.45, 0.015), 'mallGlass', { rz: th });
         const a = add(v3(xLow, yLow, z + sd * 0.62), mul(n, 0.95)),
           b = add(v3(xHigh, yLow + 5, z + sd * 0.62), mul(n, 0.95));
         pipe(esc, a, b, 0.035, 'mallRubber');
-        box(esc, add(add(mid, mul(n, -0.25)), v3(0, 0, sd * 0.66)), v3(L / 2 + 0.3, 0.45, 0.04), 'mallChrome', { rz: th, noCollide: true });
+        for (let i = 1; i < 6; i++) {
+          const t = i / 6,
+            q = add(v3(xLow + dx * t, yLow + 5 * t, z + sd * 0.62), mul(n, 0.0));
+          pipe(esc, q, add(q, mul(n, 0.95)), 0.025, 'mallRust');
+        }
+        box(esc, add(add(mid, mul(n, -0.25)), v3(0, 0, sd * 0.66)), v3(L / 2 + 0.3, 0.45, 0.04), 'mallRust', { rz: th, noCollide: true });
       }
     };
     for (const s of [-1, 1]) {
@@ -1175,10 +1239,12 @@
       escalator(s * 44, s * 35.3, 5, 1.2);
     }
 
-    // ---- shops: a glass front with a door, a fascia in a 90s colour, a lit sign, a display wall, a counter and two tables
+    // ---- shops: open, dark fronts (the glass is gone, a mullion either side of the old door), faded fascias and signs (some fallen,
+    // some hanging by one end), shutters half or all the way down on some, a display wall gone grey, counters, tipped tables, fallen
+    // ceiling tiles; on floor 1's north row the walls between shops have been broken through (x ±8)
     const shops = O('Shops', 'mall');
     let shopN = 0;
-    const row = (x0, x1, n, zF, zB) => {
+    const row = (x0, x1, n, zF, zB, tag) => {
       const nz = Math.sign(zF - zB),
         w = (x1 - x0) / n;
       for (const Y of FL)
@@ -1188,103 +1254,249 @@
             mid = (xa + xb) / 2,
             paint = PAINT[shopN % PAINT.length],
             sign = 'mallSign' + ((shopN * 5 + (Y / 5) * 3) % SIGNS),
-            zm = (zF + zB) / 2;
+            zm = (zF + zB) / 2,
+            keepOpen = tag === 'n' && Y === 0; // the Atrium Circuit runs through these
           shopN++;
-          if (k > 0) box(shops, v3(xa, Y + CLEAR / 2, zm), v3(0.08, CLEAR / 2, Math.abs(zF - zB) / 2), 'mallWall');
-          for (const [p, q] of [
-            [xa + 0.05, mid - 1.1],
-            [mid + 1.1, xb - 0.05]
-          ])
-            box(shops, v3((p + q) / 2, Y + 1.6, zF), v3((q - p) / 2, 1.6, 0.02), 'mallGlass');
+          if (k > 0) {
+            const hole = keepOpen && Math.abs(xa) === 8;
+            if (hole) {
+              // broken through: an opening 2.4 m wide and 2.6 m tall, 2.5 m in from the front
+              const zh = zF - nz * 2.5,
+                a0 = zh - 1.2,
+                a1 = zh + 1.2,
+                parts = [
+                  [Math.min(zF, a0, a1), Math.min(a0, a1)],
+                  [Math.max(a0, a1), Math.max(zB, zF)]
+                ];
+              for (const [p, q] of parts)
+                if (q - p > 0.05) box(shops, v3(xa, Y + CLEAR / 2, (p + q) / 2), v3(0.08, CLEAR / 2, (q - p) / 2), 'mallWall');
+              box(shops, v3(xa, Y + 2.6 + (CLEAR - 2.6) / 2, zh), v3(0.08, (CLEAR - 2.6) / 2, 1.2), 'mallWall');
+              for (let i = 0; i < 4; i++)
+                box(shops, v3(xa + (rnd() - 0.5) * 1.4, Y + 0.08, zh + (rnd() - 0.5) * 2), v3(0.25, 0.08, 0.18), 'mallDebris', {
+                  ry: rnd() * 3
+                });
+            } else box(shops, v3(xa, Y + CLEAR / 2, zm), v3(0.08, CLEAR / 2, Math.abs(zF - zB) / 2), 'mallWall');
+          }
+          for (const x of [xa + 0.06, mid - 1.1, mid + 1.1, xb - 0.06])
+            pipe(shops, v3(x, Y, zF), v3(x, Y + 3.2, zF), 0.04, 'mallMetalDull');
           box(shops, v3(mid, Y + 3.2 + (CLEAR - 3.2) / 2, zF), v3(w / 2, (CLEAR - 3.2) / 2, 0.12), paint);
-          box(shops, v3(mid, Y + 3.92, zF + nz * 0.16), v3(Math.min(3, w / 2 - 0.7), 0.42, 0.03), sign, {
-            noCollide: true,
-            sign: true,
-            ry: nz > 0 ? 0 : Math.PI
-          });
-          box(shops, v3(mid, Y + 1.9, zB + nz * 0.05), v3(w / 2 - 0.4, 1.3, 0.01), 'mallDisplay' + (shopN % 6), { noCollide: true });
+          const sr = rnd();
+          if (sr > 0.22)
+            box(shops, v3(mid, Y + 3.92, zF + nz * 0.16), v3(Math.min(3, w / 2 - 0.7), 0.42, 0.03), sign, {
+              noCollide: true,
+              sign: true,
+              ry: nz > 0 ? 0 : Math.PI,
+              rz: sr > 0.86 ? (rnd() < 0.5 ? -1 : 1) * 0.22 : 0
+            });
+          else if (Y === 0)
+            box(shops, v3(mid + 1, 0.05, zF + nz * 0.9), v3(1.6, 0.03, 0.4), sign, { sign: true, rx: -Math.PI / 2, ry: rnd() });
+          // shutters: a few all the way down, more stopped part way (fly under them)
+          const sh = keepOpen ? 1 : rnd();
+          if (sh < 0.12) box(shops, v3(mid, Y + 1.6, zF - nz * 0.06), v3(w / 2 - 0.08, 1.6, 0.03), 'mallShutter');
+          else if (sh < 0.3) box(shops, v3(mid, Y + 2.6, zF - nz * 0.06), v3(w / 2 - 0.08, 0.6, 0.03), 'mallShutter');
+          box(shops, v3(mid, Y + 1.9, zB + nz * 0.05), v3(w / 2 - 0.4, 1.3, 0.01), 'mallDark', { noCollide: true });
           box(shops, v3(mid, Y + 0.5, zB + nz * 2.2), v3(1.3, 0.5, 0.35), paint);
-          for (const sx of [-2.2, 2.2]) box(shops, v3(mid + sx, Y + 0.4, zm + nz * 0.6), v3(0.6, 0.4, 0.6), 'mallTable');
-          box(shops, v3(mid, Y + CLEAR - 0.03, zm), v3(0.6, 0.02, 0.3), 'lightPanel', { noCollide: true });
+          for (const sx of [-2.2, 2.2]) {
+            const tip = rnd() < 0.4;
+            box(shops, v3(mid + sx, Y + (tip ? 0.6 : 0.4), zm + nz * 0.6), v3(0.6, tip ? 0.6 : 0.4, tip ? 0.4 : 0.6), 'mallTable', {
+              rz: tip ? 0.1 : 0,
+              ry: rnd() * 0.6
+            });
+          }
+          if (rnd() < 0.5)
+            for (let i = 0; i < 3; i++)
+              box(shops, v3(mid + (rnd() - 0.5) * (w - 2), Y + 0.03, zm + (rnd() - 0.5) * 4), v3(0.3, 0.012, 0.3), 'mallCeilTile', {
+                noCollide: true,
+                ry: rnd() * 3,
+                rx: (rnd() - 0.5) * 0.3
+              });
+          box(shops, v3(mid, Y + CLEAR - 0.03, zm), v3(0.6, 0.02, 0.3), 'mallTubeDead', { noCollide: true });
         }
     };
-    row(-16, 16, 4, -13, -22);
-    row(-16, 16, 4, 13, 22);
+    row(-16, 16, 4, -13, -22, 'n');
+    row(-16, 16, 4, 13, 22, 's');
     for (const s of [-1, 1]) {
       const a = s > 0 ? 16 : -48,
         b = s > 0 ? 48 : -16;
-      row(a, b, 4, -7, -16);
-      row(a, b, 4, 7, 16);
+      row(a, b, 4, -7, -16, 'w');
+      row(a, b, 4, 7, 16, 'w');
     }
 
-    // ---- ceiling lights along the galleries and the wings
+    // ---- ceiling tubes along the galleries and the wings: most dead, a few still on, a few flickering; exit signs and emergency lamps
     const lamps = O('Ceiling lights', 'mall');
+    const tube = (x, y, z) => {
+      const r = rnd();
+      box(lamps, v3(x, y, z), v3(0.6, 0.02, 0.15), r < 0.1 ? 'mallTubeLit' : r < 0.16 ? 'mallTubeFlicker' : 'mallTubeDead', {
+        noCollide: true,
+        glow: r < 0.16
+      });
+    };
     for (const Y of FL) {
       const top = Y + CLEAR - 0.03;
       for (const s of [-1, 1]) {
-        for (let x = 19; x <= 46; x += 5)
-          for (const z of [-5, 5]) box(lamps, v3(s * x, top, z), v3(0.6, 0.02, 0.3), 'lightPanel', { noCollide: true });
-        if (Y < 10)
-          for (const z of [-11, 11])
-            for (let x = -14; x <= 14; x += 4) box(lamps, v3(x, top, z), v3(0.6, 0.02, 0.3), 'lightPanel', { noCollide: true });
+        for (let x = 19; x <= 46; x += 5) for (const z of [-5, 5]) tube(s * x, top, z);
+        if (Y < 10) for (const z of [-11, 11]) for (let x = -14; x <= 14; x += 4) tube(x, top, z);
       }
     }
+    const exits = O('Exit signs', 'decor');
+    for (const Y of FL)
+      for (const s of [-1, 1]) {
+        box(exits, v3(s * 47.9, Y + 3.6, 5.5), v3(0.02, 0.14, 0.38), 'mallExit', {
+          noCollide: true,
+          sign: true,
+          glow: true,
+          ry: (-s * Math.PI) / 2
+        });
+        box(exits, v3(s * 15.85, Y + 3.6, 11), v3(0.02, 0.14, 0.38), 'mallExit', {
+          noCollide: true,
+          sign: true,
+          glow: true,
+          ry: (s * Math.PI) / 2
+        });
+        box(exits, v3(s * 47.9, Y + 3.2, -5.5), v3(0.02, 0.08, 0.16), 'mallEmergency', { noCollide: true, glow: true });
+      }
 
-    // ---- the atrium: a glass elevator, palms in planters, benches, two banners from the skylight
-    const lift = O('Glass elevator', 'mall');
+    // ---- the atrium: the elevator's steel frame (glass gone, the car stuck between floors 2 and 3), dead palms (one planter tipped),
+    // rusted benches, the dead fountain, an old mobile under the skylight, faded banners, fallen glass and frame under the collapse
+    const lift = O('Elevator frame', 'mall');
     const LX = -10.8,
       LZ = -7.8;
-    pipe(lift, v3(LX, 0, LZ), v3(LX, ROOF, LZ), 0.95, 'mallGlass');
-    for (const dx of [-0.6, 0.6]) pipe(lift, v3(LX + dx, 0, LZ), v3(LX + dx, ROOF, LZ), 0.04, 'mallSteel', { noCollide: true });
-    box(lift, v3(LX, 6.3, LZ), v3(0.62, 1.3, 0.62), 'mallChrome', { noCollide: true });
+    for (const [dx, dz] of [
+      [-0.8, -0.8],
+      [0.8, -0.8],
+      [-0.8, 0.8],
+      [0.8, 0.8]
+    ])
+      pipe(lift, v3(LX + dx, 0, LZ + dz), v3(LX + dx, ROOF, LZ + dz), 0.05, 'mallSteel');
+    box(lift, v3(LX, 7.3, LZ), v3(0.62, 1.2, 0.62), 'mallMetalDull', { rz: 0.04 });
+    pipe(lift, v3(LX, 8.5, LZ), v3(LX, ROOF, LZ), 0.015, 'mallSteel', { noCollide: true });
     for (const Y of [0.05, 5, 10, ROOF - 0.05])
-      pipe(lift, v3(LX - 0.97, Y, LZ), v3(LX + 0.97, Y, LZ), 0.05, 'mallTeal', { noCollide: true });
-    const palm = (x, z) => {
-      const o = O('Palm', 'tree');
+      for (const dz of [-0.8, 0.8]) pipe(lift, v3(LX - 0.8, Y, LZ + dz), v3(LX + 0.8, Y, LZ + dz), 0.04, 'mallSteel', { noCollide: true });
+    const palm = (x, z, tipped) => {
+      const o = O('Dead palm', 'tree');
+      if (tipped) {
+        box(o, v3(x, 0.8, z), v3(0.8, 0.35, 0.8), 'mallPlanter', { rx: Math.PI / 2 - 0.2 });
+        box(o, v3(x, 0.04, z + 1.2), v3(0.9, 0.04, 0.7), 'mallSoil', { noCollide: true, ry: 0.3 });
+        pipe(o, v3(x, 0.9, z + 0.5), v3(x + 0.4, 0.4, z + 4.4), 0.12, 'mallPalm');
+        return;
+      }
       box(o, v3(x, 0.35, z), v3(0.8, 0.35, 0.8), 'mallPlanter');
-      const top = v3(x + 0.25, 5.4, z - 0.2);
-      pipe(o, v3(x, 0.7, z), top, 0.14, 'mallPalm');
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        box(o, add(top, v3(Math.cos(a) * 1.0, -0.25, Math.sin(a) * 1.0)), v3(1.1, 0.02, 0.24), 'mallFrond', {
+      const top = v3(x + 0.25, 5.0, z - 0.2);
+      pipe(o, v3(x, 0.7, z), top, 0.12, 'mallPalm');
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + rnd();
+        box(o, add(top, v3(Math.cos(a) * 0.8, -0.6, Math.sin(a) * 0.8)), v3(0.9, 0.02, 0.16), 'mallFrondDead', {
           noCollide: true,
           ry: -a,
-          rz: -0.45
+          rz: -1.05
         });
       }
     };
     palm(10.8, 7.8);
-    palm(10.8, -7.8);
+    palm(10.8, -7.8, true);
     palm(-10.8, 7.8);
     const benches = O('Benches', 'furniture');
-    for (const x of [-5.5, 5.5]) for (const z of [-8.2, 8.2]) box(benches, v3(x, 0.22, z), v3(1.0, 0.22, 0.3), 'mallBench');
+    for (const [x, z, t] of [
+      [-5.5, -8.2, 0],
+      [5.5, -8.2, 0],
+      [-5.5, 8.2, 1],
+      [5.5, 8.2, 0]
+    ])
+      box(benches, v3(x, t ? 0.32 : 0.22, z), v3(1.0, t ? 0.3 : 0.22, t ? 0.22 : 0.3), 'mallBench', { rz: t ? 0.08 : 0, ry: t ? 0.4 : 0 });
+    // the dead fountain (x -8): a low wall round a dry basin, the column and its empty bowl
+    const fount = O('Dead fountain', 'mall');
+    const FX = -8,
+      FR = 2.2;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      box(fount, v3(FX + Math.cos(a) * FR, 0.25, Math.sin(a) * FR), v3(0.18, 0.25, ((Math.PI * FR) / 16) * 1.06), 'mallFountain', {
+        ry: -a
+      });
+    }
+    box(fount, v3(FX, 0.02, 0), v3(FR * 0.92, 0.015, FR * 0.92), 'mallFountainTile', { noCollide: true, ry: Math.PI / 8 });
+    pipe(fount, v3(FX, 0, 0), v3(FX, 1.2, 0), 0.3, 'mallFountain');
+    for (const ry of [0, Math.PI / 4]) box(fount, v3(FX, 1.26, 0), v3(0.64, 0.06, 0.64), 'mallFountain', { ry }); // the bowl: an octagon
+    for (let i = 0; i < 5; i++)
+      box(fount, v3(FX + (rnd() - 0.5) * 2.4, 0.06, (rnd() - 0.5) * 2.4), v3(0.12 + rnd() * 0.1, 0.05, 0.1), 'mallDebris', {
+        noCollide: true,
+        ry: rnd() * 3
+      });
+    // the mobile: an old decorative piece hanging from the skylight's middle: a big ring and two smaller ones knocked askew
+    const mob = O('Skylight mobile', 'mall');
+    pipe(mob, v3(0, ROOF - 0.1, 0), v3(0, 13.9, 0), 0.02, 'mallSteel');
+    const ring = (cx, cy, cz, R, tilt) => {
+      const n = 14;
+      for (let i = 0; i < n; i++) {
+        const a0 = (i / n) * Math.PI * 2,
+          a1 = ((i + 1) / n) * Math.PI * 2,
+          p = a => v3(cx + Math.cos(a) * R, cy + Math.sin(a) * R * Math.sin(tilt), cz + Math.sin(a) * R * Math.cos(tilt));
+        pipe(mob, p(a0), p(a1), 0.04, 'mallMetalDull');
+      }
+    };
+    ring(0, 13.9, 0, 1.3, 0);
+    pipe(mob, v3(1.3, 13.9, 0), v3(1.3, 13.0, 0), 0.012, 'mallSteel', { noCollide: true });
+    ring(1.3, 12.6, 0, 0.45, 0.5);
+    pipe(mob, v3(-1.3, 13.9, 0), v3(-1.3, 12.7, 0), 0.012, 'mallSteel', { noCollide: true });
+    ring(-1.3, 12.2, 0, 0.55, 1.1);
     const banners = O('Banners', 'decor');
     for (const s of [-1, 1])
       box(banners, v3(s * 11.3, 12, 0), v3(0.9, 2.8, 0.02), 'mallBanner' + (s > 0 ? 0 : 1), {
         noCollide: true,
         sign: true,
-        ry: s > 0 ? -Math.PI / 2 : Math.PI / 2
+        ry: s > 0 ? -Math.PI / 2 : Math.PI / 2,
+        rz: s > 0 ? 0.12 : 0
       });
+    // what fell with the skylight: panes and a frame member, only round the atrium's edge (the middle stays clear for tracks)
+    const rubble = O('Fallen skylight', 'mall');
+    for (const [cx, cz] of fallen) {
+      if (Math.abs(cx) < 6 && Math.abs(cz) < 6) continue;
+      for (let i = 0; i < 4; i++)
+        box(
+          rubble,
+          v3(cx + (rnd() - 0.5) * 2.4, 0.02, cz + (rnd() - 0.5) * 2.4),
+          v3(0.3 + rnd() * 0.4, 0.008, 0.2 + rnd() * 0.3),
+          'mallGlassOld',
+          {
+            noCollide: true,
+            ry: rnd() * 3
+          }
+        );
+      if (rnd() < 0.5) box(rubble, v3(cx, 0.6, cz), v3(1.4, 0.05, 0.05), 'mallSteel', { rz: 0.45, ry: rnd() * 3 });
+    }
 
-    // ---- the wings: food court tables (west), kiosks (east), anchor signs at the ends
+    // ---- the wings: food court tables (some knocked over), chairs, kiosks under dust sheets, the anchor stores boarded up
     const food = O('Food court', 'furniture');
     for (const x of [-23, -27, -31])
       for (const z of [-4.5, 0, 4.5]) {
-        pipe(food, v3(x, 0, z), v3(x, 0.73, z), 0.05, 'mallChrome');
-        pipe(food, v3(x, 0.73, z), v3(x, 0.77, z), 0.55, 'mallTable');
+        if (rnd() < 0.3) {
+          box(food, v3(x, 0.4, z), v3(0.39, 0.4, 0.02), 'mallTable', { ry: rnd() * 3, rx: 0.15 });
+          continue;
+        }
+        pipe(food, v3(x, 0, z), v3(x, 0.73, z), 0.05, 'mallMetalDull');
+        for (const ry of [0, Math.PI / 4]) box(food, v3(x, 0.75, z), v3(0.39, 0.02, 0.39), 'mallTable', { ry });
+        for (let i = 0; i < 2; i++)
+          box(food, v3(x + (rnd() - 0.5) * 2, 0.22, z + (rnd() < 0.5 ? -1 : 1) * 0.9), v3(0.22, 0.22, 0.22), 'mallFade' + i * 2, {
+            ry: rnd() * 3,
+            rz: rnd() < 0.3 ? 1.3 : 0
+          });
       }
-    box(food, v3(-20.05, 4.1, 0), v3(2.6, 0.4, 0.03), 'mallSignFood', { noCollide: true, sign: true, ry: -Math.PI / 2 });
+    box(food, v3(-20.05, 4.1, 0), v3(2.6, 0.4, 0.03), 'mallSignFood', { noCollide: true, sign: true, ry: -Math.PI / 2, rz: 0.06 });
     const carts = O('Kiosks', 'furniture');
     for (const x of [25, 31]) {
-      box(carts, v3(x, 0.5, 0), v3(1.0, 0.5, 0.6), 'mallMagenta');
-      box(carts, v3(x, 2.2, 0), v3(1.1, 0.04, 0.7), 'mallYellow');
-      for (const dx of [-0.95, 0.95]) pipe(carts, v3(x + dx, 1.0, 0), v3(x + dx, 2.18, 0), 0.03, 'mallChrome');
+      box(carts, v3(x, 0.55, 0), v3(1.05, 0.55, 0.65), 'mallSheet');
+      for (const dx of [-0.95, 0.95]) pipe(carts, v3(x + dx, 1.0, 0), v3(x + dx, 2.18, 0), 0.03, 'mallMetalDull');
+      box(carts, v3(x, 2.2, 0), v3(1.1, 0.04, 0.7), 'mallFade3', { rz: 0.05 });
     }
     const anchors = O('Anchor stores', 'decor');
     for (const s of [-1, 1]) {
       const x = s * 47.98,
         ry = s > 0 ? -Math.PI / 2 : Math.PI / 2;
-      box(anchors, v3(x, 1.7, 0), v3(5, 1.7, 0.01), 'mallGlass', { noCollide: true, ry });
+      for (let i = 0; i < 5; i++)
+        box(anchors, v3(x - s * 0.02, 0.4 + i * 0.66, (rnd() - 0.5) * 0.4), v3(4.6, 0.3, 0.02), 'mallPlywood', {
+          noCollide: true,
+          ry,
+          rz: (rnd() - 0.5) * 0.06
+        });
       box(anchors, v3(x - s * 0.02, 13.2, 0), v3(5, 0.9, 0.02), s > 0 ? 'mallSignAnchorE' : 'mallSignAnchorW', {
         noCollide: true,
         sign: true,
@@ -1316,13 +1528,17 @@
       merge: true,
       shellShadow: true,
       sun: [9, 60, 13],
-      sky: 0xa9cfe9,
-      hemiGround: 0xd9cdbb,
+      sunPower: 2.6,
+      sky: 0xb7c0c6,
+      hemi: [0xb9c2cc, 1.0],
+      hemiGround: 0x5b554c,
+      fog: [0x5f5f5a, 25, 120],
+      ambient: 'deadmall',
       lights: [
-        [0, 13, 0, { panel: false }],
-        [0, 3.8, 11.5, { panel: false }],
-        [32, 4.3, 0, { panel: false }],
-        [-32, 4.3, 0, { panel: false }]
+        [0, 12.5, 0, { panel: false, k: 0.6 }],
+        [-32, 4.3, 0, { panel: false, k: 0.8 }],
+        [32, 4.3, 0, { panel: false, k: 0.8 }],
+        [0, 3.8, -11.5, { panel: false, k: 0.6 }]
       ]
     };
     return MALL;
@@ -1536,6 +1752,12 @@
             .map(q => q.map(v => +clamp(v, -20, 20).toFixed(4)))
             .filter(q => q[1] > q[0] && q[3] > q[2]);
           if (cs.length) o.cells = cs;
+        }
+        if (e.type === 'checkpoint' && e.gsq && ['x', 'y', 'z'].includes(e.gsq.ax) && Array.isArray(e.gsq.sq)) {
+          const iv = v => (Number.isInteger(v) && Math.abs(v) < 400 ? v : null),
+            sq = e.gsq.sq.filter(q => Array.isArray(q) && q.length === 2 && q.every(v => iv(v) !== null)).slice(0, 16);
+          const o2 = Array.isArray(e.gsq.o) ? e.gsq.o.map(v => +clamp(num(v), 0, 2).toFixed(4)) : [0, 0];
+          if (sq.length && iv(e.gsq.c) !== null) o.gsq = { ax: e.gsq.ax, c: e.gsq.c, o: o2, sq: sq.map(q => q.slice()) };
         }
         return o;
       });
@@ -2518,6 +2740,222 @@
     const t = newTrack({ name: L.name || 'RaceGOW', by: L.designer || 'RaceGOW', venue: { kind: 'room', room: 'mall' } });
     return { ...t, id: 'rgl-' + id0, elements: els, route, tags: ['racegow', 'technical'], laps: 3, created: '' };
   }
+  // ------------------------------------------------------------------ the grid (owner, 2026-12-03: "the world worked on a grid space,
+  // and you could place the pipes, then the pipes create an invisible 'face' which can be created as a gate, or even open space/squares
+  // can be gates, too, which could be 'painted'")
+  // Lattice points (i, j, k) = (ox + i U, j U, oz + k U): x, height, z. A face is one square of the lattice: ax 'x' (upright, in the plane
+  // x = ox + c U; a along z, b up), 'z' (upright, plane z = oz + c U; a along x, b up) or 'y' (flat, at height c U; a along x, b along z).
+  // A painted gate is a checkpoint element carrying `gsq` { ax, c, o: [ox, oz], sq: [[a, b]…] } and the `cells` made from it.
+  const gmod = (a, m) => ((a % m) + m) % m;
+  function gridOf(track) {
+    const Us = num(track.section, U) || U,
+      cnt = new Map();
+    for (const e of track.elements)
+      if (e.type === 'pvcPipe') {
+        const k = Math.round(gmod(num(e.x), Us) * 1000) + ',' + Math.round(gmod(num(e.z), Us) * 1000);
+        cnt.set(k, (cnt.get(k) || 0) + 1);
+      }
+    let best = '0,0',
+      n = 0;
+    for (const [k, v] of cnt) if (v > n) [best, n] = [k, v];
+    const [ox, oz] = best.split(',').map(v => +(v / 1000).toFixed(4));
+    return { U: Us, ox: ox > Us - 0.002 ? 0 : ox, oz: oz > Us - 0.002 ? 0 : oz };
+  }
+  const gPt = (G, i, j, k) => v3(G.ox + i * G.U, j * G.U, G.oz + k * G.U);
+  const gIdx = (G, p) => [(p.x - G.ox) / G.U, p.y / G.U, (p.z - G.oz) / G.U];
+  // the PVC pipes that lie on the grid, as segments of lattice points
+  function gridSegs(track, G = gridOf(track)) {
+    const out = [];
+    for (const e of track.elements) {
+      if (e.type !== 'pvcPipe') continue;
+      const P = poseOf(e),
+        L = paramsOf(e).len * G.U,
+        a = gIdx(G, P.W(v3(0, 0, 0))),
+        b = gIdx(G, P.W(v3(0, L / (num(e.s, 1) || 1), 0)));
+      if ([...a, ...b].some(v => Math.abs(v - Math.round(v)) > 0.03)) continue;
+      const A = a.map(Math.round),
+        B = b.map(Math.round),
+        d = [0, 1, 2].filter(q => A[q] !== B[q]);
+      if (d.length === 1) out.push({ id: e.id, a: A, b: B, ax: d[0] });
+    }
+    return out;
+  }
+  // unit edges covered by pipes: "i,j,k,axis" (axis 0 x, 1 height, 2 z) from the lower lattice point
+  function gridEdges(segs) {
+    const E = new Set();
+    for (const s of segs) {
+      const lo = s.a[s.ax] < s.b[s.ax] ? s.a : s.b,
+        n = Math.abs(s.b[s.ax] - s.a[s.ax]);
+      for (let t = 0; t < n; t++) {
+        const p = lo.slice();
+        p[s.ax] += t;
+        E.add(p.join(',') + ',' + s.ax);
+      }
+    }
+    return E;
+  }
+  // a face's four edges, and whether pipes (or the floor, for an upright face standing on it) close all four
+  function faceEdges(f) {
+    const { ax, c, a, b } = f;
+    if (ax === 'z')
+      return [
+        [a, b, c, 0],
+        [a, b + 1, c, 0],
+        [a, b, c, 1],
+        [a + 1, b, c, 1]
+      ];
+    if (ax === 'x')
+      return [
+        [c, b, a, 2],
+        [c, b + 1, a, 2],
+        [c, b, a, 1],
+        [c, b, a + 1, 1]
+      ];
+    return [
+      [a, c, b, 0],
+      [a, c, b + 1, 0],
+      [a, c, b, 2],
+      [a + 1, c, b, 2]
+    ];
+  }
+  function faceClosed(f, E) {
+    return faceEdges(f).every(([i, j, k, d]) => E.has([i, j, k, d].join(',')) || (d !== 1 && j === 0 && f.ax !== 'y'));
+  }
+  // the square's corners in the world
+  function faceCorners(G, f) {
+    const { ax, c, a, b } = f;
+    if (ax === 'z') return [gPt(G, a, b, c), gPt(G, a + 1, b, c), gPt(G, a + 1, b + 1, c), gPt(G, a, b + 1, c)];
+    if (ax === 'x') return [gPt(G, c, b, a), gPt(G, c, b, a + 1), gPt(G, c, b + 1, a + 1), gPt(G, c, b + 1, a)];
+    return [gPt(G, a, c, b), gPt(G, a + 1, c, b), gPt(G, a + 1, c, b + 1), gPt(G, a, c, b + 1)];
+  }
+  // the way a painted gate is flown when its step has no '!': -x for 'x', -z for 'z', up for 'y'
+  const faceFwd = ax => (ax === 'x' ? v3(-1, 0, 0) : ax === 'z' ? v3(0, 0, -1) : v3(0, 1, 0));
+  // a checkpoint element for squares of one plane (G: the grid they were painted on)
+  function faceGate(G, ax, c, sq, keep = {}) {
+    const r4 = v => +v.toFixed(4),
+      U2 = G.U;
+    let at, cells;
+    if (ax === 'z') {
+      at = { x: G.ox, y: 0, z: r4(G.oz + c * U2), ry: 0, rx: 0 };
+      cells = sq.map(([a, b]) => [r4(a * U2), r4((a + 1) * U2), r4(b * U2), r4((b + 1) * U2)]);
+    } else if (ax === 'x') {
+      at = { x: r4(G.ox + c * U2), y: 0, z: G.oz, ry: 90, rx: 0 };
+      cells = sq.map(([a, b]) => [r4(-(a + 1) * U2), r4(-a * U2), r4(b * U2), r4((b + 1) * U2)]);
+    } else {
+      at = { x: G.ox, y: r4(c * U2), z: G.oz, ry: 0, rx: 90 };
+      cells = sq.map(([a, b]) => [r4(a * U2), r4((a + 1) * U2), r4(b * U2), r4((b + 1) * U2)]);
+    }
+    const e = { ...newElement('checkpoint', at, { dir: 'forward' }), ...keep, ...at, cells };
+    e.gsq = { ax, c, o: [G.ox, G.oz], sq: sq.map(q => q.slice()) };
+    if (!e.name) e.name = 'Painted gate';
+    return e;
+  }
+  // paint (or wipe) one square: it joins a painted gate of the same plane it touches, or starts a new one; wiping the last square of a
+  // gate removes it (and its steps). Returns the gate's id (or null when wiped). Changes the track in place.
+  function gridPaint(track, G, f, wipe) {
+    const same = e =>
+      e.gsq && e.gsq.ax === f.ax && e.gsq.c === f.c && Math.abs(e.gsq.o[0] - G.ox) < 1e-3 && Math.abs(e.gsq.o[1] - G.oz) < 1e-3;
+    const has = e => e.gsq.sq.some(([a, b]) => a === f.a && b === f.b);
+    const owner = track.elements.find(e => same(e) && has(e));
+    if (wipe || owner) {
+      if (!owner) return null;
+      const left = owner.gsq.sq.filter(([a, b]) => !(a === f.a && b === f.b));
+      if (!left.length) {
+        track.elements = track.elements.filter(e => e !== owner);
+        track.route = (track.route || []).filter(st => stepId(st) !== owner.id);
+        return null;
+      }
+      Object.assign(owner, faceGate(G, f.ax, f.c, left, { id: owner.id, name: owner.name }));
+      return owner.id;
+    }
+    const near = track.elements.find(e => same(e) && e.gsq.sq.some(([a, b]) => Math.abs(a - f.a) + Math.abs(b - f.b) === 1));
+    if (near) {
+      if (near.gsq.sq.length >= 16) return near.id;
+      Object.assign(near, faceGate(G, f.ax, f.c, [...near.gsq.sq, [f.a, f.b]], { id: near.id, name: near.name }));
+      return near.id;
+    }
+    const e = faceGate(G, f.ax, f.c, [[f.a, f.b]]);
+    e.id = uid('g');
+    track.elements.push(e);
+    return e.id;
+  }
+  // a pipe between two lattice points on one line, cut into pieces of at most 4 sections (a pvcPipe runs from its origin along +y)
+  function gridPipe(track, G, A, B) {
+    const d = [0, 1, 2].filter(q => A[q] !== B[q]);
+    if (d.length !== 1) return [];
+    const ax = d[0],
+      lo = A[ax] < B[ax] ? A : B,
+      n = Math.abs(B[ax] - A[ax]),
+      out = [];
+    for (let t = 0; t < n; t += 4) {
+      const p = lo.slice();
+      p[ax] += t;
+      const w = gPt(G, ...p),
+        e = newElement(
+          'pvcPipe',
+          { x: +w.x.toFixed(4), y: +w.y.toFixed(4), z: +w.z.toFixed(4), rz: ax === 0 ? -90 : 0, rx: ax === 2 ? 90 : 0 },
+          {
+            len: Math.min(4, n - t)
+          }
+        );
+      e.id = uid('p');
+      track.elements.push(e);
+      out.push(e.id);
+    }
+    return out;
+  }
+  // The Atrium Circuit (owner, 2026-12-03, from his level brief for the dead mall): start over the dead fountain, the food court and a
+  // wide gate under the first escalator, up the frozen escalator to floor 3 with gates between its handrails, the floor-3 walkway with
+  // gates hanging over it, across the atrium bridge, a spiral round the old mobile under the skylight, the big drop, in and out of two
+  // ground-floor shops through the wall broken between them, and back over the fountain. Fixed ids, so every pilot's copy has one board.
+  function sampleAtrium() {
+    const D = { west: 90, east: -90, south: 180, north: 0 },
+      els = [],
+      route = [];
+    const gate = (id, type, x, y, z, way, size, name, extra = {}) => {
+      const e = {
+        ...newElement(type, { x, y, z, ry: D[way] }, { size, lift: 0, ledColor: extra.led || 'yellow', color: 'white', ...extra.p }),
+        id: 'rgac' + id
+      };
+      e.name = name;
+      els.push(e);
+      route.push(e.id);
+    };
+    const st = {
+      ...newElement('start', { x: -8, y: 0, z: 0, ry: D.south }, { w: 2.2, h: 1.8, lift: 1.6, look: 'invisible line' }),
+      id: 'rgacs'
+    };
+    st.name = 'Fountain start / finish';
+    gate('1', 'gateSquare', -18, 0.6, 4, 'west', 1.4, 'Food Court Launch');
+    gate('2', 'gateCircle', -29, 0.4, 2.25, 'west', 1.0, 'Table weave');
+    gate('3', 'gateSquare', -41, 0.3, -1.2, 'west', 1.2, 'Under the first escalator');
+    const esc = x => 5 + ((x + 44) / 8.7) * 5 + 0.15; // the frozen escalator's steps (floor 2 -> 3, rising east at z 1.2)
+    gate('4', 'gateSquare', -42, esc(-42), 1.2, 'east', 0.9, 'Escalator climb 1', { led: 'cyan' });
+    gate('5', 'gateSquare', -39.2, esc(-39.2), 1.2, 'east', 0.9, 'Escalator climb 2', { led: 'cyan' });
+    gate('6', 'gateSquare', -36.6, esc(-36.6), 1.2, 'east', 0.9, 'Escalator climb 3', { led: 'cyan' });
+    gate('7', 'gateSquare', -27, 10.4, 5, 'east', 1.3, 'Upper walkway 1', { led: 'orange' });
+    gate('8', 'gateSquare', -21, 10.4, 5, 'east', 1.3, 'Upper walkway 2', { led: 'orange' });
+    gate('9', 'gateSquare', 6, 10.15, 0, 'north', 1.6, 'The bridge cross', { led: 'green' });
+    gate('10', 'gateCircle', 3, 11.4, -5.5, 'west', 1.4, 'Skylight spiral 1', { led: 'white' });
+    gate('11', 'gateSquare', -3.5, 12.0, -3.5, 'south', 1.4, 'Skylight spiral 2', { led: 'white' });
+    gate('12', 'gateCircle', -3.5, 12.6, 3, 'east', 1.4, 'Skylight spiral 3', { led: 'white' });
+    gate('13', 'gateSquare', 3, 13.0, 3, 'north', 1.4, 'Skylight spiral 4', { led: 'white' });
+    gate('14', 'gateSquare', 1.5, 10.0, -3.5, 'north', 1.5, 'The big drop 1', { led: 'red' });
+    gate('15', 'gateSquare', -1, 6.8, -6.5, 'north', 1.5, 'The big drop 2', { led: 'red' });
+    gate('16', 'gateSquare', -2.5, 1.4, -10.5, 'north', 1.4, 'The big drop 3', { led: 'red' });
+    gate('17', 'gateSquare', -4, 0.3, -12.7, 'north', 1.6, 'Storefront in', { led: 'purple' });
+    gate('18', 'gateSquare', -7.6, 0.3, -15.5, 'west', 1.5, 'Through the broken wall', { led: 'purple' });
+    gate('19', 'gateSquare', -12, 0.3, -12.8, 'south', 1.6, 'Storefront out', { led: 'purple' });
+    return {
+      ...newTrack({ name: 'The Atrium Circuit', by: 'Open Pro Whooper', venue: { kind: 'room', room: 'mall' } }),
+      id: 'rgl-atrium',
+      elements: [st, ...els],
+      route,
+      tags: ['racegow', 'flow', 'big'],
+      laps: 3,
+      created: ''
+    };
+  }
   // the layouts that ship: the build puts the file in window.PW_RG_LAYOUTS; Node reads it from the repo
   let LAYOUTS = [];
   {
@@ -2531,7 +2969,7 @@
     }
     if (doc && Array.isArray(doc.layouts)) LAYOUTS = doc.layouts;
   }
-  const SAMPLES = [sampleTrack8, ...LAYOUTS.map(L => () => fromLayout(L))];
+  const SAMPLES = [sampleTrack8, ...LAYOUTS.map(L => () => fromLayout(L)), sampleAtrium];
   root.RG = {
     U,
     PIPE_R,
@@ -2562,6 +3000,16 @@
     routeIds,
     stepId,
     fromLayout,
+    gridOf,
+    gridSegs,
+    gridEdges,
+    faceEdges,
+    faceClosed,
+    faceCorners,
+    faceFwd,
+    faceGate,
+    gridPaint,
+    gridPipe,
     LAYOUTS,
     crossing,
     centreOf,

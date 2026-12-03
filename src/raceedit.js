@@ -128,36 +128,80 @@ function rgRoomMats() {
   MAT.rackBlue = MAT.rackBlue || new THREE.MeshStandardMaterial({ color: 0x2b55a8, roughness: 0.55, metalness: 0.3 });
   MAT.lightPanel = MAT.lightPanel || new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dc, emissiveIntensity: 1.2 });
 }
-// The Galleria's surfaces (RG.ROOMS.mall): terrazzo, a drop ceiling, peach plaster, 90s paint, glass, neon, the shop signs
+// The Galleria's surfaces (RG.ROOMS.mall), abandoned (owner, 2026-12-03): grimy terrazzo, a stained drop ceiling, faded paint, dirty
+// glass, rust, dead tubes with a few still on, exit signs. Kept dull and dark so the gates stand out against it.
 function rgMallMats() {
   if (MAT.mallTerrazzo) return;
+  let sd = 991;
+  const r = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const mk = (draw, w = 256, h = 256) => {
     const [c, g] = cnv(w, h);
     draw(g, w, h);
     return tex(c);
   };
-  const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
+  const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
+  const grime = (g, w, h, n, a) => {
+    for (let i = 0; i < n; i++) {
+      const x = r() * w,
+        y = r() * h,
+        R = 10 + r() * 60,
+        gr = g.createRadialGradient(x, y, 0, x, y, R);
+      gr.addColorStop(0, `rgba(40,34,26,${a * (0.5 + r() * 0.5)})`);
+      gr.addColorStop(1, 'rgba(40,34,26,0)');
+      g.fillStyle = gr;
+      g.fillRect(x - R, y - R, R * 2, R * 2);
+    }
+  };
   MAT.mallTerrazzo = new THREE.MeshStandardMaterial({
-    map: mk((g, w, h) => {
-      g.fillStyle = '#ece3d3';
-      g.fillRect(0, 0, w, h);
-      speckle(g, w, h, 2600, ['#1fb5ad', '#d8348c', '#6b3fc4', '#2a2a33', '#f2c14e', '#b9ad98'], 1, 3.5, 0.75);
-      g.strokeStyle = 'rgba(90,80,70,0.35)';
-      g.lineWidth = 2;
-      g.strokeRect(1, 1, w / 2 - 2, h / 2 - 2);
-      g.strokeRect(w / 2 + 1, 1, w / 2 - 2, h / 2 - 2);
-      g.strokeRect(1, h / 2 + 1, w / 2 - 2, h / 2 - 2);
-      g.strokeRect(w / 2 + 1, h / 2 + 1, w / 2 - 2, h / 2 - 2);
-    }),
-    roughness: 0.28,
-    metalness: 0.05
+    map: mk(
+      (g, w, h) => {
+        g.fillStyle = '#9d978b';
+        g.fillRect(0, 0, w, h);
+        speckle(g, w, h, 2600, ['#6e7a78', '#7d6a72', '#6c6478', '#2a2a2b', '#8c8268', '#b3ab9c'], 1, 3.5, 0.6);
+        grime(g, w, h, 18, 0.35);
+        g.strokeStyle = 'rgba(50,45,40,0.5)';
+        g.lineWidth = 2;
+        for (const [x, y] of [
+          [0, 0],
+          [w / 2, 0],
+          [0, h / 2],
+          [w / 2, h / 2]
+        ])
+          g.strokeRect(x + 1, y + 1, w / 2 - 2, h / 2 - 2);
+        g.strokeStyle = 'rgba(30,28,25,0.55)';
+        g.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          g.beginPath();
+          let x = r() * w,
+            y = r() * h;
+          g.moveTo(x, y);
+          for (let k = 0; k < 6; k++) g.lineTo((x += (r() - 0.5) * 50), (y += (r() - 0.5) * 50));
+          g.stroke();
+        }
+      },
+      512,
+      512
+    ),
+    roughness: 0.7
   });
   MAT.mallCeiling = new THREE.MeshStandardMaterial({
     map: mk((g, w, h) => {
-      g.fillStyle = '#efece4';
+      g.fillStyle = '#b6b1a5';
       g.fillRect(0, 0, w, h);
-      speckle(g, w, h, 1400, ['#d9d4c8', '#f7f5ef'], 1, 2, 0.5);
-      g.fillStyle = '#c9c3b6';
+      speckle(g, w, h, 1400, ['#a39e92', '#c4c0b6'], 1, 2, 0.5);
+      // water stains and a missing tile (dark hole)
+      for (let i = 0; i < 3; i++) {
+        const x = r() * w,
+          y = r() * h,
+          R = 20 + r() * 40,
+          gr = g.createRadialGradient(x, y, R * 0.6, x, y, R);
+        gr.addColorStop(0, 'rgba(120,95,60,0.25)');
+        gr.addColorStop(0.9, 'rgba(110,80,45,0.45)');
+        gr.addColorStop(1, 'rgba(110,80,45,0)');
+        g.fillStyle = gr;
+        g.fillRect(x - R, y - R, R * 2, R * 2);
+      }
+      g.fillStyle = '#8e897d';
       g.fillRect(0, 0, w, 3);
       g.fillRect(0, 0, 3, h);
       g.fillRect(0, h / 2, w, 3);
@@ -167,82 +211,179 @@ function rgMallMats() {
   });
   MAT.mallWall = new THREE.MeshStandardMaterial({
     map: mk((g, w, h) => {
-      g.fillStyle = '#f0c8ae';
+      g.fillStyle = '#8f857c';
       g.fillRect(0, 0, w, h);
-      speckle(g, w, h, 1800, ['#e6b99d', '#f7d6c0'], 1, 3, 0.5);
+      speckle(g, w, h, 1800, ['#7d746b', '#9b9188'], 1, 3, 0.5);
+      grime(g, w, h, 10, 0.3);
+      g.fillStyle = 'rgba(40,34,28,0.35)';
+      for (let i = 0; i < 6; i++) g.fillRect(r() * w, 0, 2 + r() * 5, h * (0.3 + r() * 0.7)); // streaks
     }),
-    roughness: 0.9
+    roughness: 0.95
   });
-  MAT.mallGlass = new THREE.MeshStandardMaterial({
-    color: 0xbfeff0,
-    roughness: 0.05,
-    metalness: 0.2,
+  MAT.mallGlassDirty = new THREE.MeshStandardMaterial({
+    color: 0x8a8670,
+    roughness: 0.6,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.62,
     depthWrite: false,
     side: THREE.DoubleSide
   });
-  MAT.mallTeal = std(0x1fb5ad, { roughness: 0.35, metalness: 0.4 });
-  MAT.mallMagenta = std(0xd8348c);
-  MAT.mallPurple = std(0x6b3fc4);
-  MAT.mallYellow = std(0xf2c14e);
-  MAT.mallCoral = std(0xff6f61);
-  MAT.mallMint = std(0x7fe0c4);
-  MAT.mallChrome = std(0xd0d4da, { roughness: 0.18, metalness: 0.9 });
-  MAT.mallSteel = std(0x4c535c, { roughness: 0.4, metalness: 0.7 });
-  MAT.mallRubber = std(0x15161a, { roughness: 0.7 });
-  MAT.mallColumn = std(0xf4efe6, { roughness: 0.5 });
-  MAT.mallPlanter = std(0x23918b, { roughness: 0.4 });
-  MAT.mallPalm = std(0x7a5a3a, { roughness: 0.95 });
-  MAT.mallFrond = std(0x3f8f3a, { roughness: 0.8, side: THREE.DoubleSide });
-  MAT.mallBench = std(0x6b3fc4, { roughness: 0.5 });
-  MAT.mallTable = std(0xf3f0ea, { roughness: 0.4 });
+  MAT.mallGlassOld = new THREE.MeshStandardMaterial({
+    color: 0xa9b8b4,
+    roughness: 0.2,
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  // light through a fallen pane: brightest at the top, fading out toward the floor, soft at the sides (a box drawn with 0..1 faces)
+  const [sc, sg] = cnv(64, 256);
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 64; x++) {
+      const u = x / 63,
+        v = y / 255,
+        a = Math.sin(Math.PI * u) ** 2 * (0.25 + 0.75 * (1 - v)) ** 1.5;
+      sg.fillStyle = `rgb(${255 * a},${240 * a},${210 * a})`;
+      sg.fillRect(x, y, 1, 1);
+    }
+  const st = new THREE.CanvasTexture(sc);
+  st.colorSpace = THREE.SRGBColorSpace;
+  MAT.mallShaft = new THREE.MeshBasicMaterial({
+    map: st,
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false
+  });
+  MAT.mallSteel = std(0x3d4248, { roughness: 0.6, metalness: 0.6 });
+  MAT.mallMetalDull = std(0x6b6e70, { roughness: 0.55, metalness: 0.55 });
+  MAT.mallRust = std(0x6a4a33, { roughness: 0.9, metalness: 0.3 });
+  MAT.mallRubber = std(0x161618, { roughness: 0.8 });
+  MAT.mallColumn = new THREE.MeshStandardMaterial({
+    map: mk((g, w, h) => {
+      g.fillStyle = '#a69f94';
+      g.fillRect(0, 0, w, h);
+      grime(g, w, h, 3, 0.18);
+    }),
+    roughness: 0.9
+  });
   MAT.mallEscalator = new THREE.MeshStandardMaterial({
     map: mk((g, w, h) => {
-      g.fillStyle = '#3a3e45';
+      g.fillStyle = '#2f2b27';
       g.fillRect(0, 0, w, h);
-      g.fillStyle = '#62676f';
+      g.fillStyle = '#5a4a3b';
       for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 3, h);
-      g.fillStyle = '#f2c14e';
-      g.fillRect(0, 0, w, 6);
+      grime(g, w, h, 10, 0.5);
     }),
-    roughness: 0.5,
-    metalness: 0.6
+    roughness: 0.8,
+    metalness: 0.4
   });
-  const neon = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2.2, roughness: 0.4 });
-  MAT.mallNeonPink = neon(0xff3fb4);
-  MAT.mallNeonCyan = neon(0x34f2ff);
-  ['#1fb5ad', '#d8348c', '#6b3fc4', '#f2c14e', '#ff6f61', '#7fe0c4'].forEach(
-    (c, i) => (MAT['mallDisplay' + i] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.45, roughness: 0.8 }))
-  );
-  // signs: invented 90s shop names (no real brands), neon letters on a dark board, lit from inside
+  ['#5f7774', '#7a5f66', '#5f5a72', '#857a5a', '#80625a', '#64776b'].forEach((c, i) => (MAT['mallFade' + i] = std(c, { roughness: 0.9 })));
+  MAT.mallShutter = new THREE.MeshStandardMaterial({
+    map: mk((g, w, h) => {
+      g.fillStyle = '#5b5d5e';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 10) {
+        g.fillStyle = 'rgba(20,20,22,0.55)';
+        g.fillRect(0, y, w, 2);
+      }
+      grime(g, w, h, 6, 0.4);
+    }),
+    roughness: 0.6,
+    metalness: 0.5
+  });
+  MAT.mallDark = std(0x1d1c1b, { roughness: 1 });
+  MAT.mallTable = std(0x8d887f);
+  MAT.mallCeilTile = std(0xa7a296, { roughness: 1 });
+  MAT.mallTubeDead = std(0x77776f, { roughness: 0.5 });
+  MAT.mallTubeLit = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff2ea, emissiveIntensity: 1.3 });
+  MAT.mallTubeFlicker = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff2ea, emissiveIntensity: 1.3 });
+  MAT.mallTubeOld = std(0x2c2a2e, { roughness: 0.5 });
+  const label = (text, bg, fg, w = 256, h = 96, glow = 0) => {
+    const [c, g] = cnv(w, h);
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    g.font = `900 ${Math.round(h * 0.6)}px Arial, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = fg;
+    g.fillText(text, w / 2, h / 2 + 2);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({
+      map: t,
+      emissive: glow ? 0xffffff : 0x000000,
+      emissiveMap: glow ? t : null,
+      emissiveIntensity: glow
+    });
+  };
+  MAT.mallExit = label('EXIT', '#0c3a1c', '#5dff8a', 256, 96, 1.6);
+  MAT.mallEmergency = new THREE.MeshStandardMaterial({ color: 0xff3020, emissive: 0xff2010, emissiveIntensity: 1.6 });
+  MAT.mallPlanter = std(0x6c6a63);
+  MAT.mallSoil = std(0x2e2519, { roughness: 1 });
+  MAT.mallPalm = std(0x4f3e2d, { roughness: 1 });
+  MAT.mallFrondDead = std(0x6d5a35, { roughness: 1, side: THREE.DoubleSide });
+  MAT.mallBench = std(0x4f3f35, { roughness: 0.8, metalness: 0.3 });
+  MAT.mallFountain = new THREE.MeshStandardMaterial({
+    map: mk((g, w, h) => {
+      g.fillStyle = '#8e8a82';
+      g.fillRect(0, 0, w, h);
+      grime(g, w, h, 14, 0.45);
+    }),
+    roughness: 0.9
+  });
+  MAT.mallFountainTile = new THREE.MeshStandardMaterial({
+    map: mk((g, w, h) => {
+      g.fillStyle = '#4d6466';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(20,25,25,0.5)';
+      for (let x = 0; x < w; x += 16) {
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.lineTo(x, h);
+        g.moveTo(0, x);
+        g.lineTo(w, x);
+        g.stroke();
+      }
+      grime(g, w, h, 20, 0.6);
+    }),
+    roughness: 0.8,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -4
+  });
+  MAT.mallDebris = std(0x7b766d, { roughness: 1 });
+  MAT.mallSheet = std(0x8a8476, { roughness: 1 });
+  MAT.mallPlywood = std(0x8a7352, { roughness: 1 });
+  // signs: invented old shop names, faded paint, unlit; some letters gone
   const sign = (text, col, w = 512, h = 96) => {
     const [c, g] = cnv(w, h);
-    g.fillStyle = '#160d2a';
+    g.fillStyle = '#2b2a2c';
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = col;
-    g.lineWidth = 4;
-    g.strokeRect(6, 6, w - 12, h - 12);
     let fs = Math.round(h * 0.56);
     g.font = `italic 900 ${fs}px "Trebuchet MS", Arial, sans-serif`;
     while (g.measureText(text).width > w - 40 && fs > 12) g.font = `italic 900 ${(fs -= 2)}px "Trebuchet MS", Arial, sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.shadowColor = col;
-    g.shadowBlur = 14;
     g.fillStyle = col;
-    g.fillText(text, w / 2, h / 2 + 2);
-    g.shadowBlur = 0;
-    g.fillStyle = '#ffffff';
-    g.globalAlpha = 0.55;
-    g.fillText(text, w / 2, h / 2 + 2);
-    g.globalAlpha = 1;
+    const gone = text.split('').map(() => r() < 0.14);
+    const full = g.measureText(text).width;
+    let x = w / 2 - full / 2;
+    g.textAlign = 'left';
+    text.split('').forEach((ch, i) => {
+      if (!gone[i]) g.fillText(ch, x, h / 2 + 2);
+      x += g.measureText(ch).width;
+    });
+    grime(g, w, h, 10, 0.5);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.8, roughness: 0.6 });
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
   };
-  const NEONS = ['#34f2ff', '#ff3fb4', '#f2e14e', '#7dff6a', '#b18cff', '#ff8a3d'];
+  const FADED = ['#8fb3b0', '#b08a99', '#a8a27a', '#93ab8a', '#9c8fb8', '#b39575'];
   [
     'RADICAL RAGS',
     'PIXEL PALACE',
@@ -256,10 +397,10 @@ function rgMallMats() {
     'BEEPER BARN',
     'GADGET GROTTO',
     'SLAP BRACELET CO.'
-  ].forEach((n, i) => (MAT['mallSign' + i] = sign(n, NEONS[i % NEONS.length])));
-  MAT.mallSignFood = sign('FOOD COURT', '#ff8a3d');
-  MAT.mallSignAnchorE = sign("HOLLOWAY'S", '#ff3fb4', 1024, 192);
-  MAT.mallSignAnchorW = sign('SUPERSAVE', '#34f2ff', 1024, 192);
+  ].forEach((n, i) => (MAT['mallSign' + i] = sign(n, FADED[i % FADED.length])));
+  MAT.mallSignFood = sign('FOOD COURT', '#b39575');
+  MAT.mallSignAnchorE = sign("HOLLOWAY'S", '#b08a99', 1024, 192);
+  MAT.mallSignAnchorW = sign('SUPERSAVE', '#8fb3b0', 1024, 192);
   const banner = (top, bot, text) => {
     const [c, g] = cnv(128, 384);
     const gr = g.createLinearGradient(0, 0, 0, 384);
@@ -267,70 +408,183 @@ function rgMallMats() {
     gr.addColorStop(1, bot);
     g.fillStyle = gr;
     g.fillRect(0, 0, 128, 384);
-    g.strokeStyle = '#ffffff';
-    g.lineWidth = 6;
-    g.beginPath();
-    for (let y = 0; y <= 384; y += 8) g[y ? 'lineTo' : 'moveTo'](64 + Math.sin(y / 18) * 34, y);
-    g.stroke();
-    g.fillStyle = '#ffffff';
+    g.fillStyle = 'rgba(230,225,215,0.6)';
     g.font = 'italic 900 30px "Trebuchet MS", Arial, sans-serif';
     g.textAlign = 'center';
-    text.split(' ').forEach((wd, i) => g.fillText(wd, 64, 300 + i * 34));
+    text.split(' ').forEach((wd, i) => g.fillText(wd, 64, 120 + i * 34));
+    grime(g, 128, 384, 8, 0.5);
+    // torn bottom edge
+    g.globalCompositeOperation = 'destination-out';
+    g.beginPath();
+    g.moveTo(0, 384);
+    for (let x = 0; x <= 128; x += 8) g.lineTo(x, 330 + r() * 50);
+    g.lineTo(128, 384);
+    g.fill();
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide });
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 1, side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 });
   };
-  MAT.mallBanner0 = banner('#d8348c', '#6b3fc4', 'WHOOP GALLERIA');
-  MAT.mallBanner1 = banner('#1fb5ad', '#2b55a8', 'EST. 1994');
-  // the atrium floor: a 90s medallion of rings, triangles and squiggles, drawn once over the terrazzo
+  MAT.mallBanner0 = banner('#7a5866', '#4e4766', 'WHOOP GALLERIA');
+  MAT.mallBanner1 = banner('#4f6b69', '#3e4a5e', 'EST. 1994');
+  // the atrium floor's old medallion, worn into the terrazzo
   const [mc, mg] = cnv(1024, 1024);
   const C = 512;
-  const ring = (r, w, col) => {
+  const ringP = (rad, w, col) => {
     mg.strokeStyle = col;
     mg.lineWidth = w;
     mg.beginPath();
-    mg.arc(C, C, r, 0, Math.PI * 2);
+    mg.arc(C, C, rad, 0, Math.PI * 2);
     mg.stroke();
   };
-  ring(490, 26, '#1fb5ad');
-  ring(455, 10, '#d8348c');
+  mg.globalAlpha = 0.55;
+  ringP(490, 26, '#5c7472');
+  ringP(455, 10, '#7a5f66');
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
-    mg.fillStyle = i % 2 ? '#6b3fc4' : '#f2c14e';
+    mg.fillStyle = i % 2 ? '#5f5a72' : '#857a5a';
     mg.beginPath();
     mg.moveTo(C + Math.cos(a) * 440, C + Math.sin(a) * 440);
     mg.lineTo(C + Math.cos(a + 0.13) * 360, C + Math.sin(a + 0.13) * 360);
     mg.lineTo(C + Math.cos(a - 0.13) * 360, C + Math.sin(a - 0.13) * 360);
     mg.fill();
   }
-  ring(330, 14, '#1fb5ad');
-  mg.strokeStyle = '#d8348c';
-  mg.lineWidth = 9;
-  mg.beginPath();
-  for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.02) {
-    const r = 260 + Math.sin(a * 9) * 22;
-    mg[a ? 'lineTo' : 'moveTo'](C + Math.cos(a) * r, C + Math.sin(a) * r);
-  }
-  mg.stroke();
-  ring(150, 12, '#6b3fc4');
-  mg.fillStyle = '#1fb5ad';
-  mg.beginPath();
-  mg.arc(C, C, 60, 0, Math.PI * 2);
-  mg.fill();
+  ringP(330, 14, '#5c7472');
+  ringP(150, 12, '#5f5a72');
+  mg.globalAlpha = 1;
+  mg.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 900; i++) mg.fillRect(r() * 1024, r() * 1024, 2 + r() * 14, 2 + r() * 14); // worn away
   const mt = new THREE.CanvasTexture(mc);
   mt.colorSpace = THREE.SRGBColorSpace;
   mt.anisotropy = 8;
   MAT.mallMedallion = new THREE.MeshStandardMaterial({
     map: mt,
     transparent: true,
-    alphaTest: 0.4,
-    roughness: 0.3,
+    alphaTest: 0.3,
+    roughness: 0.7,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -4
   });
 }
-const RG_DENS = { mallTerrazzo: 0.625, mallCeiling: 0.5, mallWall: 0.5, mallEscalator: 1.5, cinder: 0.5, drywall: 0.5 };
+// a flickering tube: on, with short drops out, now and then a stutter (rgLedTick)
+function rgMallTick(t) {
+  const m = MAT.mallTubeFlicker;
+  if (!m) return;
+  const p = (t * 7.3) % 11,
+    off = (p > 3 && p < 3.12) || (p > 3.3 && p < 3.5) || (p > 8.1 && p < 8.9) || Math.sin(t * 61) > 0.97;
+  m.emissiveIntensity = off ? 0.05 : 1.3;
+}
+// The dead mall's sound (owner's brief, 2026-12-03: "distant dripping water, the soft groan of settling metal, the occasional rattle of a
+// loose hanging sign … echoes are long and hollow"): while racing in a room with `ambient: 'deadmall'` an echo send on the game's sound
+// (so motors, knocks and whooshes ring round the atrium), drips from all round, now and then a groan or a rattle. Off everywhere else.
+const RGA = { on: false, send: null, next: { drip: 0, groan: 0, rattle: 0 } };
+function rgAmbSet(on) {
+  if (!actx || !window._master) return;
+  if (!RGA.send) {
+    const send = actx.createGain(),
+      d = actx.createDelay(1.5),
+      fb = actx.createGain(),
+      lp = actx.createBiquadFilter(),
+      d2 = actx.createDelay(1.5),
+      out = actx.createGain();
+    send.gain.value = 0;
+    d.delayTime.value = 0.23;
+    d2.delayTime.value = 0.41;
+    fb.gain.value = 0.42;
+    lp.type = 'lowpass';
+    lp.frequency.value = 2200;
+    out.gain.value = 0.55;
+    window._master.connect(send);
+    send.connect(d);
+    send.connect(d2);
+    d.connect(lp);
+    d2.connect(lp);
+    lp.connect(fb);
+    fb.connect(d);
+    lp.connect(out);
+    out.connect(actx.destination);
+    RGA.send = send;
+  }
+  RGA.on = on;
+  RGA.send.gain.setTargetAtTime(on ? 0.9 : 0, actx.currentTime, 0.2);
+}
+function rgAmbTick() {
+  if (!RGA.on || !actx || !window._master) return;
+  const now = actx.currentTime,
+    N = RGA.next,
+    pan = v => {
+      const p = actx.createStereoPanner ? actx.createStereoPanner() : actx.createGain();
+      if (p.pan) p.pan.value = v;
+      return p;
+    };
+  if (now > N.drip) {
+    N.drip = now + 0.5 + Math.random() * 2.2;
+    const o = actx.createOscillator(),
+      g = actx.createGain(),
+      p = pan(Math.random() * 2 - 1),
+      f = 1100 + Math.random() * 1600;
+    o.frequency.setValueAtTime(f, now);
+    o.frequency.exponentialRampToValueAtTime(f * 1.7, now + 0.05);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.06, now + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    o.connect(g).connect(p).connect(window._master);
+    o.start(now);
+    o.stop(now + 0.12);
+  }
+  if (now > N.groan && SND.noise) {
+    N.groan = now + (N.groan ? 9 + Math.random() * 14 : 4);
+    const s = actx.createBufferSource(),
+      bp = actx.createBiquadFilter(),
+      g = actx.createGain(),
+      p = pan(Math.random() * 1.6 - 0.8),
+      d = 1.4 + Math.random() * 1.6;
+    s.buffer = SND.noise;
+    s.loop = true;
+    bp.type = 'bandpass';
+    bp.Q.value = 9;
+    bp.frequency.setValueAtTime(70 + Math.random() * 40, now);
+    bp.frequency.linearRampToValueAtTime(130 + Math.random() * 80, now + d);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.5, now + d * 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    s.connect(bp).connect(g).connect(p).connect(window._master);
+    s.start(now, Math.random());
+    s.stop(now + d + 0.1);
+  }
+  if (now > N.rattle && SND.noise) {
+    N.rattle = now + 12 + Math.random() * 20;
+    const p = pan(Math.random() * 2 - 1);
+    p.connect(window._master);
+    for (let i = 0; i < 5 + Math.floor(Math.random() * 6); i++) {
+      const t = now + i * (0.05 + Math.random() * 0.07),
+        s = actx.createBufferSource(),
+        bp = actx.createBiquadFilter(),
+        g = actx.createGain();
+      s.buffer = SND.noise;
+      bp.type = 'bandpass';
+      bp.frequency.value = 1800 + Math.random() * 1500;
+      bp.Q.value = 6;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.12, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      s.connect(bp).connect(g).connect(p);
+      s.start(t, Math.random());
+      s.stop(t + 0.06);
+    }
+  }
+}
+const RG_DENS = {
+  mallTerrazzo: 0.625,
+  mallCeiling: 0.5,
+  mallWall: 0.5,
+  mallEscalator: 1.5,
+  mallShutter: 0.6,
+  mallColumn: 0.5,
+  mallFountain: 0.8,
+  cinder: 0.5,
+  drywall: 0.5
+};
 // the track's materials, by the names racegow.js gives them (made on first use)
 function rgMat(name) {
   if (RGM[name]) return RGM[name];
@@ -392,6 +646,7 @@ function rgMat(name) {
 }
 const rgAnimMats = () => Object.entries(RGM).filter(([k]) => k === 'rgLedRainbow' || k.startsWith('rgLedChase') || k === 'rgLedFinish');
 function rgLedTick(t) {
+  rgMallTick(t);
   for (const [k, m] of rgAnimMats()) {
     if (k === 'rgLedRainbow') m.color.setHSL((t * 0.25) % 1, 1, 0.55);
     else if (k === 'rgLedFinish') m.color.setHex(Math.floor(t * 4) % 2 ? 0xffffff : 0x111111);
@@ -544,6 +799,7 @@ function rgRoomGroup(venue) {
     }
     const l = new THREE.PointLight(0xfff1dc, 3, E.size.x, 1.6);
     l.position.set(x, y - 0.3, z);
+    l.userData.k = (lo && lo.k) || 1; // a room's own light strength (the mall's few working tubes are weak)
     g.add(l);
     g.userData.lights.push(l);
   }
@@ -574,13 +830,15 @@ function rgVenue(track) {
     L = LIGHTS[track.lighting] || LIGHTS.default;
   g.visible = true;
   playRoot.visible = false;
-  scene.fog = null;
-  scene.background = new THREE.Color(g.userData.E.sky && L === LIGHTS.default ? g.userData.E.sky : L.bg); // the mall's skylight shows the sky
-  g.userData.hemi.color.setHex(L.hemi[0]);
-  g.userData.hemi.groundColor.setHex(g.userData.E.hemiGround || 0x6d5f50); // the mall's ceilings are lit by its pale floors
-  g.userData.hemi.intensity = L.hemi[1];
-  g.userData.sun.intensity = L.sun;
-  for (const l of g.userData.lights) l.intensity = L.pt;
+  const E = g.userData.E,
+    own = L === LIGHTS.default; // a room's own light (the mall) unless the track picked a lighting preset
+  scene.fog = own && E.fog ? new THREE.Fog(E.fog[0], E.fog[1], E.fog[2]) : null;
+  scene.background = new THREE.Color(own && E.sky ? E.sky : L.bg); // the mall's skylight shows the sky
+  g.userData.hemi.color.setHex(own && E.hemi ? E.hemi[0] : L.hemi[0]);
+  g.userData.hemi.groundColor.setHex(E.hemiGround || 0x6d5f50);
+  g.userData.hemi.intensity = own && E.hemi ? E.hemi[1] : L.hemi[1];
+  g.userData.sun.intensity = own && E.sunPower ? E.sunPower : L.sun;
+  for (const l of g.userData.lights) l.intensity = L.pt * l.userData.k;
   rgVenueOn = g;
 }
 // in the editor the camera is often outside the room: hide the walls (and ceiling) between it and the inside
@@ -697,8 +955,28 @@ function rgElementMesh(o, opts = {}) {
         .scale(new THREE.Vector3(cp.s, cp.s, cp.s))
         .setPosition(cp.o.x, cp.o.y, cp.o.z);
       pm.visible = !!opts.editor;
+      pm.userData.faint = !!cp.invisible; // an opening with no frame of its own (a painted gate): always shown faintly while racing
       g.add(pm);
       g.userData.panels.push(pm);
+      if (cp.invisible && !opts.editor) {
+        const ol = new THREE.LineLoop(
+          new THREE.BufferGeometry().setFromPoints(
+            (cp.circle
+              ? Array.from({ length: 32 }, (_, i) => [
+                  cp.circle.cx + Math.cos((i / 32) * Math.PI * 2) * cp.circle.r,
+                  cp.circle.cy + Math.sin((i / 32) * Math.PI * 2) * cp.circle.r
+                ])
+              : P
+            ).map(([x, y]) => new THREE.Vector3(x, y, 0))
+          ),
+          new THREE.LineBasicMaterial({ color: cp.start ? 0xffffff : 0x7dff9a, transparent: true, opacity: 0.55, depthWrite: false })
+        );
+        ol.userData.ownMat = true;
+        ol.matrixAutoUpdate = false;
+        ol.matrix.copy(pm.matrix);
+        ol.renderOrder = 5;
+        g.add(ol);
+      }
       if (opts.editor) {
         const c = RG.centreOf(cp),
           cone = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 10), new THREE.MeshBasicMaterial({ color: 0x9dffb0 }));
@@ -965,6 +1243,7 @@ function raceStart(track, rmode, opts = {}) {
   );
 }
 function raceOff() {
+  if (RGA.on) rgAmbSet(false);
   race.on = false;
   race.R = null;
   rgClear(rgRoot);
@@ -1146,13 +1425,21 @@ function raceHud() {
 function raceVisuals(dt) {
   const R = race.R;
   if (!R) return;
+  const amb = !!(rgVenueOn && rgVenueOn.userData.E.ambient === 'deadmall');
+  if (amb !== RGA.on) rgAmbSet(amb);
+  rgAmbTick();
   race.msgT -= dt;
   race.lastDeltaT -= dt;
   race.bumpT -= dt;
   rgLedTick(performance.now() / 1000);
   // the next checkpoint's panel, the arrow pointing at it
   const want = R.done ? null : race.B.seq[R.on ? R.next : 0];
-  for (const [eid, m] of race.meshes) for (const p of m.userData.panels) p.visible = race.opts.panel && !!want && want.eid === eid;
+  for (const [eid, m] of race.meshes)
+    for (const p of m.userData.panels) {
+      const next = race.opts.panel && !!want && want.eid === eid;
+      p.visible = next || p.userData.faint;
+      if (p.userData.faint) p.material.opacity = next ? 0.38 : 0.1;
+    }
   const ar = $('#rgArrow');
   if (race.opts.arrow && want) {
     const cam = camMode === 'fpv' ? fpvCam : chaseCam,
@@ -1627,6 +1914,9 @@ function edOpen(track, keep) {
 }
 function edClose(toMenu = true) {
   edSaveNow();
+  GRID.on = false;
+  GRID.A = null;
+  rgClear(GRID.g);
   $('#rgEd').classList.add('hide');
   document.body.classList.remove('editing');
   rgClear(rgRoot);
@@ -1660,6 +1950,7 @@ function edAfter() {
   for (const id of [...ed.sel]) if (!edEl(id)) ed.sel.delete(id);
   edRebuild();
   edPanels();
+  gridDraw();
 }
 const edEl = id => ed.track.elements.find(e => e.id === id);
 function edSaveSoon() {
@@ -2312,6 +2603,7 @@ function edAct(a) {
     edPanels();
     resize();
   }
+  if (k === 'grid') gridAct(v);
   if (k === 'undo') edUndo();
   if (k === 'redo') edRedo();
   if (k === 'delete' && sel.length) {
@@ -2551,6 +2843,7 @@ function edPanels() {
         ''
       )} <select id="edASnap" title="Angle snap">${[0, 15, 45, 90].map(a => `<option value="${a}" ${ed.aSnap === a ? 'selected' : ''}>${a ? a + '°' : 'free °'}</option>`).join('')}</select><button class="${ed.magnet ? 'on' : ''}" data-ea="magnet" title="Magnetic: things sit on top of what is under them">Magnet</button></span>
     <span class="edGroup"><button data-ea="undo" title="Ctrl+Z">Undo</button><button data-ea="redo" title="Ctrl+Y">Redo</button><button data-ea="dup" title="Ctrl+D">Duplicate</button><button data-ea="delete" title="Del">Delete</button><button data-ea="ground" title="G">Ground</button></span>
+    ${gridBar()}
     <span class="edGroup"><button class="${ed.path ? 'on' : ''}" data-ea="path" title="Draw the racing line; gates go along it">Path</button><button data-ea="mirror:x" title="Mirror the selection left-right">Mirror ↔</button><button data-ea="mirror:z" title="Mirror the selection front-back">Mirror ↕</button><button data-ea="mirror:x,copy" title="A mirrored copy">Mirror copy</button></span>
     <span class="edGroup"><button class="${ed.showFlow ? 'on' : ''}" data-ea="flow" title="The racing line between gates, coloured by the speed it allows">Flow</button><button class="${ed.showCol ? 'on' : ''}" data-ea="col" title="Show colliders: green soft, red hard, orange solid">Collision</button></span>
     <span class="sp"></span><button data-ea="code">Copy code</button><button data-ea="save">Save</button><button class="primary" data-ea="test" title="Fly it now (T); B comes back">Test fly</button>`;
