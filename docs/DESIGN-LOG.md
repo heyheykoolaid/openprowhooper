@@ -1660,3 +1660,7 @@ class on race times; slowing the line's speeds so a perfect lap lands near the r
   pilots tight. Our part is only to keep that true in the sim: a whoop must not carry so much speed through a turn that a wide sweep
   beats the tight line (the racing line's 9 s on RaceGOW 6 Track 5 against the real 12.4 s record says cornering may be too easy; check
   before tuning).
+- **The racing line is a guide, not a par (same day; owner: "you are taking the line too literally. An optimal line is often defined
+  by a pilot's skill")**: the generated line is one sensible way round, not THE line, and its speeds are not a target. So its 9 s on
+  Track 5 is not evidence that cornering is too easy, and the sim is not tuned to it (the note above is withdrawn). Open: the delta
+  still measures against the line ghost until a pilot has a best lap of their own (`race.R.ref` in rgguide.js), even with the ghost hidden.
