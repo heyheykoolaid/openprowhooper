@@ -1620,3 +1620,27 @@ practice should start from the line ghost when there is no best lap, the bot thr
 - **The owner's overlay setup is the default (same day, "make this the default settings")**: guidance Off, only the next gate shown,
   no racing line, floor band, brackets, breadcrumbs or ghosts, adaptive on. Every pilot is moved to it once; the panel's Defaults
   button goes back to it. Everything else stays one click away in the Overlays panel (O).
+
+## 2026-12-03: what Velocidrone's RaceGOW 6 Track 5 teaches us (owner's video, Video_Project_162, not in the repo)
+The owner flew RaceGOW 6 Track 5 in Velocidrone: about a minute of Perpetual Race (open class), then a three-lap single-class
+Fastest Time race (laps 24.4 / 18.9 / 20.9, holeshot 1.45 s, total 65.4 s; the track's board is led by 12.4 s, mostly on the Tiny Hawk).
+Read from frames:
+- **Gates**: the PVC itself glows (bright lime tubes), so the structure reads against any background. Openings are not drawn; the
+  next one has a small marker in its middle (four little prop rings, a quad's outline). When the next gate is off screen, a cyan
+  chevron sits at the screen edge. That is all the guidance there is, close to the owner's new RaceGOW 2 defaults.
+- **Timing**: race time runs from GO, but lap 1 starts at the first gate (the holeshot is timed on its own). The HUD's lap time shows
+  the LAST lap and does not run. For 2 s after each lap: "POSITION 108, DELTA TIME +21.725", meaning the lap's place on the
+  track's world board and the gap to first. A small timing tower shows pilot, lap and gate number.
+- **The loop**: Change Track lists every track with stars (and how many people voted), scenery, your 1-lap and 3-lap bests, and
+  verified / community / new / favourite marks, plus FLY. A format list sits beside it (Perpetual, Laps, Minutes, Three Lap Race,
+  Event, Qualify; Open or Single class). Each race starts with the quad on the start pad, START, then a big 3-2-1 with the mode named.
+  ABORT stays on screen the whole time. At the end: a race sheet (holeshot, each lap, best, total, Rate track), then the track's
+  board (quad model column, Find me, pages, a time filter). Back puts you on the pad again, so another try is one click.
+- **Fair boards**: single class means everyone flies the same quad, and the board says which quad.
+- **Scale check**: our RaceGOW 6 Track 5 has 14 passes a lap, as their gate counter does. `RG.estimate` says 14.8 s (good-pilot
+  pace); our racing line's speeds add up to 9.0 s, well under the world's best 12.4 s. The line's speed model (`LINE.aLat` 25, cap
+  6 m/s) is too optimistic for 24 in PVC, and the line ghost is the delta reference until a pilot has a best lap.
+Ideas put to the owner (nothing built yet): glowing PVC as a venue / track option; a centred next-gate marker instead of a faint panel;
+holeshot plus lap 1 timed from the first gate; a "last lap / your rank / gap to first" flash after each lap; per-track 1-lap and 3-lap
+bests on the cards; a Perpetual (practice) vs Three-lap race choice with a 3-2-1; a Back-to-the-pad retry loop and Rate track; a quad
+class on race times; slowing the line's speeds so a perfect lap lands near the real world's best.
