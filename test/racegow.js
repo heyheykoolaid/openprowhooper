@@ -49,8 +49,9 @@ ok(fin && fin.laps.length === 2 && R.done, 'time attack: finished after 2 laps')
 ok(fin && near(fin.total, fin.laps[0] + fin.laps[1], 1e-6), 'total = sum of laps');
 // skipping a gate: fly round it
 R = new RG.Race(B, { mode: 'hotlaps' }); R.step(v3(0, 0.5, 4.2), v3(0, 0.5, 3.8), 0); const sk = R.step(v3(0, 0.5, 0.2), v3(0, 0.5, -0.2), 1);
-ok(!sk.some(e => e.type === 'skip') && sk.some(e => e.type === 'ahead') && R.next === 1, 'one pass through a later gate is only remembered (PVC openings sit side by side)');
-{ const e2 = R.step(v3(0, 0.5, -1.8), v3(0, 0.5, -2.2), 1.2); ok(e2.some(e => e.type === 'skip' && e.missed.join() === '1') && e2.filter(e => e.type === 'gate').length === 2 && R.invalid, 'and the next one after it: the gate before is missed, the lap goes on marked invalid (RaceGOW 2)'); }
+ok(!sk.some(e => e.type === 'skip') && sk.some(e => e.type === 'ahead') && R.next === 1, 'one pass through a later gate means nothing yet (free flight)');
+{ const e2 = R.step(v3(0, 0.5, -1.8), v3(0, 0.5, -2.2), 1.2); ok(!e2.some(e => e.type === 'skip') && !R.invalid, 'two later gates in a row: still free flight, nothing missed yet');
+  const e3 = R.step(v3(0, 0.5, 4.2), v3(0, 0.5, 3.8), 2); ok(e3.some(e => e.type === 'skip' && e.missed.join() === '1') && e3.some(e => e.type === 'lap' && e.invalid) && R.invalid !== undefined, 'the third in a row (the start line): the gate before is missed, the lap closes timed but invalid'); }
 { const R3 = new RG.Race(B, { mode: 'hotlaps' }); R3.step(v3(0, 0.5, 4.2), v3(0, 0.5, 3.8), 0); ok(R3.step(v3(0, 0.5, 1.8), v3(0, 0.5, 2.2), 1.2).some(e => e.type === 'wrong'), 'backward through the wanted gate is "wrong way"'); }
 // hot laps: best lap, sectors and deltas against a reference
 R = new RG.Race(B, { mode: 'hotlaps' }); const h1 = flyLap(R, 0, 0.02, 3), h2 = flyLap(R, h1.t, 0.02, 4);

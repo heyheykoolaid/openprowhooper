@@ -3053,7 +3053,7 @@
   // entry side (a quad hovering in a gate's plane counts once). A later step crossed the right way = the gates between were missed:
   // the lap goes on, marked invalid (timed, never a record; owner, 2026-12-03). Earlier steps are ignored. Repeated gates resolve by
   // order. The judge never throws: bad input makes it idle.
-  const JUDGE = { CELL: 2, REACH: 2.5, ARM: 0.15, WRONG_GAP: 0.6 };
+  const JUDGE = { CELL: 2, REACH: 2.5, ARM: 0.15, WRONG_GAP: 0.6, CHAIN: 3, CHAIN_GAP: 8 };
   function cpReach(cp) {
     let r = 0;
     if (cp.circle) r = Math.hypot(cp.circle.cx, cp.circle.cy) + cp.circle.r;
@@ -3148,7 +3148,6 @@
         const st = seq[si];
         return inf.cp.both || cc * stepWay(st) > 0;
       };
-    const lapEnd = this.B.loop ? 0 : this.n - 1;
     // not racing yet: only the start counts
     if (!this.on) {
       if (inf.steps.includes(0) && ok(0, c) && seq[0].start) {
@@ -3160,7 +3159,7 @@
     const want = this.next;
     if (inf.steps.includes(want)) {
       if (ok(want, c)) {
-        this.pend = null;
+        this.chain = null;
         inf.count = { c, t };
         this.advance(want, t, ev);
       } else if (!quiet && (t - (this.wrongT ?? -1e9) > JUDGE.WRONG_GAP || this.wrongI !== want)) {
@@ -3170,41 +3169,52 @@
       }
       return;
     }
-    // a later step of this lap, the right way. In a PVC structure the openings sit side by side and a pilot often passes through one
-    // that comes later on the way to the wanted one, so one such pass is only remembered (pend). The gates before it count as missed
-    // when the pilot then flies the step after it too, or the lap's end, without coming back for the wanted one.
-    const order = [];
-    if (want !== 0 || !this.B.loop) {
-      // waiting for the lap's end (step 0 of a loop) there is nothing later to skip to
-      for (let k = want + 1; k < this.n; k++) order.push(k);
-      if (this.B.loop) order.push(0);
+    // a later step, the right way. Free flight (owner, 2026-12-03: "only the next gate counts"): passing through other openings, either
+    // way, means nothing, and the start / finish closes a lap only when every gate was hit. A gate is missed only when that is
+    // unmistakable: the pilot flies JUDGE.CHAIN steps after it in a row, in order, the right way (a chain). Then the gates before the
+    // chain's first step are missed (the lap is timed but invalid), the chain's steps count, and the lap carries on.
+    const nxt = p => (p + 1 >= this.n ? (this.B.loop ? 0 : -1) : p + 1),
+      C = this.chain && t - this.chain.t <= JUDGE.CHAIN_GAP ? this.chain : null;
+    let k = -1;
+    if (C) {
+      const e = nxt(C.k);
+      if (e >= 0 && e !== want && inf.steps.includes(e) && ok(e, c)) k = e;
     }
-    for (const k of order) {
-      if (!inf.steps.includes(k) || !ok(k, c)) continue;
-      const after = p => (p + 1 >= this.n ? (this.B.loop ? 0 : -1) : p + 1),
-        end = (this.B.loop && k === 0) || (!this.B.loop && k === this.n - 1),
-        P = this.pend;
-      if (!end && !(P && after(P.k) === k)) {
-        if (!P || P.k !== k) {
-          this.pend = { k, t };
-          ev.push({ type: 'ahead', i: want, at: k, t });
+    if (k >= 0) {
+      C.k = k;
+      C.n++;
+      C.t = t;
+    } else {
+      // a fresh chain from any later step of this lap (or the lap's end)
+      for (let s2 = nxt(want); s2 >= 0 && s2 !== want; s2 = nxt(s2)) {
+        if (inf.steps.includes(s2) && ok(s2, c)) {
+          k = s2;
+          break;
         }
-        return;
+        if (this.B.loop && s2 === 0) break; // not past the lap's end
       }
-      const to = P && after(P.k) === k ? P.k : k,
-        missed = [];
-      for (let m = want; m !== to; m = m + 1 >= this.n ? 0 : m + 1) missed.push(m);
-      this.invalid = true;
-      this.missed = (this.missed || []).concat(missed);
-      this.pend = null;
-      ev.push({ type: 'skip', i: want, at: to, missed, t });
-      inf.count = { c, t };
-      this.next = to;
-      this.advance(to, t, ev);
-      if (to !== k) this.advance(k, t, ev);
-      return;
+      if (k < 0) return;
+      if (C && C.k === k) return; // the same opening again
+      this.chain = { from: k, k, n: 1, t };
     }
-    void lapEnd;
+    const ch = this.chain;
+    ev.push({ type: 'ahead', i: want, at: k, n: ch.n, t });
+    if (ch.n < Math.min(JUDGE.CHAIN, this.n - 1)) return;
+    const missed = [];
+    for (let m = want; m !== ch.from; m = m + 1 >= this.n ? 0 : m + 1) missed.push(m);
+    this.invalid = true;
+    this.missed = (this.missed || []).concat(missed);
+    this.chain = null;
+    ev.push({ type: 'skip', i: want, at: ch.from, missed, t });
+    inf.count = { c, t };
+    // the chain's steps count, in order, from its first
+    this.next = ch.from;
+    for (let s2 = ch.from, guard = 0; guard < this.n; guard++) {
+      this.advance(s2, t, ev);
+      if (s2 === ch.k || this.done) break;
+      s2 = nxt(s2);
+      if (s2 < 0) break;
+    }
   };
   // step si was flown: split times, sectors, laps (the old Race.step's bookkeeping)
   RG.Race.prototype.advance = function (si, t, ev) {
@@ -3285,7 +3295,7 @@
   };
   // the judge's whole state, for rewind (gate snapshots) and replays
   const JKEYS = [
-    'pend',
+    'chain',
     'on',
     'next',
     'lap',
@@ -3329,7 +3339,7 @@
     this.invalid = false;
     this.missed = [];
     this.lapInvalid = [];
-    this.pend = null;
+    this.chain = null;
     if (this.G) for (const i of this.G.infos) Object.assign(i, { lastPos: -1e9, lastNeg: -1e9, count: null });
   };
 

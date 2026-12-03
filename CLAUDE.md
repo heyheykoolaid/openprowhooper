@@ -267,6 +267,12 @@ record); a gate counts by the quad's centre; the ribbon is white with a speed ti
   event `ahead`: PVC openings sit side by side); the gates before it are **missed** (`skip`, `R.invalid`, the lap event's `invalid`
   and `missed`) when the step after it or the lap's end follows. Waiting for a loop's end nothing is a skip. `snapshot` / `restore`;
   bad input makes it idle. The 25 layouts' pass-by-pass laps fly clean as before (test/racegow.js; its skip test now expects this).
+  **Superseded by free flight** (owner, 2026-12-03: "only the next gate counts … a gate counts as missed only when that's obvious"):
+  the `pend` rule is gone. Only the wanted step counts; any other opening, either way, means nothing (no "wrong way" but for the gate
+  owed); the start / finish closes a lap only when every gate was hit. A gate is missed only after a **chain** of `JUDGE.CHAIN` 3 later
+  steps flown in a row, in order, the right way (`this.chain` { from, k, n, t }, broken by `JUDGE.CHAIN_GAP` 8 s between steps; at most
+  n - 1 on tiny tracks): then the gates before the chain's first step are missed (`skip`, the lap invalid) and the chain's steps count, so
+  the lap carries on (a chain may run on through the start line into the next lap). Events `ahead` carry the chain's length `n`.
 - **Format**: optional `line` { v, source generated | painted | pilots | event | logical, pts [[x, y, z, speed m/s, half-width m]…],
   anchors [{ step, at }], loop }, `guide` { strength beginner | normal | minimal | off, fadeAfterLaps }, `strict` (only the route,
   no unlisted gates appended; in the hash), `sectorNames`. The format string stays `/2` so older copies open these tracks; `/3` is

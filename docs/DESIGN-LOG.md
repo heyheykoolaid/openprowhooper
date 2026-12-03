@@ -1687,3 +1687,6 @@ The event's own announcement: MrE & Blastaa's design, sponsored by Average Jane 
 Ideas put to the owner (nothing built): taped pipes and real fittings by joint type; a foam-mat floor under each track on its grid;
 a parts list on every track (the editor counts sections and fittings, "Build it at home"); a Featured / This week's track with its
 own board and the Thursday event time; an optional cat.
+- **Free flight, built (same day; owner: "Do these")**: only the next gate counts; other openings, either way, are ignored; the start /
+  finish closes a lap only when every gate was hit; a gate is missed only after three later gates flown in a row, in order, the right
+  way (then the lap carries on, timed but invalid); the marker and edge arrow point at the gate owed. `JUDGE.CHAIN` 3, `CHAIN_GAP` 8 s.

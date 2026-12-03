@@ -23,8 +23,22 @@ const B = RG.buildTrack(lineTrack());
   const fly = (z0, z1) => ev.push(...R.step(v3(0, 0.5, z0), v3(0, 0.5, z1), t += 0.5));
   fly(4.3, 3.9); fly(2.3, 1.9); /* miss 0 */ fly(-1.7, -2.3); // gate at 0 missed: through -2, then round to the start
   ev.push(...R.step(v3(3, 0.5, 4), v3(0, 0.5, 4.6), t += 0.5)); ev.push(...R.step(v3(0, 0.5, 4.3), v3(0, 0.5, 3.9), t += 0.5));
+  ok(!ev.some(e => e.type === 'lap' || e.type === 'skip'), 'free flight: two later gates and the start line are not yet a missed gate, and the lap does not close');
+  fly(2.3, 1.9); // the next lap's first gate: three in a row after the missed one, so now it is unmistakable
   const lap = ev.find(e => e.type === 'lap');
   ok(lap && lap.invalid && R.bestLap == null && lap.missed.includes(2), 'a lap with a missed gate is timed, marked invalid, never a best (' + (lap && lap.missed) + ')');
+  ok(R.next === 2 && R.lap >= 1, 'and the lap carries on from the chain (next is gate 2 of the new lap)');
+}
+// free flight: the start / finish crossed early closes nothing; other openings either way mean nothing; only the wanted gate counts
+{ const R = new RG.Race(B, { mode: 'hotlaps' }), ev = []; let t = 0;
+  const fly = (z0, z1, x = 0) => ev.push(...R.step(v3(x, 0.5, z0), v3(x, 0.5, z1), t += 0.5));
+  fly(4.3, 3.9); fly(2.3, 1.9);           // start, gate 1
+  fly(4.3, 3.9);                          // the start line again, early: nothing
+  fly(-2.3, -1.9); fly(0.3, -0.3); fly(-0.3, 0.3); // gate 3 backwards, gate 2 the right way and back: wandering through the structure
+  ok(!ev.some(e => e.type === 'lap' || e.type === 'skip' || (e.type === 'wrong' && e.i !== 2)), 'wandering: no lap, no missed gate, no wrong-way for gates not owed');
+  ok(R.next === 3 && !R.invalid, 'gate 2 counted when flown the right way; gate 3 is owed (' + R.next + ')');
+  fly(-1.7, -2.3); fly(4.3, 3.9);
+  const lap = ev.find(e => e.type === 'lap'); ok(lap && !lap.invalid, 'the lap closes clean once every gate was hit');
 }
 
 // --- the logical path and the generated line on real tracks
