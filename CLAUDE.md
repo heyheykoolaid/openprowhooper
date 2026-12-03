@@ -177,7 +177,7 @@ Tricks are built from segments; pilots leave air between them. `AIR_OPEN` (1.0 s
 allowed gap; a smaller pending trick waits (`awaitingSegment`) while the quad holds steady. `stress.js --air=0.6`.
 
 ## RaceGOW racing (src/racegow.js, src/raceedit.js) — redesigned 2026-11-18, racing only (no trick scoring)
-On: main menu "RaceGOW racing" (`RACEGOW_ON` in menus.js), shown only to the owner for now (pilot name heyheykoolaid, like Tools &
+On: main menu "RaceGOW racing" (`RACEGOW_ON` in menus.js), shown only to the owner and the pilots in `RACEGOW_PILOTS` by name (MoPenguinz since 2026-12-03; `raceOk`) (pilot name heyheykoolaid, like Tools &
 labs and Judge the community: `ownerMenus` in menus.js, called from `pilotShowName`; the buttons start hidden). **racegow.js** (window.RG, pure, test/racegow.js) is the track
 format `pro-whooper-track/2` (`newTrack`, `cleanTrack` for anything untrusted, `trackHash` = the geometry, leaderboards key
 on it; `/1` tracks convert), one kind of track (owner, 2026-11-18: "combine the two": IGOW-style whoop gates, furniture and rooms mix with white

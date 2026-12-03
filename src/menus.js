@@ -1,6 +1,9 @@
 // RaceGOW (track builder and racing) is switched off in the interface for now, at the pilot's request: its button in
 // Tools & labs is hidden and its menu will not open. The code, tracks and tests stay; set this to true to bring it back.
 const RACEGOW_ON = true; // RaceGOW racing (src/racegow.js + src/raceedit.js), redesigned 2026-11-18
+// pilots besides the owner who see RaceGOW, by pilot name (owner, 2026-12-03: MoPenguinz), like TRICK_TRAINERS
+const RACEGOW_PILOTS = ['mopenguinz'];
+const raceOk = () => ghMenus() || RACEGOW_PILOTS.includes((pilotName() || '').trim().toLowerCase());
 // physics feel sliders (Garage → Advanced): [tune key, name, what it does]
 const FEEL = [
   ['weightFeel', 'Weight', 'Lighter accelerates and stops quicker and floats more; heavier carries more momentum and drops harder'],
@@ -288,12 +291,11 @@ function ownerMenus() {
     const j = $('#judgeBtn');
     if (j) j.classList.add('hide');
   }
-  /* Judge the community and the Flight desk are retired from the menus (owner, 2026-11-28): the Review Hub's Community / All flights / Review queue open the same things */ for (const sel of [
-    '#mainMenu [data-act="tools"]',
-    '#mainMenu [data-act="race"]'
-  ]) {
-    const b = $(sel);
+  /* Judge the community and the Flight desk are retired from the menus (owner, 2026-11-28): the Review Hub's Community / All flights / Review queue open the same things */ {
+    const b = $('#mainMenu [data-act="tools"]');
     if (b) b.classList.toggle('hide', !own);
+    const r = $('#mainMenu [data-act="race"]');
+    if (r) r.classList.toggle('hide', !raceOk());
   }
 }
 // a shared flight is packed and sent BEFORE the next one starts (no stutter in the air)
@@ -433,7 +435,7 @@ document.addEventListener('click', e => {
     show('#toolsScreen');
     $('#deskBtn').classList.add('hide');
   }
-  if (a === 'race' && RACEGOW_ON && ghMenus()) openRaceMenu();
+  if (a === 'race' && RACEGOW_ON && raceOk()) openRaceMenu();
 });
 
 // ---------------- garage
