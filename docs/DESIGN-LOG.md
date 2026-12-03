@@ -1671,3 +1671,19 @@ class on race times; slowing the line's speeds so a perfect lap lands near the r
   every other opening is ignored, either way (no "wrong way", no "ahead"); the start / finish closes a lap only when every gate was hit;
   a gate is called missed only when it is unmistakable (the pilot flies the next three gates after it, in order, the right way): then the
   lap carries on, timed but invalid, as decided before. The marker and edge arrow always point at the gate still owed. Waiting on the owner.
+
+## 2026-12-03: the official RaceGOW 6 Track 5 video (owner's upload; not in the repo)
+The event's own announcement: MrE & Blastaa's design, sponsored by Average Jane & Joe, built in a small garage and flown once in FPV.
+- **The track is a kit**: the video gives a parts list per piece: Left Side 9 sections, 2 elbows, 3 tees, 1 four-way, 2 five-ways;
+  Right Side 6 sections, 3 tees, 2 four-ways; Start / Finish 3 sections, 1 elbow, 3 four-ways; a 1-section Spacer that sets where
+  the pieces stand. Our layout of Track 5 has exactly 19 one-section pipes in those groups (9 at u 1, 6 at u 3, 3 in the start, the
+  spacer on the floor): the import is right.
+- **It is built at home**: pilots build the same track from the list and fly it; "Join the fun on Velocidrone, every Thursday 5 pm PST";
+  an official IGOW judge; the next tracks (Track 4 and 6) come out on a date (December 4th).
+- **Look**: white PVC with a red-blue-red tape band round the middle of every section; real slip fittings (elbows, tees, four- and
+  five-ways) at every joint; the track stands on interlocking foam mats, 2 ft squares, so the floor is the section grid. A cat sat
+  in the track ("Cat obstacles are optional").
+- **Flying**: a tight, slow, deliberate lap in a small room; the walls are a metre or two away.
+Ideas put to the owner (nothing built): taped pipes and real fittings by joint type; a foam-mat floor under each track on its grid;
+a parts list on every track (the editor counts sections and fittings, "Build it at home"); a Featured / This week's track with its
+own board and the Thursday event time; an optional cat.
