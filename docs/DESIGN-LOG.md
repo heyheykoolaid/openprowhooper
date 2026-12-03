@@ -1578,3 +1578,19 @@ buttons, the picked trick named on the button. **Open**: which to build; whether
 - **Decided (owner, same day)**: labels first. Gather clean Donkey Loops from more pilots and labelled near misses (the yaw off a
   Powerloop start = Inverted 360 Powerloop, a 180 yaw = Mavani, a late flick, no pass back under), then re-fly the labels and tighten
   only where real flights split. Rule unchanged until then.
+
+## 2026-12-03 — RaceGOW 2: a racing system design (owner asked for a full design; nothing built)
+Doc: https://claude.ai/artifact/97gNoV7SkPfd6Lnsn5CCmR. Builds on racegow.js / raceedit.js. Key points:
+- Guidance is a layer over the race: gates alone judge a lap. A stored racing line (`pro-whooper-track/3`: `line`, `guide`,
+  `sectors`, `lap.strict`; trackHash unchanged by the line) with a logical gate-to-gate path always there, a deterministic generated
+  line (relaxation inside openings and clear of geometry, speed profile from curvature), author edits / paint, later a line from
+  pilots' fastest laps.
+- Cues kept off the middle of the view: thin ribbon 1.5-8 m ahead, floor shadow coloured by speed, next-gate outlines, approach
+  brackets, a rim cue for off-screen gates (replaces the 3D arrow); Beginner / Normal / Minimal / Off; fades by proximity, being on
+  the line, speed, turns only, and adaptive per sector between laps.
+- A new gate judge testing every nearby gate (grid broad phase, arming, debounce), missed gates = an invalid lap, gate snapshots
+  for rewind and sector practice, a line ghost flown by the bot, three-tier validation with a reachability voxel grid and "Fix all
+  safe", replay line layer, heat map and consistency.
+- Build order: judge, validation, logical path cues, generated line, practice tools, line ghost, editor tools, adaptive,
+  analysis, import the events' flight lines. Open: invalid vs untimed laps with a miss; quad centre vs whole quad through a gate;
+  ribbon colour; line ghost as par; the relay redeploy.
