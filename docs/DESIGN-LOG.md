@@ -1575,3 +1575,6 @@ buttons, the picked trick named on the button. **Open**: which to build; whether
 - **Looser than the book**: it does not check the Maverick part (the climb and the start of the loop flown upright, looking forward), when
   the pitch down happens relative to the pass over, or which way it finishes. Offered: tighten like Mavvelmann (upright and travelling
   backward up to the flick, the flick near the over pass, out under the object). Open: the owner's call; 2 pilots, 6 confirmations so far.
+- **Decided (owner, same day)**: labels first. Gather clean Donkey Loops from more pilots and labelled near misses (the yaw off a
+  Powerloop start = Inverted 360 Powerloop, a 180 yaw = Mavani, a late flick, no pass back under), then re-fly the labels and tighten
+  only where real flights split. Rule unchanged until then.
