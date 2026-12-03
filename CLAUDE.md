@@ -333,7 +333,8 @@ Velocidrone run of RaceGOW 6 Track 5; src/rgrace.js, src/rgmenu.js, both after r
 - **The RaceGOW screen** (`rgRenderMenu` replaced; `RGMU`, `store 'rg.tab'`, `'rg.sel'`, `'rg.fav'`): tabs Events (event layouts and
   samples, grouped by event, newest first, "Track n" with its designer), Your tracks, Community (Get it), Favourites (★ on any row), a
   search over names and designers. Each row: gates, the estimate, your best lap, your best 3-lap race, the rating. The side panel: a
-  plan from above (`rgmPlan`: the pipes and frames in lime, the route through the gates dashed), where and how long, the track record
+  picture of the track (`rgmShoot`: its venue and pieces drawn for a moment with the PVC glowing, from above and to one side, the camera kept
+  inside the room's open floor; cached per geometry, `store 'rg.shots'`, the last 40), where and how long, the track record
   and your place, the board's top 8 with ▶ ghost, the format, one Race button (double-click a row does the same), Share / Delete on
   your own tracks, Save a copy on others'. Build a track and Import open small panels under the list. The racing settings that sat on
   top of the old screen are gone (the Overlays panel has them all). Checked in a headless browser (tabs, search, favourites, formats,

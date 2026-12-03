@@ -2,7 +2,7 @@
 // sense?", after his Velocidrone run; the mockup in the chat). Replaces rgRenderMenu (raceedit.js) and rgguide.js's additions to it.
 //   Tabs: Events (the RaceGOW event layouts and the samples, grouped by event), Your tracks, Community, Favourites; a search box.
 //   Left: the tracks as a list, a row each (favourite star, name and designer, gates, estimate, your best lap, your best race of
-//   3 laps, the rating), with Build a track and Import under it. Right: the picked track (a plan from above, where and how long,
+//   3 laps, the rating), with Build a track and Import under it. Right: the picked track (a picture of it, where and how long,
 //   the track record and your place, the board's top laps with their ghosts), the format (Practice / 3-lap race / Time attack of
 //   1, 2, 5 or 10 laps), one Race button, and Share / Delete on your own tracks or Save a copy on others'.
 // Racing settings live in the Overlays panel while racing (O); none are on this screen any more.
@@ -95,35 +95,123 @@ function rgmList() {
     )
     .join('')}</table>`;
 }
-// a plan of the track from above: the pipes and frames, and the route through the gates in order
-function rgmPlan(t) {
+// a picture of the track (owner, same day: "can we just kinda do a screenshot of the track? lol"): its venue and pieces drawn for a
+// moment with the race's own look (glowing PVC), from above and to one side, read off the canvas, then everything put back.
+// One per track geometry, kept in memory and in `store 'rg.shots'` (the last 40).
+const RG_SHOTS = new Map(Object.entries(store.get('rg.shots', {})));
+function rgmShotHtml(t) {
+  const h = RG.trackHash(t),
+    u = RG_SHOTS.get(h);
+  if (!u) {
+    if (!RGMU.shotQ) {
+      RGMU.shotQ = true;
+      requestAnimationFrame(() => {
+        RGMU.shotQ = false;
+        if (race.on || $('#rgScreen').classList.contains('hide')) return;
+        if (rgmShoot(t)) rgRenderMenu();
+      });
+    }
+    return '<div class="rgShot wait">Taking a picture…</div>';
+  }
+  return `<img class="rgShot" src="${u}" alt="${esc(t.name)}">`;
+}
+function rgmShoot(t) {
   const e = rgmEst(t),
     B = e.B;
-  if (!B) return '';
-  const segs = [],
-    pts = [];
-  for (const p of B.prims) if (p.type === 'capsule' && !String(p.owner || '').startsWith('v')) segs.push([p.a.x, p.a.z, p.b.x, p.b.z]);
-  for (const s of B.seq) {
-    const c = RG.stepCentre(s);
-    pts.push([c.x, c.z]);
+  if (!B || race.on) return false;
+  let ok = false;
+  const fog = scene.fog,
+    bg = scene.background,
+    dm = typeof droneMesh !== 'undefined' && droneMesh ? droneMesh.visible : null;
+  try {
+    // the track's extent: its own pieces (not the venue), and the gates
+    let x0 = Infinity,
+      x1 = -Infinity,
+      y0 = Infinity,
+      y1 = -Infinity,
+      z0 = Infinity,
+      z1 = -Infinity;
+    const add = (x, y, z) => {
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+      z0 = Math.min(z0, z);
+      z1 = Math.max(z1, z);
+    };
+    for (const p of B.prims) {
+      if (String(p.owner || '').startsWith('v')) continue;
+      if (p.aabb) {
+        add(p.aabb.min.x, p.aabb.min.y, p.aabb.min.z);
+        add(p.aabb.max.x, p.aabb.max.y, p.aabb.max.z);
+      } else if (p.a && p.b) {
+        add(p.a.x, p.a.y, p.a.z);
+        add(p.b.x, p.b.y, p.b.z);
+      }
+    }
+    for (const s of B.seq) {
+      const c = RG.stepCentre(s);
+      add(c.x, c.y, c.z);
+    }
+    if (!isFinite(x0)) return false;
+    rgVenue(t);
+    const meshes = rgDraw(B);
+    const keep = race.meshes;
+    race.meshes = meshes;
+    rgrGlow(true);
+    const cx = (x0 + x1) / 2,
+      cy = (y0 + y1) / 2,
+      cz = (z0 + z1) / 2,
+      size = Math.max(2, x1 - x0, z1 - z0, (y1 - y0) * 1.5),
+      cam = new THREE.PerspectiveCamera(48, 16 / 9, 0.05, 400),
+      roomH = rgVenueOn && rgVenueOn.userData.size ? rgVenueOn.userData.size.h : 60;
+    let px = cx + size * 0.55,
+      pz = cz + size * 0.8;
+    // keep the camera inside the room's open floor (a mall's atrium), not inside a wall or a shop
+    const E = rgVenueOn && rgVenueOn.userData.E,
+      A = E && (E.trackArea || E.size);
+    if (A) {
+      px = Math.max(-A.x / 2 + 0.6, Math.min(A.x / 2 - 0.6, px));
+      pz = Math.max(-A.z / 2 + 0.6, Math.min(A.z / 2 - 0.6, pz));
+    }
+    cam.position.set(px, Math.min(cy + size * 0.6, roomH - 0.6), pz);
+    cam.lookAt(cx, cy * 0.7, cz);
+    rgCutaway(cam);
+    if (dm != null) droneMesh.visible = false;
+    renderer.render(scene, cam);
+    const W = 360,
+      H = 202,
+      cv = Object.assign(document.createElement('canvas'), { width: W, height: H }),
+      src = renderer.domElement,
+      sc = Math.max(W / src.width, H / src.height);
+    cv.getContext('2d').drawImage(src, (W - src.width * sc) / 2, (H - src.height * sc) / 2, src.width * sc, src.height * sc);
+    let u = cv.toDataURL('image/webp', 0.75);
+    if (!/^data:image\/webp/.test(u)) u = cv.toDataURL('image/jpeg', 0.75);
+    RG_SHOTS.set(RG.trackHash(t), u);
+    while (RG_SHOTS.size > 40) RG_SHOTS.delete(RG_SHOTS.keys().next().value);
+    try {
+      store.set('rg.shots', Object.fromEntries(RG_SHOTS));
+    } catch {
+      /* full: kept for this visit only */
+    }
+    rgrGlow(false);
+    race.meshes = keep;
+    ok = true;
+  } catch {
+    ok = false;
   }
-  const xs = [...segs.flatMap(s => [s[0], s[2]]), ...pts.map(p => p[0])],
-    zs = [...segs.flatMap(s => [s[1], s[3]]), ...pts.map(p => p[1])];
-  if (!xs.length) return '';
-  const x0 = Math.min(...xs),
-    x1 = Math.max(...xs),
-    z0 = Math.min(...zs),
-    z1 = Math.max(...zs),
-    W = 300,
-    H = 150,
-    k = Math.min((W - 20) / Math.max(0.5, x1 - x0), (H - 20) / Math.max(0.5, z1 - z0)),
-    X = x => (10 + (x - x0) * k + (W - 20 - (x1 - x0) * k) / 2).toFixed(1),
-    Z = z => (10 + (z - z0) * k + (H - 20 - (z1 - z0) * k) / 2).toFixed(1);
-  const route = pts.length > 1 ? `<polyline points="${pts.map(p => X(p[0]) + ',' + Z(p[1])).join(' ')}" class="rt"/>` : '';
-  return `<svg class="rgPlan" viewBox="0 0 ${W} ${H}" role="img" aria-label="The track from above">${segs.map(s => `<line x1="${X(s[0])}" y1="${Z(s[1])}" x2="${X(s[2])}" y2="${Z(s[3])}"/>`).join('')}${route}${pts
-    .slice(0, -1)
-    .map((p, i) => `<circle cx="${X(p[0])}" cy="${Z(p[1])}" r="${i ? 3 : 5}" class="${i ? 'g' : 's'}"/>`)
-    .join('')}</svg>`;
+  // put everything back as the menu had it
+  try {
+    rgCutaway(null);
+    rgClear(rgRoot);
+    rgVenue(null);
+  } catch {
+    /* nothing to put back */
+  }
+  scene.fog = fog;
+  scene.background = bg;
+  if (dm != null) droneMesh.visible = dm;
+  return ok;
 }
 async function rgmBoardLoad(t) {
   const h = RG.trackHash(t);
@@ -172,7 +260,7 @@ function rgmSide() {
     L = race.opts.taLaps || (race.opts.laps !== 3 ? race.opts.laps : 5) || 5,
     pick = (v, l) => `<button class="${f === v ? 'on' : ''}" data-rgm="fmt:${v}">${l}</button>`,
     r = rgrRatingOf(t);
-  return `${rgmPlan(t)}<h3>${esc(t.name)}</h3>
+  return `${rgmShotHtml(t)}<h3>${esc(t.name)}</h3>
     <p class="sub">${venue} · ${e.gates} gates${e.lap ? ` · about ${e.lap.toFixed(1)} s a lap` : ''}${t.by && t.by !== 'sample' ? ' · by ' + esc(t.by) : ''}${r ? ` · ★ ${r.avg.toFixed(1)} (${r.n})` : ''}</p>
     <div class="rgBoardBox">${rgmBoardHtml(t)}</div>
     <p class="lbl">Format</p>
@@ -271,4 +359,4 @@ document.addEventListener('input', e => {
     });
   };
 }
-window.__pw.rgm = { RGMU, render: () => rgRenderMenu(), plan: t => rgmPlan(t) };
+window.__pw.rgm = { RGMU, render: () => rgRenderMenu(), shoot: t => rgmShoot(t), shots: RG_SHOTS };
