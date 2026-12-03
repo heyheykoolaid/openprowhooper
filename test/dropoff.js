@@ -168,6 +168,12 @@
     r = await post({ kind: 'track', payload: tp({ elements: [{ id: 'a', type: 'gate<script>', x: 0 }] }) }, { ip: '7.7.0.3' }); check('an element type that is not a word is refused', r.status === 400);
     r = await post({ kind: 'track', payload: tp({ elements: [{ id: 'a', type: 'wall', p: { mat: { evil: 1 } } }] }) }, { ip: '7.7.0.4' }); check('element settings must be numbers or words', r.status === 400);
     r = await post({ kind: 'track', payload: tp({ venue: { kind: 'map', map: '../../src' } }) }, { ip: '7.7.0.5' }); check('a venue outside the maps is refused', r.status === 400);
+    { const ids = T.elements.filter(e => e.type !== 'start').map(e => e.id), line = RG.genLine(RG.buildTrack(T)); // RaceGOW 2: steps flown the other way, the racing line
+      r = await post({ kind: 'track', payload: tp({ route: [ids[0], ids[1] + '!'], line, guide: { strength: 'minimal', fadeAfterLaps: 3 }, strict: true, sectorNames: ['Fast bit'] }) }, { ip: '7.7.0.11' });
+      const filed = (() => { try { return Buffer.from(JSON.parse(calls[calls.length - 1].init.body).content, 'base64').toString(); } catch { return ''; } })();
+      check('a track with reversed steps and a racing line is filed', r.status === 200 && /"line"/.test(filed) && /!"/.test(filed), r.status);
+      r = await post({ kind: 'track', payload: tp({ line: { pts: [[1, 2, 'x']] } }) }, { ip: '7.7.0.12' }); check('a line with something other than numbers is refused', r.status === 400);
+      r = await post({ kind: 'track', payload: tp({ route: [ids[0] + '!!'] }) }, { ip: '7.7.0.13' }); check('a route step is an id with at most one ! after it', r.status === 400); }
     const sm = []; for (let i = 0; i < 90; i++) sm.push({ t: i / 30, p: { x: i * 0.05, y: 0.5, z: 0 }, q: { w: 1, x: 0, y: 0, z: 0 } }); const ghost = RG.packGhost(sm), h = RG.trackHash(T);
     const lp = (o = {}) => ({ format: 'pro-whooper-racetime/1', name: 'Tester', pilot: 'abc1234', track: h, trackName: 'Couch Loop', lap: 9123, ghost, ...o });
     n0 = calls.length; r = await post({ kind: 'racetime', payload: lp() }, { ip: '7.7.1.1' }); const lt = calls[calls.length - 1];

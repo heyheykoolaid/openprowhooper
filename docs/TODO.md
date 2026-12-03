@@ -26,9 +26,11 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 
 ## Next
 4b. **RaceGOW from the real layouts** (owner, 2026-11-25): the importer and routes-as-steps are built (all 25 layouts ship;
-   test/racegow.js). Next, in order: the Route Picker's click-the-opening tools (Pipes / Lap / Squares) inside the track editor; the
-   flight lines of the older layouts as a guide line and first ghost; design norms from the 25 for "Make raceable" and a random-track
-   maker. The owner's eye on the 21 laps he has not clicked through.
+   test/racegow.js). The click tools (Grid: Pipe / Paint / Lap) and RaceGOW 2 (racing line, guidance, judge, practice, review,
+   the events' flight lines where they fly clean: 5 of 20) are built (2026-12-03). Next: the owner flies RaceGOW 2 and says what
+   to change; the bot's line flying through tight PVC (it holds open rooms, not yet 24 in openings); design norms from the 25 for
+   "Make raceable" and a random-track maker; the relay redeploy once it is all done. The owner's eye on the 21 laps he has not
+   clicked through.
 4c. **prowhooper.com links** (owner, 2026-11-25, Tyrantt's blessing): home-screen link and a link from every trick to its own page
    on the site are in. Next: a linkable page of the game's tricks for Tyrantt's tags (`#tricks`, `#trick=<name>`).
 5. **Train mode, older asks**: step-by-step for pole, wall and gap tricks (steps by hand); judging "upright" and "flying backward" in

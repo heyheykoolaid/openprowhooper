@@ -3284,7 +3284,27 @@
     this.next = si + 1 >= this.n ? 0 : si + 1;
   };
   // the judge's whole state, for rewind (gate snapshots) and replays
-  const JKEYS = ['pend', 'on', 'next', 'lap', 't0', 'lapT0', 'gateTimes', 'lapTimes', 'sectorTimes', 'curSectors', 'bestLap', 'bestGates', 'bestSectors', 'done', 'total', 'lastGate', 'invalid', 'missed', 'lapInvalid'];
+  const JKEYS = [
+    'pend',
+    'on',
+    'next',
+    'lap',
+    't0',
+    'lapT0',
+    'gateTimes',
+    'lapTimes',
+    'sectorTimes',
+    'curSectors',
+    'bestLap',
+    'bestGates',
+    'bestSectors',
+    'done',
+    'total',
+    'lastGate',
+    'invalid',
+    'missed',
+    'lapInvalid'
+  ];
   RG.Race.prototype.snapshot = function () {
     const o = {};
     for (const k of JKEYS) o[k] = Array.isArray(this[k]) ? this[k].slice() : this[k];
@@ -3339,7 +3359,11 @@
     };
     const grad = p => {
       const e = 0.02,
-        g = v3(dist(v3(p.x + e, p.y, p.z)) - dist(v3(p.x - e, p.y, p.z)), dist(v3(p.x, p.y + e, p.z)) - dist(v3(p.x, p.y - e, p.z)), dist(v3(p.x, p.y, p.z + e)) - dist(v3(p.x, p.y, p.z - e)));
+        g = v3(
+          dist(v3(p.x + e, p.y, p.z)) - dist(v3(p.x - e, p.y, p.z)),
+          dist(v3(p.x, p.y + e, p.z)) - dist(v3(p.x, p.y - e, p.z)),
+          dist(v3(p.x, p.y, p.z + e)) - dist(v3(p.x, p.y, p.z - e))
+        );
       const L = len(g);
       return L > 1e-9 ? mul(g, 1 / L) : v3(0, 1, 0);
     };
@@ -3466,7 +3490,8 @@
     let x = dot(d, cp.right) / cp.s,
       y = dot(d, cp.up) / cp.s;
     const m = inset / cp.s,
-      inside = (a, b) => RG.inOpening(cp, a + m, b) && RG.inOpening(cp, a - m, b) && RG.inOpening(cp, a, b + m) && RG.inOpening(cp, a, b - m);
+      inside = (a, b) =>
+        RG.inOpening(cp, a + m, b) && RG.inOpening(cp, a - m, b) && RG.inOpening(cp, a, b + m) && RG.inOpening(cp, a, b - m);
     const c0 = openCentre(cp),
       cl = sub(c0, cp.o),
       cx = dot(cl, cp.right) / cp.s,
@@ -3584,7 +3609,13 @@
     if (!L0.loop) keep.add(N - 1);
     const idx = [...keep].filter(i => i >= 0 && i < N).sort((a, b) => a - b),
       r3 = x => +x.toFixed(3);
-    const pts = idx.map(i => [r3(P[i].x), r3(P[i].y), r3(P[i].z), +v[i].toFixed(2), +clamp(fld.dist(P[i]), LINE.wMin, LINE.wMax).toFixed(2)]);
+    const pts = idx.map(i => [
+      r3(P[i].x),
+      r3(P[i].y),
+      r3(P[i].z),
+      +v[i].toFixed(2),
+      +clamp(fld.dist(P[i]), LINE.wMin, LINE.wMax).toFixed(2)
+    ]);
     const anchors = L0.gate.map((g, si) => ({ step: si, at: idx.indexOf(g) }));
     return { v: 1, source: 'generated', pts, anchors, loop: L0.loop };
   }
@@ -3606,7 +3637,15 @@
     const pts = l.pts
       .filter(q => Array.isArray(q) && q.length >= 3 && q.slice(0, 5).every(fin))
       .slice(0, LINE.maxPts)
-      .map(q => [clamp(q[0], -500, 500), clamp(q[1], -5, 100), clamp(q[2], -500, 500), clamp(fin(q[3]) ? q[3] : 3, 0.3, 30), clamp(fin(q[4]) ? q[4] : 0.4, 0.05, 3)].map(x => +x.toFixed(3)));
+      .map(q =>
+        [
+          clamp(q[0], -500, 500),
+          clamp(q[1], -5, 100),
+          clamp(q[2], -500, 500),
+          clamp(fin(q[3]) ? q[3] : 3, 0.3, 30),
+          clamp(fin(q[4]) ? q[4] : 0.4, 0.05, 3)
+        ].map(x => +x.toFixed(3))
+      );
     if (pts.length < 2) return undefined;
     const anchors = (Array.isArray(l.anchors) ? l.anchors : [])
       .filter(a => a && Number.isInteger(a.step) && Number.isInteger(a.at) && a.step >= 0 && a.step < 400 && a.at >= 0 && a.at < pts.length)
@@ -3647,7 +3686,10 @@
           u2 = u * u,
           u3 = u2 * u;
         const q = mul(
-          add(add(mul(p1, 2), mul(sub(p2, p0), u)), add(mul(add(sub(mul(p0, 2), mul(p1, 5)), sub(mul(p2, 4), p3)), u2), mul(add(sub(mul(p1, 3), p0), sub(p3, mul(p2, 3))), u3))),
+          add(
+            add(mul(p1, 2), mul(sub(p2, p0), u)),
+            add(mul(add(sub(mul(p0, 2), mul(p1, 5)), sub(mul(p2, 4), p3)), u2), mul(add(sub(mul(p1, 3), p0), sub(p3, mul(p2, 3))), u3))
+          ),
           0.5
         );
         pos.push(q);
@@ -3666,7 +3708,9 @@
       s = [0];
     for (let i = 1; i < N; i++) s.push(s[i - 1] + len(sub(pos[i], pos[i - 1])));
     const total = s[N - 1] + (loop ? len(sub(pos[0], pos[N - 1])) : 0);
-    const tan = pos.map((p, i) => norm(sub(pos[loop ? (i + 1) % N : Math.min(N - 1, i + 1)], pos[loop ? (i - 1 + N) % N : Math.max(0, i - 1)])));
+    const tan = pos.map((p, i) =>
+      norm(sub(pos[loop ? (i + 1) % N : Math.min(N - 1, i + 1)], pos[loop ? (i - 1 + N) % N : Math.max(0, i - 1)]))
+    );
     // how sharply the line turns within 3 m ahead (Normal guidance draws the ribbon only there)
     const turn = new Array(N).fill(0),
       k30 = Math.max(1, Math.round(3 / step));
@@ -3815,7 +3859,11 @@
     const ps = B.seq.flatMap(st => st.cps.map(cp => ({ o: RG.centreOf(cp), r: cpReach(cp) })));
     if (!ps.length) return null;
     const lo = v3(Math.min(...ps.map(p => p.o.x - p.r)) - 3, 0, Math.min(...ps.map(p => p.o.z - p.r)) - 3),
-      hi = v3(Math.max(...ps.map(p => p.o.x + p.r)) + 3, Math.min(B.ceiling || 30, Math.max(...ps.map(p => p.o.y + p.r)) + 3), Math.max(...ps.map(p => p.o.z + p.r)) + 3);
+      hi = v3(
+        Math.max(...ps.map(p => p.o.x + p.r)) + 3,
+        Math.min(B.ceiling || 30, Math.max(...ps.map(p => p.o.y + p.r)) + 3),
+        Math.max(...ps.map(p => p.o.z + p.r)) + 3
+      );
     const nx = Math.ceil((hi.x - lo.x) / VOX),
       ny = Math.max(1, Math.ceil((hi.y - lo.y) / VOX)),
       nz = Math.ceil((hi.z - lo.z) / VOX);
@@ -4005,19 +4053,65 @@
     for (const c of old.checks) {
       if (c.level === 'pass') continue;
       const tier = c.level === 'fail' ? 'error' : c.level === 'warn' ? 'warning' : 'note';
-      const code = /No start/.test(c.text) ? 'no-start' : /More than one start/.test(c.text) ? 'starts' : /Only \d+ gate/.test(c.text) ? 'few-gates' : /smaller than/.test(c.text) ? 'small' : /float/.test(c.text) ? 'floating' : /through each other/.test(c.text) ? 'clash' : /walls or the ceiling/.test(c.text) ? 'outside' : /ceiling/.test(c.text) ? 'ceiling' : /floor/.test(c.text) ? 'cushion' : /prop wash/.test(c.text) ? 'wash' : /bigger/.test(c.text) ? 'big' : 'check';
+      const code = /No start/.test(c.text)
+        ? 'no-start'
+        : /More than one start/.test(c.text)
+          ? 'starts'
+          : /Only \d+ gate/.test(c.text)
+            ? 'few-gates'
+            : /smaller than/.test(c.text)
+              ? 'small'
+              : /float/.test(c.text)
+                ? 'floating'
+                : /through each other/.test(c.text)
+                  ? 'clash'
+                  : /walls or the ceiling/.test(c.text)
+                    ? 'outside'
+                    : /ceiling/.test(c.text)
+                      ? 'ceiling'
+                      : /floor/.test(c.text)
+                        ? 'cushion'
+                        : /prop wash/.test(c.text)
+                          ? 'wash'
+                          : /bigger/.test(c.text)
+                            ? 'big'
+                            : 'check';
       const fix = code === 'no-start' && /No start/.test(c.text) ? 'addStart' : code === 'starts' ? 'oneStart' : null;
       add1(tier, code, c.text, c.ids, fix);
     }
     // route ids that name nothing (a raw track: cleanTrack drops them)
     const els = new Set(T.elements.map(e => e.id)),
       dead = (T.route || []).filter(s => typeof s !== 'string' || !els.has(s.replace(/!$/, '')));
-    if (dead.length) add1('error', 'dead-route', `${dead.length} step${dead.length > 1 ? 's' : ''} in the route name${dead.length > 1 ? '' : 's'} nothing`, [], 'dropDeadRoute');
+    if (dead.length)
+      add1(
+        'error',
+        'dead-route',
+        `${dead.length} step${dead.length > 1 ? 's' : ''} in the route name${dead.length > 1 ? '' : 's'} nothing`,
+        [],
+        'dropDeadRoute'
+      );
     // strict laps: every gate must be in the route
     if (T.strict) {
       const inRoute = new Set((T.route || []).map(s => String(s).replace(/!$/, '')));
-      const loose = T.elements.filter(e => RG.CATALOG[e.type] && RG.CATALOG[e.type].gate && !e.hidden && !RG.CATALOG[e.type].start && !RG.CATALOG[e.type].finish && !inRoute.has(e.id)).map(e => e.id);
-      if (loose.length) add1('error', 'unlisted', `${loose.length} gate${loose.length > 1 ? 's are' : ' is'} not in the route (strict laps)`, loose, 'appendUnlisted');
+      const loose = T.elements
+        .filter(
+          e =>
+            RG.CATALOG[e.type] &&
+            RG.CATALOG[e.type].gate &&
+            !e.hidden &&
+            !RG.CATALOG[e.type].start &&
+            !RG.CATALOG[e.type].finish &&
+            !inRoute.has(e.id)
+        )
+        .map(e => e.id);
+      if (loose.length)
+        add1(
+          'error',
+          'unlisted',
+          `${loose.length} gate${loose.length > 1 ? 's are' : ' is'} not in the route (strict laps)`,
+          loose,
+          'appendUnlisted'
+        );
     }
     // two openings in the same place facing the same way: a pass would be ambiguous
     const cps = [];
@@ -4030,9 +4124,16 @@
         if (a.eid === b.eid || a.cp === b.cp || a.cp.start || b.cp.start || a.cp.finish || b.cp.finish) continue; // a gate on the start line closes the lap
         const ca = RG.centreOf(a.cp),
           cb = RG.centreOf(b.cp);
-        if (Math.abs(dot(a.cp.fwd, b.cp.fwd)) > 0.9 && Math.abs(dot(sub(cb, ca), a.cp.fwd)) < 0.3 && len(sub(cb, ca)) < 0.3) ovl.push(a.eid, b.eid);
+        if (Math.abs(dot(a.cp.fwd, b.cp.fwd)) > 0.9 && Math.abs(dot(sub(cb, ca), a.cp.fwd)) < 0.3 && len(sub(cb, ca)) < 0.3)
+          ovl.push(a.eid, b.eid);
       }
-    if (ovl.length) add1('warning', 'overlap', `${ovl.length / 2} pair${ovl.length > 2 ? 's' : ''} of openings sit on top of each other (the route order decides which counts)`, [...new Set(ovl)]);
+    if (ovl.length)
+      add1(
+        'warning',
+        'overlap',
+        `${ovl.length / 2} pair${ovl.length > 2 ? 's' : ''} of openings sit on top of each other (the route order decides which counts)`,
+        [...new Set(ovl)]
+      );
     // long legs and gates flown against the way they face
     const F = stepFrames(B),
       far = [],
@@ -4042,11 +4143,20 @@
         b = F[(i + 1) % F.length],
         leg = sub(b.c, a.c);
       if (len(leg) > 25) far.push(b.st.eid);
-      if (!b.cp.both && !b.st.start && !b.st.finish && len(leg) > 0.5 && dot(norm(leg), b.d) < Math.cos((150 * Math.PI) / 180)) against.push(b.st.eid);
+      if (!b.cp.both && !b.st.start && !b.st.finish && len(leg) > 0.5 && dot(norm(leg), b.d) < Math.cos((150 * Math.PI) / 180))
+        against.push(b.st.eid);
     }
-    if (far.length) add1('warning', 'far', `${far.length} leg${far.length > 1 ? 's are' : ' is'} over 25 m between gates: add a gate between`, far);
+    if (far.length)
+      add1('warning', 'far', `${far.length} leg${far.length > 1 ? 's are' : ' is'} over 25 m between gates: add a gate between`, far);
     // a note, not a warning: a hairpin through a gate is a real layout; the fix flips the step when it was a mistake
-    if (against.length) add1('note', 'against', `${against.length} gate${against.length > 1 ? 's face' : ' faces'} away from where the route arrives`, against, 'faceGates');
+    if (against.length)
+      add1(
+        'note',
+        'against',
+        `${against.length} gate${against.length > 1 ? 's face' : ' faces'} away from where the route arrives`,
+        against,
+        'faceGates'
+      );
     // reachability and gates in solids (Make raceable / save; skipped while editing: opts.quick)
     if (!opts.quick) {
       const R = reach(B, opts.extraPrims);
@@ -4057,9 +4167,19 @@
           if (s.solid) solid.push(B.seq[i].eid);
           else if (!s.reached && R.seedFree) cut.push(B.seq[i].eid);
         });
-        if (!R.seedFree) add1('error', 'start-blocked', 'The way into the start is inside something solid', [B.seq[0] && B.seq[0].eid].filter(Boolean));
-        if (solid.length) add1('error', 'in-solid', `${solid.length} opening${solid.length > 1 ? 's are' : ' is'} inside something solid`, [...new Set(solid)]);
-        if (cut.length) add1('error', 'unreachable', `${new Set(cut).size} gate${cut.length > 1 ? 's' : ''} cannot be reached from the start (walled off)`, [...new Set(cut)]);
+        if (!R.seedFree)
+          add1('error', 'start-blocked', 'The way into the start is inside something solid', [B.seq[0] && B.seq[0].eid].filter(Boolean));
+        if (solid.length)
+          add1('error', 'in-solid', `${solid.length} opening${solid.length > 1 ? 's are' : ' is'} inside something solid`, [
+            ...new Set(solid)
+          ]);
+        if (cut.length)
+          add1(
+            'error',
+            'unreachable',
+            `${new Set(cut).size} gate${cut.length > 1 ? 's' : ''} cannot be reached from the start (walled off)`,
+            [...new Set(cut)]
+          );
       }
     }
     // the line
@@ -4068,15 +4188,52 @@
       if (lc.none) add1('warning', 'no-line', 'No racing line yet', [], 'genLine');
       else {
         const bad = lc.gates.filter(g => g.missed || g.wrong).map(g => g.eid);
-        if (!lc.lapped || bad.length) add1('warning', 'line-gates', bad.length ? `The racing line misses ${bad.length} gate${bad.length > 1 ? 's' : ''} or goes the wrong way` : 'The racing line does not make a lap', bad, 'fitLine');
-        if (lc.clear.length) add1('warning', 'line-clear', `The racing line runs into something at ${lc.clear.length} place${lc.clear.length > 1 ? 's' : ''} (${lc.clear.map(c => c.s.toFixed(1) + ' m').slice(0, 4).join(', ')})`, [], 'genLine');
+        if (!lc.lapped || bad.length)
+          add1(
+            'warning',
+            'line-gates',
+            bad.length
+              ? `The racing line misses ${bad.length} gate${bad.length > 1 ? 's' : ''} or goes the wrong way`
+              : 'The racing line does not make a lap',
+            bad,
+            'fitLine'
+          );
+        if (lc.clear.length)
+          add1(
+            'warning',
+            'line-clear',
+            `The racing line runs into something at ${lc.clear.length} place${lc.clear.length > 1 ? 's' : ''} (${lc.clear
+              .map(c => c.s.toFixed(1) + ' m')
+              .slice(0, 4)
+              .join(', ')})`,
+            [],
+            'genLine'
+          );
       }
     } else if (!T.line) add1('note', 'no-line', 'No authored racing line: pilots get a generated one', [], 'genLine');
     // the bot is a fair pilot in open rooms, not yet through tight PVC: what it could not hold is a note for the author
-    if (opts.fly && !opts.fly.ok) add1('note', 'fly-line', `The bot could not hold the line at ${opts.fly.fails.length} place${opts.fly.fails.length > 1 ? 's' : ''} (${opts.fly.fails.map(f => f.s.toFixed(1) + ' m').slice(0, 4).join(', ')}): too tight at that speed`, [], 'slowLine');
+    if (opts.fly && !opts.fly.ok)
+      add1(
+        'note',
+        'fly-line',
+        `The bot could not hold the line at ${opts.fly.fails.length} place${opts.fly.fails.length > 1 ? 's' : ''} (${opts.fly.fails
+          .map(f => f.s.toFixed(1) + ' m')
+          .slice(0, 4)
+          .join(', ')}): too tight at that speed`,
+        [],
+        'slowLine'
+      );
     const errors = out.filter(f => f.tier === 'error'),
       warnings = out.filter(f => f.tier === 'warning');
-    return { findings: out, errors: errors.length, warnings: warnings.length, notes: out.length - errors.length - warnings.length, raceable: !errors.length, publishable: !errors.length && !warnings.length, estimate: old.estimate };
+    return {
+      findings: out,
+      errors: errors.length,
+      warnings: warnings.length,
+      notes: out.length - errors.length - warnings.length,
+      raceable: !errors.length,
+      publishable: !errors.length && !warnings.length,
+      estimate: old.estimate
+    };
   }
   // fixes: each takes a track (copied) and returns it changed. "Fix all safe" = the ones that move nothing more than 0.3 m.
   const SAFE_FIXES = ['dropDeadRoute', 'faceGates', 'oneStart', 'genLine', 'fitLine', 'appendUnlisted', 'nameSectors'];
@@ -4141,10 +4298,11 @@
     const v = validate(B, { quick: true });
     let T = track;
     const done = [];
-    for (const f of v.findings) if (f.fix && SAFE_FIXES.includes(f.fix) && !done.includes(f.fix)) {
-      T = applyFix(T, f.fix, ctx);
-      done.push(f.fix);
-    }
+    for (const f of v.findings)
+      if (f.fix && SAFE_FIXES.includes(f.fix) && !done.includes(f.fix)) {
+        T = applyFix(T, f.fix, ctx);
+        done.push(f.fix);
+      }
     if (!T.line) {
       T = applyFix(T, 'genLine', ctx);
       done.push('genLine');
@@ -4179,7 +4337,16 @@
     const L = lineSamples(line, 0.05);
     if (!L) return null;
     const params = opts.params || S.buildDrone(S.PRESETS['Air65 Racing']),
-      tune = { ...(opts.tune || S.defaultTune()), flightMode: 'angle', angleLimit: 65, angleStrength: 8, rcSmooth: 'off', batteryLife: false, rcLinkHz: 0, rcDelayMs: 0 },
+      tune = {
+        ...(opts.tune || S.defaultTune()),
+        flightMode: 'angle',
+        angleLimit: 65,
+        angleStrength: 8,
+        rcSmooth: 'off',
+        batteryLife: false,
+        rcLinkHz: 0,
+        rcDelayMs: 0
+      },
       W = opts.world || physWorld(B, opts.mapWorld),
       d = new S.Drone(params, tune, W),
       g = 9.81,
@@ -4286,7 +4453,8 @@
       out = off ? out + dt : 0;
       if (out > 0.3 || d.crashed) {
         fails.push({ s: +L.s[idx].toFixed(2), i: idx, crash: !!d.crashed });
-        if (opts.debug) opts.debug({ idx, d: nr.d, w: L.w[idx], v: L.v[idx], vel: len(d.vel), pos: d.pos, line: L.pos[idx], up: d.up(), thr: hov });
+        if (opts.debug)
+          opts.debug({ idx, d: nr.d, w: L.w[idx], v: L.v[idx], vel: len(d.vel), pos: d.pos, line: L.pos[idx], up: d.up(), thr: hov });
         if (fails.length > 30) break;
         const k = L.loop ? (idx + 4) % N : Math.min(N - 1, idx + 4);
         place(k, L.v[k] * speed * 0.7);
@@ -4419,7 +4587,11 @@
             ok
               .map(l => l.prof.dev.filter(x => x != null))
               .flat()
-              .reduce((x, y) => x + y, 0) / Math.max(1, ok.map(l => l.prof.dev.filter(x => x != null).length).reduce((x, y) => x + y, 0))
+              .reduce((x, y) => x + y, 0) /
+            Math.max(
+              1,
+              ok.map(l => l.prof.dev.filter(x => x != null).length).reduce((x, y) => x + y, 0)
+            )
           ).toFixed(3)
         : null
     };
@@ -4448,7 +4620,9 @@
       vs = pts0.map(q => q[1]),
       cu = (Math.min(...us) + Math.max(...us)) / 2,
       cv = (Math.min(...vs) + Math.max(...vs)) / 2;
-    const pts = L.guide.filter(q => Array.isArray(q) && q.length >= 3 && q.every(fin)).map(q => [+((q[0] - cu) * U).toFixed(3), +(q[2] * U).toFixed(3), +(-(q[1] - cv) * U).toFixed(3), 3, 0.4]);
+    const pts = L.guide
+      .filter(q => Array.isArray(q) && q.length >= 3 && q.every(fin))
+      .map(q => [+((q[0] - cu) * U).toFixed(3), +(q[2] * U).toFixed(3), +(-(q[1] - cv) * U).toFixed(3), 3, 0.4]);
     if (pts.length < 4) return null;
     // thin to ~0.5 m spacing, then speeds and widths like a generated line
     const thin = [pts[0]];
@@ -4508,9 +4682,11 @@
       if (g) o.guide = g;
       if (t.strict === true) o.strict = true;
       if (Array.isArray(t.sectorNames))
-        o.sectorNames = t.sectorNames
-          .slice(0, 64)
-          .map(x => String(x || '').replace(/[^\w .,'!&()+\-]/g, '').slice(0, 24));
+        o.sectorNames = t.sectorNames.slice(0, 64).map(x =>
+          String(x || '')
+            .replace(/[^\w .,'!&()+\-]/g, '')
+            .slice(0, 24)
+        );
     }
     return o;
   };

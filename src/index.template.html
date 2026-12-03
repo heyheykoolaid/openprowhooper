@@ -237,7 +237,13 @@ label.chk.big { font-size: 16px; font-family: 'Bungee'; color: #fff; margin: 10p
 #rgBox { position: absolute; right: 18px; top: 14px; text-align: right; font-size: 14px; line-height: 1.45; background: #0005; padding: 8px 12px; border-radius: 8px; }
 #rgBox b { font-size: 20px; color: #ffd34d; } #rgBox .dim { opacity: .65; } #rgBox .good { color: #7dff9a; }
 #rgBat { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 13px; background: #0005; padding: 3px 10px; border-radius: 6px; } #rgBat .bump { color: #39ff6a; }
-#rgArrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-top: 16px solid transparent; border-bottom: 16px solid transparent; border-left: 34px solid #2fd24a; display: none; filter: none; }
+#rgArrow { position: absolute; left: 50%; top: 50%; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 0; border-right: 5px solid rgba(120, 235, 160, .85); box-shadow: 6px 0 10px -6px rgba(120, 235, 160, .7); display: none; }
+#rgBox, #rgBat { display: none; } #rgHud.more #rgBox, #rgHud.more #rgBat { display: block; }
+#rgLineMeter { position: absolute; right: 10px; top: 30%; width: 8px; height: 40%; background: #0006; border-radius: 4px; overflow: hidden; display: flex; align-items: flex-end; } #rgLineMeter > div { width: 100%; background: #9fd8ff; height: 0; } #rgLineMeter.hide { display: none; }
+#rgRev { position: absolute; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #111d; color: #eee; font-size: 13px; padding: 8px 12px; box-sizing: border-box; z-index: 30; }
+#rgRev .rvTop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } #rgRev .rvTop .sp { flex: 1; } #rgRev canvas { width: 100%; height: 90px; display: block; margin: 6px 0; cursor: crosshair; }
+#rgRev .rvCols { display: flex; gap: 24px; flex-wrap: wrap; } #rgRev table { font-family: var(--mono); font-size: 12px; border-collapse: collapse; } #rgRev td, #rgRev th { padding: 1px 8px; text-align: right; } #rgRev .good { color: #7dff9a; } #rgRev .bad { color: #ff7b6a; } #rgRev h4 { margin: 6px 0 2px; }
+.edSecN { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; } .edSecN input { width: 90px; }
 #rgEd { position: absolute; inset: 0; pointer-events: none; font-size: 13px; color: #eee; }
 #rgEd > div { pointer-events: auto; background: #111a; }
 #edTopBar { position: absolute; left: 0; right: 0; top: 0; height: 40px; overflow-x: auto; overflow-y: hidden; display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 6px; align-items: center; padding: 4px 8px; box-sizing: border-box; }
@@ -559,7 +565,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <div id="sessionT">FREE FLY</div>
   <div id="kwad"><span id="kwK">K</span><span id="kwW">W</span><span id="kwA">A</span><span id="kwD">D</span></div><div id="kwadList" class="hide"></div>
   <div id="hudStack"><div id="popups"></div><div id="combo" class="hide"></div></div><div id="comboBank"></div>
-  <div id="rgHud" class="hide"><div id="rgTime"></div><div id="rgDelta"></div><div id="rgSub"></div><div id="rgSectors"></div><div id="rgMsg"></div><div id="rgBox"></div><div id="rgBat"></div><div id="rgArrow"></div></div>
+  <div id="rgHud" class="hide"><div id="rgTime"></div><div id="rgDelta"></div><div id="rgSub"></div><div id="rgSectors"></div><div id="rgMsg"></div><div id="rgBox"></div><div id="rgBat"></div><div id="rgArrow"></div><div id="rgLineMeter" class="hide" title="On the line"><div></div></div></div>
   <canvas id="stickView" width="260" height="120" title="Stick overlay (V)"></canvas>
   <div id="osd"><span class="o" id="cross">─ ┼ ─</span><span class="o" id="osdMode" title="Flight mode: 1 acro · 2 angle · 3 3D"></span><span class="o" id="osdV"></span><span class="o" id="osdA"></span><span class="o" id="osdMah"></span>
     <span class="o" id="osdThr"></span><span class="o" id="osdSpd"></span><span class="o" id="osdAlt"></span><span class="o" id="osdTimer"></span><span class="o" id="osdState"></span><span class="o" id="washMeter">≋ PROPWASH ≋</span></div>
@@ -635,6 +641,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <div id="feelBody"></div>
 </div></div>
 
+<div id="rgRev" class="hide"></div>
 <div id="rgResults" class="screen hide"><div class="panel" style="max-width:560px"><div id="rgResBody"></div></div></div>
 
 <div id="rgEd" class="hide"><div id="edTopBar"></div><div id="edLeftP"></div><div id="edRightP"></div><div id="edHint2"></div></div>

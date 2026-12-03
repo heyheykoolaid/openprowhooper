@@ -945,7 +945,7 @@ function hud() {
   const noDev = inputCfg.mode !== 'keyboard' && !readPad();
   $('#osdState').textContent = noDev
     ? `${inputCfg.mode.toUpperCase()} NOT DETECTED · MOVE A STICK`
-    : drone.armed
+    : drone.armed || (typeof RG2 !== 'undefined' && RG2.preview)
       ? ''
       : usingSwitch
         ? armBlock || 'DISARMED'
@@ -1386,6 +1386,10 @@ function frame(now) {
   }
   if (mode === 'mapedit') {
     mapEditFrame(dt);
+    return;
+  }
+  if (mode === 'rgreview') {
+    rg2ReviewFrame(dt); // RaceGOW 2's lap review (rgguide.js)
     return;
   }
   if (mode === 'bbreplay') brStep(dt);

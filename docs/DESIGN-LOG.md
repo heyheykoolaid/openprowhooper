@@ -1596,3 +1596,20 @@ Doc: https://claude.ai/artifact/97gNoV7SkPfd6Lnsn5CCmR. Builds on racegow.js / r
   ribbon colour; line ghost as par; the relay redeploy.
 - **Decided (owner, same day)**: a lap with a missed gate is invalid (timed, no record); a gate counts by the quad's centre (the
   racing norm; may adjust later); ribbon white with a speed tint; no line-ghost par on the board; relay redeploy once it is all built.
+
+## 2026-12-03 — RaceGOW 2 built (owner: "complete 1 through 10")
+All ten steps of the design are in (CLAUDE.md "RaceGOW 2" has the detail). What changed from the doc while building:
+- **A pass through a later gate is not a miss on its own.** In PVC structures the openings sit side by side, so flying to the wanted
+  gate often goes through a later one. The judge remembers it and calls the gates missed only when the pilot carries on to the step
+  after it (or the lap's end) without coming back. A real skip is still caught one gate later.
+- **Arming is 15 cm, not 30 cm**: the tight PVC layouts re-use openings a section apart.
+- **The format string stays /2** (older copies of the game still open the tracks); the new fields are optional; /3 is read.
+- **The events' flight lines**: 5 of the 20 fly every pass cleanly through the openings and are used as is; the others are animation
+  lines that clip the frames, so those tracks ship a generated line instead (26 of 27 samples fly clean; RaceGOW 6 Track 4 does not).
+- **The bot (line autopilot) flies open rooms well but not yet the 24 in PVC laps**; what it cannot hold is a note for the author, not
+  a warning, and the line ghost falls back to the line itself at its speed.
+- **Keys**: Backspace rewind, P sector practice, L line drill, J guidance, Tab more (T and V were taken: T flips over, V the sticks).
+  Lap review opens from the results screen and the pause menu.
+- **"Gates facing away from the route" is a note**: hairpins through a gate are real layouts.
+Open for the owner after flying it: how strong the ribbon and floor shadow look, the adaptive pace (3 clean laps = 15 % less), whether
+practice should start from the line ghost when there is no best lap, the bot through PVC.

@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -254,6 +254,54 @@ painted gates the first time (`gridAdopt`; their geometry unchanged). **⟳ Lap*
 the camera looks through it (`!` the other way); Shift-click flips the last step, Ctrl-click takes it off, New lap clears; gates not clicked
 still come at the end (as routes always did). A face's own way: -x for 'x', -z for 'z', up for 'y'. Checked in a headless browser (pipes,
 paint, lap with a flip); not used by hand.
+
+## RaceGOW 2: the racing line, guidance, a sturdier judge (owner, 2026-12-03: "complete 1 through 10"; the design doc
+https://claude.ai/artifact/97gNoV7SkPfd6Lnsn5CCmR; the pure part is the second block of src/racegow.js, the game part src/rgguide.js,
+which wraps raceedit.js's functions; test/racegow2.js)
+**Guidance is a layer over the race: gates alone judge a lap.** Owner's decisions: a lap with a missed gate is timed but invalid (never a
+record); a gate counts by the quad's centre; the ribbon is white with a speed tint; no line-ghost par on the board.
+- **The judge** (`Race.prototype.step` replaced): every opening near the quad is tested each step (a 2 m grid, `judgeGrid`); arming
+  (`JUDGE.ARM` 0.15 m: the same opening counts the same way again only after the quad was that far back on its entry side; a quad
+  hovering in a gate's plane counts once); in one instant, after a gate counts only the next wanted one may (stacked planes), the
+  wanted opening is judged first and a wrong way through it ends that instant. **A later step crossed** is only remembered (`pend`,
+  event `ahead`: PVC openings sit side by side); the gates before it are **missed** (`skip`, `R.invalid`, the lap event's `invalid`
+  and `missed`) when the step after it or the lap's end follows. Waiting for a loop's end nothing is a skip. `snapshot` / `restore`;
+  bad input makes it idle. The 25 layouts' pass-by-pass laps fly clean as before (test/racegow.js; its skip test now expects this).
+- **Format**: optional `line` { v, source generated | painted | pilots | event | logical, pts [[x, y, z, speed m/s, half-width m]…],
+  anchors [{ step, at }], loop }, `guide` { strength beginner | normal | minimal | off, fadeAfterLaps }, `strict` (only the route,
+  no unlisted gates appended; in the hash), `sectorNames`. The format string stays `/2` so older copies open these tracks; `/3` is
+  read. `trackHash` ignores line, guide and names. The relay keeps them (`kind: 'track'`; it now also takes route steps with `!`,
+  which it refused before). **Redeploy the relay.**
+- **The line**: `logicalPath` (straight 0.2 m runs through each opening, Hermite curves between; a leg that crosses another opening
+  or touches something goes round through the air grid: `airGrid` 10 cm voxels with the openings blocked, `airPath` breadth first then
+  pulled straight); `genLine` relaxes it (160 / 60 / 20 / 0 iterations, the first that `lineCheck` passes: every gate in order the
+  right way, nothing within 3 cm), else the logical path; speeds from curvature (`LINE.aLat` 25, caps 6 m/s, accel 12, braking 15),
+  widths from clearance. `lineSamples` (Catmull-Rom, every 10 cm, tangents, turn ahead), `lineNearest`, `fitToGates` (anchors moved
+  into their openings, the move spread to the neighbours), `paintLine` (soft brush). **The samples' lines** are worked out once by
+  `node tools/rglines.js` into tracks/racegow/lines.json (shipped as `window.PW_RG_LINES`; keyed by id, Track 8 by name: `sampleKey`):
+  the event's own flight line where it flies every pass clean (5 of 20: 1-8, 2-1, 2-3, 2-6, 3-5), else generated; 26 of 27 fly clean
+  (RaceGOW 6 Track 4 does not). Pilots' stored sample copies get theirs once (`store 'rg.lines'`, only if it flies clean there).
+  Other tracks get a generated line at race start, cached (`store 'rg.gen.<hash>'`, the last 8).
+- **Validation** (`validate`: findings { tier error | warning | note, code, text, ids, fix }): the old checklist by tier plus dead
+  route steps, strict laps' unlisted gates (errors), openings on top of each other and legs over 25 m (warnings), gates the route
+  arrives at from behind (a note: hairpins are real), reachability and openings inside solids (`reach`, on Make raceable only),
+  the line (warnings), the bot's flight (a note). `applyFix` / `fixAllSafe`. Sharing needs no errors and no warnings.
+- **The line autopilot** (`flyLine`): angle mode, a position and velocity loop on the line, 50 deg lean, throttle from the thrust asked
+  for over a learned hover, speed 0.5 of the line's; off the corridor 0.3 s or crashed = a fail, put back on the line. It flies the
+  Atrium Circuit clean; **through 24 in PVC it does not hold the line yet** (a note, not a warning). `lineGhostKinematic` otherwise.
+- **In the game**: ribbon 1.5-8 m ahead (Normal: near turns only), floor shadow (Minimal: round the next gate), approach brackets
+  (red from behind), breadcrumbs (Beginner), the rim cue (the old arrow, now a soft arc, only off screen), the gate after next faint.
+  Fades: on the line half, over 5 m/s half, lap fade one mode after `fadeAfterLaps` clean laps, adaptive per sector (`adaptStep`,
+  `store 'rg.skill.<hash>'`). First race on a track: Beginner. Keys while racing: Backspace rewind to the last gate (gate snapshots:
+  drone, FC and judge; the lap then never counts; not in time attack), P sector practice (from your best lap's state at that gate,
+  else the line ghost's; loops; `store 'rg.psec.<hash>'`), L line drill (meter, line %), J guidance mode, Tab best laps and battery
+  (hidden by default). The line ghost (pale blue) shows until you have a best lap and is the delta's reference then. **Lap review**
+  (results and pause menu; mode 'rgreview', play.js): the last 12 laps (`store 'rg.laps.<hash>'`), your path coloured by time gained
+  or lost per metre against your best or the line ghost, a delta strip (click = the place), a gate table, consistency, heat map.
+  Editor: a **Line** group (Generate, Points: drag / Alt up-down / Shift-click add / Del / wheel speed / Ctrl+wheel width, Paint,
+  Fit to gates, Fly the line (red where the bot failed; when it holds the line it becomes the line ghost), Preview (fly along the line
+  in the chase view with the guidance), the track's default guidance, Show), Make raceable with tiers and Fix buttons, sector names.
+  Checked in a headless browser (race, frame drawing, practice, keys, review, editor tools, preview); **not flown by hand**.
 
 ## Blackbox Lab (src/bblab.js)
 Reads logs and `diff all` from the quad over USB (or picks log files), replays them, and saves them to the pilot's computer

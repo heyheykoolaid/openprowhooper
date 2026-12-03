@@ -49,7 +49,7 @@ const KEYS = {
   video: ['format', 'build', 'duration', 'video', 'analysis', 'frames', 'marks', 'detected', 'labels', 'name', 'pilot', 'profile'],   // measured camera motion + marks + labels (never the video or its file name)
   map: ['format', 'build', 'name', 'by', 'pilot', 'base', 'at', 'moved', 'removed', 'added', 'helpers', 'models', 'thumb'],   // a pilot's own map, shared by their click: a layer over an official map
   score: ['format', 'build', 'name', 'pilot', 'score', 'map', 'mode', 'flight', 'totals', 'sheet', 'events', 'camTilt', 'camFov', 'craft', 'trace'],
-  track: ['format', 'id', 'name', 'by', 'pilot', 'build', 'tags', 'preset', 'section', 'venue', 'lighting', 'laps', 'route', 'elements', 'created', 'updated'],   // a RaceGOW track a pilot shares (the game cleans it again: RG.cleanTrack)
+  track: ['format', 'id', 'name', 'by', 'pilot', 'build', 'tags', 'preset', 'section', 'venue', 'lighting', 'laps', 'route', 'elements', 'created', 'updated', 'line', 'guide', 'strict', 'sectorNames'],   // a RaceGOW track a pilot shares (the game cleans it again: RG.cleanTrack)
   racetime: ['format', 'build', 'name', 'pilot', 'track', 'trackName', 'lap', 'ghost', 'craft'],
   challenge: ['format', 'build', 'name', 'by', 'pilot', 'map', 'at', 'like', 'sig', 't0', 't1', 'camTilt', 'trace'],   // a new trick a pilot named and posts (src/challenge.js): its signature and the clip
   chtry: ['format', 'build', 'challenge', 'by', 'pilot', 'map', 'at', 'dist', 'sig', 't0', 't1', 'camTilt', 'trace'],   // another pilot's move the game matched to it   // a best lap on a track (by its geometry hash) and its ghost
@@ -120,7 +120,14 @@ function clean(kind, p) {
     const E = out.elements; if (!Array.isArray(E) || E.length < 1 || E.length > 600) return null;
     for (const e of E) { if (!e || typeof e !== 'object' || !word(e.id) || !/^[A-Za-z]{2,24}$/.test(e.type) || !['x', 'y', 'z', 'ry', 'rx', 'rz', 's'].every(k => e[k] === undefined || (Number.isFinite(e[k]) && Math.abs(e[k]) <= 5000))) return null;
       if (e.p != null && (typeof e.p !== 'object' || Array.isArray(e.p) || Object.keys(e.p).length > 20 || !Object.entries(e.p).every(([k, v]) => /^[A-Za-z]{1,16}$/.test(k) && (Number.isFinite(v) || word(v))))) return null; }
-    if (!Array.isArray(out.route) || out.route.length > 600 || !out.route.every(word) || (out.tags != null && (!Array.isArray(out.tags) || out.tags.length > 6 || !out.tags.every(word)))) return null;
+    // a route step is an element id, with '!' after it when flown the other way (RaceGOW routes as steps, 2026-11-25)
+    if (!Array.isArray(out.route) || out.route.length > 600 || !out.route.every(st => typeof st === 'string' && word(st.replace(/!$/, ''))) || (out.tags != null && (!Array.isArray(out.tags) || out.tags.length > 6 || !out.tags.every(word)))) return null;
+    // RaceGOW 2 (2026-12-03): the racing line (numbers only), the guidance default, strict laps, sector names
+    if (out.line != null) { const L = out.line; if (typeof L !== 'object' || Array.isArray(L) || !Array.isArray(L.pts) || L.pts.length > 4000 || !L.pts.every(q => Array.isArray(q) && q.length <= 5 && q.every(v => Number.isFinite(v) && Math.abs(v) <= 5000)) || (L.anchors != null && (!Array.isArray(L.anchors) || L.anchors.length > 400 || !L.anchors.every(a => a && Number.isInteger(a.step) && Number.isInteger(a.at)))) || (L.source != null && !word(L.source))) return null; out.line = { v: 1, source: L.source, pts: L.pts, anchors: L.anchors || [], loop: L.loop !== false }; }
+    if (out.guide != null && (typeof out.guide !== 'object' || !word(out.guide.strength || 'normal') || (out.guide.fadeAfterLaps != null && !Number.isFinite(out.guide.fadeAfterLaps)))) return null;
+    if (out.guide != null) out.guide = { strength: out.guide.strength, fadeAfterLaps: out.guide.fadeAfterLaps };
+    if (out.strict != null && out.strict !== true) return null;
+    if (out.sectorNames != null && (!Array.isArray(out.sectorNames) || out.sectorNames.length > 64 || !out.sectorNames.every(v => typeof v === 'string' && /^[A-Za-z0-9_.,'!&()+ -]{0,24}$/.test(v)))) return null;
     if (!sane(out) || JSON.stringify(out).length > 300000) return null;
   } else if (kind === 'racetime') {
     // a lap time in whole ms, a track hash, a pilot, and the lap's ghost (30 Hz, delta-coded integers)
