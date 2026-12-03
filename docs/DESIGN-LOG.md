@@ -1536,3 +1536,18 @@ buttons, the picked trick named on the button. **Open**: which to build; whether
   built-in tracks no longer show (the venue is part of a track's key; no lap times had been shared).
 - **Open**: the owner's look and feel after flying it; whether the old rooms should go; more in the atrium (a fountain, kiosks) if he
   wants it busier; a mall-wide time trial using the wings and escalators.
+
+## 2026-12-03 — Why RaceGOW's rules were left out, and building tracks on a grid (owner asked; nothing built)
+- **Rules**: left out of the morning's list only because on 2026-11-27 the owner said "none of it; we're doing our own thing well enough
+  with tricks" about WebFPV's RaceGOW list (fastest three consecutive laps, the build rules as checks, rule 7). Nothing is wrong with them;
+  they are RaceGOW's public rules. Open: whether to bring them back (they would fit the grid editor below as its checks).
+- **Grid idea** (owner): the world as a grid; place pipes on it; the pipes make invisible faces that can be gates, and open squares can be
+  "painted" as gates too; pick gates in order for the lap and flip which way each is flown. **How it fits**: the data already works this
+  way. The 25 real layouts are pipes on a 24 in grid plus openings on grid squares (shaped ones as several squares), and the importer turns
+  them into PVC pipe elements, invisible checkpoints (`cells` for shaped ones) and a route of steps (repeats, `!` = the other way). What
+  is missing is the editor: today pipes and checkpoints are separate blocks placed freely, and the lap is built from a list.
+  **Proposed**: a grid mode in the RaceGOW editor: draw pipes node to node; every square on the grid (upright both ways, and flat for
+  dives) is a face; squares closed by pipes show as openings, any square can be painted, touching painted squares merge into one gate; a
+  lap tool where clicking a face adds the next step (again = through it again), an arrow on each showing the way through, a click flips
+  it; furniture and IGOW gates stay free-placed. Open: the grid size (24 in always, or per track), whether painted gates show while
+  racing, horizontal faces for dives in the first version.
