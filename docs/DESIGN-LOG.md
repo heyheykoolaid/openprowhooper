@@ -1690,3 +1690,21 @@ own board and the Thursday event time; an optional cat.
 - **Free flight, built (same day; owner: "Do these")**: only the next gate counts; other openings, either way, are ignored; the start /
   finish closes a lap only when every gate was hit; a gate is missed only after three later gates flown in a row, in order, the right
   way (then the lap carries on, timed but invalid); the marker and edge arrow point at the gate owed. `JUDGE.CHAIN` 3, `CHAIN_GAP` 8 s.
+
+## 2026-12-05: RaceGOW review: knowing which gate is next (owner: "its flow isn't very intuitive"; proposed, nothing built)
+Looked at a race of RaceGOW 6 Track 5 as the pilot sees it (headless shots). What is wrong:
+- **Everything glows the same lime**, so the next opening does not stand out from the structure; the marker is a small flat icon in a
+  wall of bright pipes, and at the start it sits under the DISARMED text.
+- **A point does not say which way through**: an opening is flown one way, and the same few openings are flown several times a lap
+  (15 passes on Track 5); the marker has no direction, and from behind it looks the same.
+- **Nothing says what comes after**, so every gate is a surprise and the turn out of it starts late.
+- **No sense of progress**: no gate count, no sound or flash on a gate taken; a pass that did not count is silent.
+- **No way to learn the lap first**: the race starts cold; the line / ghost help is off by default and all-or-nothing.
+- **Clutter**: the hot-laps line is written twice, the music player and Feedback tab sit over the view.
+Proposed, in order: (1) the next opening's own pipes light up in a colour of their own (cyan) while the rest of the structure dims,
+the one after in a fainter second colour; (2) chevrons flowing through the opening the way it is flown, a red "other side" mark from
+behind; (3) a tick sound and a flash on every gate taken (pitch rising through the lap), "GATE 4 / 15" on the HUD; (4) a short thread
+from the next gate to the one after (not a racing line); (5) "Show me the lap": before a first race on a track a ghost flies the
+route once with each gate lighting in turn, and a Learn lap with every gate numbered; (6) help that grows only when lost (no gate for
+~5 s: the arrow grows, a thread from the quad to the gate); (7) tidy the HUD (one status line, no music player or Feedback tab while
+racing, the arm text clear of the marker). Waiting on the owner's pick.
