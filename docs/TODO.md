@@ -24,6 +24,11 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    list of objects whose labelled tricks had no pass logged (proposal 4). Proposal 5 checked 2026-12-02: the rule eats no real passes,
    kept. The learned witness is on since 2026-12-02.
 
+5b. **Tricktionary audit 2026-12-05** (docs/TRICKTIONARY-AUDIT-2026-12-05.md): jump-rope family rebuilt by the site's text. Waiting on
+   the owner: which earlier decisions stand against the text (section A), and which looser rules to tighten first (proposed: Loop to
+   Matty's cube passes, the Maverick part of Half Mavvy / Mavik's Loop / Mavani / Donkey Loop, the stall rewinds' backward exit).
+   Watch the new Jump Rope calls.
+
 ## Next
 4b. **RaceGOW from the real layouts** (owner, 2026-11-25): the importer and routes-as-steps are built (all 25 layouts ship;
    test/racegow.js). The click tools (Grid: Pipe / Paint / Lap) and RaceGOW 2 (racing line, guidance, judge, practice, review,

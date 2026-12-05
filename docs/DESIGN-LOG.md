@@ -1747,3 +1747,14 @@ half way at the top); (3) the owner's call on whether a Jump Rope needs the pass
   rejected Cinnamon calls 3 -> 0, rejected Double Dutch calls 6 -> 2 (3 of 3 confirmed kept), Double Dutch calls 26 -> 14.
   **Open**: 6 new Jump Rope calls nobody has labelled; the owner's two "Side Loop" corrections on Haunt logged no pass at all (the
   thing he looped has no helper or he was too high: which object?); `Powerloop` label on a jump with a roll over the Ring Truss now reads Double Dutch.
+
+## 2026-12-05: every other trick against prowhooper.com (owner, going out to fly: "review … its description vs our game rules and report"; nothing changed)
+All 93 pages read today; the report is docs/TRICKTIONARY-AUDIT-2026-12-05.md (mirrored to the Project). Points and difficulty match
+everywhere they are stated. 62 tricks match the text; 9 differ by an earlier decision of the owner's (Segmented's 0.18 s stall,
+Beginner Matty without the climb back over, open-air Building Dive / Powerloop / Matty / Split S, Cradle never inverted, DRT by roll
+per lap, Wall Ride's distance, one-lap spins, True Barani's roll flick); 17 are looser than the text with nobody having decided it
+(Loop to Matty's passes through the cube, the Maverick part of Half Mavvy / Mavik's Loop / Mavani / Donkey Loop, the backward exit
+of Stall Flip / Stall 360 Rewind, Inverted Uh-uh's swings, the lower gap limit of Knife Edge / Ninja Star, and others). Site pages
+that changed: Orbits (no "two orbits" as read today), Pole Dance (a first line that looks pasted from another trick). Not in the
+game: Indoor Rubik's Cube. **Open, the owner's calls**: which of his earlier decisions stand now that "the site's text is the law";
+which of the looser rules to tighten first (proposed: Loop to Matty, the Maverick part, the stall rewinds' exit).
