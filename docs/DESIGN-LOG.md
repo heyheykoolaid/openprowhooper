@@ -1708,3 +1708,9 @@ from the next gate to the one after (not a racing line); (5) "Show me the lap": 
 route once with each gate lighting in turn, and a Learn lap with every gate numbered; (6) help that grows only when lost (no gate for
 ~5 s: the arrow grows, a thread from the quad to the gate); (7) tidy the HUD (one status line, no music player or Feedback tab while
 racing, the arm text clear of the marker). Waiting on the owner's pick.
+- **Built (same day; owner: "1, 2, 3, 4, 5, 6")**: the lit gate with the structure dimmed, the flow through it and the red cross on
+  the wrong side, a tick and a count on every gate, the thread to the gate after, Show me the lap (once before a first race on a track,
+  and on U) with numbered gates that stay for the first lap, and the growing arrow and thread when lost. The HUD tidy (7) was not picked.
+  **Decided by Claude**: the show uses the chase camera at 0.6 of the line's speed and stops just short of the start line (no lap is
+  recorded); "lost" is 5 s armed with no gate; the after-gate colour is pale violet; the structure dims to half. **Open**: the owner's
+  eyes and ears on it (colours, how loud the tick is, whether the show should play in FPV, whether auto-play before a first race is wanted).

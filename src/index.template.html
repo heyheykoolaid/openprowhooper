@@ -259,6 +259,10 @@ label.chk.big { font-size: 16px; font-family: 'Bungee'; color: #fff; margin: 10p
 #rgBox b { font-size: 20px; color: #ffd34d; } #rgBox .dim { opacity: .65; } #rgBox .good { color: #7dff9a; }
 #rgBat { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 13px; background: #0005; padding: 3px 10px; border-radius: 6px; } #rgBat .bump { color: #39ff6a; }
 #rgArrow { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: none; pointer-events: none; }
+#rgArrow.lost { width: 54px; height: 54px; margin: -27px 0 0 -27px; animation: rgLost .7s ease-in-out infinite alternate; }
+#rgArrow.lost::before { inset: 8px; border-top-width: 12px; border-right-width: 12px; }
+@keyframes rgLost { from { opacity: .55; } to { opacity: 1; } }
+#rgGatePop { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font: 700 20px/1 ui-monospace, monospace; color: #38f0f0; text-shadow: 0 0 6px rgba(3, 40, 44, .95), 0 1px 2px #000; display: none; pointer-events: none; }
 #rgArrow::before { content: ''; position: absolute; inset: 4px; border-top: 7px solid #38f0f0; border-right: 7px solid #38f0f0; transform: rotate(45deg); filter: drop-shadow(0 0 2px rgba(3, 40, 44, .9)); }
 #rgCount { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); text-align: center; display: none; pointer-events: none; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
 #rgCount b { display: block; font-family: 'Bungee', sans-serif; color: #fff; letter-spacing: 2px; }
