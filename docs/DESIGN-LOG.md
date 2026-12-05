@@ -1715,3 +1715,23 @@ racing, the arm text clear of the marker). Waiting on the owner's pick.
   recorded); "lost" is 5 s armed with no gate; the after-gate colour is pale violet; the structure dims to half. **Open**: the owner's
   eyes and ears on it (colours, how loud the tick is, whether the show should play in FPV, whether auto-play before a first race is wanted).
 - **Owner after flying it (same day)**: "the bot flight is awful, it's way too fast lol. let's ditch that. the effects do work good, but they're way too strong and intrusive. the bread crumb trail looks good but might be a bit much with the lit gate thing. let's also ditch the numbers too. can we make the light blue gate effect a bit more sci-fi ghosty?" **Changed**: Show me the lap and the gate numbers removed; the next gate is now a thin light-blue shell with a faint halo and a see-through scan-line film, breathing slowly; the flow copies, the gate-after outline and the trail are much fainter, and the trail has its own Overlays switch (Trail) so it can be flown with or without the ghost gate; the structure dims to 0.78 instead of half. Open: whether the trail should be off by default; the HUD tidy.
+
+## 2026-12-05: jump-rope tricks against prowhooper.com (owner: "still a bit off … tell me where we're off"; review only, nothing changed)
+Read the five pages (Jump Rope, Cinnamon Roll, Burrito Roll, Side Loop, Double Dutch) and the jump-rope branch of `matchObstacle`.
+Label counts over all history (not re-flown, so they include calls made under older rules): Jump Rope 3 yes / 5 no (3 were Double
+Dutch), Cinnamon Roll 1 / 8, Burrito Roll 4 / 10, Double Dutch 5 / 16, Side Loop 1 / 0 plus 5 the game called Double Dutch, Roll or Burrito.
+- **Side Loop vs Double Dutch are told apart by roll speed; the site tells them apart by direction and attitude.** Side Loop = roll
+  TOWARD the object all the way round, inverted over the top. Double Dutch = an upright jump rope with a 360 roll the OPPOSITE way at
+  the peak. Our `fast` test (270 deg at 330 deg/s, or 220 deg in under 45 % of the loop) turns a quick side loop into a Double Dutch,
+  and never looks at which way the roll goes (`latS` is on the pass and used only by the Burrito).
+- **Double Dutch** also takes a 220 deg roll (site: 360), does not check the quad was upright before and after the roll, and the page
+  now starts under the object.
+- **Cinnamon Roll** never checks the passes: any ~360 yaw token with two sideways passes of one object. The site: under, over for the
+  first half of an orbit, back under as it ends, half way round at the top, camera on the object. A slow yaw can also fall under the
+  token threshold, so real ones may be missed while quick yaw spins near an object are taken. Our Tricktionary text is the older wording.
+- **Jump Rope**: the site is over the object sideways and down the far side; ours needs an over AND an under within 3 s in opposite
+  directions (and takes under-then-over). No yaw is checked (sideways travel stands in for it).
+- **Burrito Roll**: in line since 2026-11-23; the roll may be as little as 150 deg where the site says "a roll".
+- Points and difficulty match the site's outdoor values; our category is "Jump Roping", the site's "Jump Ropes".
+Proposed: (1) Side Loop / Double Dutch by roll direction and attitude; (2) Cinnamon Roll by attitude (yaw from the attitude log, U-O-U,
+half way at the top); (3) the owner's call on whether a Jump Rope needs the pass back under; (4) re-fly every jump-rope label before and after.
