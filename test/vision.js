@@ -44,7 +44,7 @@ check('roll 360 @ 700°/s', [['R', 360, 700]], ['Roll']);
 check('flip 360 @ 600°/s', [['P', 360, 600]], ['Flip']);
 check('yaw spin 360 @ 400°/s', [['Y', 360, 400]], ['Yaw Spin']);
 check("rubik's cube", [['P', 180, 600], ['R', 360, 650], ['P', 180, 600]], ["Rubik's Cube"]);
-check('segmented roll', [['R', 180, 800], ['hold', 0.3], ['R', 180, 800]], ['Segmented Flips/Rolls']);
+check('segmented roll', [['R', 180, 800], ['hold', 0.6], ['R', 180, 800]], ['Segmented Flips/Rolls']);
 check('matty (over, flip, under back)', [['hold', 0.3], ['P', -360, 300], ['hold', 0.3]], ['Matty Flip'],
   [{ t: t0 + 0.2, kind: 'O' }, { t: t0 + 0.3 + 1.2 + 0.2, kind: 'U', back: true }]);
 console.log(`\n${pass}/${total} vision checks (${FPS} fps)`);

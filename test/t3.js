@@ -48,6 +48,7 @@ run('short stall flip', seq([['P',800,0.2],['P',0,0.25],['P',800,0.25]]),5);
 // Tricktionary demo timings (Segmented Flips/Rolls GIF, real time from the OSD clock)
 run('demo segmented roll', seq([['R',900,0.2],['R',0,0.27],['R',900,0.2]]),5);
 run('demo segmented flip', seq([['P',850,0.21],['P',0,0.23],['P',850,0.21]]),5);
+run('segmented roll by the text (0.5 s stall)', seq([['R',900,0.2],['R',0,0.52],['R',900,0.2]]),5);
 run('hesitant flip 0.1s', seq([['P',800,0.2],['P',0,0.1],['P',800,0.25]]),5);
 // Tricktionary demo rates: flip ~0.4 s, roll ~0.36 s, double flip ~0.85 s, yaw spin ~1 s
 run('demo flip', seq([['P',-900,0.4]]),5);

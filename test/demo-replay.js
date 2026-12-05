@@ -7,8 +7,9 @@ const DIR = path.join(__dirname, '..', 'calibration', 'demos'); const D = Math.P
 const CASES = process.env.EXTRA ? JSON.parse(process.env.EXTRA) : [   // file, frame window around the trick, expected detections
   ['roll.json', [8, 30], ['Roll']],
   ['vanny-roll.json', [4, 80], ['Vanny Roll']],
-  ['segmented.json', [26, 60], ['Segmented Flips/Rolls']],
-  ['segmented.json', [72, 104], ['Segmented Flips/Rolls']],
+  // owner, 2026-12-05: the site's TEXT is the law (a stall of 0.5 s or more); its demo clip pauses ~0.25 s and now reads as a roll / flip
+  ['segmented.json', [26, 60], ['Roll']],
+  ['segmented.json', [72, 104], ['Flip']],
   ['inverted-yaw-spin.json', [12, 48], ['Inverted Yaw Spin']],
   ["rubiks-cube.json", [18, 64], ["Rubik's Cube"]],
   ["cubiks-rube.json", [20, 68], ["Cubik's Rube"]],

@@ -84,3 +84,8 @@ docs/TODO.md (item 10) and the weekly community report.
 4. **Section A**: the owner's word on which earlier decisions still stand now that the text is the law. Segmented's 0.5 s and
    Beginner Matty's climb back over are the two where the text is plain.
 5. Ask Tyrantt about the Pole Dance page's first line, and whether Orbits still means two.
+
+## Done the same day (owner: "1 segmented, change. 2. Matty change. 3. No open air change. Leave rest. Do 1 through 3")
+Section A rows 1-3 now follow the text (Segmented 0.5 s; Beginner Matty needs the climb back over; Building Dive only at a building); the
+other section A rows stand as they were. Items 1-3 above are built (Loop to Matty's cube passes, the Maverick part of the four tricks, the
+stall rewinds' backward exit). Numbers and constants: CLAUDE.md, "Six more rules moved to the site's text".

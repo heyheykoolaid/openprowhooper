@@ -3416,7 +3416,7 @@
     {
       name: 'Loop to Matty',
       pats: ['P+~180 P-~180', 'P+~180 P-~270', 'P+~180 P-~360'],
-      req: { flatGap: 'down', endBack: true },
+      req: { flatGap: 'down', endBack: true, cube: true },
       draft: true
     },
     {
@@ -3426,8 +3426,8 @@
       draft: true
     },
     // demos (Tricktionary): stall rewinds done next to the pilot (~1.8 m) and an indoor staircase; only plain Stall Rewind asks for 10 ft
-    { name: 'Stall Flip Rewind', pats: ['P*~360'], req: { stallIn: true, nearTall: 1.5 }, draft: true },
-    { name: 'Stall 360 Rewind', pats: ['R*~360'], req: { stallIn: true, nearTall: 1.5 }, draft: true },
+    { name: 'Stall Flip Rewind', pats: ['P*~360'], req: { stallIn: true, nearTall: 1.5, backAway: 'Flip' }, draft: true },
+    { name: 'Stall 360 Rewind', pats: ['R*~360'], req: { stallIn: true, nearTall: 1.5, backAway: 'Roll' }, draft: true },
     // TPW: a SEGMENTED front flip at the stall beside an object. A continuous Matty (pilot: Mattys were read as this) is a Matty.
     { name: 'Stall Matty Rewind', pats: ['P-~360'], req: { stallIn: true, endBack: true, segmented: true, nearTall: true }, draft: true },
     { name: 'Stall Half Matty Rewind', pats: ['Y*~180 Ra180 P*~180'], req: { rewindIn: true, endBack: true }, draft: true },
@@ -3932,6 +3932,7 @@
               const m = matchTokens(pp, tv);
               if (!m) continue;
               if (tr.name === 'Mavvelmann' && this.mavvelOK && !this.mavvelOK(tv, part)) continue;
+              if (MAV_FIRST.has(tr.name) && this.mavFirstOK && !this.mavFirstOK(tv, part)) continue;
               if (tr.name === 'Matty Twister' && this.twisterOK && !this.twisterOK(tv, part, +id)) continue;
               const early =
                 tr.name === 'Barani' &&
@@ -4191,10 +4192,13 @@
           // a Beginner Matty never goes inverted and never tumbles (pilot: a powerloop round the covered walkway was called one):
           // if it tumbled but the flip can't be read yet (rotation still going), say nothing and wait
           const gentle = tumble < 200 && (!this.stayedUpright || this.stayedUpright(p2[0].t - 0.3, p2[1].t));
-          if (!big.length && brisk && (flipped || gentle) && p2[0].dir !== p2[1].dir && endOK({ end: 'back' }, p2[1]))
+          // owner, 2026-12-05 (the site's text is the law): a Beginner Matty needs the climb back up and over (the OUO branch below);
+          // over then under alone is only read here when it tumbled (a Matty Flip)
+          void gentle;
+          if (!big.length && brisk && flipped && p2[0].dir !== p2[1].dir && endOK({ end: 'back' }, p2[1]))
             best = {
-              name: flipped ? 'Matty Flip' : 'Beginner Matty',
-              /* owner, 2026-11-23: the climb back over is not required */ toks,
+              name: 'Matty Flip',
+              toks,
               err: 0.1,
               obstacle: seq[0].name,
               obj: +id,
@@ -4203,19 +4207,31 @@
               ct1: p2[1].t
             };
         }
-        if (/OUO/.test(kinds) && !best) {
-          const big = toks.filter(x => x.raw > 200);
-          const p3 = seq.slice(kinds.lastIndexOf('OUO'), kinds.lastIndexOf('OUO') + 3);
-          // over, back under flying BACKWARD and upright, up and over again — upright the whole way round
-          const bm =
+        if (!best && this.crossLog && seq[seq.length - 1].kind === 'O') {
+          // Beginner Matty by the site's text (owner, 2026-12-05): over the object flying forward, back under it flying BACKWARD and
+          // upright, then up and over it again; upright the whole way round, no big rotation. Read from every pass of the object
+          // (the three can take longer than the ordinary pass window)
+          const mine = this.crossLog.filter(c => c.obj === +id && !c.used && (c.kind === 'U' || c.kind === 'O')),
+            p3 = mine.slice(-3),
+            big = toks.filter(x => x.raw > 200);
+          if (
+            p3.length === 3 &&
+            p3[0].kind === 'O' &&
+            p3[1].kind === 'U' &&
+            p3[2].t === seq[seq.length - 1].t &&
+            p3[0].fwdDot > 0.3 &&
             p3[1].fwdDot < -0.2 &&
             p3[1].upY > UP_UPRIGHT &&
+            p3[2].fwdDot > 0 &&
             p3[0].dir !== p3[1].dir &&
             p3[1].dir !== p3[2].dir &&
-            p3[2].t - p3[0].t < 6 &&
+            p3[2].t - p3[0].t < BM_MAX &&
+            !big.length &&
+            ![...(this.toks || []), ...(this.cur || []).filter(Boolean)].some(k => k.raw > 200 && k.t1 > p3[0].t - 0.3) &&
+            p3.every(c => (c.spd ?? 9) >= 1) &&
             (!this.stayedUpright || this.stayedUpright(p3[0].t, p3[2].t)) &&
-            (!this.sweptBetween || this.sweptBetween(p3[0].t, p3[2].t) < 260);
-          if (bm && !big.length && p3.every(c => (c.spd ?? 9) >= 1.5) && toks.some(x => x.ax === 'P' && x.raw >= 60))
+            (!this.sweptBetween || this.sweptBetween(p3[0].t, p3[2].t) < 260)
+          )
             best = { name: 'Beginner Matty', toks, err: 0.1, obstacle: seq[0].name, obj: +id, clen: 3, part: p3, ct1: p3[2].t };
         }
       }
@@ -4725,14 +4741,14 @@
                 tumble = (this.totRot || 0) - D.rot > 420;
               const committed =
                 D.T >= 0.5 && D.nose / D.T >= 0.4 && D.minVy <= -7 && !D.hit && !tumble && up.y > UP_UPRIGHT && d.pos.y < 3.5;
-              if (committed && ((beside && D.y0 >= 6 && drop >= 4.5) || (D.y0 >= 12 && drop >= 9)))
+              if (committed && beside && D.y0 >= 6 && drop >= 4.5)
                 this.emit({
                   name: 'Building Dive',
                   exec: 'CLEAN',
                   clean: beside ? 95 : 90,
                   obstacle: beside ? D.name : 'open air',
                   continuous: true
-                }); /* owner, 2026-11-23: an open-air dive counts too */
+                }); /* owner, 2026-12-05: only at a building (the site's text); the open-air dive of 2026-11-23 is gone */
               this.dive = null;
             }
           }
@@ -5499,7 +5515,13 @@
   // rotations, so one continuous rotation can feed several tricks (chained powerloops).
   // Tricktionary demo (Segmented Flips/Rolls GIF, real-time via OSD timer): pauses of ~0.23 s (flip) and ~0.27 s (roll)
   // between the two 180s. The written rule says 0.5 s; the demo is how it's actually flown.
-  const SEG_GAP = 0.18;
+  const MAV_FIRST = new Set(['Half Mavvy', "Mavik's Loop", 'Mavani', 'Donkey Loop']);
+  const BM_MAX = 7; // Beginner Matty: over, under, over within this
+  const CUBE_IN = 3,
+    CUBE_NEAR = 1.6,
+    CUBE_OUT = 2.5,
+    STALL_BACK = 1.5; // Loop to Matty: the pass in through a side at most this long before the half loop; a side = a gap this many half-widths from the top; the way out within this. Stall rewinds: flying backward away within this
+  const SEG_GAP = 0.5; // owner, 2026-12-05: the site's text (a stall of at least half a second), not its demo clip (~0.25 s)
   const SLOW_TH = 30,
     SLOW_MAX = 2.5; // slow-pitch continuation inside loops near an obstacle
   const KNIFE_X = 4,
@@ -6731,6 +6753,18 @@
       if (end.length && Math.max(...end.map(x => x.up.y)) < 0.4) return false; // levelled out
       return true;
     }
+    // Half Mavvy, Mavik's Loop, Mavani, Donkey Loop (owner, 2026-12-05, the site's text): the way up and over is a Maverick loop:
+    // upright from the pass under to the first flick or roll, and when the pass over comes before it, made travelling backward
+    mavFirstOK(tv, part) {
+      const k0 = tv[0],
+        U = part[0],
+        O = part[1];
+      if (!k0 || !U || !O) return false;
+      if (U.upY != null && U.upY < UP_UPRIGHT) return false;
+      if (!this.stayedUpright(U.t, Math.max(U.t, k0.t0 - 0.03))) return false;
+      if (O.t <= k0.t0 && O.fwdDot && O.fwdDot > MAVVEL_BACK) return false;
+      return true;
+    }
     stayedUpright(a, b) {
       return Math.max(this.minUpBetween(a, b), this.minCamUpBetween(a, b)) > 0.1;
     }
@@ -6793,7 +6827,20 @@
           );
         if (req.flatGap ? !g : g) return null;
         if (g && req.flatGap) out.obstacle = g.name;
+        if (req.cube) {
+          // Loop to Matty (owner, 2026-12-05, the site's text): fly THROUGH the cube first (a side opening beside this flat one,
+          // within CUBE_IN before the half loop), and after coming down through the top leave backward through a side (waited for)
+          const side = c => {
+            if (c.kind !== 'G' || c.flat) return false;
+            const o = this.world.objs.find(x => x.id === c.obj),
+              G = this.world.objs.find(x => x.id === g.obj);
+            return o && o.gap && G && G.gap && len(sub(o.gap.c, G.gap.c)) < CUBE_NEAR * Math.max(G.gap.hu, G.gap.hv || G.gap.hu) + 0.3;
+          };
+          if (!this.crossLog.some(c => c.t >= t0 - CUBE_IN && c.t < g.t && side(c))) return null;
+          out.needAfter = { fn: c => c.t > g.t && side(c) && c.fwdDot < -0.2, t: g.t, by: g.t + CUBE_OUT };
+        }
       }
+      if (req.backAway) out.needBack = { t: t1, by: t1 + STALL_BACK, else: req.backAway };
       if (req.nearTall) {
         const s0 = this.fbIn(t0 - 0.05, t0 + 0.05)[0];
         const nm = s0 && this.nearTall({ pos: s0.p }, req.nearTall === true ? 3 : req.nearTall);
@@ -7230,10 +7277,26 @@
             this.jrLast = p.jr.t;
             this.jrLastP = p;
           }
+          if (p.needBack) {
+            // Stall Flip / Stall 360 Rewind (owner, 2026-12-05, the site's text): after the flip or roll at the stall the quad flies
+            // BACKWARD away. Waited for up to STALL_BACK; flying on forward, or nothing by then, makes it the plain Flip / Roll
+            const nb = p.needBack,
+              a = Math.max(nb.t, t - 0.4),
+              W = this.fbIn(a, t).filter(x => Math.hypot(x.v.x, x.v.z) > 0.8),
+              bf = t - a >= 0.3 && W.length >= 20 ? this.backFrac(a, t) : null;
+            if (!(bf != null && bf >= 0.6)) {
+              if (t < nb.by && !(bf != null && bf < 0.15 && W.every(x => Math.hypot(x.v.x, x.v.z) > 1.5))) continue;
+              p.name = nb.else;
+              p.draft = false;
+              p.obstacle = undefined;
+              p.claims = [];
+              p.needBack = null;
+            } else p.needBack = null;
+          }
           if (p.needAfter) {
             // a Double Dutch that did not start from under the object must finish under it
             const na = p.needAfter;
-            if (!this.crossLog.some(c => c.obj === na.obj && c.kind === na.kind && c.t > na.t)) {
+            if (!this.crossLog.some(c => (na.fn ? na.fn(c) : c.obj === na.obj && c.kind === na.kind && c.t > na.t))) {
               if (t >= na.by) this.pend = this.pend.filter(x => x !== p);
               continue;
             }
@@ -7398,7 +7461,10 @@
           l.dir === a.dir &&
           !l.cut &&
           !segPause &&
-          (gap < 0.2 || (gap < 0.42 && l.raw + a.raw < 420) || floatOver) &&
+          (gap < 0.2 ||
+            (gap < 0.42 && l.raw + a.raw < 420) ||
+            (gap < SEG_GAP && a.ax !== 'Y' && Math.abs(l.raw - 180) < 55 && Math.abs(a.raw - 180) < 55) || // two halves with a pause too short for Segmented: one sloppy flip / roll
+            floatOver) &&
           !(opts.splitAt && opts.splitAt.some(tc => Math.abs(tc - a.t0) < 0.02))
         ) {
           const fl = floatOver && a.ax === 'P' ? this.sweptBetween(l.t1, a.t0) : 0; // slow float over the top: still rotation
@@ -7625,7 +7691,9 @@
                   claims: ok.claims,
                   tapRef: ok.tapRef,
                   obstacle: ok.obstacle,
-                  draft: tr.draft
+                  draft: tr.draft,
+                  needAfter: ok.needAfter,
+                  needBack: ok.needBack
                 });
                 break;
               }

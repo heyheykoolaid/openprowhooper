@@ -786,7 +786,7 @@
         rt = range(r, 700, 1000);
       return openAir([
         [ax, 180 * s, rt],
-        ['pause', range(r, 0.22, 0.5)],
+        ['pause', range(r, 0.55, 0.9)], // owner, 2026-12-05: the site's text, a stall of half a second or more
         [ax, 180 * s, rt]
       ])(w, r, o);
     },

@@ -1,5 +1,5 @@
 {
- "note": "demo clips (and the frame windows) where the trick itself is tracked well enough to replay: used by test/demo-replay.js and test/benchmark.js",
+ "note": "demo clips (and the frame windows) where the trick itself is tracked well enough to replay: used by test/demo-replay.js and test/benchmark.js. The two Segmented Flips/Rolls clips were taken out on 2026-12-05 (owner: the site's text is the law, a stall of half a second; the clip pauses about a quarter second and now reads as a Roll / Flip, checked in test/demo-replay.js)",
  "cases": [
   {
    "file": "roll.json",
@@ -19,26 +19,6 @@
    ],
    "want": [
     "Vanny Roll"
-   ]
-  },
-  {
-   "file": "segmented.json",
-   "frames": [
-    26,
-    60
-   ],
-   "want": [
-    "Segmented Flips/Rolls"
-   ]
-  },
-  {
-   "file": "segmented.json",
-   "frames": [
-    72,
-    104
-   ],
-   "want": [
-    "Segmented Flips/Rolls"
    ]
   },
   {

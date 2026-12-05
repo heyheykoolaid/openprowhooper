@@ -390,6 +390,31 @@ Dutch 6 -> 2 of 15 with the 3 confirmed kept; Burrito Roll 2 of 4 and 1 of 9 unc
 pass of anything); Double Dutch calls in those flights 26 -> 14, Cinnamon 4 -> 0, Jump Rope 1 -> 6 (new, unlabelled: watch them). The 3
 "Jump Rope, yes" labels are upside-down over the top and read Side Loop, as the site's text has it. Bench 96.7 %.
 
+## Six more rules moved to the site's text (owner, 2026-12-05, answering docs/TRICKTIONARY-AUDIT-2026-12-05.md: "1 segmented, change. 2. Matty change. 3. No open air change. Leave rest. Do 1 through 3"; test/t3.js, feedback.js, phase2.js, maverick.js)
+**This replaces three earlier decisions written further down**: "Segmented keeps its 0.18 s pause", "Beginner Matty: the climb back over is not
+required" and "an open-air dive counts". The rest of the audit's section A stays as it was (open-air Powerloop / Matty Flip / Split S, Cradle,
+DRT, Wall Ride, one-lap spins, True Barani). "No open air change" was read as "Building Dive: no open-air dive" (row 3 of section A).
+- **Segmented Flips/Rolls**: `SEG_GAP` 0.5 s (was 0.18). Two halves of ~180 with a shorter pause join into one sloppy Flip / Roll (`normalized`;
+  they used to fall between the 0.42 s join and the pause and read as nothing). The site's own demo clip pauses ~0.25 s and now reads Roll /
+  Flip: its two cases are out of calibration/demos/cases.json (the bench: 96.5 %); the trick library still holds the clip as a Segmented
+  example (maybes only). The bot's script pauses 0.55-0.9 s.
+- **Beginner Matty**: over the object flying forward, back under it flying backward and upright, then up and over it again (`BM_MAX` 7 s for the
+  three passes, read from every pass of the object, upright all the way, no rotation of 200 deg). Over-then-under alone is nothing (a tumble
+  there is still a Matty Flip).
+- **Building Dive**: only beside a wall or building (from 6 m, dropping 4.5 m); the open-air branch (from 12 m) is gone.
+- **Loop to Matty** (`req.cube`, `CUBE_IN` 3 s, `CUBE_NEAR`, `CUBE_OUT` 2.5 s): a side opening of the cube (a gap standing beside the flat top
+  one) flown through before the half loop, the flat top crossed going down, and a side opening flown out of BACKWARD after it (waited for:
+  `needAfter.fn`); else nothing.
+- **Half Mavvy, Mavik's Loop, Mavani, Donkey Loop** (`MAV_FIRST`, `mavFirstOK`): the way up is a Maverick: upright at the pass under and from
+  there to the first flick or roll, and the pass over, when it comes before that, made travelling backward (`MAVVEL_BACK`).
+- **Stall Flip Rewind / Stall 360 Rewind** (`req.backAway`, `needBack`, `STALL_BACK` 1.5 s): after the flip or roll at the stall the quad
+  must fly backward away (0.3 s of backward travel within 1.5 s); flying on forward, or nothing by then, makes the call a plain Flip / Roll.
+Re-flown on the 54 flights with labels of these tricks (before -> after; confirmed found / rejected calls still made): Segmented 4/4 -> 1/4 and
+5/7 -> 2/7 (calls 20 -> 7); Beginner Matty 0/4 and 1/1 -> 0/1 (calls 5 -> 0); Building Dive 9/12 -> 4/12 and 5/8 -> 1/8 (calls 27 -> 7: five
+confirmed open-air dives, four of them the owner's, are no longer called); Stall Flip Rewind 1/1 kept, 6/6 -> 1/6; Stall 360 Rewind 0/1,
+10/16 -> 5/16; Mavani 3/5 -> 2/5 (one of RodFPV's now reads Matty Flip); Half Mavvy 4/4, Mavik's Loop 2/2, Donkey Loop 5/8 unchanged;
+Loop to Matty 0/2 (the one call left is on the Cube).
+
 ## Blackbox Lab (src/bblab.js)
 Reads logs and `diff all` from the quad over USB (or picks log files), replays them, and saves them to the pilot's computer
 (with the optional build sheet as `<name>-build.json`). The GitHub upload button and its Options switch were removed

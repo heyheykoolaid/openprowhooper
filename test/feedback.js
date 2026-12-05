@@ -96,7 +96,14 @@ run('matty split by a long hang (180 + 0.8 s + 160)', matty(180, 10, 0.8, 160, 2
 { const h = v3(0, 0, -1), face = faceQ(h), C = v3(0, 2.4, -6), RZ = 1.3, RY = 1.25, mpos = ph => add(C, add(mul(h, -RZ * Math.sin(ph)), v3(0, -RY * Math.cos(ph), 0))), T = 1.8;
   run('beginner matty (no flip, upright)', at([line(add(mpos(P), mul(h, -2.6)), mul(h, 3.5), 0.75, face),
     { T, f: t => ({ pos: mpos(P + P * t / T), q: qmul(face, pitchQ(45 * D * Math.sin(P * t / T))) }) },
-    line(mpos(2 * P), mul(h, -3), 1.0, face), hold(add(mpos(2 * P), mul(h, -3)), face, 1.4)]), ['Beginner Matty']); }
+    line(mpos(2 * P), mul(h, -3), 1.0, face), hold(add(mpos(2 * P), mul(h, -3)), face, 1.4)]), []);   // owner, 2026-12-05: over and back under alone is not one
+  // the site's text: over, back under flying backward, then up and over again
+  const A = mpos(2 * P), B = add(A, mul(h, -2.2)), top = v3(0, 3.5, -6);
+  run('beginner matty by the text (over, under backward, back up and over)', at([line(add(mpos(P), mul(h, -2.6)), mul(h, 3.5), 0.75, face),
+    { T, f: t => ({ pos: mpos(P + P * t / T), q: qmul(face, pitchQ(45 * D * Math.sin(P * t / T))) }) },
+    line(A, mul(h, -3), 0.73, face),
+    { T: 0.9, f: t => ({ pos: add(B, mul(add(add(top, mul(h, -2.2)), mul(B, -1)), t / 0.9)), q: face }) },
+    line(add(top, mul(h, -2.2)), mul(h, 3.5), 1.3, face), hold(add(top, mul(h, 2.35)), face, 1.2)]), ['Beginner Matty']); }
 // 5. Split-S crossing the bar at an angle (approach 35-55 deg off square), with a bit of yaw in the roll
 for (const ang of [35, 55]) {
   const F = M._h.frame(W, 'Swing Set', M.rng(5)), base = v3(0, 0, -1), a = ang * D, h = v3(Math.sin(a), 0, -Math.cos(a));
@@ -259,7 +266,7 @@ function descend(from, to, nose, vz = 2) { const T0 = 0.6, drop = from.y - to, T
   const u = t - T0; if (u < Td) { const k = Math.min(1, u / 0.25); return { pos: v3(from.x, from.y - 9 * u * (u < 0.25 ? u / 0.25 : 1), from.z - vz * u), q: pitchQ(-nose * D * k) }; }
   const w = u - Td, k = Math.max(0, 1 - w / Tl); return { pos: v3(from.x, to, from.z - vz * Td - 4 * w), q: pitchQ(-nose * D * k) }; } }; }
 run('dive down the face of the Brick Building (from 13 m, 1.5 m off the wall)', descend(v3(5, 13, -20.5), 2, 60, 0), ['Building Dive']);
-run('open-air dive from really high up (16 m)', descend(v3(8, 16, 6), 2, 65), ['Building Dive']);
+run('an open-air dive is not a Building Dive (owner, 2026-12-05: only at a building)', descend(v3(8, 16, 6), 2, 65), []);
 run('coming down from 9 m in the open is not a dive (not high enough, nothing beside it)', descend(v3(8, 9, 6), 2, 60), []);
 run('sinking from 16 m with the nose level is not a dive (no dive attitude)', descend(v3(8, 16, 6), 2, 5), []);
 console.log(`\n${pass}/${total} pilot-feedback flights`);

@@ -24,9 +24,10 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    list of objects whose labelled tricks had no pass logged (proposal 4). Proposal 5 checked 2026-12-02: the rule eats no real passes,
    kept. The learned witness is on since 2026-12-02.
 
-5b. **Tricktionary audit 2026-12-05** (docs/TRICKTIONARY-AUDIT-2026-12-05.md): jump-rope family rebuilt by the site's text. Waiting on
-   the owner: which earlier decisions stand against the text (section A), and which looser rules to tighten first (proposed: Loop to
-   Matty's cube passes, the Maverick part of Half Mavvy / Mavik's Loop / Mavani / Donkey Loop, the stall rewinds' backward exit).
+5b. **Tricktionary audit 2026-12-05** (docs/TRICKTIONARY-AUDIT-2026-12-05.md): jump-rope family rebuilt by the site's text. Built the
+   same day from the owner's answers: Segmented 0.5 s, Beginner Matty's climb back over, no open-air Building Dive, Loop to Matty's cube
+   passes, the Maverick part of Half Mavvy / Mavik's Loop / Mavani / Donkey Loop, the stall rewinds' backward exit. Still open: the rest of
+   section B, Tyrantt on Orbits / Pole Dance, the Segmented demo in the trick library, the unfound Beginner Matty and Loop to Matty labels.
    Watch the new Jump Rope calls.
 
 ## Next

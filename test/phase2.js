@@ -62,6 +62,12 @@ run('360 stall rewind (beside the pilot)', t=>{ const x=2.6, z=15.4; const f=v3(
   if(t<1.7){ const u=(t-1.0)/0.7; return {pos:v3(x,0.6+1.6*Math.sin(u*Math.PI/2),z-0.2*u), q:basisQ(f,norm(v3(0,1,0.6)))}; }   // climb, nose up
   if(t<2.3){ const u=(t-1.7)/0.6; return {pos:v3(x,2.2,z-0.2), q:qmul(basisQ(f,norm(v3(0,1,0.6))),qaxis(v3(0,0,-1),2*Math.PI*u))}; }   // stall: 360 roll
   const u=Math.min(1,(t-2.3)/0.9); return {pos:v3(x,2.2-1.5*u,z-0.2+2.2*u), q:basisQ(f,norm(v3(0,1,0.5)))}; }, 4.2, ['Stall 360 Rewind']);   // rewind back down
+// owner, 2026-12-05 (the site's text): a stall rewind flies BACKWARD away; the same roll at the stall, flying on forward, is a Roll
+run('360 at a stall, flying on forward: a Roll', t=>{ const x=2.6, z=15.4; const f=v3(0,0,-1);
+  if(t<1.0) return {pos:v3(x,0.6,z+3-3*t), q:basisQ(f,Y)};
+  if(t<1.7){ const u=(t-1.0)/0.7; return {pos:v3(x,0.6+1.6*Math.sin(u*Math.PI/2),z-0.2*u), q:basisQ(f,norm(v3(0,1,0.6)))}; }
+  if(t<2.3){ const u=(t-1.7)/0.6; return {pos:v3(x,2.2,z-0.2), q:qmul(basisQ(f,norm(v3(0,1,0.6))),qaxis(v3(0,0,-1),2*Math.PI*u))}; }
+  const u=t-2.3; return {pos:v3(x+2.5*u,2.2,z-0.2-2.5*u), q:basisQ(norm(v3(1,0,-1)),Y)}; }, 5, ['Roll']);
 // mavani: maverick under→over (facing forward, flying backward over the top), pitch-down 180 to invert, yaw 180 inverted, matty back under
 run('mavani', t=>{ const c={y:2.2,z:-6}, R=1.1;
   if(t<0.6) return {pos:v3(0,1.1,-3-t*5),q:basisQ(FWD,Y)};                                   // under the bar at z=-6 → t=0.6
@@ -105,12 +111,19 @@ run('cube eject: an eject roll up out of a square opening', t=>{ const ypos = 1 
   run('mavvelmann (maverick up, flick, roll)', mav(0.3, 0.1), 4, ['Mavvelmann']);
   run('mavvelmann: a slow pitch down is no flick', mav(1.1, 0.1), 4.5, []);
   run('mavvelmann: a late roll is not prompt', mav(0.3, 1.0), 5, []); }
+W.objs.push({ id: 99902, name: 'Test Cube front', kind: 'gap', prims: [], vis: [], gap: { c: v3(-3, 1.7, -20.0), n: v3(0, 0, 1), u: v3(1, 0, 0), hu: 0.8, hv: 0.8 } });
+const ltm = (z0, out) => t => { const F0 = basisQ(FWD, Y), c = { y: 2.4, z: -20.8 }, R = 0.9;
+  if (t < 0.5) return { pos: v3(-3, 1.5, z0 - t * 2.6), q: F0 };
+  if (t < 1.1) { const th = (t - 0.5) / 0.6 * Math.PI; return { pos: v3(-3, c.y - R * Math.cos(th), c.z - R * Math.sin(th)), q: qmul(F0, qaxis(X, th)) }; }
+  if (t < 1.6) { const f = (t - 1.1) / 0.5; return { pos: v3(-3, 3.3 - 1.8 * f, -20.8 + 0.1 * f), q: qmul(F0, qaxis(X, Math.PI * (1 - f))) }; }
+  return { pos: v3(-3, 1.5, -20.7 + Math.min(out, (t - 1.6) * 3)), q: F0 }; };
 // Loop to Matty (the site's cube trick): half a powerloop up over the opening, then a Matty motion backward down through it
 run('loop to matty (down through the hatch)', t => { const F0 = basisQ(FWD, Y), c = { y: 2.4, z: -20.8 }, R = 0.9;
   if (t < 0.5) return { pos: v3(-3, 1.5, -19.5 - t * 2.6), q: F0 };
   if (t < 1.1) { const th = (t - 0.5) / 0.6 * Math.PI; return { pos: v3(-3, c.y - R * Math.cos(th), c.z - R * Math.sin(th)), q: qmul(F0, qaxis(X, th)) }; }
   if (t < 1.6) { const f = (t - 1.1) / 0.5; return { pos: v3(-3, 3.3 - 1.8 * f, -20.8 + 0.1 * f), q: qmul(F0, qaxis(X, Math.PI * (1 - f))) }; }
   return { pos: v3(-3, 1.5, -20.7 + (t - 1.6) * 3), q: F0 }; }, 4, ['Loop to Matty']);
+run('loop to matty: not without flying out of the cube backward', ltm(-19.5, 0.3), 5, []);
 // Inverted Uh-uh (the site): half roll to inverted, the nose shakes left, right, left, right, half roll back
 { const uh = shake => t => { let q = basisQ(FWD, Y); const pos = v3(8, 3, 10 - t * 2), seg = [[0.8, 45, 0.2], [1.0, -90, 0.3], [1.3, 90, 0.3], [1.6, -45, 0.2]];
     if (t > 0.5) q = qmul(q, qaxis(v3(0, 0, -1), Math.PI * Math.min(1, (t - 0.5) / 0.3)));

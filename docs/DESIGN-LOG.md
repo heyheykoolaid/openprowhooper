@@ -1758,3 +1758,20 @@ of Stall Flip / Stall 360 Rewind, Inverted Uh-uh's swings, the lower gap limit o
 that changed: Orbits (no "two orbits" as read today), Pole Dance (a first line that looks pasted from another trick). Not in the
 game: Indoor Rubik's Cube. **Open, the owner's calls**: which of his earlier decisions stand now that "the site's text is the law";
 which of the looser rules to tighten first (proposed: Loop to Matty, the Maverick part, the stall rewinds' exit).
+
+## 2026-12-05: the audit's answers built (owner: "1 segmented, change. 2. Matty change. 3. No open air change. Leave rest. Do 1 through 3")
+**How it was read** (the owner was out flying; say so in the report): of section A's rows, 1 Segmented -> the text's 0.5 s stall; 2 Beginner
+Matty -> the climb back up and over is required; 3 Building Dive -> no open-air dive; the rest of section A stays. "Do 1 through 3" = the three
+proposed fixes: Loop to Matty's cube passes, the Maverick part of Half Mavvy / Mavik's Loop / Mavani / Donkey Loop, the stall rewinds' backward
+exit. If "No open air change" meant "leave open air alone", the dive is one line to put back.
+**Built** (sim.js; details in CLAUDE.md "Six more rules moved to the site's text"): `SEG_GAP` 0.5 with shorter pauses joined into one sloppy
+flip / roll; Beginner Matty as over, under backward, over; Building Dive only beside a building; Loop to Matty needs a side opening in and a
+backward pass out of a side; `mavFirstOK` for the four maverick-family tricks; stall rewinds wait up to 1.5 s for backward flight and
+otherwise become the plain Flip / Roll.
+**What it cost and gained on the labelled flights** (54 flights; confirmed found / rejected calls still made): Segmented 4/4 -> 1/4, 5/7 -> 2/7;
+Building Dive 9/12 -> 4/12, 5/8 -> 1/8 (four of the lost confirmed ones are the owner's own open-air dives); Stall Flip Rewind 6/6 -> 1/6
+rejected with its one confirmed kept; Stall 360 Rewind 10/16 -> 5/16; Beginner Matty's one rejected call gone, its 4 confirmed still not found
+(they were not found before either); Mavani 3/5 -> 2/5; the others unchanged.
+**Left open**: the site's own Segmented demo clip (pause ~0.25 s) no longer counts as Segmented; it is out of the benchmark's demo cases
+(bench 96.7 -> 96.5 % from two fewer perfect episodes) but still in the trick library as a reference example. The four confirmed Beginner
+Matty labels and the two Loop to Matty labels are worth a look with the owner (which object, what was flown).
