@@ -27,7 +27,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 ## Next
 4b. **RaceGOW from the real layouts** (owner, 2026-11-25): the importer and routes-as-steps are built (all 25 layouts ship;
    test/racegow.js). The click tools (Grid: Pipe / Paint / Lap) and RaceGOW 2 (racing line, guidance, judge, practice, review,
-   the events' flight lines where they fly clean: 5 of 20) are built (2026-12-03). Next-gate help built 2026-12-05 (lit gate, flow, ticks, thread, Show me the lap, lost help; src/rgnext.js). Next: the owner flies RaceGOW 2 and says what
+   the events' flight lines where they fly clean: 5 of 20) are built (2026-12-03). Next-gate help built 2026-12-05 (ghost gate, flow, ticks, trail, lost help; toned down the same day, Show me the lap and gate numbers taken out; src/rgnext.js). Next: the owner flies RaceGOW 2 and says what
    to change; the bot's line flying through tight PVC (it holds open rooms, not yet 24 in openings); design norms from the 25 for
    "Make raceable" and a random-track maker; the relay redeploy once it is all done. The owner's eye on the 21 laps he has not
    clicked through.

@@ -347,24 +347,23 @@ Velocidrone run of RaceGOW 6 Track 5; src/rgrace.js, src/rgmenu.js, both after r
   pad, countdown, flash, results, rating); **not raced by hand**.
 
 ## RaceGOW: knowing which gate is next (owner, 2026-12-05: "its flow isn't very intuitive … especially when knowing what gate to go to next", then "1, 2, 3, 4, 5, 6"; src/rgnext.js, after rgrace.js, wraps the race functions; `NX`, `window.__pw.nx`)
-Drawn only: the judge and the timing are untouched. Overlays → **Next gate**: Lit gate (`ov.focus`, on), Gate numbers (`ov.nums`, off), ▶ Show me the lap.
-- **The lit gate** (`nxBuild`, `nxGate`, `nxEdges`): the next step's own outline (the outer edges of its cells, or a ring) as cyan tubes on
-  the bloom layer; `rgrGlow` (wrapped) halves the PVC's colour and glow while it is on, so the structure steps back. The step after is
-  outlined in pale violet (`NX_AFTER`).
-- **The way through** (`nxDir`: `cp.fwd`, turned for a `!` step, none for a both-way gate): three fainter copies of the outline slide
+Drawn only: the judge and the timing are untouched. Overlays → **Next gate**: Ghost gate (`ov.focus`, on), Trail (`ov.thread`, on).
+**Toned down the same day** (owner, after flying it: the effects "way too strong and intrusive", the gate "a bit more sci-fi ghosty",
+"ditch" the bot flight ("way too fast") and the numbers): Show me the lap and the gate numbers are gone (no U key, no `rg.shown`).
+- **The ghost gate** (`nxBuild`, `nxGate`, `nxEdges`, `nxFilm`): the next step's own outline (the outer edges of its cells, or a ring)
+  as a thin light-blue shell over the pipe (`NX_GHOST`, r 17 mm, ~0.7-0.85 opacity, on the bloom layer so the pipe's own lime glow does
+  not bleed through), a wide faint additive halo, and a see-through film across the opening with scan lines drifting up
+  (`nxFilmMat`, one shared material); it breathes slowly with a rare flicker. `rgrGlow` (wrapped) takes the PVC's colour and glow to
+  0.78 while it is on. The step after is outlined very faintly in violet (`NX_AFTER`, 0.16).
+- **The way through** (`nxDir`: `cp.fwd`, turned for a `!` step, none for a both-way gate): three faint copies of the outline drift
   through the opening and shrink; from the exit side within 6 m a red cross sits where the marker would be and the outline turns red.
 - **Every gate taken** (`nxGateFx` from `raceEvent`): a tick whose pitch rises an octave over the lap (a two-note chime on a lap) and
   "✓ 4 / 15" under the crosshair (`#rgGatePop`).
-- **The thread**: 18 dots on a curve from the next gate to the one after, leaving and arriving along each gate's way through.
-- **Show me the lap** (`nxShowStart` / `nxShowStep` / `nxShowEnd`; U, the Overlays button, and once per track before its first race:
-  `store 'rg.shown'`): the chase camera rides the track's line at `NX_SHOW_SPEED` 0.6 from just before the start line to just short of
-  it, the judge following (so each gate lights in turn, ticks and counts; no lap is closed and the judge's bests are put back); U /
-  Space / Enter / Esc skip; no pad while it plays. Every opening carries its step numbers ("S", "3·9"; `nxNumsBuild`), which stay for
-  the first lap flown afterwards (`NX.learn`).
+- **The trail**: 14 small faint dots on a curve from the next gate to the one after, leaving and arriving along each gate's way through.
 - **Lost** (`NX_LOST` 5 s armed and flying with no gate): the edge arrow grows and pulses (`#rgArrow.lost`), the marker pulses, and a
   dotted thread runs from 0.9 m in front of the quad to the gate's entry side.
-Checked in a headless browser on RaceGOW 6 Track 5 (the show counts all 15 gates, skip, the pad after it, the cross on the exit side,
-the lost arrow, the panel); **not raced by hand, the sounds not heard**. Not built: the HUD tidy (the owner left it out).
+Checked in a headless browser on RaceGOW 6 Track 5 (the look from the pad, the panel); **not raced by hand, the sounds not heard**.
+Not built: the HUD tidy (the owner left it out).
 
 ## Blackbox Lab (src/bblab.js)
 Reads logs and `diff all` from the quad over USB (or picks log files), replays them, and saves them to the pilot's computer

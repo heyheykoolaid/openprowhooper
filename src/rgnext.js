@@ -1,41 +1,37 @@
 // RaceGOW: knowing which gate is next (owner, 2026-12-05: "its flow isn't very intuitive … especially when knowing what gate to go
 // to next"; docs/DESIGN-LOG.md). Loaded after rgrace.js; wraps the race functions the same way. What it adds while racing:
-//   1. the next opening's own outline lights up cyan and the rest of the structure dims; the opening after it is outlined fainter;
-//   2. outlines flow through the next opening the way it is flown; from the wrong side a red cross says "other side";
+//   1. the next opening is a faint cyan "ghost": a thin glowing outline, a see-through film with slow scan lines, and the
+//      structure dims a little; the opening after it is outlined very faintly;
+//   2. faint outlines drift through the next opening the way it is flown; from the wrong side a red cross says "other side";
 //   3. a tick (rising through the lap) and a small "4 / 15" on every gate taken;
-//   4. a dotted thread from the next gate to the one after;
-//   5. Show me the lap (U, and once before the first race on a track): the camera rides the line once while each gate lights in
-//      turn, every gate numbered; the numbers stay for the first lap flown after it;
-//   6. help that grows when lost: no gate for NX_LOST seconds and the edge arrow grows and a thread runs from the quad to the gate.
+//   4. a faint dotted trail from the next gate to the one after (Overlays -> Trail);
+//   5. help that grows when lost: no gate for NX_LOST seconds and the edge arrow grows and a thread runs from the quad to the gate.
+// Owner after the first look (2026-12-05): the lit gate and trail were "way too strong and intrusive", the gate should be "a bit
+// more sci-fi ghosty"; the gate numbers and Show me the lap (the camera riding the line: "way too fast") were taken out.
 // All of it is drawn only: the judge and the timing are untouched.
 
 const NX_CYAN = 0x38f0f0,
+  NX_GHOST = 0x4fb4e6,
   NX_AFTER = 0xc79bff,
-  NX_LOST = 5,
-  NX_SHOW_SPEED = 0.6,
-  NX_SHOW_LEAD = 0.8;
+  NX_LOST = 5;
 const NX = {
   g: new THREE.Group(), // the lit gate, the one after, the flow, the thread
-  nums: new THREE.Group(),
   cur: -2,
   flow: [],
   d: null,
   c: null,
   both: false,
   since: 0,
-  show: null,
-  learn: false,
   x: null,
   lostPts: null,
   tick: 0
 };
 scene.add(NX.g);
-scene.add(NX.nums);
 // defaults for the Overlays panel (its click handler toggles any boolean it finds here)
 RG2_OV_DEF.focus = true;
-RG2_OV_DEF.nums = false;
+RG2_OV_DEF.thread = true;
 if (race.opts.ov.focus == null) race.opts.ov.focus = true;
-if (race.opts.ov.nums == null) race.opts.ov.nums = false;
+if (race.opts.ov.thread == null) race.opts.ov.thread = true;
 
 const nxV = p => new THREE.Vector3(p.x, p.y, p.z);
 // the outline of an opening: the outer edges of its cells (shared edges cancel), or a ring
@@ -139,8 +135,65 @@ function nxCurve(pts, a, da, b, db) {
   }
   pts.needsUpdate = true;
 }
-function nxMat(color, opacity) {
-  return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+function nxMat(color, opacity, solid) {
+  return new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    blending: solid ? THREE.NormalBlending : THREE.AdditiveBlending
+  });
+}
+// the ghost film across an opening: one see-through sheet per cell (or a disc), slow scan lines drifting up it
+let nxFilmMat = null;
+function nxFilm(st) {
+  if (!nxFilmMat) {
+    const [cv, g] = cnv(8, 64);
+    g.clearRect(0, 0, 8, 64);
+    for (let y = 0; y < 64; y++) {
+      const a = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin((y / 64) * Math.PI * 2 * 4), 3);
+      g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
+      g.fillRect(0, y, 8, 1);
+    }
+    const t = tex(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    nxFilmMat = new THREE.MeshBasicMaterial({
+      map: t,
+      color: NX_CYAN,
+      transparent: true,
+      opacity: 0.07,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending
+    });
+  }
+  const c = RG.stepCentre(st),
+    pos = [],
+    uv = [];
+  for (const cp of st.cps) {
+    const P = (x, y) => S.sub(S.add(cp.o, S.add(S.mul(cp.right, x * cp.s), S.mul(cp.up, y * cp.s))), c),
+      polys = [];
+    if (cp.circle) {
+      const { cx, cy, r } = cp.circle,
+        ring = [];
+      for (let i = 0; i < 28; i++) ring.push([cx + Math.cos((i / 28) * Math.PI * 2) * r, cy + Math.sin((i / 28) * Math.PI * 2) * r]);
+      polys.push(ring);
+    } else for (const poly of cp.polys || [cp.poly]) polys.push(poly);
+    for (const poly of polys)
+      for (let i = 1; i + 1 < poly.length; i++)
+        for (const q of [poly[0], poly[i], poly[i + 1]]) {
+          const v = P(q[0], q[1]);
+          pos.push(v.x, v.y, v.z);
+          uv.push(q[0] * cp.s, q[1] * cp.s * 1.6); // ~6 scan lines a metre
+        }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+  const m = new THREE.Mesh(geo, nxFilmMat);
+  m.position.set(c.x, c.y, c.z);
+  m.frustumCulled = false;
+  return m;
 }
 // rebuild for step nI (the gate owed)
 function nxBuild(nI) {
@@ -148,6 +201,7 @@ function nxBuild(nI) {
   NX.flow = [];
   NX.cur = nI;
   NX.lostPts = null;
+  NX.thread = NX.after = NX.main = NX.halo = NX.film = null;
   if (nI < 0 || !race.B) return;
   const seq = race.B.seq,
     st = seq[nI],
@@ -156,13 +210,20 @@ function nxBuild(nI) {
     d = nxDir(st);
   NX.c = c;
   NX.d = d;
-  const main = nxGate(st, nxMat(NX_CYAN, 1), 0.021, true);
+  // a thin shell just over the pipe, a wide and very faint halo round it, and the film: no bloom, all additive
+  const main = nxGate(st, nxMat(NX_GHOST, 0.8, true), 0.017, true); // covers the pipe's own colour
   main.userData.mat = main.children[0] && main.children[0].material;
   NX.g.add(main);
   NX.main = main;
+  const halo = nxGate(st, nxMat(NX_CYAN, 0.1), 0.05, false);
+  halo.userData.mat = halo.children[0] && halo.children[0].material;
+  NX.g.add(halo);
+  NX.halo = halo;
+  NX.film = nxFilm(st);
+  NX.g.add(NX.film);
   // the flow: three fainter copies sliding through and shrinking
   for (let k = 0; k < 3; k++) {
-    const f = nxGate(st, nxMat(NX_CYAN, 0), 0.011, true);
+    const f = nxGate(st, nxMat(NX_CYAN, 0), 0.008, false);
     f.userData.mat = f.children[0] && f.children[0].material;
     NX.g.add(f);
     NX.flow.push(f);
@@ -172,11 +233,13 @@ function nxBuild(nI) {
     const c2 = RG.stepCentre(st2),
       d2 = nxDir(st2);
     if (Math.hypot(c2.x - c.x, c2.y - c.y, c2.z - c.z) > 0.05 || st2.cps[0] !== st.cps[0]) {
-      const aft = nxGate(st2, nxMat(NX_AFTER, 0.5), 0.013, false);
+      const aft = nxGate(st2, nxMat(NX_AFTER, 0.16), 0.015, false);
       NX.g.add(aft);
       NX.after = aft;
-    } else NX.after = null;
-    const th = nxDots(18, NX_AFTER, 0.05);
+    }
+    const th = nxDots(14, NX_AFTER, 0.034);
+    th.material.opacity = 0.38;
+    th.material.blending = THREE.AdditiveBlending;
     nxCurve(th.geometry.attributes.position, c, d, c2, d2);
     NX.g.add(th);
     NX.thread = th;
@@ -219,45 +282,12 @@ function nxCross() {
   s.visible = false;
   return s;
 }
-// the gate numbers (Show me the lap, the learn lap, or Overlays → Gate numbers): one label per opening, every step through it
-function nxNumsBuild() {
-  rgClear(NX.nums);
-  if (!race.B) return;
-  const by = new Map();
-  race.B.seq.forEach((st, i) => {
-    const c = RG.stepCentre(st),
-      k = [c.x, c.y, c.z].map(v => Math.round(v * 20)).join(',');
-    if (!by.has(k)) by.set(k, { c, n: [] });
-    by.get(k).n.push(i === 0 ? 'S' : String(i));
-  });
-  for (const { c, n } of by.values()) {
-    const txt = n.join('·'),
-      [cv, g] = cnv(Math.max(64, 26 * txt.length + 24), 64);
-    g.font = 'bold 40px sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineWidth = 8;
-    g.strokeStyle = 'rgba(0,0,0,0.85)';
-    g.strokeText(txt, cv.width / 2, 34);
-    g.fillStyle = '#ffffff';
-    g.fillText(txt, cv.width / 2, 34);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(cv), transparent: true, depthTest: false, depthWrite: false }));
-    s.userData.ownMat = true;
-    s.userData.steps = n;
-    s.renderOrder = 998;
-    s.scale.set((0.13 * cv.width) / 64, 0.13, 1);
-    s.position.set(c.x, c.y + 0.17, c.z);
-    NX.nums.add(s);
-  }
-}
-
 // ------------------------------------------------------------------ every frame
 function nxTick(dt) {
   const R = race.R,
     OV = rg2Ov(),
     on = race.on && R && !R.done && OV.focus !== false && race.opts.panel !== false && mode !== 'rgreview';
   NX.g.visible = !!on;
-  NX.nums.visible = !!(race.on && R && (NX.show || NX.learn || OV.nums));
   const ar = $('#rgArrow');
   if (!on) {
     if (ar) ar.classList.remove('lost');
@@ -271,26 +301,37 @@ function nxTick(dt) {
     now = performance.now() / 1000;
   // 2. the flow through the opening
   NX.flow.forEach((f, k) => {
-    const u = (now * 0.85 + k / 3) % 1,
+    const u = (now * 0.45 + k / 3) % 1,
       s = d ? -0.5 + u * 0.8 : 0,
       sc = 0.94 - 0.44 * u;
     f.position.set(c.x + (d ? d.x * s : 0), c.y + (d ? d.y * s : 0), c.z + (d ? d.z * s : 0));
     f.scale.setScalar(sc);
-    if (f.userData.mat) f.userData.mat.opacity = Math.sin(Math.PI * u) * 0.75;
+    if (f.userData.mat) f.userData.mat.opacity = Math.sin(Math.PI * u) * 0.22;
   });
-  if (NX.main && NX.main.userData.mat) NX.main.userData.mat.opacity = 0.82 + 0.18 * Math.sin(now * 6);
+  // a slow breath with a faint flicker; the film's scan lines drift up
+  const br = 0.5 + 0.5 * Math.sin(now * 1.7),
+    fl = Math.sin(now * 23) * Math.sin(now * 7.3) > 0.82 ? 0.75 : 1;
+  if (NX.main && NX.main.userData.mat) NX.main.userData.mat.opacity = (0.66 + 0.2 * br) * fl;
+  if (NX.halo && NX.halo.userData.mat) NX.halo.userData.mat.opacity = (0.07 + 0.05 * br) * fl;
+  if (nxFilmMat) {
+    nxFilmMat.opacity = (0.07 + 0.04 * br) * fl;
+    nxFilmMat.map.offset.y = -now * 0.12;
+  }
+  if (NX.thread) NX.thread.visible = OV.thread !== false;
   // the wrong side: a red cross where the marker would be
   const rel = S.sub(drone.pos, c),
     dist = Math.hypot(rel.x, rel.y, rel.z),
-    wrong = !!d && !NX.show && S.dot(rel, d) > 0.12 && dist < 6;
+    wrong = !!d && S.dot(rel, d) > 0.12 && dist < 6;
   if (NX.x) {
     NX.x.visible = wrong && dist > 0.35;
     NX.x.position.set(c.x, c.y, c.z);
     if (wrong && RGR.mk) RGR.mk.visible = false;
   }
-  if (NX.main && NX.main.userData.mat) NX.main.userData.mat.color.setHex(wrong ? 0xff6a5a : NX_CYAN);
+  if (NX.main && NX.main.userData.mat) NX.main.userData.mat.color.setHex(wrong ? 0xff6a5a : NX_GHOST);
+  if (NX.halo && NX.halo.userData.mat) NX.halo.userData.mat.color.setHex(wrong ? 0xff6a5a : NX_CYAN);
+  if (NX.film) NX.film.visible = !wrong;
   // 6. lost: no gate for a while
-  const flying = drone.armed && !drone.crashed && !race.pad && !NX.show;
+  const flying = drone.armed && !drone.crashed && !race.pad;
   if (flying) NX.since += dt;
   const lost = flying && NX.since > NX_LOST;
   if (ar) ar.classList.toggle('lost', lost);
@@ -305,9 +346,6 @@ function nxTick(dt) {
     }
   }
   if (RGR.mk) RGR.mk.scale.setScalar(lost ? 0.085 + 0.02 * Math.sin(now * 6) : 0.07);
-  // the numbers: the next one bright, the rest dim
-  if (NX.nums.visible)
-    for (const s of NX.nums.children) s.material.opacity = s.userData.steps.includes(nI === 0 ? 'S' : String(nI)) ? 1 : 0.35;
   // the gate pop
   if (NX.tick > 0) {
     NX.tick -= dt;
@@ -349,7 +387,6 @@ function nxGateFx(e) {
   if (e.type === 'lap') {
     nxBlip(880, 0.09);
     setTimeout(() => nxBlip(1320, 0.16), 90);
-    NX.learn = false;
   } else nxBlip(440 * Math.pow(2, i / Math.max(1, n)), 0.07, e.invalid ? 0.5 : 1);
   if (e.type === 'gate') {
     let el = $('#rgGatePop');
@@ -364,130 +401,30 @@ function nxGateFx(e) {
   }
 }
 
-// ------------------------------------------------------------------ 5. Show me the lap
-function nxShowStart() {
-  if (!race.on || !race.R || !RG2.line || NX.show) return false;
-  const k = RG.lineGhostKinematic(RG2.line, NX_SHOW_SPEED);
-  if (!k || !k.frames || !k.frames.length) return false;
-  const R = race.R,
-    keep = { bestLap: R.bestLap, bestGates: R.bestGates, bestSectors: R.bestSectors, lapTimes: R.lapTimes };
-  raceRespawn();
-  race.pad = null; // no pad while the lap is shown; the respawn at the end puts it back
-  // it starts a little before the start line (the end of the lap), so the line is crossed and the gates count up
-  NX.show = { t: -NX_SHOW_LEAD, k, cam: camMode, keep };
-  NX.learn = true;
-  RG2.preview = true;
-  camMode = 'chase';
-  drone.armed = false;
-  NX.cur = -2;
-  raceMsg('The lap, gate by gate · U or Space: skip', true, 4);
-  return true;
-}
-function nxShowEnd(said) {
-  const s = NX.show;
-  if (!s) return;
-  NX.show = null;
-  RG2.preview = false;
-  camMode = s.cam;
-  drone.armed = false;
-  raceRespawn();
-  Object.assign(race.R, s.keep); // the shown lap is nobody's time
-  NX.since = 0;
-  raceMsg(said || 'Your turn · the numbers stay for your first lap', true, 2.6);
-}
-function nxShowStep(dt) {
-  const P = NX.show,
-    T = P.k.time,
-    at = t => RG.sampleGhost(P.k.frames, t < 0 ? t + T : t),
-    first = P.p0 == null,
-    g = at(P.t),
-    g2 = at(P.t + 0.05),
-    p0 = P.p0 || S.v3(g.p.x, g.p.y, g.p.z);
-  P.t += dt;
-  P.p0 = S.v3(g.p.x, g.p.y, g.p.z);
-  drone.pos = S.v3(g.p.x, g.p.y, g.p.z);
-  drone.vel = S.mul(S.sub(g2.p, g.p), 20);
-  drone.q = { w: g.q.w, x: g.q.x, y: g.q.y, z: g.q.z };
-  drone.w = S.v3();
-  drone.armed = false;
-  drone.crashed = false;
-  race.t += dt;
-  if (!first) for (const e of race.R.step(p0, drone.pos, race.t)) nxGateFx(e);
-  if (P.t >= T - 0.06) nxShowEnd(); // it stops just short of the line: no lap is closed
-}
-addEventListener(
-  'keydown',
-  e => {
-    if (!race.on || mode !== 'fly' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    if (NX.show && (e.code === 'KeyU' || e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      nxShowEnd('Your turn');
-      return;
-    }
-    if (e.code === 'KeyU' && !e.repeat && race.mode !== 'test') nxShowStart();
-  },
-  true
-);
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-nx="show"]');
-  if (!b) return;
-  b.blur();
-  if (NX.show) nxShowEnd('Your turn');
-  else nxShowStart();
-});
-
 // ------------------------------------------------------------------ wrapping the race
-const _nxHeld = rgHeld;
-rgHeld = function () {
-  return !NX.show && _nxHeld();
-};
-const _nxGo = rgrGo;
-rgrGo = function () {
-  if (NX.show) return;
-  _nxGo();
-};
 const _nxGlow = rgrGlow;
 rgrGlow = function (on) {
   _nxGlow(on);
   if (!on || rg2Ov().focus === false) return;
-  // the structure steps back so the lit gate reads against it
+  // the structure steps back a little so the ghost gate reads against it
   for (const [k, m] of Object.entries(RGM))
     if (k.startsWith('rgPvc') && m.color) {
-      m.color.multiplyScalar(0.5);
-      if (m.emissive) m.emissive.multiplyScalar(0.5);
-      m.emissiveIntensity = 0.4;
+      m.color.multiplyScalar(0.78);
+      if (m.emissive) m.emissive.multiplyScalar(0.78);
     }
 };
 const _nxStart = raceStart;
 raceStart = function (track, rmode, opts = {}) {
-  NX.show = null;
-  NX.learn = false;
   _nxStart(track, rmode, opts);
   NX.cur = -2;
   NX.since = 0;
   if (!race.on || !race.B) return;
-  nxNumsBuild();
-  // once per track: the lap shown before the first race on it
-  const shown = store.get('rg.shown', []),
-    h = RG.trackHash(track);
-  if (rmode !== 'test' && !opts.preview && !opts.noShow && !shown.includes(h)) {
-    shown.push(h);
-    store.set('rg.shown', shown.slice(-300));
-    nxShowStart();
-  }
 };
 const _nxOff = raceOff;
 raceOff = function () {
-  if (NX.show) {
-    camMode = NX.show.cam;
-    NX.show = null;
-  }
   _nxOff();
   rgClear(NX.g);
-  rgClear(NX.nums);
   NX.cur = -2;
-  NX.learn = false;
   const ar = $('#rgArrow'),
     pop = $('#rgGatePop');
   if (ar) ar.classList.remove('lost');
@@ -504,14 +441,6 @@ raceEvent = function (e) {
   _nxEvent(e);
   nxGateFx(e);
 };
-const _nxStep = raceStep;
-raceStep = function (p0, dt) {
-  if (NX.show) {
-    nxShowStep(dt);
-    return;
-  }
-  _nxStep(p0, dt);
-};
 const _nxVis = raceVisuals;
 raceVisuals = function (dt) {
   _nxVis(dt);
@@ -526,9 +455,8 @@ rg2OvRender = function () {
   const OV = rg2Ov(),
     hint = box.querySelector('p.hint');
   const div = document.createElement('div');
-  div.innerHTML = `<b>Next gate</b> <button class="${OV.focus !== false ? 'on' : ''}" data-rgov="focus" title="The next opening lights up, the way through it flows, the gate after is outlined, the structure dims">Lit gate</button><button class="${OV.nums ? 'on' : ''}" data-rgov="nums" title="A number on every gate, in lap order">Gate numbers</button><button data-nx="show" title="The camera rides the lap once while each gate lights in turn (U)">▶ Show me the lap</button>`;
+  div.innerHTML = `<b>Next gate</b> <button class="${OV.focus !== false ? 'on' : ''}" data-rgov="focus" title="The next opening glows faintly, the way through it flows, the gate after is outlined">Ghost gate</button><button class="${OV.thread !== false ? 'on' : ''}" data-rgov="thread" title="A faint dotted trail from the next gate to the one after">Trail</button>`;
   box.insertBefore(div, hint);
-  if (hint && !/U shows/.test(hint.textContent)) hint.textContent += ' U shows the lap.';
 };
 
-window.__pw.nx = { NX, line: () => RG2.line, show: nxShowStart, end: nxShowEnd, edges: nxEdges, dir: nxDir };
+window.__pw.nx = { NX, edges: nxEdges, dir: nxDir };
