@@ -51,11 +51,31 @@ function cinnamon(inv) { const g = jumpRope(false); return t => { const s = g(t)
   return { pos: s.pos, q: basisQ(f, up) }; }; }
 // the site's Cinnamon Roll (owner, 2026-11-23): an orbit of the object, over it for the first half and back under it for the second,
 // the object in view all the way round (nose at the middle of the orbit); `look` false = the same path with the nose turning on its own
-function cinOrbit(look) { const Rr = 1.5, h = 0.8, T = 2.6, C = v3(0, cy, cz); return t => { const k = Math.min(1, Math.max(0, (t - 0.8) / T)), a = -Math.PI / 2 + k * 2 * Math.PI;   // under, over at half way, back under as the turn ends
+function cinOrbit(look, T = 2.6) { const Rr = 1.5, h = 0.8, C = v3(0, cy, cz); return t => { const k = Math.min(1, Math.max(0, (t - 0.8) / T)), a = -Math.PI / 2 + k * 2 * Math.PI;   // under, over at half way, back under as the turn ends
   let pos = v3(Rr * Math.sin(a), cy + h * Math.sin(a), cz + Rr * Math.cos(a)); if (t < 0.8) pos = v3(-Rr, cy - h, cz - (0.8 - t) * 2.5); else if (t > 0.8 + T) pos = v3(-Rr, cy - h, cz + (t - 0.8 - T) * 2.5);
   const f = look ? norm(v3(C.x - pos.x, 0, C.z - pos.z)) : v3(Math.sin(a + 1.2), 0, Math.cos(a + 1.2)); return { pos, q: basisQ(f, v3(0, 1, 0)) }; }; }
 const cu = fly(W, cinOrbit(true), 6), ci = fly(W, cinnamon(true), 6), cn = fly(W, cinOrbit(false), 6);
 check('an orbit over then under the bar, the bar in view all the way, is a Cinnamon Roll', cu.includes('Cinnamon Roll'), cu.join(', ') || 'nothing');
 check('the same orbit with the object out of view most of the way is not a Cinnamon Roll', !cn.includes('Cinnamon Roll'), cn.join(', ') || 'nothing');
 check('a cinnamon roll flown upside-down over the top is not a Cinnamon Roll', !ci.includes('Cinnamon Roll'), ci.join(', ') || 'nothing');
+// By the site's text (owner, 2026-12-05: "the site's text is the law"). Jump Rope: approach, a 90 deg yaw, sideways up and over the
+// object, down the far side; no pass back under. `yaw` false = crabbing over with no turn; `stay` = it never comes down.
+function siteJump(yaw = true, stay = false) { return t => { const k = Math.min(1, Math.max(0, (t - 1.2) / 1.6)), z = cz + 3 - 6 * k, y = cy - 1.0 + (stay ? 2.2 * Math.min(1, k * 2) : 2.2 * Math.sin(Math.PI * k));
+  const pos = t < 1.2 ? v3(X, cy - 1.0, cz + 3 + (1.2 - t) * 3) : t > 2.8 ? v3(X, stay ? cy + 1.2 : cy - 1.0, cz - 3 - (t - 2.8) * 3) : v3(X, y, z);
+  const ya = yaw ? Math.min(1, Math.max(0, (t - 0.9) / 0.5)) * Math.PI / 2 : Math.PI / 2, f = v3(Math.sin(ya), 0, -Math.cos(ya));   // facing -z (the way it flies), then turned to +x
+  return { pos, q: basisQ(f, v3(0, 1, 0)) }; }; }
+const sj = fly(W, siteJump(), 6), sjn = fly(W, siteJump(false), 6), sjs = fly(W, siteJump(true, true), 6);
+check('a yaw, a sideways hop over the bar and down the far side is a Jump Rope (no pass back under)', sj.includes('Jump Rope'), sj.join(', ') || 'nothing');
+check('the same hop with no yaw before it is not a Jump Rope', !sjn.includes('Jump Rope'), sjn.join(', ') || 'nothing');
+check('over the bar sideways but never coming down is not a Jump Rope', !sjs.includes('Jump Rope'), sjs.join(', ') || 'nothing');
+// a quick, tight side loop (360 deg in 1.1 s: over 330 deg/s) is still a Side Loop: the roll runs the whole loop
+const qs = fly(W, sideLoop(1.1), 5);
+check('a quick tight side loop is a Side Loop, not a Double Dutch', qs.includes('Side Loop') && !qs.includes('Double Dutch'), qs.join(', ') || 'nothing');
+// a 360 roll while crossing high over the bar, never under it: a Roll, not a Double Dutch
+function rollOver() { return t => { const z = cz + 4 - t * 2.5, k = (t - 1.3) / 0.6, ph = k > 0 && k < 1 ? k * 2 * Math.PI : 0; return { pos: v3(X, cy + 1.2, z), q: basisQ(v3(1, 0, 0), v3(0, Math.cos(ph), Math.sin(ph))) }; }; }
+const ro = fly(W, rollOver(), 6);
+check('a roll while crossing over the bar, never under it, is not a Double Dutch', !ro.includes('Double Dutch'), ro.join(', ') || 'nothing');
+// a slow Cinnamon Roll: 6 s round (60 deg/s of yaw, under what the gyro counts as a rotation)
+const cs = fly(W, cinOrbit(true, 6), 9);
+check('a slow orbit under, over and back under, looking at the bar, is a Cinnamon Roll', cs.includes('Cinnamon Roll') && !cs.includes('Jump Rope'), cs.join(', ') || 'nothing');
 console.log(`\n${ok}/${n} jump-rope checks`); if (ok !== n) process.exit(1);

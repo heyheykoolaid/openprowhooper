@@ -365,6 +365,31 @@ Drawn only: the judge and the timing are untouched. Overlays → **Next gate**: 
 Checked in a headless browser on RaceGOW 6 Track 5 (the look from the pad, the panel); **not raced by hand, the sounds not heard**.
 Not built: the HUD tidy (the owner left it out).
 
+## Jump-rope tricks by the site's text (owner, 2026-12-05: "1, 2 and 3 … the sites text is the law"; the jump-rope branch of `matchObstacle`, `DD_*` / `CIN_*` / `JR_*`, `yawBetween` in sim.js; test/jumprope.js, test/phase2.js)
+**This replaces the Jump Rope, Double Dutch and Cinnamon Roll rules described further down** (Side Loop vs Jump Rope vs Double Dutch, Cinnamon Roll is never inverted).
+- **Jump Rope** = one pass: sideways over the object (latDot > 0.75, |fwdDot| < 0.6), upright (`JR_UP` 0.3), at most `JR_OVER` 2.5 m above
+  it, having climbed into it (`JR_CLIMB` 0.8 m/s within 1.2 s) after a yaw (`JR_YAW` 45 deg of heading in the `JR_YAW_T` 2.5 s before), no
+  big roll or flip. **No pass back under.** It waits (the pend loop in `update`, `p.jr`) until the quad has come down `JR_DOWN` 0.3 m,
+  upright, within `JR_WAIT` 1.5 s, else it is dropped; while the quad keeps yawing round the object it waits up to `JR_CIN` 3.5 s (a
+  Cinnamon Roll under way); one per `JR_AGAIN` 1.5 s (`jrLast`: a thing made of several pieces). Still dropped when a roll of 200 deg starts.
+- **Double Dutch** (`flickAt`): a roll of `DD_ROLL_MIN` 220-520 deg whose middle is within `DD_PEAK` 0.6 s of a sideways, climbed-into
+  pass over; the pass falls at -35..75 % of the roll; the roll starts after the first 30 % of the climb from the pass under, ends
+  before the last 30 % of the way down to the next one, lasts at most 60 % of that loop, and starts upright. A pass under the same
+  object within `DD_NEAR` 2.5 s before, or after (`needAfter`: it waits for it, else nothing; such a candidate has `clen` 1 so other
+  readings come first). No more "any 360 roll at 230 deg/s with an over pass somewhere" and no absolute roll speed.
+- **Side Loop**: as before (under, over upside-down, under, 240 deg swept), but "not a flick" by `flickAt`.
+- **Cinnamon Roll**: from attitude and path, no yaw token needed: the object's last three passes are under, over, under (1.2 s to
+  `CIN_MAX` 7 s), sideways, upright all the way, heading turned `CIN_YAW` 270-450 deg one way (85 % of all the turning) and 100-260 deg
+  of it by the pass over (half way at the top), the object in view (`CINNAMON_VIEW`), no roll or flip of 150 deg, not a trippy's pose.
+- **Burrito Roll**: its opening jump rope is read from every pass of the object (a Jump Rope already called still counts); no pass
+  under needed between the jump and the roll.
+- A Side Loop / Double Dutch uses up its roll and a Cinnamon Roll its yaw (`commit`): no Roll or Yaw Spin beside it.
+- The Tricktionary's Cinnamon Roll and Double Dutch texts follow the site's current pages.
+Re-flown on the 31 flights with jump-rope labels (before -> after): rejected Cinnamon Roll calls still made 3 -> 0 of 7; rejected Double
+Dutch 6 -> 2 of 15 with the 3 confirmed kept; Burrito Roll 2 of 4 and 1 of 9 unchanged; Side Loop 2 of 5 (two of the missed logged no
+pass of anything); Double Dutch calls in those flights 26 -> 14, Cinnamon 4 -> 0, Jump Rope 1 -> 6 (new, unlabelled: watch them). The 3
+"Jump Rope, yes" labels are upside-down over the top and read Side Loop, as the site's text has it. Bench 96.7 %.
+
 ## Blackbox Lab (src/bblab.js)
 Reads logs and `diff all` from the quad over USB (or picks log files), replays them, and saves them to the pilot's computer
 (with the optional build sheet as `<name>-build.json`). The GitHub upload button and its Options switch were removed

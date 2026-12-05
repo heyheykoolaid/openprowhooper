@@ -1735,3 +1735,15 @@ Dutch), Cinnamon Roll 1 / 8, Burrito Roll 4 / 10, Double Dutch 5 / 16, Side Loop
 - Points and difficulty match the site's outdoor values; our category is "Jump Roping", the site's "Jump Ropes".
 Proposed: (1) Side Loop / Double Dutch by roll direction and attitude; (2) Cinnamon Roll by attitude (yaw from the attitude log, U-O-U,
 half way at the top); (3) the owner's call on whether a Jump Rope needs the pass back under; (4) re-fly every jump-rope label before and after.
+- **Built (same day; owner: "1, 2 and 3 … no. the sites text is the law")**: Jump Rope is the site's hop (a yaw, sideways up and over,
+  down the far side; no pass back under); Double Dutch is a roll placed AT the peak of a jump that starts or ends under the object,
+  judged by where the roll sits in the loop, not its speed; Cinnamon Roll is read from the path and attitude (under, over half way
+  round, back under, upright, looking at the object), so a slow yaw counts; the game's text for Cinnamon Roll and Double Dutch
+  follows the site's pages. **Correction of my own**: I told the owner the site separates Side Loop and Double Dutch by roll
+  direction; worked through, both roll the same way relative to travel (his two confirmed Double Dutches roll that way too): what
+  separates them is where the roll is (all the way round from under the object, or a full turn at the peak of an upright jump).
+  **Decided by Claude**: every number (in CLAUDE.md); a Jump Rope needs a yaw and a climb before the pass and a descent after, so
+  crabbing level over things is not one; a Double Dutch needs a pass under within 2.5 s. **Re-flown** on the 31 labelled flights:
+  rejected Cinnamon calls 3 -> 0, rejected Double Dutch calls 6 -> 2 (3 of 3 confirmed kept), Double Dutch calls 26 -> 14.
+  **Open**: 6 new Jump Rope calls nobody has labelled; the owner's two "Side Loop" corrections on Haunt logged no pass at all (the
+  thing he looped has no helper or he was too high: which object?); `Powerloop` label on a jump with a roll over the Ring Truss now reads Double Dutch.

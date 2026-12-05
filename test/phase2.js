@@ -25,8 +25,10 @@ run('orbit x2 (upright, pole centred)', orbit(2.05,false), 5.5, ['Orbits']);
 run('trippy spin x2 (inverted)', orbit(2.05,true), 5.5, ['Trippy Spin']);
 run('trippy switch (1 each way)', orbit(2.1,true,true), 6, ['Trippy Spin','Trippy Switch']);
 // jump rope: fly sideways (facing along the swing bar) over it and back under it
-run('jump rope (sideways over + under)', t=>{ const f=v3(1,0,0); const z=-3.5-Math.min(t,1.2)*4; const back=t>1.6?(t-1.6)*4:0;
-  const pos= t<1.6? v3(0,t<1.2?2.9:2.9-(t-1.2)*3,-3.5-Math.min(t,1.2)*4) : v3(0,1.4,-8.3+back); const tilt= t<1.6?-0.3:0.3; return {pos,q:basisQ(f,norm(v3(0,1,tilt)))}; }, 3.5, ['Jump Rope']);
+// (the site's text, 2026-12-05: a 90 deg yaw, then a sideways jump up and over; jyaw / jclimb are that lead-in)
+const jyaw=t=>{ const b=Math.min(1,t/0.4)*Math.PI/2; return v3(Math.sin(b),0,-Math.cos(b)); }, jclimb=t=>t<0.6?1.6+1.3*t/0.6:t<1.2?2.9:2.9-(t-1.2)*3;
+run('jump rope (sideways over + under)', t=>{ const f=jyaw(t); const z=-3.5-Math.min(t,1.2)*4; const back=t>1.6?(t-1.6)*4:0;
+  const pos= t<1.6? v3(0,jclimb(t),-3.5-Math.min(t,1.2)*4) : v3(0,1.4,-8.3+back); const tilt= t<1.6?-0.3:0.3; return {pos,q:basisQ(f,norm(v3(0,1,tilt)))}; }, 3.5, ['Jump Rope']);
 // burrito roll (demo: one gentle jump rope, then a big roll before crossing over, rewind down the same side, under)
 run('burrito roll (jump rope, roll 270, rewind, under)', t=>{ const f=v3(1,0,0), FW=f; const lean=a=>basisQ(f,norm(v3(0,1,a)));
   if(t<1.6) return {pos:v3(0,t<1.2?2.9:2.9-(t-1.2)*3,-3.5-Math.min(t,1.2)*4), q:lean(-0.3)};          // over the bar (-z), down the far side
@@ -50,8 +52,8 @@ run('burrito roll (jump rope, roll 270, rewind, under)', t=>{ const f=v3(1,0,0),
       d.vel=pp?mul(sub(s.pos,pp),1/dt):v3(); pp=s.pos; pq=q; d.pos=s.pos; d.q=q; d.w=w; d.contactThisStep=false; det.update(d,dt); for(const e of det.drain()) if(e.name!=='near') got.push(e.name); }
     for(let k=0;k<2500;k++){ d.pos=add(d.pos,mul(d.vel,dt)); det.update(d,dt); for(const e of det.drain()) if(e.name!=='near') got.push(e.name); }
     const ok=!got.includes('Burrito Roll') && !got.includes('Double Dutch'); total++; if(ok) pass++; console.log(`${ok?'PASS':'FAIL'} not a burrito roll (${nm}) -> ${got.join(' | ')||'nothing'}`); } }
-run('double dutch (360 roll over the bar)', t=>{ const f=v3(1,0,0); const lean=a=>basisQ(f,norm(v3(0,1,a)));
-  const pos= t<1.6? v3(0,t<1.2?2.9:2.9-(t-1.2)*3,-3.5-Math.min(t,1.2)*4) : v3(0,1.4,-8.3+(t-1.6)*4);
+run('double dutch (360 roll over the bar)', t=>{ const f=jyaw(t); const lean=a=>basisQ(f,norm(v3(0,1,a)));
+  const pos= t<1.6? v3(0,jclimb(t),-3.5-Math.min(t,1.2)*4) : v3(0,1.4,-8.3+(t-1.6)*4);
   const r = t<0.4?0: t<0.9? (t-0.4)/0.5*2*Math.PI : 2*Math.PI;
   return {pos, q:qmul(lean(t<1.6?-0.3:0.3), qaxis(v3(0,0,-1), r))}; }, 3.5, ['Double Dutch']);
 // 360 stall rewind beside the pilot (demo: climbs up past the pilot, stalls with a 360 roll, rewinds back down)
