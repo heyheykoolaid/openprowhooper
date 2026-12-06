@@ -1,6 +1,6 @@
 {
  "format": "pro-whooper-community/1",
- "updated": "2026-12-01",
+ "updated": "2026-12-06",
  "learn": {
   "tol": 0,
   "rev": 0,
@@ -18,23 +18,24 @@
   "Roll": 0.6,
   "Split S": 0.6,
   "Inverted Rewind": 0.5,
-  "Segmented Flips/Rolls": 0.5
+  "Segmented Flips/Rolls": 0.5,
+  "Inverted Yaw Spin": 0.6,
+  "Half Matty": 0.6,
+  "Anti Matty": 0.4
  },
  "stats": {
-  "flights": 309,
-  "pilots": 21,
-  "labellers": 12,
-  "evidence": 1199,
+  "flights": 341,
+  "pilots": 23,
+  "labellers": 13,
+  "evidence": 1437,
   "found": [
-   0.572,
-   0.572
+   0.567,
+   0.567
   ],
   "changes": [
-   "Roll needs 60% Watcher confidence (drops 18 rejected calls, 81 unreviewed)",
-   "Split S needs 60% Watcher confidence (drops 2 rejected calls, 15 unreviewed)",
-   "Yaw Spin needs 70% Watcher confidence (drops 4 rejected calls, 32 unreviewed)",
-   "Inverted Rewind needs 50% Watcher confidence (drops 5 rejected calls, 7 unreviewed)",
-   "Segmented Flips/Rolls needs 50% Watcher confidence (drops 2 rejected calls, 2 unreviewed)"
+   "Inverted Yaw Spin needs 60% Watcher confidence (drops 2 rejected calls, 17 unreviewed)",
+   "Half Matty needs 60% Watcher confidence (drops 2 rejected calls, 8 unreviewed)",
+   "Anti Matty needs 40% Watcher confidence (drops 2 rejected calls, 2 unreviewed)"
   ]
  }
 }
