@@ -1775,3 +1775,15 @@ rejected with its one confirmed kept; Stall 360 Rewind 10/16 -> 5/16; Beginner M
 **Left open**: the site's own Segmented demo clip (pause ~0.25 s) no longer counts as Segmented; it is out of the benchmark's demo cases
 (bench 96.7 -> 96.5 % from two fewer perfect episodes) but still in the trick library as a reference example. The four confirmed Beginner
 Matty labels and the two Loop to Matty labels are worth a look with the owner (which object, what was flown).
+
+## 2026-12-06: the weekly run from the owner's PC, and the witness retrained (owner: "Retrain the witness, push to live.")
+- The PC run first stopped at "pull stopped with code 128": the data folder had been stuck in a rebase since 2026-12-01 (a local "Board
+  verification" commit against the cloud's verified.json). The owner aborted it and reset to the remote; the run then took 3 h 35 min.
+  **Open**: the runner should name a stuck rebase / unpushed commits in plain words before pulling (offered, not built).
+- Results merged (PR 3): library 1443 examples of 103 tricks; three new confidence floors (Inverted Yaw Spin 60 %, Half Matty 60 %, Anti
+  Matty 40 %); nothing loosened; bench 96.5 %. **Read as**: "push to live" covered the PR he had been shown (the witness trains on that library).
+- Witness retrained and live: 1331 examples of 60 tricks, AUC 0.74 on a pilot it never saw (0.75 on 2026-12-02), votes on 32 tricks
+  (37 before: Matty Flip and Split S dropped just under the bar). A reader fault found by the test and fixed: the game read the model up to
+  9 % higher than the trainer.
+- A tester's old MacBook Pro (i7, Radeon Pro 560X) runs laggy: advice given (Chrome, hardware acceleration, force the Radeon, charger,
+  Low graphics, F3 overlay screenshot). **Open**: his overlay numbers.

@@ -1518,7 +1518,11 @@ rejected and 10 % of the confirmed; bench with it voting 96.7 % (unchanged). **S
 on a new pilot; the Watcher's own confidence on the same kind of calls, re-flown: 0.68), `live: true` in community/witness.json, so build.py
 ships it (+600 KB to the page) and it votes on 37 tricks. A retrain keeps `live` as it was (tools/witness.py); retrain it when working the
 weekly results (it needs Python and scikit-learn, so it is not in weekly-run.cmd).
-**It does not vote yet** (`WITNESS.live` false; build.py ships the model only when `live` is true): the library's pilot examples
+**Retrained 2026-12-06** (owner: "retrain the witness, push to live", with the weekly run's library): 1331 confirmed examples of 60 tricks,
+tested on 156 rejected calls: names the trick 69 % / 52 % (a new pilot), confirmed vs rejected AUC 0.74 / 0.74; a call under 10 % is 40 % of
+the rejected and 16 % of the confirmed; it votes on 32 tricks (Matty Flip 67 % and Split S 68 % fell just under the 70 % bar). `witnessProb`
+now reads a leaf's kept shares as percents of the whole leaf (it divided by the kept classes' sum and read up to 9 % high). Bench 96.5 %.
+(The paragraph below is the 2026-11-21 state.) **It does not vote yet** (`WITNESS.live` false; build.py ships the model only when `live` is true): the library's pilot examples
 are measured over whole label tiles (a Roll example runs 1.8-3.8 s), a live call over the detector's tight window, and a clean 360
 roll measured that way gets 14 %. Next: train on call-window signatures (the bot's flights and the shared flights' calls re-flown,
 with their Watcher windows), then mark it live: `votes.learned`, weight 1, only for the tricks in `vote` (8+ examples, 70 % found),

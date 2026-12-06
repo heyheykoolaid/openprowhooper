@@ -2797,13 +2797,9 @@
       let i = 0;
       while (t.f[i] >= 0) i = X[t.f[i]] <= t.t[i] ? i + 1 : t.r[i];
       const v = t.v[t.r[i]];
-      let tot = 0,
-        me = 0;
-      for (let j = 0; j < v.length; j += 2) {
-        tot += v[j + 1];
-        if (v[j] === k) me = v[j + 1];
-      }
-      if (tot) p += me / tot;
+      // a leaf keeps its four biggest classes as whole percents of the WHOLE leaf: read as they are (dividing by the kept ones' sum
+      // read up to 9 % high once leaves held many small classes, 2026-12-06)
+      for (let j = 0; j < v.length; j += 2) if (v[j] === k) p += v[j + 1] / 100;
     }
     return p / Wt.trees.length;
   }
