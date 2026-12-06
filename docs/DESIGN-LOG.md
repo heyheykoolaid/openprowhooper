@@ -1787,3 +1787,6 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   9 % higher than the trainer.
 - A tester's old MacBook Pro (i7, Radeon Pro 560X) runs laggy: advice given (Chrome, hardware acceleration, force the Radeon, charger,
   Low graphics, F3 overlay screenshot). **Open**: his overlay numbers.
+- **Sunday's news line** (owner: "pick 5 tricks we need examples of"): Jump Rope, Cinnamon Roll, Beginner Matty, Loop to Matty, Stall 360
+  Rewind. Decided by Claude: the five whose rules were rewritten on 2026-12-05 and have 0-3 confirmed examples (Stall 360 Rewind: 16
+  rejections, never confirmed), so new labels test the new rules. The owner's first real-life Matty Twister (video, not in the repo).
