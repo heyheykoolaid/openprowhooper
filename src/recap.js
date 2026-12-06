@@ -341,9 +341,26 @@ function recapAddCustom(v) {
   store.set('customTricks', L);
   return n;
 }
+// names other pilots gave the moment being reviewed (a queue row: "toasty.fpv labelled it Dolphin Dive 360"): offered in this review's
+// lists so the reviewer can agree with a trick the book and their own browser do not have (owner, 2026-12-06). Other people's text:
+// cleaned here, escaped where drawn.
+const recapOffered = () => (recap.guest && Array.isArray(recap.offer) ? recap.offer : []);
+function recapOfferSet(list) {
+  const seen = new Set();
+  recap.offer = (list || [])
+    .map(recapCleanTrick)
+    .filter(n => n.length >= 2 && n !== 'not a trick' && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()))
+    .slice(0, 8);
+}
 const recapNames = () => {
-  const base = ALL_TRICKS().map(x => nameOf(x));
-  return abcSort([...base, ...RECAP_VARIANTS.filter(v => !base.includes(v)), ...recapCustom().filter(v => !base.includes(v))]);
+  const base = ALL_TRICKS().map(x => nameOf(x)),
+    low = new Set(base.map(x => x.toLowerCase()));
+  return abcSort([
+    ...base,
+    ...RECAP_VARIANTS.filter(v => !base.includes(v)),
+    ...recapCustom().filter(v => !base.includes(v)),
+    ...recapOffered().filter(v => !low.has(v.toLowerCase()) && !RECAP_VARIANTS.includes(v) && !recapCustom().includes(v))
+  ]);
 };
 // a trick the pilot named themselves, in their own run: post it to the trick board (src/challenge.js)
 const recapChBtn = nm =>
@@ -354,7 +371,12 @@ const recapChBtn = nm =>
 const recapNewHtml = (k, i) =>
   `<span class="rcNew"><input data-rcnew="1" maxlength="40" placeholder="or name a new trick…" onkeydown="event.stopPropagation(); if (event.key === 'Enter') this.nextElementSibling.click()"><button data-rc="newtrick"${k ? ` data-k="${k}" data-i="${i}"` : ''} title="Use this name for this trick (it is remembered for next time)">Use</button></span>`;
 function recapVariant(name) {
-  if (name && recapCustom().includes(name)) return { actual: name, custom: true };
+  if (
+    name &&
+    (recapCustom().includes(name) ||
+      (recapOffered().includes(name) && !RECAP_VARIANTS.includes(name) && !ALL_TRICKS().some(x => nameOf(x) === name)))
+  )
+    return { actual: name, custom: true };
   if (!name || !RECAP_VARIANTS.includes(name)) return { actual: name || null };
   const openAir = / \(open air\)$/.test(name),
     b = name.replace(/ \(open air\)$/, ''),
@@ -2087,6 +2109,7 @@ window.__pw.recap = {
   payload: () => recapPayload(),
   close: () => closeRecap()
 };
+window.__pw.recapOffer = { set: l => recapOfferSet(l), names: () => recapNames(), variant: n => recapVariant(n) };
 window.__pw.warm = {
   start: () => startWarmup(),
   get state() {

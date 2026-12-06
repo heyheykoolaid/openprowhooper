@@ -2386,6 +2386,10 @@ labelled anywhere in the loaded label files (names through `S.canonTrick`, so ol
 viewer, with nobody else saying anything at that moment, is a queue row at 92 (between Q presses and votes, minus 3 a day of age; the
 usual 3 a flight, 40 in all). On a game call it opens that call with a NEEDS A SECOND PILOT note; where the game called nothing it opens as
 PILOTS SAID with the trick as a maybe. On this week's labels: 88 rows over 38 flights and 31 tricks, 86 of them RodFPV's.
+**A custom name another pilot gave can be agreed with** (owner, 2026-12-06: toasty.fpv's "Dolphin Dive 360" was not in the list;
+`recapOfferSet` / `recapOffered` in recap.js, set by `deskQOpen`): the names pilots gave a queue moment (`q.second`, `q.says`, the
+"labelled it …" of `q.said`) are offered in that review's "it was…" lists; one the book does not have is sent as `custom: true`. Not
+added to the reviewer's own `customTricks`. Checked in a headless browser by calling the functions; not through a real queue row.
 **More queue rows: disagreements, one short, drafts** (owner, 2026-11-29: "1, 2 and 3"; `queueMoments` in sim.js, `deskQueue` /
 `deskQOpen` in dropoff.js; test/secondpilot.js): each person's last answer at one moment of one flight (names through `S.canonTrick`),
 never asked of someone who answered there: **pilots disagree** (two or more people, two or more answers, "not a trick" counting as an

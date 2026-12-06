@@ -1790,3 +1790,6 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
 - **Sunday's news line** (owner: "pick 5 tricks we need examples of"): Jump Rope, Cinnamon Roll, Beginner Matty, Loop to Matty, Stall 360
   Rewind. Decided by Claude: the five whose rules were rewritten on 2026-12-05 and have 0-3 confirmed examples (Stall 360 Rewind: 16
   rejections, never confirmed), so new labels test the new rules. The owner's first real-life Matty Twister (video, not in the repo).
+- **Agreeing with a pilot's own trick name** (owner, 2026-12-06, a queue row: "toasty.fpv labelled it Dolphin Dive 360 … i have no way
+  of agreeing"): custom names lived only in the browser of whoever typed them. Now the names pilots gave the moment are in that
+  review's list. Open: a one-click "Agree with toasty.fpv" button; whether Dolphin Dive 360 should become a trick challenge.

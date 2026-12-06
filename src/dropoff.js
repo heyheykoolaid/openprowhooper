@@ -1241,6 +1241,7 @@ function guestOpen(rows, events, of, review) {
     }; // the player's own run comes back afterwards
   recapReset();
   recap.guest = true;
+  recap.offer = [];
   recap.guestOf = of;
   recap.trace = rows;
   recap.telDone = recap.id;
@@ -2184,6 +2185,12 @@ async function deskQOpen(q) {
       true
     );
     desk.openFile = q.file;
+    // what pilots called this moment, custom names included, goes into this review's "it was…" lists
+    recapOfferSet([
+      q.second,
+      ...(Array.isArray(q.says) ? q.says : []),
+      ...(Array.isArray(q.said) ? q.said : []).map(x => (/ labelled it (.+)$/.exec(String(x)) || [])[1])
+    ]);
     if (q.kind === 'call' || said.length) {
       const x = recapItems()[0];
       if (x) recapPlay(x);
