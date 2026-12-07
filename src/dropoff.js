@@ -992,7 +992,8 @@ const lbBase = () => (TEL.relay ? TEL.relay.replace(/\/+$/, '') : '');
 const lbToday = () => new Date().toISOString().slice(0, 10);
 const lbNameOk = n => /^[A-Za-z0-9_. -]{2,24}$/.test(n);
 const lbMapTitle = id => (S.MAPS[id] && S.MAPS[id].title) || id;
-// a posted run or board row as the relay has it -> the map it was flown on and whether it is a 3D-board run (`m3d`)
+// a posted run or board row as the relay has it -> the map it was flown on and whether it was flown in 3D mode (`m3d`:
+// `totals.m3d` on the run; a few runs were filed under "<map>3d" while a separate 3D board existed, 2026-12-07)
 function lbNorm(e) {
   if (e && typeof e.map === 'string') {
     const b = S.boardMap(e.map);
@@ -1000,6 +1001,7 @@ function lbNorm(e) {
       e.map = b.map;
       e.m3d = true;
     }
+    if (e.totals && e.totals.m3d) e.m3d = true;
   }
   return e;
 }
@@ -1080,7 +1082,7 @@ function lbResultsBox() {
   const el = $('#lbBox'),
     L = LB.last;
   if (!el || !L) return;
-  const runs = (LB.runs || []).filter(e => e.map === L.map && !!e.m3d === !!L.m3d),
+  const runs = (LB.runs || []).filter(e => e.map === L.map),
     name = pilotName(),
     done = LB.posted[L.id];
   const can = lbBase() && L.total > 0,
@@ -1093,7 +1095,7 @@ function lbResultsBox() {
           : !lbNameOk(name)
             ? 'Leaderboard names use letters, numbers, spaces and _ . - (2 to 24). Change yours in Options.'
             : '';
-  el.innerHTML = `<h3>TODAY'S ${L.m3d ? '3D ' : ''}LEADERBOARD <small>${esc(lbMapTitle(L.map))}${L.m3d ? ' · flown in 3D mode, so it posts to the 3D board' : ''} · resets 00:00 UTC</small></h3>
+  el.innerHTML = `<h3>TODAY'S LEADERBOARD <small>${esc(lbMapTitle(L.map))} · resets 00:00 UTC</small></h3>
     ${bdBeatNote(L)}${runs.length ? `<table class="lbT">${lbRows(runs, 5, name)}</table>` : `<p class="note">${esc(LB.msg || 'No runs posted on this map yet today. Yours could be first.')}</p>`}
     <div class="row">${done ? `<span class="note">✓ ${esc(done)}</span>` : can && !why ? `<button data-lb="post" class="primary">Post this run as ${esc(name)}</button>` : ''}<button data-lb="open">Full leaderboard</button></div>
     <p class="note">${done ? '' : why || 'Posting puts your pilot name, score, scoring sheet and the replay of this run on the public board for the day.'}</p>`;
@@ -1117,10 +1119,10 @@ async function lbPost() {
       name,
       pilot: telPilot(),
       score: L.total,
-      map: L.map + (L.m3d ? S.BOARD_3D : ''),
+      map: L.map,
       mode: 'session',
       flight: L.id,
-      totals: L.totals,
+      totals: L.m3d ? { ...L.totals, m3d: 1 } : L.totals, // flown in 3D mode: the tools re-fly it so, and keep it out of the learners
       sheet: L.sheet,
       events: L.events,
       camTilt: tune.camTilt,
@@ -1135,7 +1137,7 @@ async function lbPost() {
     });
     if (r.status === 200) {
       LB.posted[L.id] = `Posted: ${L.total.toLocaleString()} as ${name}`;
-      if (BD.beat && BD.beat.map === L.map && !!BD.beat.m3d === !!L.m3d && L.total > BD.beat.score) {
+      if (BD.beat && BD.beat.map === L.map && L.total > BD.beat.score) {
         BD.beat = null; // beaten and posted: the challenge is done
         store.set('lbBeat', null);
       }
@@ -1213,7 +1215,7 @@ function lbRunHtml(R) {
     canWatch = p.trace && p.map === MAP_ID && !MAP_EDITS,
     num = v => (Number.isFinite(+v) ? (+v).toLocaleString() : '—');
   return `<h3>${esc(p.name)} · ${num(p.score)}</h3>
-    <p class="note">${esc(lbMapTitle(p.map))}${p.m3d ? ' · 3D board' : ''}${T.trick != null ? ` · trick score ${num(T.trick)} × switch ${esc(T.switchMult)} + K.W.A.D. ${num(T.kwad)}` : ''}${T.streak != null ? ` · max streak ×${esc(T.streak)}` : ''}${T.obstacles != null ? ` · obstacles ${esc(T.obstacles)}` : ''}</p>
+    <p class="note">${esc(lbMapTitle(p.map))}${p.m3d ? ' · flown in 3D mode' : ''}${T.trick != null ? ` · trick score ${num(T.trick)} × switch ${esc(T.switchMult)} + K.W.A.D. ${num(T.kwad)}` : ''}${T.streak != null ? ` · max streak ×${esc(T.streak)}` : ''}${T.obstacles != null ? ` · obstacles ${esc(T.obstacles)}` : ''}</p>
     <div class="row">${R.day || LB.day ? `<button class="bdBeatBtn" data-bdbeat="${esc(R.id)}" data-bdday="${esc(R.day || LB.day)}" title="A link that opens this run on the board, for someone to beat">🔗 Beat this link</button>` : ''}${canWatch ? '<button data-lb="watch" class="primary">▶ Watch the run</button>' : `<span class="note">${p.trace && p.map === MAP_ID && MAP_EDITS ? 'A community map is loaded: pick the official map in Maps to watch runs.' : p.trace ? 'Flown on ' + esc(lbMapTitle(p.map)) + ': switch to that map (Maps) to watch it.' : 'No replay was posted with this run.'}</span>`}</div>
     <ol class="lbSheet">${sheet.map(x => `<li>${esc(x.name)}${x.obstacle ? ' <small>' + esc(x.obstacle) + '</small>' : ''} <span class="${/^[A-Z]+$/.test(x.exec) ? x.exec : ''}">${esc(x.exec)}</span> +${num(x.net)}</li>`).join('') || '<li>no scoring sheet</li>'}</ol>`;
 }

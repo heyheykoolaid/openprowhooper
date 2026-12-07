@@ -12,7 +12,6 @@ const BD = {
   msg: '',
   busy: null,
   tab: store.get('lbTab', 'today'),
-  cls: store.get('lbClass', 'std') === '3d' ? '3d' : 'std',
   beat: null
 };
 const BD_TABS = [
@@ -41,7 +40,7 @@ async function bdLoad(force) {
       if (!r.ok) throw 0;
       const j = await r.json();
       BD.data = { months: j && j.months && typeof j.months === 'object' ? j.months : {}, verified: (j && j.verified) || {} };
-      // 3D-board runs are filed under "<map>3d": the map they were flown on, marked x
+      // runs filed under "<map>3d" (the short-lived 3D board, 2026-12-07) belong to the map they were flown on
       for (const L of Object.values(BD.data.months))
         if (Array.isArray(L))
           for (const c of L) {
@@ -88,8 +87,7 @@ function bdCards() {
         tr: []
       });
     }
-  // one class at a time: the ordinary board, or the 3D board (runs flown in 3D mode)
-  return out.filter(c => !!c.x === (BD.cls === '3d'));
+  return out; // 3D-mode runs share the board (owner, 2026-12-07)
 }
 const bdVerified = id => !!(BD.data && BD.data.verified && BD.data.verified[id]);
 // each pilot's best run on map V among the cards that pass `keep`, highest first
@@ -254,7 +252,7 @@ function bdBoardHtml(V) {
   const T = bdTrophies(),
     me = { id: telPilot(), name: pilotName() };
   const beat =
-    BD.beat && BD.beat.map === V && !!BD.beat.m3d === (BD.cls === '3d')
+    BD.beat && BD.beat.map === V
       ? `<p class="bdBeat">🎯 ${esc(BD.beat.name)} challenged you: beat <b>${Number(BD.beat.score).toLocaleString()}</b> on ${esc(lbMapTitle(V))}. Fly a 2:00 Session here.</p>`
       : '';
   if (BD.tab !== 'today' && !BD.data) return beat + `<p class="note">${esc(BD.msg || 'Loading…')}</p>`;
@@ -278,7 +276,7 @@ function bdBoardHtml(V) {
   );
 }
 const bdTabsHtml = () =>
-  `<div class="bdTabs bdCls" title="Runs flown in 3D mode (reversible motors) have a board of their own"><button data-bdcls="std" class="${BD.cls === '3d' ? '' : 'on'}">Standard</button><button data-bdcls="3d" class="${BD.cls === '3d' ? 'on' : ''}">3D mode</button></div><div class="bdTabs">${BD_TABS.map(([k, t]) => `<button data-bdtab="${k}" class="${BD.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  `<div class="bdTabs">${BD_TABS.map(([k, t]) => `<button data-bdtab="${k}" class="${BD.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 function bdCount(V) {
   return bdBest(V, bdPeriod(BD.tab === 'records' || BD.tab === 'me' ? 'today' : BD.tab)).length;
 }
@@ -306,8 +304,7 @@ setTimeout(async () => {
     if (!r.ok) throw 0;
     const run = lbNorm(await r.json());
     if (!run || typeof run.name !== 'string' || !S.MAPS[run.map]) throw 0;
-    BD.beat = { day: m[1], id: m[2], name: run.name, score: run.score, map: run.map, m3d: !!run.m3d };
-    BD.cls = run.m3d ? '3d' : 'std';
+    BD.beat = { day: m[1], id: m[2], name: run.name, score: run.score, map: run.map };
     store.set('lbBeat', BD.beat);
     lbOpen('menu');
     LB.view = run.map;
@@ -324,7 +321,7 @@ BD.beat = store.get('lbBeat', null);
 // after a session: did you beat the challenge?
 function bdBeatNote(L) {
   const B = BD.beat;
-  if (!B || !L || B.map !== L.map || !!B.m3d !== !!L.m3d) return '';
+  if (!B || !L || B.map !== L.map) return '';
   if (L.total > B.score)
     return `<p class="bdBeat won">🎯 You beat ${esc(B.name)}'s ${Number(B.score).toLocaleString()}! Post it and send them a link back.</p>`;
   return `<p class="bdBeat">🎯 ${esc(B.name)}'s ${Number(B.score).toLocaleString()} still stands: ${(B.score - L.total + 1).toLocaleString()} more.</p>`;
@@ -334,11 +331,8 @@ async function bdChampions() {
   const d = await bdLoad();
   if (!d) return;
   const y = bdDay(lbToday(), -1),
-    ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden),
-    was = BD.cls;
-  BD.cls = 'std'; // the menu's champions are the ordinary board's
+    ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden);
   const L = ids.map(m => [m, bdBest(m, c => c.d === y)[0]]).filter(x => x[1]);
-  BD.cls = was;
   const el = $('#menuNews'),
     box = $('#menuChamps');
   if (!el || !L.length) return;
@@ -356,14 +350,6 @@ document.addEventListener('click', e => {
     LB.open = null;
     lbRender();
     if (BD.tab !== 'today') bdLoad().then(lbRender);
-    return;
-  }
-  const c = e.target.closest('[data-bdcls]');
-  if (c) {
-    BD.cls = c.dataset.bdcls === '3d' ? '3d' : 'std';
-    store.set('lbClass', BD.cls);
-    LB.open = null;
-    lbRender();
     return;
   }
   const b = e.target.closest('[data-bdbeat]');

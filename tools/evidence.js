@@ -71,6 +71,7 @@ async function load(files, opts = {}) {
   const runs = [];
   for (const fl of flights.values()) {
     if (opts.only && !opts.only.has(fl.id)) continue;
+    if (fl.mode3d && !opts.with3d && !process.env.PW_WITH_3D) continue;   // 3D-mode flights stay out of the main data set (owner, 2026-12-07): the library, the learners and the witness never see them; PW_WITH_3D=1 to study them
     if (fl.replica === false) continue;   // a bot replica that drifted away from the pilot's flight shows nothing about that trick
     let rows = null; if (!opts.light) { try { rows = await FL.unpack(fl.trace); } catch { continue; } if (!Array.isArray(rows) || rows.length < 100) continue; }   // opts.light: labels only, no traces (tools/combos.js's chain count)
     if (rows && fl.mode3d) rows.mode3d = true;   // flown in 3D mode: replayTrace reads tricks from inverted in the mirrored frame, as the game did

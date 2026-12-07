@@ -9741,13 +9741,13 @@
     return !!(
       (f && (f.flightMode === '3d' || (f.atStart && f.atStart.flightMode === '3d'))) ||
       (p && p.tune && p.tune.flightMode === '3d') ||
+      (p && p.totals && p.totals.m3d) ||
       (p && boardMap(p.map).m3d)
     );
   }
-  // The 3D board (owner, 2026-12-07: "we want a separate 3d board for sure"): a 2:00 Session flown in 3D mode is posted with the map
-  // id plus BOARD_3D ("moose3d"), which the relay as it stands files and lists like any map, so 3D runs never share a board with
-  // ordinary ones. (No hyphen: the relay's board reads file names, and a hyphen there runs into the pilot's name.) Everything that
-  // reads a posted run turns that back into the map and a 3D mark. A real map id never ends in "3d".
+  // 3D-mode runs share the daily board (owner, 2026-12-07; a separate 3D board lasted a few hours that day). A posted run says it was
+  // flown in 3D with `totals.m3d` (flight3d reads it). While the 3D board existed, such runs were posted with the map id plus BOARD_3D
+  // ("moose3d"); boardMap still turns those back into the map and a 3D mark. A real map id never ends in "3d".
   const BOARD_3D = '3d';
   function boardMap(m) {
     const s = typeof m === 'string' ? m : '';

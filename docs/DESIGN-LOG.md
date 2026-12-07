@@ -1919,3 +1919,11 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   **Checked** in a headless browser (tabs, cards, compare and undo, dragging points, CLI, sliders, save / copy / paste a setup, a hostile
   code, search, a narrow window); **not used by hand, and the live stick dot not seen with a real radio**. **Open, the owner's**: the
   preset rates and weight bands; whether builds and saved rates should fold into setups; the Test hover.
+
+- **The 3D board removed** (owner, same day: "let's remove the 3d board, there's only like one 3d pilot, it's okay to include metal's
+  runs, 3d trick data doesn't go against our main data set tho"). **Done**: 3D-mode runs post to the ordinary board again; the Standard /
+  3D mode buttons are gone; a 3D run carries a quiet mark so it still re-flies as a 3D flight. **Read as**: 3D flights and their labels
+  are kept out of the main data set (the trick library, the community learner, the combos report, the witness). **Decided by Claude**:
+  the whole flight is left out when 3D mode was on at any point, upright tricks included (a 3D whoop flies differently, and one
+  pilot's 3D flying should not shape everyone's rules); the study tools can still read them. **Open**: say if you meant only the
+  from-inverted calls should be left out, or the opposite (that 3D data is fine to count).
