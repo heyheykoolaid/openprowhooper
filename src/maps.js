@@ -10714,6 +10714,186 @@
           box(sk, v3(15.4 + 0.75 * i, 0.72, 33.5 - 0.335), v3(0.07, 0.14, 0.012), i % 2 ? 'tcPlaid' : 'tcRed', 0, 0, 0, seen);
       }
     }
+    // ---- the fidelity pass (owner, 2026-12-07: "re review all the attached footage … increase it's visual fidelity"): added last with
+    // its own number stream, so every object above stays where it is. What the three videos show that the first build lacked: a second
+    // run of orange-beam racks with sonotubes on top, a cardboard tube big enough to fly through, a white panel with a round hole cut in
+    // it, plastic-wrapped pallets, exhibit-booth walls, tall potted grasses, sprinkler mains under the deck, extinguishers on the columns,
+    // the black bear cut-out by the office door, sawdust under the saws, and in the offices a herringbone lobby floor and sample swatches.
+    {
+      let fs = 9137;
+      const fr = () => (fs = (fs * 1664525 + 1013904223) >>> 0) / 4294967296,
+        dz = { noCollide: true, decal: 1 },
+        rackRun = (name, x0, x1, zc, d, top = 4.4) => {
+          // teal uprights every 2.7 m, orange beams at three levels, boards on each, boxes and sonotubes on them
+          const o = O(name, 'deco'),
+            n = Math.max(1, Math.round((x1 - x0) / 2.7)),
+            bw = (x1 - x0) / n;
+          for (let i = 0; i <= n; i++)
+            for (const s of [-1, 1])
+              box(o, v3(x0 + bw * i, (top + 0.1) / 2, zc + (s * d) / 2), v3(0.04, (top + 0.1) / 2, 0.04), 'tcTeal', 0, 0, 0, trim);
+          for (const y of [0.15, 1.6, 3.05, 4.4].filter(y => y <= top))
+            for (const s of [-1, 1])
+              box(o, v3((x0 + x1) / 2, y, zc + (s * d) / 2), v3((x1 - x0) / 2, 0.06, 0.035), 'tcRackRed', 0, 0, 0, trim);
+          for (const y of [0.24, 1.69, 3.14]) {
+            box(o, v3((x0 + x1) / 2, y, zc), v3((x1 - x0) / 2, 0.015, d / 2), 'tcPallet', 0, 0, 0, trim);
+            for (let i = 0; i < n; i++) {
+              const bx = x0 + bw * (i + 0.5);
+              for (let k = 0; k < 3; k++) {
+                if (fr() < 0.2) continue;
+                const w = 0.3 + fr() * 0.35,
+                  h = 0.25 + fr() * 0.75,
+                  m = ['tcCard', 'tcCrate', 'tcWhite', 'tcCard', 'tcWrap'][Math.floor(fr() * 5)];
+                box(
+                  o,
+                  v3(bx - bw / 3 + (k * bw) / 3, y + 0.015 + h / 2, zc + (fr() - 0.5) * 0.2),
+                  v3(w, h / 2, d / 2 - 0.08),
+                  m,
+                  0,
+                  0,
+                  0,
+                  trim
+                );
+              }
+            }
+          }
+          // sonotubes lying across the top level, as in every shot of the racks
+          for (let i = 0; i < n * 3; i++) {
+            const x = x0 + 0.4 + (i * (x1 - x0 - 0.8)) / (n * 3 - 1 || 1),
+              r = 0.12 + fr() * 0.18;
+            pipe(o, v3(x, top + 0.06 + r, zc - d / 2 + 0.05), v3(x, top + 0.06 + r, zc + d / 2 - 0.05), r, 'tcTube', { noSurvey: true });
+          }
+        };
+      rackRun('Rack Run', -9, 2, 16.9, 1.1);
+      rackRun('Rack Run', -29.4, -23.4, -17, 1.0, 3.05); // lower: the dust trunk's hangers run over it
+      // a sonotube lying on the bay floor, big enough to fly through
+      {
+        const tb = O('Cardboard Tube', 'deco'),
+          R = 0.6,
+          cx = -12.5,
+          cz = 30,
+          cy = R + 0.02,
+          L = 1.2;
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2;
+          box(tb, v3(cx, cy + Math.sin(a) * R, cz + Math.cos(a) * R), v3(L, 0.12, 0.02), 'tcTube', 0, -a, 0, {
+            noSurvey: true,
+            noDraw: true
+          });
+        }
+        tb.vis.push({ shape: 'tube', c: v3(cx, cy, cz), r: R, t: 0.025, l: L * 2, axis: 'x', mat: 'tcTube' });
+        for (const s of [-1, 1]) box(tb, v3(cx + s * 0.6, 0.06, cz + s * 0.3), v3(0.05, 0.06, 0.4), 'tcPallet', 0, 0, 0, trim);
+        O('Cardboard Tube', 'gap', { gap: { c: v3(cx, cy, cz), n: v3(1, 0, 0), hu: 0.36, hv: 0.36, u: v3(0, 0, 1) } });
+      }
+      // a white display panel with a round hole cut in it (v1 2:35)
+      {
+        const rw = O('Round Window Panel', 'deco'),
+          px = -15,
+          yc = 1.35,
+          R = 0.5,
+          tk = 0.04,
+          W = 1.3,
+          H2 = 2.5;
+        box(rw, v3(px, (yc - R) / 2, 0), v3(tk, (yc - R) / 2, W), 'tcWhite', 0, 0, 0, trim);
+        box(rw, v3(px, (yc + R + H2) / 2, 0), v3(tk, (H2 - yc - R) / 2, W), 'tcWhite', 0, 0, 0, trim);
+        for (const s of [-1, 1]) box(rw, v3(px, yc, s * (R + (W - R) / 2)), v3(tk, R, (W - R) / 2), 'tcWhite', 0, 0, 0, trim);
+        rw.vis.push({ shape: 'holeplate', c: v3(px, yc, 0), r: R, t: tk * 2, axis: 'z', mat: 'tcWhite' });
+        for (const s of [-1, 1]) box(rw, v3(px, 0.05, s * 1.1), v3(0.35, 0.05, 0.06), 'tcBlack', 0, 0, 0, trim); // feet
+        O('Round Window', 'gap', { gap: { c: v3(px, yc, 0), n: v3(1, 0, 0), hu: 0.34, hv: 0.34, u: v3(0, 0, 1) } });
+      }
+      // exhibit-booth walls being built: white panels, a black header, a blue return
+      {
+        const bt = O('Booth Wall', 'deco');
+        box(bt, v3(-1, 1.15, 12.4), v3(2, 1.15, 0.05), 'tcWhite');
+        box(bt, v3(-1, 2.42, 12.4), v3(2, 0.12, 0.06), 'tcBlack', 0, 0, 0, trim);
+        box(bt, v3(-3, 1.15, 11.2), v3(0.05, 1.15, 1.15), 'tcBlue', 0, 0, 0, trim);
+        box(bt, v3(-1, 0.04, 11.7), v3(2, 0.04, 0.75), 'tcCarpet', 0, 0, 0, trim);
+        const b2 = O('Booth Wall', 'deco');
+        box(b2, v3(0, 1.0, 5.6), v3(1.6, 1.0, 0.05), 'tcWhite');
+        box(b2, v3(0, 2.1, 5.6), v3(1.6, 0.1, 0.06), 'tcBlack', 0, 0, 0, trim);
+      }
+      // plastic-wrapped pallets of stock
+      for (const [x, z, h] of [
+        [-26, -1, 1.5],
+        [-22.4, 0.8, 1.1]
+      ]) {
+        const wp = O('Wrapped Pallet', 'deco');
+        box(wp, v3(x, 0.07, z), v3(0.6, 0.07, 0.5), 'tcPallet', 0, 0, 0, trim);
+        box(wp, v3(x, 0.14 + h / 2, z), v3(0.57, h / 2, 0.47), 'tcCard', 0, 0, 0, trim);
+        box(wp, v3(x, 0.14 + h / 2, z), v3(0.59, h / 2 + 0.02, 0.49), 'tcWrap', 0, 0, 0, seen);
+      }
+      // tall potted grasses on a crate in the bay (v1 2:47)
+      {
+        const pl = O('Potted Grass', 'deco');
+        box(pl, v3(-5, 0.5, 37), v3(0.9, 0.5, 0.6), 'tcCrate');
+        for (const dx of [-0.55, 0, 0.55]) {
+          box(pl, v3(-5 + dx, 1.2, 37), v3(0.2, 0.2, 0.2), 'tcBlack', 0, 0, 0, trim);
+          for (let k = 0; k < 5; k++)
+            pipe(
+              pl,
+              v3(-5 + dx + (fr() - 0.5) * 0.2, 1.38, 37 + (fr() - 0.5) * 0.2),
+              v3(-5 + dx + (fr() - 0.5) * 0.5, 2.2 + fr() * 0.7, 37 + (fr() - 0.5) * 0.5),
+              0.03,
+              'tcPine',
+              { cone: true, noCollide: true }
+            );
+        }
+      }
+      // sprinkler mains under the deck, and their heads
+      {
+        const sp = O('Sprinkler Main', 'deco', { float: true });
+        for (const z of [-15, 0, 9, 15]) {
+          pipe(sp, v3(-29.6, 6.68, z), v3(29.6, 6.68, z), 0.045, 'tcSprink', { noCollide: true });
+          for (let x = -27; x <= 27; x += 3) pipe(sp, v3(x + 1.5, 6.68, z), v3(x + 1.5, 6.5, z), 0.012, 'tcSprink', { noCollide: true });
+        }
+        pipe(sp, v3(-29.6, 6.68, 24), v3(1.6, 6.68, 24), 0.045, 'tcSprink', { noCollide: true });
+      }
+      // extinguishers on the columns, sawdust under the saws, the black bear cut-out by the green door
+      {
+        const ex = O('Fire Extinguisher', 'deco', { float: true });
+        for (const x of [-18, -6, 6, 18])
+          for (const z of [-6, 6]) {
+            pipe(ex, v3(x, 0.9, z + 0.15), v3(x, 1.35, z + 0.15), 0.065, 'tcForkRed', { noCollide: true });
+            pipe(ex, v3(x, 1.35, z + 0.15), v3(x, 1.43, z + 0.15), 0.02, 'tcBlack', { noCollide: true });
+          }
+        const sd = O('Sawdust', 'deco');
+        for (const [x, z, r] of [
+          [-21.5, -8.6, 1.6],
+          [-16.5, -8.6, 1.4],
+          [-8, -9.4, 1.8],
+          [-3, -1, 1.2]
+        ])
+          sd.vis.push({
+            shape: 'sign',
+            c: v3(x, 0.012, z),
+            w: r * 2,
+            h: r * 1.6,
+            rx: -Math.PI / 2,
+            ry: fr() * 3,
+            mat: 'tcSawdust',
+            decal: 2,
+            alpha: true
+          });
+        const br = O('Bear Cut-out', 'deco');
+        br.vis.push({
+          shape: 'sign',
+          c: v3(22.4, 1.0, 18 - T / 2 - 0.012),
+          w: 0.9,
+          h: 1.7,
+          ry: Math.PI,
+          mat: 'tcBear',
+          decal: 1,
+          alpha: true
+        });
+        void dz;
+      }
+      // the offices: a herringbone floor in the lobby, sample swatches down the corridor, the boardroom's photo wall
+      {
+        const of = O('Office Finish', 'deco', { float: true });
+        box(of, v3(25, 0.01, 27.85), v3(4.8, 0.004, 6.1), 'tcHerring', 0, 0, 0, { noCollide: true, decal: 2 });
+        for (const x of [4, 6.2, 11.3, 13.2, 20.8, 28.3])
+          of.vis.push({ shape: 'sign', c: v3(x, 1.45, 21.5 - T / 2 - 0.012), w: 1.8, h: 1.6, ry: Math.PI, mat: 'tcSwatch', decal: 1 });
+      }
+    }
     const zones = [
       { shape: 'zone', mat: 'tcSnow', c: v3(36, 0.004, 0), h: v3(12, 0, 30) },
       { shape: 'zone', mat: 'tcFloor', c: v3(0, 0.005, 0), h: v3(30, 0, 18) },

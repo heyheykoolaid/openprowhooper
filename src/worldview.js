@@ -1565,6 +1565,314 @@ function mats() {
       2,
       2
     );
+    // ---- the fidelity pass (2026-12-07): the shop's own surfaces as the footage shows them (canvas, own number stream)
+    MAT.tcWall = TR(
+      1024,
+      1024,
+      (x, W, H) => {
+        // 8 x 8 m: painted block above, plywood sheathing for the first 3.6 m (sheets 1.33 m wide), a scuffed kick at the floor
+        const r = lcg(71),
+          P = W / 8,
+          ply = H - 3.6 * P;
+        x.fillStyle = '#ddd5c2';
+        x.fillRect(0, 0, W, ply);
+        x.fillStyle = 'rgba(120,110,95,0.35)';
+        for (let row = 0, y = ply; y > 0; y -= 0.2 * P, row++) {
+          x.fillRect(0, y, W, 1.5);
+          for (let u = (row % 2) * 0.2 * P; u < W; u += 0.4 * P) x.fillRect(u, y - 0.2 * P, 1.5, 0.2 * P);
+        }
+        for (let i = 0; i < 260; i++) {
+          x.fillStyle = `rgba(90,80,65,${0.03 + r() * 0.05})`;
+          x.fillRect(r() * W, r() * ply, 6 + r() * 40, 4 + r() * 30);
+        }
+        x.fillStyle = '#c9ab7a';
+        x.fillRect(0, ply, W, H - ply);
+        for (let i = 0; i < 2600; i++) {
+          x.fillStyle = r() < 0.5 ? 'rgba(150,110,60,0.25)' : 'rgba(235,205,150,0.25)';
+          x.fillRect(r() * W, ply + r() * (H - ply), 2 + r() * 10, 1 + r() * 3);
+        }
+        x.fillStyle = 'rgba(80,60,35,0.5)';
+        for (let u = 0; u < W; u += P * 1.333) x.fillRect(u, ply, 2, H - ply);
+        x.fillRect(0, ply + 1.8 * P, W, 2);
+        x.fillStyle = 'rgba(60,50,40,0.35)';
+        x.fillRect(0, H - 0.25 * P, W, 0.25 * P);
+      },
+      1,
+      1
+    );
+    MAT.tcOSB = TR(
+      512,
+      512,
+      (x, W, H) => {
+        // oriented strand board, 2.44 x 1.22 m sheets (the tile is 4.88 m: 2 sheets across, 4 up)
+        const r = lcg(73);
+        x.fillStyle = '#c8a26b';
+        x.fillRect(0, 0, W, H);
+        for (let i = 0; i < 4200; i++) {
+          x.fillStyle = ['rgba(150,108,55,0.45)', 'rgba(222,190,130,0.45)', 'rgba(120,85,45,0.35)'][Math.floor(r() * 3)];
+          x.save();
+          x.translate(r() * W, r() * H);
+          x.rotate((r() - 0.5) * 0.9);
+          x.fillRect(0, 0, 6 + r() * 14, 2 + r() * 3);
+          x.restore();
+        }
+        x.fillStyle = 'rgba(70,50,25,0.55)';
+        for (let u = 0; u <= W; u += W / 2) x.fillRect(u - 1, 0, 2, H);
+        for (let v = 0; v <= H; v += H / 4) x.fillRect(0, v - 1, W, 2);
+      },
+      1,
+      1
+    );
+    MAT.tcFloor = TR(
+      512,
+      512,
+      (x, W, H) => {
+        // sealed concrete: soft blotches and specks (the tile is 2 m, so no lines that would show the repeat)
+        const r = lcg(79);
+        x.fillStyle = '#9b988f';
+        x.fillRect(0, 0, W, H);
+        for (let i = 0; i < 90; i++) {
+          const R = 30 + r() * 90,
+            gr = x.createRadialGradient(0, 0, 0, 0, 0, R),
+            c = r() < 0.6 ? '70,66,60' : '180,170,150';
+          gr.addColorStop(0, `rgba(${c},${0.05 + r() * 0.08})`);
+          gr.addColorStop(1, `rgba(${c},0)`);
+          x.save();
+          x.translate(r() * W, r() * H);
+          x.fillStyle = gr;
+          x.fillRect(-R, -R, 2 * R, 2 * R);
+          x.restore();
+        }
+        for (let i = 0; i < 1500; i++) {
+          x.fillStyle = r() < 0.5 ? 'rgba(60,58,52,0.18)' : 'rgba(210,190,150,0.2)';
+          x.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2);
+        }
+      },
+      1,
+      1,
+      { roughness: 0.42 }
+    );
+    MAT.tcDeck = TR(
+      256,
+      256,
+      (x, W, H) => {
+        // ribbed roof deck seen from below, four flutes a metre
+        const gr = x.createLinearGradient(0, 0, W / 4, 0);
+        gr.addColorStop(0, '#6f7275');
+        gr.addColorStop(0.35, '#a3a6a8');
+        gr.addColorStop(0.5, '#8a8d90');
+        gr.addColorStop(0.85, '#5e6164');
+        gr.addColorStop(1, '#6f7275');
+        x.fillStyle = gr;
+        for (let k = 0; k < 4; k++) {
+          x.save();
+          x.translate((k * W) / 4, 0);
+          x.fillRect(0, 0, W / 4, H);
+          x.restore();
+        }
+      },
+      1,
+      1,
+      { roughness: 0.5, metalness: 0.5 }
+    );
+    MAT.tcDeck.map.rotation = Math.PI / 2;
+    {
+      // open-web joists: top and bottom chords and a zigzag of rods, the rest see-through
+      const [c, x] = cnv(256, 128),
+        W = 256,
+        H = 128;
+      x.fillStyle = '#5a2326';
+      x.fillRect(0, 0, W, 16);
+      x.fillRect(0, H - 16, W, 16);
+      x.strokeStyle = '#5a2326';
+      x.lineWidth = 9;
+      x.beginPath();
+      x.moveTo(0, H - 12);
+      x.lineTo(W / 2, 12);
+      x.lineTo(W, H - 12);
+      x.stroke();
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      MAT.tcJoist = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 });
+    }
+    MAT.tcCrate = TR(
+      256,
+      256,
+      (x, W, H) => {
+        // birch plywood: long grain bands, a few knots
+        const r = lcg(83);
+        x.fillStyle = '#d6b37a';
+        x.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 2 + r() * 5) {
+          x.fillStyle = `rgba(${r() < 0.5 ? '170,125,70' : '235,205,150'},${0.15 + r() * 0.25})`;
+          x.fillRect(0, y, W, 1 + r() * 2);
+        }
+        for (let i = 0; i < 5; i++) {
+          x.fillStyle = 'rgba(140,95,45,0.45)';
+          x.beginPath();
+          x.ellipse(r() * W, r() * H, 6 + r() * 10, 2 + r() * 3, 0, 0, 7);
+          x.fill();
+        }
+      },
+      1,
+      1
+    );
+    MAT.tcCrate2 = MAT.tcCrate.clone();
+    MAT.tcCrate2.color = new THREE.Color(0xe6d2b8);
+    MAT.tcCarpet = TR(
+      256,
+      256,
+      (x, W, H) => {
+        // carpet tiles 0.5 m, their pile turned a quarter each (the tile is 2 m)
+        const r = lcg(89);
+        for (let i = 0; i < 4; i++)
+          for (let j = 0; j < 4; j++) {
+            const odd = (i + j) % 2;
+            x.fillStyle = odd ? '#857b6e' : '#91877a';
+            x.fillRect((i * W) / 4, (j * H) / 4, W / 4, H / 4);
+            x.fillStyle = 'rgba(60,52,44,0.2)';
+            for (let k = 0; k < 40; k++) {
+              if (odd) x.fillRect((i * W) / 4 + r() * 64, (j * H) / 4, 1, H / 4);
+              else x.fillRect((i * W) / 4, (j * H) / 4 + r() * 64, W / 4, 1);
+            }
+          }
+      },
+      1,
+      1,
+      { roughness: 1 }
+    );
+    MAT.tcCeil = TR(
+      256,
+      256,
+      (x, W, H) => {
+        // acoustic tiles in a white grid, 0.5 m each
+        const r = lcg(97);
+        x.fillStyle = '#ebe8e0';
+        x.fillRect(0, 0, W, H);
+        x.fillStyle = 'rgba(150,145,135,0.35)';
+        for (let i = 0; i < 1800; i++) x.fillRect(r() * W, r() * H, 1, 1);
+        x.fillStyle = '#f7f6f2';
+        for (let u = 0; u <= W; u += W / 2) x.fillRect(u - 3, 0, 6, H);
+        for (let v = 0; v <= H; v += H / 2) x.fillRect(0, v - 3, W, 6);
+      },
+      1,
+      1
+    );
+    MAT.tcHerring = TR(
+      256,
+      256,
+      (x, W, H) => {
+        // herringbone oak, 8 boards a metre
+        const r = lcg(101),
+          b = W / 8;
+        x.fillStyle = '#8a6440';
+        x.fillRect(0, 0, W, H);
+        for (let row = -2; row < 10; row++)
+          for (let col = 0; col < 8; col++) {
+            x.save();
+            x.translate(col * b, row * b + (col % 2) * (b / 2));
+            x.rotate(col % 2 ? Math.PI / 4 : -Math.PI / 4);
+            const sh = 95 + r() * 60;
+            x.fillStyle = `rgb(${Math.round(sh + 40)},${Math.round(sh)},${Math.round(sh - 40)})`;
+            x.fillRect(0, 0, b * 1.45, b * 0.7);
+            x.fillStyle = 'rgba(40,25,10,0.5)';
+            x.fillRect(0, 0, b * 1.4, 1);
+            x.restore();
+          }
+      },
+      1,
+      1,
+      { roughness: 0.45 }
+    );
+    MAT.tcTube = TR(
+      128,
+      128,
+      (x, W, H) => {
+        // spiral-wound cardboard
+        const r = lcg(103);
+        x.fillStyle = '#a77c4f';
+        x.fillRect(0, 0, W, H);
+        x.fillStyle = 'rgba(70,45,20,0.45)';
+        for (let v = 0; v < H; v += 16) {
+          x.save();
+          x.translate(0, v);
+          x.rotate(0.12);
+          x.fillRect(-10, 0, W + 20, 2);
+          x.restore();
+        }
+        x.fillStyle = 'rgba(200,160,110,0.25)';
+        for (let i = 0; i < 300; i++) x.fillRect(r() * W, r() * H, 2, 1);
+      },
+      2,
+      2,
+      { side: THREE.DoubleSide }
+    );
+    MAT.tcWrap = new THREE.MeshStandardMaterial({
+      color: 0xe9eef2,
+      roughness: 0.15,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false
+    });
+    MAT.tcSprink = g(0x7a2a2a, { roughness: 0.6, metalness: 0.3 });
+    MAT.tcSawdust = T2(256, 256, (x, W, H) => {
+      const r = lcg(107);
+      for (let i = 0; i < 2500; i++) {
+        const a = r() * 6.28,
+          d = Math.pow(r(), 0.6) * W * 0.48;
+        x.fillStyle = `rgba(${Math.round(215 + r() * 30)},${Math.round(185 + r() * 30)},${Math.round(135 + r() * 30)},${(0.5 + r() * 0.5).toFixed(2)})`;
+        x.fillRect(W / 2 + Math.cos(a) * d, H / 2 + Math.sin(a) * d, 1 + r() * 3, 1 + r() * 2);
+      }
+    });
+    MAT.tcBear = T2(256, 512, (x, W, H) => {
+      // a black bear standing up, cut from plywood and painted (v1 1:12)
+      x.fillStyle = '#121212';
+      const el = (cx, cy, rx, ry, rot = 0) => {
+        x.beginPath();
+        x.ellipse(cx * W, cy * H, rx * W, ry * H, rot, 0, 7);
+        x.fill();
+      };
+      el(0.5, 0.16, 0.17, 0.1);
+      el(0.36, 0.07, 0.06, 0.035);
+      el(0.64, 0.07, 0.06, 0.035);
+      el(0.5, 0.5, 0.33, 0.28);
+      for (const s of [-1, 1]) {
+        el(0.5 + s * 0.36, 0.4, 0.08, 0.17, s * 0.35);
+        el(0.5 + s * 0.17, 0.84, 0.11, 0.15);
+      }
+      x.fillStyle = '#5a4030';
+      el(0.5, 0.2, 0.07, 0.04);
+    });
+    MAT.tcSwatch = T2(512, 448, (x, W, H) => {
+      // a board of laminate and paint samples, as on the sample-room walls (v1 0:40, 3:32)
+      const r = lcg(109),
+        cols = [
+          '#b23a2f',
+          '#d98b3a',
+          '#e4c35a',
+          '#6c8f4e',
+          '#2f6b8f',
+          '#3d3a6b',
+          '#8c5a3c',
+          '#c9b79a',
+          '#5b5b5b',
+          '#e8e2d6',
+          '#9c2f55',
+          '#2c2c2c'
+        ];
+      x.fillStyle = '#f4f1ea';
+      x.fillRect(0, 0, W, H);
+      for (let j = 0; j < 7; j++)
+        for (let i = 0; i < 9; i++) {
+          x.fillStyle = cols[Math.floor(r() * cols.length)];
+          x.fillRect(14 + i * 54, 14 + j * 61, 46, 52);
+          x.fillStyle = 'rgba(255,255,255,0.15)';
+          x.fillRect(14 + i * 54, 14 + j * 61, 46, 8);
+        }
+    });
     MAT.tcPlaid = TR(
       128,
       128,
@@ -1919,6 +2227,15 @@ function boxGeo(h, density = 0.5, off = null, t0 = null) {
   }
   return g;
 }
+// TC Warehouse's open-web joists: along the joist one picture every 1.2 m, up it once (the web drawn with see-through gaps)
+function trussGeo(h) {
+  const g = new THREE.BoxGeometry(h.x * 2, h.y * 2, h.z * 2),
+    p = g.attributes.position,
+    uv = g.attributes.uv,
+    alongX = h.x > h.z;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (alongX ? p.getX(i) : p.getZ(i)) / 1.2, (p.getY(i) + h.y) / (2 * h.y));
+  return g;
+}
 function pipeMesh(a, b, r, mat, cone) {
   const A = new THREE.Vector3(a.x, a.y, a.z),
     B = new THREE.Vector3(b.x, b.y, b.z),
@@ -2035,9 +2352,11 @@ function visMesh(v, art) {
     m = new THREE.Mesh(
       v.mat === 'backboard' || v.mat === 'mooseSign'
         ? new THREE.BoxGeometry(v.h.x * 2, v.h.y * 2, v.h.z * 2)
-        : NYC_DENS[v.mat]
-          ? boxGeo(v.h, NYC_DENS[v.mat], v.c, v.tex0)
-          : boxGeo(v.h, v.mat === 'brick' ? 0.35 : v.mat === 'concrete' ? 0.3 : 1),
+        : v.mat === 'tcJoist'
+          ? trussGeo(v.h)
+          : NYC_DENS[v.mat]
+            ? boxGeo(v.h, NYC_DENS[v.mat], v.c, v.tex0)
+            : boxGeo(v.h, v.mat === 'brick' ? 0.35 : v.mat === 'concrete' ? 0.3 : 1),
       MAT[v.mat] || MAT.concrete
     ); // a backboard's picture spans its face once
     m.position.set(v.c.x, v.c.y, v.c.z);
@@ -2054,7 +2373,12 @@ function visMesh(v, art) {
     m = new THREE.Mesh(new THREE.CylinderGeometry(v.r, v.r, v.h, 24, 1, true, v.ang - v.span / 2, v.span), MAT[v.mat]);
     m.position.set(v.c.x, v.c.y, v.c.z);
   } // a decal on a round trunk: a patch of its curve, the picture once across it
-  else if (v.shape === 'holeplate' || v.shape === 'torus') {
+  else if (v.shape === 'tube') {
+    // an open tube lying along x or z, both faces drawn (TC Warehouse's sonotube)
+    m = new THREE.Mesh(new THREE.CylinderGeometry(v.r, v.r, v.l, 40, 1, true), MAT[v.mat] || MAT.concrete);
+    m.rotation.set(v.axis === 'x' ? 0 : Math.PI / 2, 0, v.axis === 'x' ? Math.PI / 2 : 0);
+    m.position.set(v.c.x, v.c.y, v.c.z);
+  } else if (v.shape === 'holeplate' || v.shape === 'torus') {
     let g; // a square panel with a round hole in its middle, and a smooth ring (Slackvegan's round voids)
     if (v.shape === 'torus') g = new THREE.TorusGeometry(v.r, v.tube, 10, 72);
     else {
@@ -2766,7 +3090,16 @@ function duskTick(dt) {
 // Brick and brutalist facades with their windows on a floor grid (the texture is laid in world space: NYC_DENS), the El's green
 // steel, taxis, shop windows, neon, the bodega cat. Its own random stream, so the other maps' looks are unchanged.
 const NYC = { t: 0, flick: [] };
-const NYC_DENS = { subwayTile: 1 / 8, nycBrick: 1 / 7.2, nycBrickTan: 1 / 7.2, brutal: 1 / 7.2, trainSide: 1 / 3.75, shaftWall: 1 / 7.2 }; // texture tile = this many metres⁻¹, aligned to the ground
+const NYC_DENS = {
+  tcWall: 1 / 8,
+  tcOSB: 1 / 4.88,
+  subwayTile: 1 / 8,
+  nycBrick: 1 / 7.2,
+  nycBrickTan: 1 / 7.2,
+  brutal: 1 / 7.2,
+  trainSide: 1 / 3.75,
+  shaftWall: 1 / 7.2
+}; // texture tile = this many metres⁻¹, aligned to the ground
 function nycMats() {
   const R = (() => {
     let s = 4242;

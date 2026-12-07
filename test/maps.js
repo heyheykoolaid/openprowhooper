@@ -59,4 +59,9 @@ for (const id of Object.keys(S.MAPS)) {
     check(`TC Warehouse: bot Powerloop on the ${obj} (${k}/3)`, k === 3);
   }
 }
+{ // TC Warehouse fidelity pass (2026-12-07): the sonotube and the round hole are gaps, and the first 137 hand-built objects did not move
+  const w = S.MAPS.tcwarehouse.build();
+  check('TC Warehouse: a cardboard tube and a round window to fly through', ['Cardboard Tube', 'Round Window'].every(nm => w.objs.some(o => o.name === nm && o.gap)));
+  check('TC Warehouse: two new rack runs', w.objs.filter(o => o.name === 'Rack Run').length === 2);
+}
 console.log(`\n${ok}/${n} map checks`);

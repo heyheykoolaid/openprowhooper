@@ -2009,3 +2009,23 @@ use textures too." The ladder and counter moved for the rink went back (they sta
 identical, checked by hash). Rule from here: Canadiana is a layer over the traced shop, never a change to it. Textures added:
 the rink as one painted picture, scuffed boards, snow, pine, buffalo plaid, a knitted band round the walls, crate stencils,
 wrapping paper. The shop's own surfaces (walls, crates, floor) are still flat colours: texturing those is the second pass.
+
+### 2026-12-07 — TC Warehouse: re-reviewed against the footage, more detail (owner)
+"please re review all the attached footage to ensure accuracy of the warehouse level. we also need to increase it's visual fidelity."
+All three videos read again (every 2.5 s, 480 frames). **What it confirmed**: corrugated deck on maroon open-web joists, plywood-sheathed
+lower walls with the green / white / red bands and painted block above, cream steel columns, silver dust ducts in Y's, orange-beam racks
+with teal uprights loaded with boxes and sonotubes, plywood crates with labels, red step ladders, a forklift, offices with acoustic ceilings,
+a sample room and a boardroom. **What was missing and is now in** (added, nothing old moved): two more rack runs, a sonotube to fly through
+(the HD flight goes through one at 1:25), a white panel with a round hole (2:35), booth walls, wrapped pallets, potted grasses, sprinkler
+mains, extinguishers, sawdust, the bear cut-out (1:12), a herringbone lobby floor, swatch boards; and textures on every main surface,
+with the joists now see-through. **Decided by Claude**: textured the existing materials rather than adding layers (looks change, nothing
+moves); brand names on exhibit pieces and the lobby left off; the real shop's sheer clutter not copied (it would leave no room to fly).
+**Open**: a top-down view or the owner's marks on the plan for which side the bay and offices are on and the hall's size; how dense it
+should be; the truck mural (a generic one could go on a white wall).
+
+### 2026-12-07 — Review queue info line, the Fractal 65 from photos (owner)
+"can you move this info to the bottom of the review queue? it's hard to see the send and next button." The badge / judged-today / Undo line
+now sits under the preview queue (other Review Hub sections keep it at the top). Four photos of the owner's Fractal 65: the plate is a box of
+slim rails with a + across the middle and round pads under the motors, the AIO corner-forward on four dark grommets, each prop in a shallow
+clear ring with a flat rim on three arched legs. Redrawn to match (look only).
+

@@ -2680,3 +2680,18 @@ band round the hall's walls (`tcKnit`), PRODUCT OF CANADA / PRODUIT DU CANADA st
 137 hand-built objects; gapcheck 56/56, floatcheck 0, clipcheck 0; the bot's Powerloop / Matty Flip / Split S 3/3 on the
 Scoreboard and Flag Line, 2/3 on the canoe. Check shots `tc-rink`, `-net`, `-tree`, `-canoe`, `-snow`, `-moose`, `-lunch`. Not flown
 by hand; the honk was not heard.
+**The fidelity pass** (owner, same day: "re review all the attached footage to ensure accuracy … increase it's visual fidelity"; the three
+videos read again at 2.5 s steps, 480 frames). What the footage showed that the build lacked, added in a last block with its own number
+stream (`fs` 9137; the first 137 hand-built objects hash the same): two more **`Rack Run`**s (teal uprights, orange beams, stock, sonotubes
+on top; x -9..2 against the partition, and a lower one x -29.4..-23.4 on the north wall under the dust trunk's hangers), a **`Cardboard
+Tube`** lying in the bay at (-12.5, 30) (r 0.6, a gap "Through the Cardboard Tube"; vis shape `tube`, new in `visMesh`), a white **`Round
+Window Panel`** at x -15 (a holeplate, gap `Round Window`), two **`Booth Wall`**s, **`Wrapped Pallet`**s, **`Potted Grass`** on a crate in
+the bay, **`Sprinkler Main`**s under the deck (drawn), extinguishers on the columns, **`Sawdust`** under the saws, the **`Bear Cut-out`** on the
+partition by the Green Door, and in the offices a herringbone lobby floor and sample swatch boards down the corridor. **Surfaces** (worldview.js,
+canvas textures from `lcg`, never `rnd`; look only): `tcWall` painted block over 3.6 m of plywood sheathing (world-space, `NYC_DENS` 1/8),
+`tcOSB` strand board in 2.44 x 1.22 sheets (1/4.88), `tcFloor` sealed concrete, `tcDeck` ribbed roof deck, `tcJoist` **open-web joists**
+(see-through, `alphaTest`; `trussGeo`: one web panel every 1.2 m along each joist and girder; still solid colliders), `tcCrate` birch ply,
+`tcCarpet` carpet tiles, `tcCeil` acoustic tile grid. 153 hand-built objects; gapcheck 58/58, floatcheck 0, clipcheck 0. Check shots `tc-roof`,
+`-racks`, `-tube`, `-hole`, `-lobby2`. **Accuracy left open** (no top-down view still): which side the bay and offices are on, the hall's
+size, the real shop's density (far more stock and work tables than here), the truck mural, the hanging strip lights' wires.
+
