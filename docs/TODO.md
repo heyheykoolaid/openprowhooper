@@ -146,3 +146,6 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Try the new Garage** (2026-12-07): the tabs, part cards, the rates curve (drag the points; your stick should show as a dot with a
   radio plugged in), My setups and a setup code sent to another pilot. Say whether the Freestyle / Race / Cinematic rates and the weight
   bands are right, whether builds and saved rates should fold into setups, and whether you still want the Test hover.
+- **Whoop models** (2026-12-07): look at the Champion, Air75 and Fractal in the Garage; send photos (Champion top / side / underside, your
+  Fractal's underside with a pack in) if a shape is still off. Decide whether part weights should move to the makers' figures (list in
+  CLAUDE.md "The whoop's look against published specs").

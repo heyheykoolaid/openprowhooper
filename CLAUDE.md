@@ -905,6 +905,27 @@ Checked in a headless browser (tabs, a part pick with compare and undo, dragging
 sliders, 3D switch, PID box, save / copy / reset / paste a setup, a hostile setup cleaned, search, a 700 px window); **not used by hand;
 the live stick dot was not seen with a real radio**. Not built: the Test hover.
 
+## The whoop's look against published specs (owner, 2026-12-07: "the champion is weird, it has strange spacers … the fractal has a battery jutting out … do a big scan for reference images … ensure all of our frames and parts are reviewed"; `WHOOP_LOOK`, `makeWhoopMesh` in worldview.js; look only)
+**No reference image could be opened from the cloud session** (image fetches fail, the shell is blocked), so this pass is from the makers'
+published TEXT (spec tables read on betafpv.com, store.fractalengineering.net, oscarliang.com and retailers) and from the Air65 frame's own
+STL already in the game. Ask the owner for photos before another pass on shapes.
+- **Drawn Air frames** (Champion, Air75; `ring && !FM`): same shape as the Air65 STL: the ring's top level with the board's posts
+  (`ringY` = 4.4 mm - half the ring), the motor mount hanging `FL.tall` below the ring's top on braces that sweep down and curve in (a
+  quadratic curve in 6 pipe pieces; no knee, no screw heads under the mount), the shaft only from bell to prop, posts up to the board's
+  underside (no grommet cylinders). **Champion**: 13.2 mm tall (it was drawn 17), 33 mm ducts (`ringD`) 3.8 mm tall, 3 braces, thin
+  mounts (`thin`), **three board posts, none at the front** (`fc3`), 25.5 mm board (`fcSq`). **Air75**: 15.6 mm, ring 4.7 mm, 6 braces.
+- **The pack lies under the middle of the frame** on every frame (it started 25 mm ahead of centre and ran out the back: a 300 mAh pack
+  stood 2 cm behind the ducts): centred 3 mm aft, plug to the back; on the drawn Air frames in the slot just above the motor mounts.
+  **Fractal**: two purple printed TPU straps (front and rear; the maker lists "front and rear battery mounts"), the antenna in the rear one.
+- **Bell colours as sold**: 0702SE ice blue (both KVs), 0702 II 30000 and 0802SE black, EVO blue, EX1103 black, ROBO 1003 gold.
+  Pack sizes: 1S 550 69.5 x 16.2 x 6.5, 2S 550 67 x 15.5 x 13.5 (the others already matched).
+- **Not changed: the parts' weights in `PARTS`** (they are physics; the builds' all-up weights were matched to published whole quads).
+  Published against ours: 0702SE 1.42 g with plug (ours 1.9), 0702 II 1.55 (1.9), 0802SE 1.83 (2.3); Air75 frame 4.45 (3.0), Meteor75 Pro
+  7.73 (3.9), Mobula7 V4 frame 5.4 (4.6), Mobula8 11.5 (6.8), Meteor65 Pro 3.2 (3.4); BT2.0 300 8.28 (7.4), 450 12.7 (11.6), 2S 300 18.4
+  (16.5), 2S 450 26.1 (24.5); Gemfan 1219S ~0.19 each (0.23), 1207 0.15 (0.2). The owner decides whether to move them (it changes flight).
+- **Not verified** (no picture, nothing in the text): the Meteor / 2S full-duct frames' shape, the Fractal's Crown ducts and plate outline,
+  prop colours, the 36000KV motor's colour, where exactly the Fractal's pack sits front to back.
+
 ## Physics feel (Garage → Advanced; `FEEL_KEYS`, `Drone.setParams`)
 Six sliders, all 100% by default (and at 100% the physics is exactly as built from the parts: `d.p === params`):
 `tune.weightFeel` (mass and inertia, 50-150%), `dragFeel` (body cdA and rotor H-drag, 50-200%), `washFeel` (prop wash /

@@ -3964,9 +3964,24 @@ const WHOOP_LOOK = {
   // run down to the motor mount; slightly see-through plastic. Meteor and 2S frames keep a full duct wall.
   frames: {
     air65: { c: 0x7fd0f2, lip: 0.0008, ring: true, clear: 0.9, braces: 4, mesh: 'air65' },
-    air65champ: { c: 0x5a5d63, lip: 0.0007, ring: true, clear: 0.72, braces: 3 },
+    // Air65 Champion, to BETAFPV's page: 82.6 x 82.6 x 13.2 mm, 33 mm ducts 3.8 mm tall, 3 braces a motor, thin motor mounts with
+    // the screws recessed, the board on three posts (no front one: it floats at the front), 25.5 mm holes
+    air65champ: {
+      c: 0x5a5d63,
+      lip: 0.0007,
+      ring: true,
+      clear: 0.72,
+      braces: 3,
+      tall: 0.0132,
+      ringD: 0.033,
+      ringH: 0.0038,
+      fc3: true,
+      fcSq: 0.0255,
+      thin: true
+    },
     meteor65: { c: 0x1f4fd6, lip: 0.0015 },
-    air75: { c: 0xe6e8ea, lip: 0.0009, ring: true, clear: 0.6, braces: 4 },
+    // Air75 (first one), to BETAFPV's page: 15.6 mm tall, 44.5 mm ducts 4.7 mm tall, 6 braces a motor, 26 mm holes
+    air75: { c: 0xe6e8ea, lip: 0.0009, ring: true, clear: 0.6, braces: 6, tall: 0.0156, ringH: 0.0047 },
     meteor75: { c: 0xd62828, lip: 0.0015 },
     whoop75_2s: { c: 0x2b2f36, lip: 0.0016 },
     fractal65: { c: 0x1c1d20, duct: 0x2e3238, fractal: true, lip: 0.0012, carbon: true },
@@ -3975,17 +3990,18 @@ const WHOOP_LOOK = {
     whoop85_2s: { c: 0x2b2f36, lip: 0.0019 }
   },
   motors: {
-    m0702se_23k: 0x3b82f6,
-    m0702se_27k: 0xe11d48,
-    m0702ii_30k: 0xf5b301,
+    m0702se_23k: 0x8fd3f4,
+    m0702se_27k: 0x8fd3f4, // 0702SE: "Ice Blue" (BETAFPV)
+    m0702ii_30k: 0x17181b, // 0702 II 30000KV: "Black/Red"
     m0702ii_36k: 0x9333ea,
-    evo_31k: 0x111111,
+    evo_31k: 0x2563eb, // EVO: sold in blue / gold
     evo_33k: 0xc9a227,
-    m0802_19k: 0x10b981,
+    m0802_19k: 0x17181b, // 0802SE 19500KV: black
     m1002_19k: 0xf97316,
     m0802_16k: 0x64748b,
     m1102_13k: 0x0ea5e9,
-    m1103_11k: 0xef4444
+    m1103_11k: 0x17181b, // EX1103: "Black and Red"
+    m1003_15k: 0xc9a227 // ROBO 1003: gold / purple
   },
   props: {
     gf1219s: 0xf2f4f6,
@@ -4009,10 +4025,10 @@ const WHOOP_LOOK = {
     lava280: { d: [54, 10, 6], c: 0x2f9e44, s: 0xf2d21b, plug: 'bt2' },
     lava320: { d: [64, 10, 6], c: 0x2f9e44, s: 0xf2d21b, plug: 'bt2' },
     b450: { d: [62, 15.5, 6.7], c: 0x1e2024, s: 0x8b5cf6, plug: 'bt2' },
-    b550: { d: [70, 15, 6.5], c: 0x2f9e44, s: 0xf2d21b, plug: 'bt2' },
+    b550: { d: [69.5, 16.2, 6.5], c: 0x2f9e44, s: 0xf2d21b, plug: 'bt2' },
     b2s300: { d: [45, 17, 12], c: 0x1e2024, s: 0xdc2626, plug: 'xt30' },
     b2s450: { d: [63, 15.5, 13.5], c: 0x1b1c1f, s: 0xff5a1f, plug: 'xt30' },
-    b2s550: { d: [66, 16, 15], c: 0x0f766e, s: 0xe5e7eb, plug: 'xt30' }
+    b2s550: { d: [67, 15.5, 13.5], c: 0x0f766e, s: 0xe5e7eb, plug: 'xt30' }
   },
   canopies: {
     air: { c: 0xf1f3f5, h: 0.0125, w: 0.0125, bridge: true },
@@ -4087,11 +4103,15 @@ function makeWhoopMesh(p, sp, tn) {
   // the floor of its cage 13.3 mm down.
   const FM = FL.mesh ? meshGeometry(FL.mesh) : null,
     FT = 0.004;
+  // The other Air frames (Champion, Air75) are drawn in the same shape as that model, to their published sizes: the ring's top is level
+  // with the posts the board sits on, the motor mount hangs `tall` below it on braces that sweep down and in.
   const ring = !!FL.ring,
-    ringR = ring ? Math.min(p.rDuct, R + 0.0019) : p.rDuct,
-    ringY = 0.0072,
-    yM = FM ? FT - 0.0124 : ring ? -0.0056 : 0,
-    post = FM ? 0.0178 : 0.0184;
+    ringH = FL.ringH || 0.0038,
+    ringR = ring ? (FL.ringD ? FL.ringD / 2 : Math.min(p.rDuct, R + 0.0019)) : p.rDuct,
+    ringY = 0.0044 - ringH / 2,
+    hubT = FL.thin ? 0.0009 : 0.0014,
+    yM = FM ? FT - 0.0124 : ring ? ringY + ringH / 2 + 0.0006 - (FL.tall || 0.0145) + hubT + 0.0008 : 0,
+    post = FM ? 0.0178 : ((FL.fcSq || 0.026) * Math.SQRT2) / 2;
   // one blade: a swept, tapered outline, thin, twisted to its pitch
   const blade = (() => {
     const sh = new THREE.Shape(),
@@ -4116,9 +4136,9 @@ function makeWhoopMesh(p, sp, tn) {
     if (FM) {
       /* rings, braces and hub are in the frame model */
     } else if (ring) {
-      // Air style: a slim ring at prop height; braces sweep down and in to the motor mount below it
-      at(new THREE.Mesh(new THREE.CylinderGeometry(ringR, ringR * 0.99, 0.0038, 40, 1, true), ductMat), ringY);
-      for (const dy of [0.0019, -0.0019]) {
+      // Air style: a slim ring round the prop; braces sweep down from it and curve in to the motor mount below
+      at(new THREE.Mesh(new THREE.CylinderGeometry(ringR, ringR * 0.99, ringH, 40, 1, true), ductMat), ringY);
+      for (const dy of [ringH / 2, -ringH / 2]) {
         const lip = at(
           new THREE.Mesh(new THREE.TorusGeometry(dy > 0 ? ringR : ringR * 0.99, wall * (dy > 0 ? 1 : 0.7), 8, 40), frameMat),
           ringY + dy
@@ -4126,25 +4146,26 @@ function makeWhoopMesh(p, sp, tn) {
         lip.rotation.x = Math.PI / 2;
       }
       const nb = FL.braces || 4,
-        a0 = Math.atan2(m.pos.x, m.pos.z) + (nb === 3 ? Math.PI : Math.PI / 4);
+        a0 = Math.atan2(m.pos.x, m.pos.z) + (nb % 2 ? Math.PI : Math.PI / nb),
+        hubR = bellR + (FL.thin ? 0.0006 : 0.0012),
+        yB = yM - 0.0008 - hubT / 2;
       for (let k = 0; k < nb; k++) {
         const a = a0 + (k / nb) * Math.PI * 2,
           sx = Math.sin(a),
           cz = Math.cos(a),
-          top = { x: m.pos.x + sx * ringR * 0.99, y: ringY - 0.0019, z: m.pos.z + cz * ringR * 0.99 },
-          knee = { x: m.pos.x + sx * ringR * 0.8, y: yM + 0.0012, z: m.pos.z + cz * ringR * 0.8 },
-          bot = { x: m.pos.x + sx * (bellR + 0.0012), y: yM - 0.0012, z: m.pos.z + cz * (bellR + 0.0012) };
-        g.add(pipeMesh(top, knee, 0.00065, frameMat));
-        g.add(pipeMesh(knee, bot, 0.0007, frameMat));
+          P0 = [ringR * 0.99, ringY - ringH / 2],
+          P1 = [ringR * 1.0, yB],
+          P2 = [hubR, yB];
+        let prev = null;
+        for (let i = 0; i <= 6; i++) {
+          const t = i / 6,
+            r = (1 - t) * (1 - t) * P0[0] + 2 * t * (1 - t) * P1[0] + t * t * P2[0],
+            y = (1 - t) * (1 - t) * P0[1] + 2 * t * (1 - t) * P1[1] + t * t * P2[1],
+            pt = { x: m.pos.x + sx * r, y, z: m.pos.z + cz * r };
+          if (prev) g.add(pipeMesh(prev, pt, FL.thin ? 0.00055 : 0.0007, frameMat));
+          prev = pt;
+        }
       }
-      for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * Math.PI * 2;
-        at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.0006, 6), steel), yM - 0.0023).position.set(
-          m.pos.x + Math.sin(a) * 0.0033,
-          yM - 0.0023,
-          m.pos.z + Math.cos(a) * 0.0033
-        );
-      } // the three motor screws
     } else if (FL.fractal) {
       // Fractal (the owner's photos, 2026-11-20): a separate thin nylon ring round each prop on four slim spokes down to the motor mount
       const pY = 0.0018 + bellH * 1.22,
@@ -4184,7 +4205,10 @@ function makeWhoopMesh(p, sp, tn) {
         g.add(st);
       } // struts to the motor mount
     }
-    if (!FM) at(new THREE.Mesh(new THREE.CylinderGeometry(bellR + 0.0012, bellR + 0.0012, 0.0014, 16), frameMat), yM - 0.0015); // motor mount
+    if (!FM) {
+      const hr = bellR + (FL.thin ? 0.0006 : 0.0012);
+      at(new THREE.Mesh(new THREE.CylinderGeometry(hr, hr, hubT, 16), frameMat), yM - 0.0008 - hubT / 2); // motor mount
+    }
     at(new THREE.Mesh(new THREE.CylinderGeometry(statD / 2, statD / 2, statH + 0.001, 12), copper), yM + 0.0002 + statH / 2); // windings showing under the bell
     at(new THREE.Mesh(new THREE.CylinderGeometry(bellR, bellR, bellH * 0.55, 18), bellMat), yM + 0.0012 + bellH * 0.72);
     at(new THREE.Mesh(new THREE.CylinderGeometry(bellR + 0.0001, bellR + 0.0001, bellH * 0.12, 18), steel), yM + 0.0012 + bellH * 0.42); // the bright band at the bell's base                          // bell
@@ -4194,11 +4218,12 @@ function makeWhoopMesh(p, sp, tn) {
         s1 = FT - 0.001;
       at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, s1 - s0, 6), steel), (s0 + s1) / 2);
     } // shaft up to the prop
-    else
-      at(
-        new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, ring ? 0.0075 : 0.004, 6), steel),
-        yM + 0.0012 + bellH * 1.3 + (ring ? 0.0015 : 0)
-      ); // shaft
+    else if (ring) {
+      const s0 = yM + 0.0012 + bellH * 1.08,
+        s1 = ringY + 0.0006;
+      if (s1 > s0 + 0.0002) at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, s1 - s0, 6), steel), (s0 + s1) / 2);
+    } // the 1 mm shaft, from the bell to the prop's hub
+    else at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.004, 6), steel), yM + 0.0012 + bellH * 1.3); // shaft
     const pg = new THREE.Group();
     pg.position.set(m.pos.x, FM ? FT - 0.0022 : ring ? ringY - 0.0006 : 0.0018 + bellH * 1.22, m.pos.z);
     pg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.0023, 0.0022, 10), propMat)); // hub
@@ -4263,22 +4288,14 @@ function makeWhoopMesh(p, sp, tn) {
       ]) {
         const d = Math.hypot(p.motors[0].pos.x, p.motors[0].pos.z) / Math.SQRT2,
           gap = Math.max(0.0012, (d - ringR) * 2 + 0.0012);
-        add(new THREE.Mesh(new THREE.BoxGeometry(x ? 0.003 : gap, 0.0038, x ? gap : 0.003), frameMat), x * d, ringY, z * d); // the web joining two neighbouring rings
-        add(
-          new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0019, ringY + 0.0005, 10), frameMat),
-          x * post,
-          (ringY - 0.0045) / 2 + 0.0022,
-          z * post
-        ); // post
-        g.add(pipeMesh({ x: x * post, y: 0.0028, z: z * post }, { x: x * d, y: ringY - 0.001, z: z * d }, 0.0009, frameMat));
-        add(
-          new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 0.0016, 8), std(0xd9c9a3, { roughness: 0.85 })),
-          x * post,
-          0.0046,
-          z * post
-        ); // grommet
-        add(new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.0009, 8), steel), x * post, 0.0066, z * post);
-      } // screw head
+        add(new THREE.Mesh(new THREE.BoxGeometry(x ? 0.003 : gap, ringH, x ? gap : 0.003), frameMat), x * d, ringY, z * d); // the web joining two neighbouring rings
+        if (FL.fc3 && z < 0) continue; // three posts: the board floats at the front
+        const pb = ringY - ringH / 2,
+          pt = 0.0047;
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0018, pt - pb, 10), frameMat), x * post, (pt + pb) / 2, z * post); // post, up to the board
+        g.add(pipeMesh({ x: x * post, y: ringY, z: z * post }, { x: x * d, y: ringY, z: z * d }, 0.0009, frameMat));
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0008, 8), steel), x * post, 0.0056, z * post); // screw head
+      }
     if (FM)
       for (const [x, z] of [
         [0, 1],
@@ -4292,14 +4309,15 @@ function makeWhoopMesh(p, sp, tn) {
       for (const m of p.motors)
         g.add(
           pipeMesh(
-            { x: m.pos.x * 0.2, y: 0.0024, z: m.pos.z * 0.2 },
-            { x: m.pos.x - Math.sign(m.pos.x) * ringR * 0.72, y: ringY - 0.0016, z: m.pos.z - Math.sign(m.pos.z) * ringR * 0.72 },
+            { x: m.pos.x * 0.2, y: ringY - 0.0012, z: m.pos.z * 0.2 },
+            { x: m.pos.x - Math.sign(m.pos.x) * ringR * 0.72, y: ringY - 0.0012, z: m.pos.z - Math.sign(m.pos.z) * ringR * 0.72 },
             0.0008,
             frameMat
           )
         ); // the X under the board
     const bd = add(new THREE.Mesh(new THREE.BoxGeometry(0.0262, 0.001, 0.0262), pcb), 0, (FM ? FT + 0.001 : 0.0052) - 0.0005, 0);
     bd.rotation.y = Math.PI / 4; // the board, a diamond
+    if (FL.fcSq) bd.scale.set(FL.fcSq / 0.026, 1, FL.fcSq / 0.026);
     chip(0, 0.002, 0.0062, 0.0062);
     chip(-0.0062, -0.0018, 0.0034, 0.0044, 0x23262c);
     chip(0.006, -0.002, 0.0036, 0.003, 0x8a8f98, 0.0013);
@@ -4465,7 +4483,7 @@ function makeWhoopMesh(p, sp, tn) {
   cb.position.y = -0.004;
   if (!printed) cam.add(cb); // (the printed canopy has its own camera plate)
   // antenna: a thick black base rising at the back with a thin whip
-  const az = fr ? 0.013 : ring && CL.bridge ? post * 0.8 : CL.w * 0.55,
+  const az = fr ? 0.017 : ring && CL.bridge ? post * 0.8 : CL.w * 0.55,
     a0 = { x: 0, y: fr ? 0.004 : 0.0045 + CL.h * 0.5, z: az },
     a1 = { x: 0, y: 0.0045 + CL.h * 1.3, z: az + 0.011 },
     a2 = { x: 0, y: 0.0045 + CL.h * 1.95, z: az + 0.021 };
@@ -4498,8 +4516,10 @@ function makeWhoopMesh(p, sp, tn) {
     bl = BL.d[0] / 1000 - shell,
     bw = BL.d[1] / 1000,
     bh = BL.d[2] / 1000;
-  const by = FM ? FT - 0.0133 + bh / 2 : -0.0035 - bh / 2,
-    bz = -0.025 + bl / 2; // the front end under the front of the frame, the rest out the back
+  // under the middle of the frame, plug to the back (a 300 mAh pack is about as long as a 65 mm frame, so it shows a little at both ends);
+  // on the drawn Air frames it lies in the slot between the motors, its underside just above their mounts
+  const by = FM ? FT - 0.0133 + bh / 2 : ring ? Math.min(-0.001 - bh / 2, yM - 0.0008 - hubT + 0.0004 + bh / 2) : -0.0035 - bh / 2,
+    bz = 0.003 - (bl + shell) / 2 + bl / 2;
   const pouch = (w, h, l, c, o = {}) => {
     const r = Math.min(w, h) * 0.32,
       sh = new THREE.Shape();
@@ -4569,7 +4589,20 @@ function makeWhoopMesh(p, sp, tn) {
       z0 + 0.018
     );
   }
-  if (!FM)
+  if (fr) {
+    // Fractal: a printed TPU strap at the front (one piece with the camera mount) and one at the rear (the antenna stands in it)
+    const tpu = std(0x7b2fbf, { roughness: 0.7, transparent: true, opacity: 0.85 });
+    for (const z of [-0.015, 0.017]) {
+      add(new THREE.Mesh(new THREE.BoxGeometry(bw + 0.0024, 0.001, 0.005), tpu), 0, by - bh / 2 - 0.0005, z);
+      for (const sx of [-1, 1])
+        add(
+          new THREE.Mesh(new THREE.BoxGeometry(0.0011, -0.0022 - (by - bh / 2) + 0.001, 0.005), tpu),
+          sx * (bw / 2 + 0.0007),
+          (by - bh / 2 - 0.0022) / 2 - 0.0005,
+          z
+        );
+    }
+  } else if (!FM && !ring)
     for (const sx of [-1, 1])
       add(new THREE.Mesh(new THREE.BoxGeometry(0.0012, bh + 0.002, 0.004), frameMat), sx * (bw / 2 + 0.0008), by + 0.0008, 0.002); // battery holder rails
   if (ring && !FM)

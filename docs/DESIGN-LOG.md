@@ -1927,3 +1927,14 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   the whole flight is left out when 3D mode was on at any point, upright tricks included (a 3D whoop flies differently, and one
   pilot's 3D flying should not shape everyone's rules); the study tools can still read them. **Open**: say if you meant only the
   from-inverted calls should be left out, or the opposite (that 3D data is fine to count).
+- **The whoop models against the real parts** (owner, same day, with two screenshots: "the champion is weird, it has strange spacers,
+  the real one does not, the fractal has a battery jutting out. do a big scan for reference images … ensure all of our frames and parts
+  are reviewed for accuracy"). **Said plainly to the owner**: no picture could be opened from here (image downloads fail in the cloud
+  session), so the pass used the makers' published text and the Air65's own STL. **Done**: the Champion redrawn to its published size
+  (13.2 mm tall, not 17; 33 mm ducts; 3 curved braces; thin mounts; three board posts, none at the front; no grommet cylinders, knees or
+  long bare shafts); the Air75 the same way (15.6 mm, 6 braces); every pack centred under its frame instead of hanging out the back;
+  the Fractal's pack in two TPU straps; motor bell colours and two pack sizes as sold. **Decided by Claude**: "spacers" was read as the
+  knee-jointed braces, the grommet cylinders under the board and the long bare shafts; look only, no weights touched. **Found, not
+  changed**: many part weights differ from the makers' (motors lighter, several frames and packs heavier); moving them changes how every
+  build flies. **Open, the owner's**: photos of the Champion (top, side, underside) and of his Fractal's underside, to check shapes by
+  eye; whether to move the part weights to the published ones and re-check the builds' totals.
