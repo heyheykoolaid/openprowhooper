@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -1107,6 +1107,31 @@ build served only flights whose pilot had opted in; now only a pilot who unticks
 signature, so tools/evidence.js counts them as votes, pooled three deep. `REVIEW=0` on the relay closes it; an older relay answers
 /review as a bad upload and the hub says the queue opens once the relay is updated. **Redeploy the relay.** Not checked end to end
 against a live relay with real flights (the relay's rules and the hub's rendering are tested separately).
+
+**The Review queue on one screen** (owner, 2026-12-07: "it had to load each map … a preview window where you could just view each trick
+on the same screen … and review them right there", then "stay until you press next, yes, grade, replace for now, keep the old in check";
+src/hubq.js after hub.js, `HQ`, `window.__pw.hq`; test/hubq.js): the hub's **Review queue** section is flashcards: no map loads. The list
+(left, `hqList` / `hqSort`: moments on one map together, answered ones kept so Previous works), a **preview** (middle), the context
+(right: why it is here, who said what, `tellApart`, the book's text and its prowhooper.com link). **The preview** is its own small
+renderer (`hqRenderer`) drawing a plain copy of the flight's map (`hqScene`: `jgWorld(map)`'s pieces through `visMesh`, merged by material
+and 64 m patch, a flat ground and sky colour per theme (`HQ_LOOK`), one hemisphere and one sun light; no backdrop, zones, graffiti, glow,
+shadows or weather; the last `HQ_SCENES` 3 maps kept, the last `HQ_TRACES` 6 flights unpacked), with the camera driven by the trace
+(`hqRowAt`; FPV at the lens with the flight's own camera tilt and field of view from `p.camTilt` / `summary.feel`, or chase with the whoop
+drawn twice size), the sticks (`drawSticks`), and a bar showing where the call sits in the clip (`hqWindow`: the call or the pilots' span,
+`HQ_LEAD` 1.6 s before to `HQ_TAIL` 1.3 s after, a Q press the 4 s before it, 12 s at most). Replay, pause, speed 1 / ½ / ¼, camera, sticks.
+**The question** depends on the row (`hqAsk`): a game call ("The game called X here. Was it?": ✓ Yes, X / It was <a name pilots gave> /
+✗ No, it was… / Not a trick), pilots' labels where the game called nothing (✓ each name / It was… / Not a trick), a Q press (It was…).
+After a trick is named an optional grade row (clean / sloppy / bump / crash). **Nothing moves on by itself**: the answer sits there,
+changeable, until **Next** (`hqGo` → `hqCommit`), which builds reviewer labels in the shapes the full player sends for the same clicks
+(`hqLabels`, `hqPkg`: `via 'review'` on a call or a PILOTS SAY maybe, `'review-added'` for a Q press; "nothing there" on a Q press sends
+nothing) and hands them to `hubDeferPkg` (split out of `hubDefer`): sent 10 s later, ↶ Undo / Z takes it back and clears the answer
+(`hqUndone`); the moment is marked in `deskQDone` / `hubDone` / `hubDay` as the player does; changing an answer already sent sends a new
+label (a person's newest word counts). Skip = Next with no answer. Keys: Y, N, 1-4, → / Enter / K, ←, R, Space, S, C, V, Z.
+**The old queue is kept** (owner): "Use the old queue" / "▶ Use the preview queue" (`store 'hubQOld'`, `hqOn()`), and **Open in the full
+player** on every moment (adding a trick at a time of your choosing, moving or stretching a call, combos: `hubOpenItem`, which reloads
+into the map as before). Flights on a pilot's own layout are shown on the official map (as the queue always opened them). Checked in a
+headless browser with real flights on Haunt, Moose and Clappy (each map built once, answers, grade, Undo, Next, the label sent, a
+narrow window); **not used by hand**; the first moment on a big map takes a second or two to build.
 
 **Review badges** (owner, 2026-11-20; `BADGE_TIERS` / `badgeHtml` / `badgesLoad` in hub.js, `badgeAdd` / `reviewMoments` in
 tools/dropoff-worker.mjs, tools/badges.js, test/badges.js): a pixel Skittle next to a pilot's name by reviews made: 25 Red, 50 Orange,

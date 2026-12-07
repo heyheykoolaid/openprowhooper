@@ -1833,3 +1833,12 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   **Decided by Claude in the proposal**: flashcard flow as the default with the list secondary; earlier pilots' answers stay visible
   (the cred idea that would hide them is pinned). **Open, the owner's**: answer-then-auto-advance or stay until Next; whether grading
   is asked at all here; whether the loop starts paused on phones; the two questions above (replace or beside; other sections).
+- **Built** (owner, same day: "1 stay until you press next, yes, grade, 3, replace for now, keep the old in check in case we don't like the
+  new one"): the Review queue is the one-screen preview queue by default; the answer stays on screen until Next; a grade row follows a
+  named trick; the old queue is one click away ("Use the old queue") and every moment has "Open in the full player". **Decided by Claude**:
+  Next is what commits an answer (then the usual 10 s Undo), so an answer can be changed freely before it; Undo also clears the answer in
+  hand, so moving on cannot send it again unasked; "nothing there" on a Q press sends nothing; a clip runs from 1.6 s before the call to
+  1.3 s after; the preview keeps the last three maps in memory; flights flown on a pilot's own layout play on the official map (as
+  before); the filter bar stays as it was (chips not built). **Not built**: the same preview for My answers, Disagreements and Per trick
+  (not answered); hiding earlier pilots' answers. **Open**: the owner's go with it by hand; clip lengths; whether the plain picture is
+  enough to judge wall and gap tricks.

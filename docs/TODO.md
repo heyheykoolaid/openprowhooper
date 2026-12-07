@@ -119,6 +119,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - Clappy Park's new look (2026-11-27): the shade, the haze, the eight shop names (Clappy Cafe, Ramen, Boba Tea, Books, Flowers,
   Arcade, Whoop Shop, Laundry), the fountain, the bus stop, the parked cars. Shop names and the cloud count are easy to change.
 - Confirm the Review queue fills for a second pilot after the last relay deploy (and that a verdict arrives as a vote).
+- **The Review queue on one screen** (2026-12-07): go through a few moments by hand (the preview, Y / N, the grade, Next, Undo). Say
+  if the old queue can go, if the clips are the right length, and whether My answers, Disagreements and Per trick should use the same
+  preview. `weekly-run.cmd` still does not run the board verification (offered).
 - **Koolaid School Haunt** (public since 2026-11-29, in Slackvegan City's slot; lo-fi dusk, graffiti, string lights, neon; the drips
   were removed): one paced distance (red slide to red slide) would settle the scale; say if dusk is right, and whether Slackvegan
   comes back. A news line for pilots?

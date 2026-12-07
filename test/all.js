@@ -53,6 +53,7 @@ const checks = [
   ['Orbits vs trippies round real trees (fast nose-down orbits, thick trunks)', () => { const o = run('orbits.js'); const m = o.match(/(\d+)\/(\d+) orbit checks/); return m && m[1] === m[2] ? null : o; }],
   ['Slackvegan City\'s subway: down the stairs, platforms, through the train', () => { const o = run('subway.js'); const m = o.match(/(\d+)\/(\d+) subway checks/); return m && m[1] === m[2] ? null : o; }],
   ['Battery life, brown-out and which packs fit which whoop', () => { const o = run('battery.js'); const m = o.match(/(\d+)\/(\d+) battery checks/); return m && m[1] === m[2] ? null : o; }],
+  ['the Review queue on one screen: questions, labels, clips', () => { const o = run('hubq.js'); const m = o.match(/(\d+)\/(\d+) review queue screen checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor helpers: set, added, turned off; the relay cleans them alike', () => { const o = run('helpers.js'); const m = o.match(/(\d+)\/(\d+) helper checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor layer: move, turn, scale, remove, add; tags and colliders follow', () => { const o = run('mapedit.js'); const m = o.match(/(\d+)\/(\d+) map edit checks/); return m && m[1] === m[2] ? null : o; }],
   ['Maverick Loop judged by its top (upright and backward over it, never on its back)', () => { const o = run('maverick.js'); const m = o.match(/(\d+)\/(\d+) maverick checks/); return m && m[1] === m[2] ? null : o; }],

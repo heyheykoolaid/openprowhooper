@@ -456,6 +456,7 @@ function hubItems(sec) {
         at: (desk.list.find(x => x.file === q.file) || {}).at,
         done: false,
         people: hubPeople(i.id, q.t),
+        q,
         open: () => deskQOpen(q)
       });
     }
@@ -728,6 +729,7 @@ function hubRender() {
             .join('')
         : '<p class="note">No feedback in the last 7 days.</p>'
       : `<p class="note">${esc(desk.fbMsg || (HUB.busy.feedback ? 'Loading…' : 'Save your owner key in Options → Owner.'))}</p>`;
+  else if (sec.id === 'queue' && hqOn() && desk.list) body = hqHtml(items, all);
   else {
     const trickPick =
       sec.id === 'trick'
@@ -745,12 +747,17 @@ function hubRender() {
       .join('');
     body =
       trickPick +
+      (sec.id === 'queue'
+        ? '<div class="row"><button data-hq="new" class="ghost" title="One moment at a time, played right here: no map loads">▶ Use the preview queue</button></div>'
+        : '') +
       (all.length ? hubFilterBar(all) : '') +
       `<div class="hubList" id="hubList">${rows || `<p class="note">${esc(HUB.msg[sec.id] || (HUB.busy[sec.id] ? 'Loading…' : all.length ? 'Nothing matches the filters.' : sec.id === 'trick' && !HUB.trick ? 'Pick a trick above.' : sec.id === 'quick' ? 'Nothing to check in your last run.' : sec.id === 'mine' ? 'No runs yet: fly one (10 s or more) and it shows up here.' : sec.id === 'queue' ? 'All caught up: no moments waiting for a second opinion in the last few days of shared flights. Check back after more pilots have flown.' : 'Nothing here right now.'))}</p>`}</div>`;
   }
   el.innerHTML = `<div class="hubTop"><h2>Review Hub</h2><span class="note hubMe">${pilotName() ? badgeLine(pilotName()) + ' · ' : ''}You judged <b>${q.n}</b> today</span>${pend ? `<button data-hub="undo" class="ghost" title="Take back your verdicts on ${esc(pend.title)} before they are sent">↶ Undo ${esc(pend.title.slice(0, 30))} (${Math.max(0, Math.ceil((pend.due - Date.now()) / 1000))} s)</button>` : ''}<button data-hub="close">Back</button></div>
-    <div class="hubCols"><div class="hubSide">${side}</div><div class="hubMain"><p class="note">${esc(sec.hint)}</p>${body}
-    <p class="note hubKeys">In the player: <kbd>Y</kbd> yes, the call that is playing · <kbd>N</kbd> not a trick · <kbd>Shift</kbd>+<kbd>→</kbd> next · <kbd>Shift</kbd>+<kbd>←</kbd> previous · <kbd>Esc</kbd> back here${owner ? '' : ''}</p></div></div>`;
+    <div class="hubCols"><div class="hubSide">${side}</div><div class="hubMain">${sec.id === 'queue' && hqOn() && desk.list && HQ.list.length ? '' : `<p class="note">${esc(sec.hint)}</p>`}${body}
+    <p class="note hubKeys ${sec.id === 'queue' && hqOn() ? 'hide' : ''}">In the player: <kbd>Y</kbd> yes, the call that is playing · <kbd>N</kbd> not a trick · <kbd>Shift</kbd>+<kbd>→</kbd> next · <kbd>Shift</kbd>+<kbd>←</kbd> previous · <kbd>Esc</kbd> back here${owner ? '' : ''}</p></div></div>`;
+  el.classList.toggle('wide', sec.id === 'queue' && hqOn() && !!desk.list);
+  hqMount();
   const L = $('#hubList');
   if (L) {
     L.scrollTop = HUB.scroll[sec.id] || 0;
@@ -906,16 +913,18 @@ async function hubOpenBoard(e) {
 function hubDefer() {
   const pkg = reviewerBuild();
   if (!pkg) return;
-  const N = HUB.nav || {},
-    key = N.key || 'x',
-    title = N.title || 'this run';
+  const N = HUB.nav || {};
+  hubDeferPkg(N.key || 'x', N.title || 'this run', pkg);
+}
+// reviewer labels that wait 10 s before they are sent, so Undo can take them back (the player's Done, and the preview queue's Next)
+function hubDeferPkg(key, title, pkg) {
   const p = { key, title, pkg, due: Date.now() + HUB_UNDO_S * 1000 };
   p.timer = setTimeout(async () => {
     HUB.pending = HUB.pending.filter(x => x !== p);
     const st = await reviewerSend(pkg, true);
     HUB.log.unshift({ key, title, st, at: Date.now() });
     HUB.log = HUB.log.slice(0, 10);
-    if (!$('#hubScreen').classList.contains('hide')) hubRender();
+    if (!$('#hubScreen').classList.contains('hide')) hqSoftRender();
   }, HUB_UNDO_S * 1000);
   HUB.pending.push(p);
   clearInterval(HUB.tick);
@@ -950,6 +959,7 @@ function hubUndo() {
     store.set('judgeDone', JG.done);
   }
   flash(`<b>TAKEN BACK</b><small>nothing was sent for ${esc(p.title)}</small>`, 'near');
+  hqUndone(p.key, p.title);
   hubRender();
 }
 
@@ -1104,7 +1114,9 @@ window.__pw.hub = {
   mine: () => hubLoadMine(),
   guest: (rows, events, of) => guestOpen(rows, events, of, true),
   answersLog: (f, st, info, labels) => answersLog(f, st, info, labels),
-  answersChange: (id, v) => answersChange(id, v)
+  answersChange: (id, v) => answersChange(id, v),
+  desk: () => desk,
+  render: () => hubRender()
 };
 
 // ============================================================ Review badges (owner, 2026-11-20): pixel Skittles by reviews
