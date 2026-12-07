@@ -146,6 +146,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Try the new Garage** (2026-12-07): the tabs, part cards, the rates curve (drag the points; your stick should show as a dot with a
   radio plugged in), My setups and a setup code sent to another pilot. Say whether the Freestyle / Race / Cinematic rates and the weight
   bands are right, whether builds and saved rates should fold into setups, and whether you still want the Test hover.
-- **Whoop models** (2026-12-07): look at the Champion, Air75 and Fractal in the Garage; send photos (Champion top / side / underside, your
-  Fractal's underside with a pack in) if a shape is still off. Part weights are the makers' figures since 2026-12-07: fly the Air65 and a 2S build and say if
+- **Whoop models** (2026-12-07): the Champion is redrawn from your photos and the Air75 follows it; look at both and the see-through
+  frame switch in the Garage. Still wanted: the Fractal 65 / 75 photos (underside with a pack in, how a duct meets the plate, the two side
+  by side); say if you want your clear printed canopy as a third canopy choice. Part weights are the makers' figures since 2026-12-07: fly the Air65 and a 2S build and say if
   hover or punch feels off (a Feel Lab refit against the logs is the next step if so).

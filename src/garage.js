@@ -253,7 +253,9 @@ function garWhoopHtml() {
           k =>
             `<label title="${k} colour"><input type="color" data-look="${k}" value="${/^#[0-9a-f]{6}$/i.test(look[k] || '') ? look[k] : hex(dflt[k])}">${k}</label>`
         )
-        .join('')}${spec.look ? '<button id="gLookReset" class="ghost" title="Back to the parts\' own colours">reset</button>' : ''}</div>`
+        .join(
+          ''
+        )}<label title="The frame as clear tinted plastic"><input type="checkbox" id="gClear" ${look.clear ? 'checked' : ''}> see-through frame</label>${spec.look ? '<button id="gLookReset" class="ghost" title="Back to the parts\' own colours">reset</button>' : ''}</div>`
     )}
     <p class="oNote gLoose">Part numbers are estimates from spec sheets and a few Blackbox logs; the bands on the left are where real whoops sit.</p>`;
 }
@@ -809,6 +811,7 @@ function garSetupClean(j) {
     const l = {};
     for (const k of ['frame', 'canopy', 'props'])
       if (typeof j.spec.look[k] === 'string' && /^#[0-9a-f]{6}$/i.test(j.spec.look[k])) l[k] = j.spec.look[k];
+    if (j.spec.look.clear === true) l.clear = true;
     if (Object.keys(l).length) sp.look = l;
   }
   const t = j.tune,

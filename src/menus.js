@@ -1007,6 +1007,15 @@ document.addEventListener('change', e => {
     buildDroneMesh();
     renderGarage();
   }
+  if (t.id === 'gClear') {
+    spec.look = { ...(spec.look || {}) };
+    if (t.checked) spec.look.clear = true;
+    else delete spec.look.clear;
+    if (!Object.keys(spec.look).length) delete spec.look;
+    store.set('spec', spec);
+    buildDroneMesh();
+    garagePreviewRefresh();
+  }
   if (t.dataset.look) {
     spec.look = { ...(spec.look || {}), [t.dataset.look]: t.value };
     store.set('spec', spec);

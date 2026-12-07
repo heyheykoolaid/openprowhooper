@@ -914,6 +914,17 @@ STL already in the game. Ask the owner for photos before another pass on shapes.
   quadratic curve in 6 pipe pieces; no knee, no screw heads under the mount), the shaft only from bell to prop, posts up to the board's
   underside (no grommet cylinders). **Champion**: 13.2 mm tall (it was drawn 17), 33 mm ducts (`ringD`) 3.8 mm tall, 3 braces, thin
   mounts (`thin`), **three board posts, none at the front** (`fc3`), 25.5 mm board (`fcSq`). **Air75**: 15.6 mm, ring 4.7 mm, 6 braces.
+- **The Champion from the owner's photos of the real frame** (2026-12-07, seven shots of a bare red frame beside a built quad; **this replaces
+  the Champion line above where they differ**; flags `flange`, `tri`, `ladder` on `WHOOP_LOOK.frames.air65champ`): each ring a thin band
+  with a flat rim (33 mm inside, 36.6 mm outside: 82.6 mm overall); the motor mount a small **triangle** with three screws on **three thin
+  hoops** that sweep down from the ring and in under the motor, one hoop pointing along the frame at the ring behind / in front; **four
+  board bosses** (front, rear, left, right; `fc3` is gone: the published "three posts" was wrong), each on two short arms to its rings;
+  a little triangular tab outside the front and rear boss; a round bulge joining the front and rear ring on each side; the pack in a
+  **ladder cage** (two rails and four rungs under it, two rails at ring height, uprights, links to the bosses), its floor 1.7 mm above
+  the feet. **Air75** has the same rim, bosses, bulges and cage with its own six braces and round mount (owner: "the air frame should be
+  similar"; no photo of one). His canopy is a clear printed one, not the Beast Brain: not drawn.
+- **See-through frame** (owner, same day; `spec.look.clear`, `#gClear` in the Garage's Colours row, handled in menus.js, kept by
+  `garSetupClean`): any frame drawn as clear tinted plastic (opacity 0.36, glossy, no depth write), the Air65's STL too.
 - **The pack lies under the middle of the frame** on every frame (it started 25 mm ahead of centre and ran out the back: a 300 mAh pack
   stood 2 cm behind the ducts): centred 3 mm aft, plug to the back; on the drawn Air frames in the slot just above the motor mounts.
   **Fractal**: two purple printed TPU straps (front and rear; the maker lists "front and rear battery mounts"), the antenna in the rear one.

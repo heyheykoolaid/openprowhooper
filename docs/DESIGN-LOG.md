@@ -1946,3 +1946,16 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   (5 % less roll inertia); the 75 mm 1S and the 2S builds are noticeably heavier (the 85 mm by 5.9 g, thrust to weight 5.7 -> 5.2).
   **Not done**: refitting Weight 90 %, prop grip and battery drain against the Blackbox logs with the new weights. **Open**: the owner's
   feel after flying; a refit if hover or punch now reads off.
+
+## 2026-12-07: the Champion from the owner's photos; a see-through frame
+The owner sent seven photos of a real Air65 Champion (a bare red frame beside a built quad: above, below, front-on, side-on, three-quarter,
+in hand): "do these help with the champion? it's a different canopy than the beastbrain, but you got that right". They showed four things
+the text-only pass had wrong: the motor mount is a small triangle with three screws, not a disc; the board stands on four bosses, not
+three; the pack sits in a ladder cage, not two hoops; and the rings have a flat rim that makes them 36.6 mm outside (which is where the
+published 82.6 mm comes from). Also new: a triangular tab outside the front and rear boss, and a round bulge joining the front and rear
+ring on each side. Rebuilt from the photos (sizes scaled from the 46 mm motor spacing). Then, mid-work: "the air frame should be similar.
+can we have a check box to make the frame transparent? that looks so cool!" Read as: the Air75 (the other drawn Air frame; the Air65 is
+his own STL) takes the same outline, bosses and cage, keeping its six braces; and a "see-through frame" checkbox in the Garage's Colours
+row for any frame. **Open**: his clear printed canopy is not drawn (the Beast Brain stays the Air default); the hoops' exact angles are
+by eye; Fractal 65 / 75 photos are still to come; if "the air frame" meant something else about the Air65, say.
+
