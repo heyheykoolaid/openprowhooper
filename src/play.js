@@ -809,6 +809,7 @@ function onTrick(ev) {
     return;
   }
   const r = score.add(ev);
+  if (r && ev.inv3d) r.inv3d = true;
   if (ev.exec === 'CRASH') {
     comboEnd(true);
     flash(`<b>CRASH!</b><small>streak lost</small>`, 'crash');
@@ -836,7 +837,7 @@ function trickPop(r) {
   if (r.obsM < 1) mults.push(`same obstacle ×${r.obsM}`);
   if (r.streakM > 1.0001) mults.push(`streak ×${r.streakM.toFixed(2)}`);
   flash(
-    `<b>${r.name.toUpperCase()}</b>${r.draft ? '<small class="draftTag">new rule</small>' : ''}<div class="pRow"><span class="ex ${r.exec}">${r.exec}${r.clean !== undefined ? ' ' + r.clean + '%' : ''}</span><em>+${r.net}</em></div>${r.obstacle ? `<small>on ${r.obstacle}</small>` : ''}${mults.length ? `<small>${mults.join(' · ')}</small>` : ''}${r.kwadHit ? `<small class="kw">K.W.A.D. letter ${r.kwadHit}!</small>` : ''}`,
+    `<b>${r.inv3d ? '3D ' : ''}${r.name.toUpperCase()}</b>${r.draft ? '<small class="draftTag">new rule</small>' : ''}<div class="pRow"><span class="ex ${r.exec}">${r.exec}${r.clean !== undefined ? ' ' + r.clean + '%' : ''}</span><em>+${r.net}</em></div>${r.obstacle ? `<small>on ${r.obstacle}</small>` : ''}${mults.length ? `<small>${mults.join(' · ')}</small>` : ''}${r.kwadHit ? `<small class="kw">K.W.A.D. letter ${r.kwadHit}!</small>` : ''}`,
     r.exec
   );
   if (r.kwadHit) {
@@ -1036,6 +1037,7 @@ function detSnap(d, rc) {
   s.contactGround = d.contactGround;
   s.lastImpact = d.lastImpact;
   s.rc = rc;
+  s.m3d = tune.flightMode === '3d'; // 3D mode: the detector reads tricks flown from inverted in a mirrored frame
   return s;
 }
 function detArm(on) {

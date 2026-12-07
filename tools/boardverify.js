@@ -40,7 +40,7 @@ async function verify(p, day) {
   if (why) return { ok: false, why };
   if (!p.trace) return { ok: false, why: 'no replay was posted' };
   const rows = await FL.unpack(p.trace);
-  const R = replayTrace(rows, { camTilt: p.camTilt, world: worldOf(p.map) });
+  const R = replayTrace(rows, { mode3d: globalThis.Sim.flight3d(p), camTilt: p.camTilt, world: worldOf(p.map) });
   const now = R.events.filter(e => e.name !== 'near' && e.name !== 'Crash').map(e => ({ ...e, name: S.canonTrick(e.name) }));
   const then = (Array.isArray(p.events) ? p.events : []).filter(e => e && e.name && e.exec !== 'CRASH' && e.name !== 'Crash').map(e => ({ ...e, name: S.canonTrick(e.name) }));
   const used = new Set();

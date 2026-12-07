@@ -77,6 +77,7 @@ function recapEvent(ev) {
     obstacle: ev.obstacle || null,
     conf: ev.watch ? ev.watch.conf : null,
     fails: ev.watch ? ev.watch.fails : [],
+    inv3d: ev.inv3d || undefined,
     verdict: null,
     actual: null
   });
@@ -2439,7 +2440,12 @@ function quickReplica(i) {
   if (!rep) return;
   const det = rows => {
     try {
-      return S.replayTrace(rows, { world: activeWorld, camTilt: tune.camTilt, pilot: store.get('pilot', null) })
+      return S.replayTrace(rows, {
+        world: activeWorld,
+        camTilt: tune.camTilt,
+        pilot: store.get('pilot', null),
+        mode3d: tune.flightMode === '3d'
+      })
         .events.filter(x => x.name !== 'near' && x.name !== 'Crash')
         .map(x => x.name);
     } catch {

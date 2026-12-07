@@ -20,7 +20,7 @@ for (const a of args) if (!a.startsWith('--')) walk(a);
   const seen = new Set(), tally = {}; let secs = 0, changed = 0, calls = 0;
   const T = k => tally[k] = tally[k] || { then: 0, now: 0, lost: 0, gained: 0, unsure: 0, flagged: 0 };
   for (const p of flights) { if (seen.has(p.id)) continue; seen.add(p.id);
-    const rows = await FL.unpack(p.trace), R = replayTrace(rows, { camTilt: p.camTilt, world: worldOf(p.map, p.summary && p.summary.layout, p.summary && p.summary.official ? p.summary.official : undefined) });
+    const rows = await FL.unpack(p.trace), R = replayTrace(rows, { mode3d: globalThis.Sim.flight3d(p), camTilt: p.camTilt, world: worldOf(p.map, p.summary && p.summary.layout, p.summary && p.summary.official ? p.summary.official : undefined) });
     const now = R.events.filter(e => e.name !== 'near' && e.name !== 'Crash').map(e => ({ name: e.name, t: e.t })), then = (p.events || []).filter(e => !e.maybe).map(e => ({ ...e }));
     secs += rows.length / p.trace.hz; calls += then.length;
     // pair calls of the same name within 1.5 s

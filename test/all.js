@@ -55,6 +55,7 @@ const checks = [
   ['Battery life, brown-out and which packs fit which whoop', () => { const o = run('battery.js'); const m = o.match(/(\d+)\/(\d+) battery checks/); return m && m[1] === m[2] ? null : o; }],
   ['the Review queue on one screen: questions, labels, clips', () => { const o = run('hubq.js'); const m = o.match(/(\d+)\/(\d+) review queue screen checks/); return m && m[1] === m[2] ? null : o; }],
   ['combos in the labels: tiles cut between their tricks, order, chains', () => { const o = run('combos.js'); const m = o.match(/(\d+)\/(\d+) combo label checks/); return m && m[1] === m[2] ? null : o; }],
+  ['3D mode: tricks flown from inverted are read in a mirrored frame', () => { const o = run('mode3d.js'); const m = o.match(/(\d+)\/(\d+) 3D mode checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor helpers: set, added, turned off; the relay cleans them alike', () => { const o = run('helpers.js'); const m = o.match(/(\d+)\/(\d+) helper checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor layer: move, turn, scale, remove, add; tags and colliders follow', () => { const o = run('mapedit.js'); const m = o.match(/(\d+)\/(\d+) map edit checks/); return m && m[1] === m[2] ? null : o; }],
   ['Maverick Loop judged by its top (upright and backward over it, never on its back)', () => { const o = run('maverick.js'); const m = o.match(/(\d+)\/(\d+) maverick checks/); return m && m[1] === m[2] ? null : o; }],

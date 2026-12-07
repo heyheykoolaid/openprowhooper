@@ -8,7 +8,7 @@ const want = process.argv[2] || 'Barani', root = process.argv[3], ONLY = process
     const W = (S.MAPS[p.map] || S.MAPS.playground).build(), toks = [], cr = [], Pr = S.TrickDetector.prototype, ft = Pr.finishTok, tc = Pr.trackCrossings;
     Pr.finishTok = function (k) { const n0 = this.toks.length; ft.call(this, k); if (this.toks.length > n0) toks.push(this.toks[n0]); };
     Pr.trackCrossings = function (d, t) { const n = this.crossLog.length; tc.call(this, d, t); for (let i = n; i < this.crossLog.length; i++) cr.push(this.crossLog[i]); };
-    const R = S.replayTrace(rows, { world: W, camTilt: p.camTilt, pilot: p.profile || null }); Pr.finishTok = ft; Pr.trackCrossings = tc;
+    const R = S.replayTrace(rows, { mode3d: S.flight3d(p), world: W, camTilt: p.camTilt, pilot: p.profile || null }); Pr.finishTok = ft; Pr.trackCrossings = tc;
     const a = Math.min(l.repStart, l.t), b = Math.max(l.repStart, l.t);
     console.log(`\n== ${lf.flight} ${p.map} label ${a.toFixed(2)}..${b.toFixed(2)} (rel ${(a - T0).toFixed(2)}) verdict ${l.verdict} target ${l.target} via ${l.via} timed ${l.timed}`);
     for (const k of toks) if (k.t1 + T0 > a - 4 && k.t0 + T0 < b + 2) console.log(`tok ${k.ax}${k.dir > 0 ? '+' : '-'}${Math.round(k.raw)} ${k.inv > k.n * 0.5 ? 'INV' : ''} t ${(k.t0 + T0 - a).toFixed(2)}..${(k.t1 + T0 - a).toFixed(2)} inv ${k.inv}/${k.n}`);

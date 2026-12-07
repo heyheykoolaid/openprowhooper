@@ -1888,3 +1888,11 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   share as a code like map codes; (6) a **Test hover** in the preview: arm in a small empty room without leaving the Garage, so a rate or
   feel change is felt at once; (7) plain names and one-line help per setting as Options got, and a search box. **Open**: the owner's pick
   and order; whether PIDs / filters should be hidden behind an "expert" switch for most pilots.
+- **3D tricks from inverted** (owner asked what the ideas had been; nothing was on record but INVERTED and to-do item 7, and Claude said
+  so; four options offered: mirrored tricks, their value, 3D-only tricks, a 3D board). Owner: "Let's try 1, but only when 3d mode is on."
+  **Built**: in 3D mode, once the whoop has been held on its back for a second, the game reads everything turned over, so the same
+  rules call the belly-up twin of each trick; back after a second held upright. **Decided by Claude**: the twin is the same path flown
+  belly-up (an outside loop round the bar), not the path mirrored top to bottom; the same name and points as the upright trick, shown
+  as "3D <TRICK>", sharing its repeat ladder and counting for K.W.A.D.; a one-second hold each way; INVERTED seconds still pay beside it.
+  **Checked** by turning eight of the bot's flights over, not by flying real 3D physics. **Open, the owner's**: a bonus for the 3D
+  version (option 2); 3D-only tricks (3); a 3D board (4); whether the hold should be shorter; Metal Craft's read after flying it.

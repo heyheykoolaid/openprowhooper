@@ -2079,6 +2079,28 @@ Re-scored with these rules: Mo's trick score 13,193 -> 4,889; Metal Craft's INVE
 between). Posted board scores are not changed (they are what each game reported); board runs replayed in the flight viewer keep the points
 they were posted with (their sheet's base points). 10 s is a first pick: the owner may want less.
 
+## 3D mode: tricks flown from inverted count (owner, 2026-12-07: "let's try 1, but only when 3d mode is on"; `mirror3d`, `m3Of`, `m3Switch`, `M3_HOLD`, `M3_RATE`, `M3_Q`, `flight3d` in sim.js; test/mode3d.js)
+With reversible motors a whoop can hold itself upside down, and every trick has a twin flown from there (the same path belly-up: an
+outside loop round a bar, a roll from inverted to inverted). While 3D mode is on (`det.mode3d`; the game's snapshots carry `m3d`, so the
+worker gets it too) and the quad has been **held on its back** (armed, in the air, touching nothing, under `M3_RATE` 60 deg/s, up.y under
+`UP_BACK`, for `M3_HOLD` 1 s) the detector is handed the quad **turned half a turn about its nose** (`m3Of`: `q * M3_Q`, pitch and yaw
+rates the other way; sticks' pitch and yaw the other way, the throttle as reversed thrust `(0.5 - thr) * 2`; `camTilt` reads negative
+through an accessor), so every rule, the Watcher and the library read the twin as the trick itself. It goes back after 1 s held
+upright, or at once when 3D mode goes off. The frame only changes between moves (`!busy()`); what is remembered is turned with it
+(`m3Switch`: the attitude log's up.y, pitch and yaw integrals, each pass's `upY` / `upMin` / `latS`; rotations already read are used up).
+Calls made in the mirrored frame carry **`inv3d`**: the same book name, points and repeat ladder (a 3D Powerloop is a Powerloop for
+repeats and K.W.A.D.), shown as "3D POWERLOOP" in the call-out and kept on the review event. Outside 3D mode nothing changes (a `mode3d`
+that was never set costs one test a step). **Re-flying**: `replayTrace` takes `opts.mode3d` (or `rows.mode3d`, which tools/evidence.js
+sets from `S.flight3d(p)`: the flight's `summary.feel.flightMode` at its end or start, or its tune) and starts a window mirrored when its
+first row is on its back; tools/flights.js, signatures.js, probe-label.js, boardverify.js and the review's own re-fly pass it. Not passed:
+board-run and challenge re-flies in the game, tools/witness-data.js beyond evidence's rows. test/mode3d.js: eight of the bot's flights
+(Powerloop, Matty Flip, Split S, Roll, Flip, Juicy Flick, Inverted Yaw Spin, Maverick Loop) turned belly-up are called by the same name
+with `inv3d` in a 3D flight and not outside one; upright flights in 3D mode are unchanged. **Not flown with the real 3D physics** (the
+test turns recorded flights over; whether a whoop's reversed thrust, 0.55 of forward on ordinary props, can fly each twin is the pilot's
+to find), and the INVERTED seconds still run beside it. Known edges: a trick started within a second of flipping over is read in the old
+frame; tricks that hold still upside down for over a second mid-way (a slow Inverted Yaw Tracking, a long Inverted Rewind) can change
+frame half way.
+
 ## INVERTED (owner, 2026-11-25; 3D mode only; `InvertedTimer`, `INV_PTS`, `INV_UP`, `ScoreKeeper.inverted` in sim.js, `invTick` in play.js; test/inverted.js)
 "Every 1 second spent inverted while 3D is called INVERTED, and ticks 200 per second inverted without bumps or crash. No repeat
 penalty." In 3D mode (`tune.flightMode === '3d'`), armed, not crashed, touching nothing, with up.y under `INV_UP` -0.7 (within ~45 deg

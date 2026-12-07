@@ -44,7 +44,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    per step, no reload into the Training Room). Show me now flies the Big Square for the loop tricks (2026-11-21): check it by eye.
 6. ~~Disarm tricks~~ built 2026-11-21 (Disarm Flip / Roll / Spin, Dead Pirate Spin, Disarm Loop; test/disarm.js). Still to do: the bot
    flying them (Judge the Bot, Show me), Train steps, doubles.
-7. **3D mode scoring**: decide with 3D pilots which tricks count and what they are worth, and whether 3D gets its own board.
+7. **3D mode scoring**: tricks flown from inverted count in 3D mode since 2026-12-07 (same name and points, shown as "3D X"; test/mode3d.js).
+   Next: Metal Craft and other 3D pilots fly it; then a bonus for the 3D version, 3D-only tricks, and whether 3D gets its own board.
 8. ~~**Trick challenges and the trick board**~~ built 2026-11-23 (owner: 2 other pilots confirm, live at 200 points, a word list + the
    owner hides / renames / prices). **Redeploy the relay** for it to work. Confirmed ones go into the trick library (2026-11-23; 2 stays the number). Open: re-checking tries on
    the relay or in the weekly run; the knowledge bot flying them (it needs their motion and a family it knows).

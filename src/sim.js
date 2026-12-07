@@ -450,6 +450,10 @@
     UP_NEVER = -0.15, // never inverted: Cradle, Whiplash, Cinnamon Roll, a Jump Rope's top stay above this
     UP_INV = -0.3, // upside down: went past ~107 deg (a flip or roll's middle, a Side Loop's top, a token flown inverted)
     UP_BACK = -0.7; // on its back: within ~45 deg of flat upside-down (INVERTED points, Inverted Yaw Tracking, Uh-uh)
+  // 3D mode's mirrored frame (StreamDetector.mirror3d): held calm (under M3_RATE deg/s) on its back / upright this long switches it
+  const M3_HOLD = 1.0,
+    M3_RATE = 60,
+    M3_Q = qaxis(v3(0, 0, 1), Math.PI);
   const BROWNOUT = 2.9; // V a cell, under load (see Drone.step)
   function ocv1(soc, hv) {
     const tbl = [3.3, 3.5, 3.62, 3.68, 3.72, 3.76, 3.8, 3.85, 3.92, 4.02, 4.2];
@@ -5259,6 +5263,7 @@
       }
     }
     postStep(d) {
+      if (this.m3 && this.m3.on) d = this.m3Of(d);
       const pf = this.pendingFly;
       if (!pf) return;
       const away =
@@ -5322,6 +5327,7 @@
     }
     emit(ev) {
       ev.t = this.time;
+      if (this.m3 && this.m3.on && ev.name !== 'Crash' && ev.name !== 'near') ev.inv3d = true; // read in the mirrored frame (3D mode, flown from inverted)
       this.out.push(ev);
       if (ev.name !== 'near') {
         const tk = ev.toks && ev.toks.length ? Math.min(...ev.toks.map(k => k.t0)) : this.time - 2;
@@ -5601,6 +5607,8 @@
       this.crashSeen = false;
       this.nCross = 0;
       this.lastD = null;
+      if (this.m3) this.m3.on = false;
+      if (this.m3) this.m3.tInv = this.m3.tUp = 0;
       this.hmChain = [];
       this.liveTaps = true;
       this.camTilt = this.camTilt ?? 20;
@@ -7081,7 +7089,75 @@
       }
       return out;
     }
+    // ---- 3D mode: tricks flown from inverted (owner, 2026-12-07: "let's try 1, but only when 3d mode is on").
+    // With reversible motors a whoop can hold itself upside down, and every trick has a twin flown from there (an outside
+    // loop round a bar with the belly to the middle, a roll from inverted to inverted). While 3D mode is on and the quad has
+    // been HELD upside down (calm, in the air, `M3_HOLD` s), the detector is handed the quad turned half a turn about its
+    // nose: up is down, pitch and yaw rates and sticks change sign, the camera's tilt too, and the throttle is the reversed
+    // thrust. Every rule then reads the twin as the trick itself; the call carries `inv3d`. It goes back after `M3_HOLD` s
+    // held upright. The frame only changes between moves (nothing pending, nothing turning).
+    mirror3d(d, dt) {
+      if (d.m3d !== undefined) this.mode3d = d.m3d; // the game's snapshots say whether 3D mode is on
+      const M = this.m3 || (this.m3 = { on: false, tInv: 0, tUp: 0, rc: { thr: 0, roll: 0, pitch: 0, yaw: 0 } });
+      if (!this.mode3d && !M.on) return null;
+      const upY = d.up().y,
+        calm = d.armed && !d.crashed && !d.contactThisStep && len(d.w) * R2D < M3_RATE;
+      M.tInv = calm && upY < UP_BACK ? M.tInv + dt : 0;
+      M.tUp = calm && upY > UP_UPRIGHT ? M.tUp + dt : 0;
+      const want = this.mode3d && (M.on ? M.tUp < M3_HOLD : M.tInv >= M3_HOLD);
+      if (want !== M.on && (!this.mode3d || !this.busy())) this.m3Switch(want);
+      return M.on ? this.m3Of(d) : null;
+    }
+    m3Of(d) {
+      const s = Object.create(d);
+      s.q = qmul(d.q, M3_Q);
+      s.w = v3(-d.w.x, -d.w.y, d.w.z);
+      return s;
+    }
+    m3Switch(on) {
+      const M = this.m3 || (this.m3 = { on: false, tInv: 0, tUp: 0, rc: { thr: 0, roll: 0, pitch: 0, yaw: 0 } });
+      if (M.on === on) return;
+      M.on = on;
+      M.tInv = M.tUp = 0;
+      // what is remembered is turned with it: how upright it was, the pitch and yaw turned so far, each pass's attitude
+      for (const r of this.attLog || []) {
+        r[1] = -r[1];
+        r[4] = -r[4];
+        r[5] = -r[5];
+      }
+      if (this.axRot) {
+        this.axRot[1] = -this.axRot[1];
+        this.axRot[2] = -this.axRot[2];
+      }
+      for (const c of this.crossLog || []) {
+        if (c.upY !== undefined) c.upY = -c.upY;
+        if (c.upMin !== undefined) c.upMin = -c.upMin;
+        if (c.latS) c.latS = -c.latS;
+      }
+      this.cur = [null, null, null];
+      for (const k of this.toks || []) k.usedUntil = Math.max(k.usedUntil || 0, k.t1); // rotations read in the other frame are not read again
+    }
+    get camTilt() {
+      return this.m3 && this.m3.on ? -this._camTilt : this._camTilt;
+    }
+    set camTilt(v) {
+      this._camTilt = v;
+    }
     update(d, dt, rc) {
+      {
+        const m = this.mode3d || this.m3 || d.m3d !== undefined ? this.mirror3d(d, dt) : null;
+        if (m) {
+          d = m;
+          if (rc) {
+            const R = this.m3.rc;
+            R.thr = Math.max(0, Math.min(1, (0.5 - (rc.thr ?? 0.5)) * 2));
+            R.roll = rc.roll ?? 0;
+            R.pitch = -(rc.pitch ?? 0);
+            R.yaw = -(rc.yaw ?? 0);
+            rc = R;
+          }
+        }
+      }
       this.time += dt;
       this.lastD = d;
       if (rc) {
@@ -9659,11 +9735,24 @@
     }
     return { rows: out, drift, from, to, warm, crashed: d.crashed };
   }
+  // was this shared flight flown in 3D mode? (its feel snapshot at the end or the start of the run, or its tune)
+  function flight3d(p) {
+    const f = p && p.summary && p.summary.feel;
+    return !!(
+      (f && (f.flightMode === '3d' || (f.atStart && f.atStart.flightMode === '3d'))) ||
+      (p && p.tune && p.tune.flightMode === '3d')
+    );
+  }
   function replayTrace(rows, opts = {}) {
     const det = new StreamDetector(opts.world);
     det.camTilt = opts.camTilt ?? 20;
     if (opts.pilot) det.setPilot(opts.pilot);
     if (opts.hook) opts.hook(det);
+    // a flight flown in 3D mode (`opts.mode3d`, or `rows.mode3d` as tools/evidence.js marks them): tricks from inverted are read
+    // in the mirrored frame, as live. A stretch that starts with the quad on its back starts mirrored (a window cut out of a flight
+    // has no second of calm before it).
+    const m3d = opts.mode3d ?? rows.mode3d ?? false;
+    det.mode3d = !!m3d;
     const d = Object.create(Drone.prototype);
     d.armed = true;
     d.crashed = false;
@@ -9680,6 +9769,10 @@
     const t0 = opts.from ?? rows[0][0],
       t1 = Math.min(opts.to ?? Infinity, rows[rows.length - 1][0]);
     while (k < rows.length - 2 && rows[k + 1][0] <= t0) k++;
+    if (m3d) {
+      const r = rows[k];
+      if (r[13] && !r[14] && qrot(qnorm({ w: r[4], x: r[5], y: r[6], z: r[7] }), v3(0, 1, 0)).y < UP_BACK) det.m3Switch(true);
+    }
     for (let t = t0; t < t1 + (opts.tail ?? 1.6); t += dt) {
       while (k < rows.length - 2 && rows[k + 1][0] <= t) k++;
       const a = rows[k],
@@ -10005,6 +10098,7 @@
     },
     LIB_THR,
     replayTrace,
+    flight3d,
     learnFromLabels,
     learnScore,
     learnWindows,
