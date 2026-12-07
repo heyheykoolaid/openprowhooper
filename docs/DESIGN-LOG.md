@@ -1849,3 +1849,12 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   and a stretched block. **Decided by Claude**: the grade applies to the first trick only (as in the full player); a dragged length with
   no answer sends nothing; an end dragged to the edge of the clip grows the clip by a second. Still only in the full player: adding a
   separate trick at another time in the flight, and grouping calls that the game made separately.
+- **Do the "and then it was…" labels help combo detection?** (owner's question, same day; nothing built). **Today**: each extra trick is
+  an ordinary confirmed label over the whole stretch. The community learner counts it as "this trick should be called somewhere in this
+  stretch" (tools/community.js matches by name and span), so it does help the game find the second and third tricks of a combo. Nothing
+  reads the order or that they belong together (`tile` / `order` / `of` / `group` are only printed by tools/signatures.js), and
+  tools/library.js measures every tile label over the whole stretch, so a tile's tricks make blurry library examples (already
+  down-weighted there as "a crowded tile"). **Could**: (1) cut the stretch between the tricks from the game's own rotations and calls,
+  so each trick gets a clean example; (2) score order: the game's calls in the stretch against the labelled sequence, which would show
+  merges and splits (Flip + Matty for one Matty, a Twister cut into pieces); (3) a report of which tricks pilots chain. **Open**: the
+  owner to say which, if any.
