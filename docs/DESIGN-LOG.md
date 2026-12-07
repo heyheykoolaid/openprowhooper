@@ -1817,3 +1817,19 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   every per-map tick: a much bigger and riskier change.
   **Open, the owner's**: build it; whether it replaces the queue's rows opening in the full player or sits beside them; whether the
   same preview should serve My answers, Disagreements and Per trick.
+- **The queue's screen, replanned for the preview** (owner, same day: "How should we replan the UI of the review queue if that's the
+  case?"; proposed, nothing built). One moment at a time, like flashcards, the list secondary. **Middle**: the preview (the moment on
+  a loop, FPV by default; replay, half speed, camera, sticks; a thin bar showing where the call sits in the loop). **Under it**: one
+  question in plain words that depends on the row's kind, and big answer buttons: a game call = "The game called this a <trick>. Was
+  it?" (✓ Yes, <trick> / ✗ No, it was… / Not a trick / Skip); a Q press or a pilot's own label with no call = "<pilot> says this was a
+  <trick>" (Agree / It was… / Not a trick / Skip); a disagreement lists each answer as its own button. Optional second line after a
+  yes: clean / sloppy / bump / crash. **Right**: why this moment is in the queue, who said what, the look-alike note for the trick and
+  its Tricktionary text. **Left**: the list as a narrow column grouped by map (trick, pilot, a reason chip), collapsible; filters as
+  chips. **After an answer**: it moves on by itself; a strip says "You said: … · Undo" for 10 s, then it is sent (as the hub does now);
+  My answers stays the place to change one later; no end-of-session summary in this flow. **Top**: "7 of 40 · you judged 5 today" and
+  the Skittle progress. **Keys**: Y / N / K, R replay, S slow, C camera, Z undo, ← → previous / next. **Narrow screens**: preview,
+  question and buttons stacked, the list behind a button. **Kept in the full player**: adding a trick at a time of your choosing,
+  moving or stretching a call, combos ("Open in the full player").
+  **Decided by Claude in the proposal**: flashcard flow as the default with the list secondary; earlier pilots' answers stay visible
+  (the cred idea that would hide them is pinned). **Open, the owner's**: answer-then-auto-advance or stay until Next; whether grading
+  is asked at all here; whether the loop starts paused on phones; the two questions above (replace or beside; other sections).
