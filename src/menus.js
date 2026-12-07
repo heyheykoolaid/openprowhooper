@@ -512,6 +512,7 @@ function renderGarage() {
     <p class="note" id="gRPMsg">${cur ? `Flying "${esc(cur)}".` : 'Name your rates to keep them and switch between sets.'}</p>
     <label>Rates type<select id="gRT"><option ${isA ? 'selected' : ''}>ACTUAL</option><option ${!isA ? 'selected' : ''}>BETAFLIGHT</option></select></label>
     <table class="tt"><tr><th></th>${isA ? '<th>Center</th><th>Max</th><th>Expo</th>' : '<th>RC rate</th><th>Super</th><th>Expo</th>'}</tr>${['roll', 'pitch', 'yaw'].map(rateRow).join('')}</table>
+    <label class="chk" title="One set of rates for roll, pitch and yaw. Ticking it copies roll's rates to pitch and yaw; while it is on, a change to any axis goes to all three."><input type=checkbox id="gRateLink" ${rateLinked() ? 'checked' : ''}> 🔗 Same rates on every axis</label>
     <canvas id="rateCurve" width=300 height=120></canvas>
     <table class="tt"><tr><th></th><th>P</th><th>I</th><th>D</th><th>FF</th></tr>${['roll', 'pitch', 'yaw'].map(pidRow).join('')}</table>
     <div class="grid2">
@@ -1191,6 +1192,11 @@ const rateProfiles = () => {
   const a = store.get('rateProfiles', []);
   return Array.isArray(a) ? a.filter(p => p && p.name && p.rates) : [];
 };
+// "Same rates on every axis" (Garage; `store 'rateLink'`): the axis just edited (roll when it is switched on) is copied to the others
+const rateLinked = () => store.get('rateLink', false) === true;
+function rateLinkFrom(ax) {
+  for (const o of ['roll', 'pitch', 'yaw']) if (o !== ax) tune.rates[o] = JSON.parse(JSON.stringify(tune.rates[ax]));
+}
 function rateEdited() {
   if (tune.rateProfile) {
     const p = rateProfiles().find(x => x.name === tune.rateProfile);
@@ -1282,9 +1288,24 @@ document.addEventListener('change', e => {
     saveTune();
     renderGarage();
   }
+  if (t.id === 'gRateLink') {
+    store.set('rateLink', t.checked);
+    if (t.checked) rateLinkFrom('roll');
+    rateEdited();
+    saveTune();
+    renderGarage();
+  }
   if (t.dataset.r) {
     const [ax, k] = t.dataset.r.split('.');
     tune.rates[ax][k] = +t.value;
+    if (rateLinked()) {
+      // one set of rates for every axis (Metal Craft Fpv, 2026-12-07): the change goes to the other two and their boxes
+      rateLinkFrom(ax);
+      for (const o of ['roll', 'pitch', 'yaw']) {
+        const el = document.querySelector(`[data-r="${o}.${k}"]`);
+        if (el && el !== t) el.value = t.value;
+      }
+    }
     rateEdited();
     saveTune();
     drawRateCurve();
@@ -1297,6 +1318,8 @@ document.addEventListener('change', e => {
     if (d) {
       tune.ratesType = d.ratesType;
       tune.rates = JSON.parse(JSON.stringify(d.rates));
+      if (rateLinked() && !['pitch', 'yaw'].every(o => JSON.stringify(tune.rates[o]) === JSON.stringify(tune.rates.roll)))
+        store.set('rateLink', false); // a picked profile with different axes stays as saved
       tune.rateProfile = d.name;
       saveTune();
       renderGarage();

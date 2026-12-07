@@ -873,6 +873,10 @@ way pilots leave a wall). After a long hold at zero throttle airmode's wound-up 
 windup limit in the sim's FC yet). test/wallgrip.js. **Frame in FPV**: `showFrame` (input.js, `store 'showFrame'`, on by
 default): H while flying, or "Show the frame in FPV" in the Garage, hides the whoop's own model in the FPV view only.
 
+**Same rates on every axis** (Metal Craft Fpv via the owner, 2026-12-07; `rateLinked`, `rateLinkFrom` in menus.js, `#gRateLink`, `store 'rateLink'`):
+a Garage checkbox under the rates table: ticking it copies roll's rates to pitch and yaw, and while it is on a change to any axis goes to
+all three (boxes and curve follow). Picking a saved profile whose axes differ switches it off, so the profile stays as saved.
+
 ## Physics feel (Garage → Advanced; `FEEL_KEYS`, `Drone.setParams`)
 Six sliders, all 100% by default (and at 100% the physics is exactly as built from the parts: `d.p === params`):
 `tune.weightFeel` (mass and inertia, 50-150%), `dragFeel` (body cdA and rotor H-drag, 50-200%), `washFeel` (prop wash /

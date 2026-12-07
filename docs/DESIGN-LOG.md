@@ -1869,3 +1869,22 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   game call the whole sequence; "Half Matty then 540 Half Matty" was missed three times (one person). **Open**: using the order to
   score rule changes in the community learner once there are blocks from 2+ pilots per pair; the same cut for the witness's training
   data; whether ordinary neighbouring labels (not in one block) should also be checked for order.
+- **Same rates on every axis** (owner, same day: "metalcraft wants an all rates are the same button"). **Built** as a Garage checkbox
+  under the rates table: ticking it copies roll to pitch and yaw, and while on, a change to any axis goes to all three. **Decided by
+  Claude**: a switch that stays on rather than a one-shot button (so the next edit does not undo it); roll is the source when it is
+  switched on; picking a saved profile with different axes switches it off.
+- **Rethinking the Garage** (owner asked the same day; proposed, nothing built). What is wrong today: two long columns that scroll, with the
+  whoop's parts, colours and stats on one side and rates, PIDs, throttle, camera, five unrelated switches, the diff import and a reset on
+  the other; rates (the thing most pilots change) sit under a profile box, PIDs (which almost nobody should touch) get the same weight;
+  camera tilt and FOV are in "Tune"; the real physics is behind a popup; a build and a rate profile are saved separately and
+  nothing saves "my whole setup"; stats are numbers with no sense of good or bad; nothing can be tried without leaving the screen.
+  **Proposed**: (1) tabs: **Whoop** (parts, colours, stats), **Rates**, **Camera**, **Tune** (PIDs, filters, throttle: the expert tab),
+  **Feel** (the Advanced physics popup brought in as a tab); (2) the 3D preview stays in view on every tab, bigger, turnable;
+  (3) **Rates** rebuilt: one big curve with a live dot from your own stick, drag points on the curve as well as the numbers, deg/s at full
+  stick and time for a full flip / roll shown, the same-on-every-axis switch, presets (Game default, Freestyle, Race, Cinematic), Betaflight
+  import, and a "copy as CLI" line to paste rates back into the real quad; (4) **Whoop**: part cards with a picture and weight instead of
+  dropdowns, each stat as a bar against the real-whoop range (thrust to weight, hover throttle, weight) so a bad build is obvious, and a
+  compare line when a part changes (+0.4 g, hover 33 % to 31 %); (5) **one saved setup** = build + colours + rates + camera + feel, with
+  share as a code like map codes; (6) a **Test hover** in the preview: arm in a small empty room without leaving the Garage, so a rate or
+  feel change is felt at once; (7) plain names and one-line help per setting as Options got, and a search box. **Open**: the owner's pick
+  and order; whether PIDs / filters should be hidden behind an "expert" switch for most pilots.
