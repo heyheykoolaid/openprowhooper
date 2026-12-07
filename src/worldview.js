@@ -4374,9 +4374,9 @@ const WHOOP_LOOK = {
     air75: { c: 0xe6e8ea, lip: 0.0009, ring: true, clear: 0.6, braces: 6, tall: 0.0156, ringH: 0.0047, flange: 0.0015, ladder: true },
     meteor75: { c: 0xd62828, lip: 0.0015 },
     whoop75_2s: { c: 0x2b2f36, lip: 0.0016 },
-    fractal65: { c: 0x1c1d20, duct: 0x2e3238, fractal: true, lip: 0.0012, carbon: true },
-    fractal75: { c: 0x1c1d20, duct: 0x2e3238, fractal: true, lip: 0.0014, carbon: true },
-    fractal75pro: { c: 0x1c1d20, duct: 0x2e3238, fractal: true, lip: 0.0015, carbon: true },
+    fractal65: { c: 0x1c1d20, duct: 0x9aa1ab, ductA: 0.55, fractal: true, lip: 0.0012, carbon: true },
+    fractal75: { c: 0x1c1d20, duct: 0x9aa1ab, ductA: 0.55, fractal: true, lip: 0.0014, carbon: true },
+    fractal75pro: { c: 0x1c1d20, duct: 0x9aa1ab, ductA: 0.55, fractal: true, lip: 0.0015, carbon: true },
     whoop85_2s: { c: 0x2b2f36, lip: 0.0019 }
   },
   motors: {
@@ -4472,8 +4472,8 @@ function makeWhoopMesh(p, sp, tn) {
     ); // Fractal frames: a glossy carbon plate, separate nylon ducts
   const ductMat = std(FL.duct != null && !L.frame ? FL.duct : frameC, {
     side: THREE.DoubleSide,
-    transparent: !!clearA,
-    opacity: clearA || 1,
+    transparent: !!(clearA || FL.ductA),
+    opacity: clearA || (L.frame ? 1 : FL.ductA) || 1,
     roughness: L.clear ? 0.12 : 0.3,
     depthWrite: !L.clear
   });
@@ -4569,29 +4569,32 @@ function makeWhoopMesh(p, sp, tn) {
         }
       }
     } else if (FL.fractal) {
-      // Fractal (the owner's photos, 2026-11-20): a separate thin nylon ring round each prop on four slim spokes down to the motor mount
+      // Fractal (the owner's photos of his Fractal 65, 2026-12-07): the motor stands on the carbon plate; round each prop a separate
+      // shallow clear ring with a flat rim on top, standing on three arched legs that sweep down and in to the plate beside the motor
       const pY = 0.0018 + bellH * 1.22,
-        dH = 0.0068,
-        dY = pY - 0.0012,
+        dH = 0.0036,
+        dY = pY + 0.0002,
         rr = p.rDuct;
-      at(new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, dH, 36, 1, true), ductMat), dY);
-      for (const dy of [dH / 2, -dH / 2]) {
-        const lip = at(new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0006, 6, 36), ductMat), dY + dy);
-        lip.rotation.x = Math.PI / 2;
-      }
-      const a0 = Math.atan2(m.pos.x, m.pos.z) + Math.PI / 4;
-      for (let k = 0; k < 4; k++) {
-        const a = a0 + (k / 4) * Math.PI * 2,
+      at(new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, dH, 40, 1, true), ductMat), dY);
+      const rim = at(new THREE.Mesh(new THREE.RingGeometry(rr, rr + 0.0017, 40), ductMat), dY + dH / 2);
+      rim.rotation.x = -Math.PI / 2;
+      const foot = at(new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0005, 6, 40), ductMat), dY - dH / 2);
+      foot.rotation.x = Math.PI / 2;
+      const a0 = Math.atan2(m.pos.x, m.pos.z),
+        y0 = dY - dH / 2,
+        y1 = -0.0006,
+        r1 = bellR + 0.0026;
+      for (let k = 0; k < 3; k++) {
+        const a = a0 + (k / 3) * Math.PI * 2,
           sx = Math.sin(a),
-          cz = Math.cos(a);
-        g.add(
-          pipeMesh(
-            { x: m.pos.x + sx * rr * 0.98, y: dY - dH / 2 + 0.0008, z: m.pos.z + cz * rr * 0.98 },
-            { x: m.pos.x + sx * (bellR + 0.0012), y: -0.0012, z: m.pos.z + cz * (bellR + 0.0012) },
-            0.0006,
-            ductMat
-          )
-        );
+          cz = Math.cos(a),
+          P = t => {
+            // down from the ring first, then in under it: an arch seen from the side
+            const r = rr + (r1 - rr) * t * t,
+              y = y0 + (y1 - y0) * (1 - (1 - t) * (1 - t));
+            return { x: m.pos.x + sx * r, y, z: m.pos.z + cz * r };
+          };
+        for (let q = 0; q < 6; q++) g.add(pipeMesh(P(q / 6), P((q + 1) / 6), 0.00065, ductMat));
       }
     } else {
       at(new THREE.Mesh(new THREE.CylinderGeometry(p.rDuct, p.rDuct * 0.955, ductH, 28, 1, true), ductMat), 0.0025); // duct wall
@@ -4661,13 +4664,16 @@ function makeWhoopMesh(p, sp, tn) {
     g.add(disc);
     discs.push(disc);
     if (FL.fractal) {
-      const L0 = Math.hypot(m.pos.x, m.pos.z),
-        arm = new THREE.Mesh(new THREE.BoxGeometry(0.0028, 0.0015, L0 - 0.006), frameMat);
-      arm.position.set(m.pos.x * (0.5 + 0.003 / L0), -0.0015, m.pos.z * (0.5 + 0.003 / L0));
-      arm.rotation.y = Math.atan2(m.pos.x, m.pos.z);
-      g.add(arm);
-    } // a slim 1.5 mm carbon arm out to the motor
-    else if (!ring) {
+      // the plate's round pad under the motor, four screws (the rails between the pads are drawn with the plate)
+      const pad = at(new THREE.Mesh(new THREE.CylinderGeometry(bellR + 0.0022, bellR + 0.0022, 0.0015, 18), frameMat), -0.0015);
+      void pad;
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + (k * Math.PI) / 2,
+          sc = at(new THREE.Mesh(new THREE.CylinderGeometry(0.0006, 0.0006, 0.0004, 8), steel), -0.0024);
+        sc.position.x += Math.sin(a) * (bellR + 0.0004);
+        sc.position.z += Math.cos(a) * (bellR + 0.0004);
+      }
+    } else if (!ring) {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.0042, 0.0026, Math.hypot(m.pos.x, m.pos.z) * 2 - p.rDuct * 1.7), frameMat);
       arm.position.set(m.pos.x / 2, -0.0012, m.pos.z / 2);
       arm.rotation.y = Math.atan2(m.pos.x, m.pos.z);
@@ -4812,30 +4818,38 @@ function makeWhoopMesh(p, sp, tn) {
         );
     } // motor wires
   } else if (FL.fractal) {
-    // a narrow 1.5 mm carbon plate under the board (the arms run out from it), the AIO bare on red standoffs
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.0015, 0.03), frameMat), 0, -0.0015, 0.001);
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.0015, 0.012), frameMat), 0, -0.0015, -0.018); // the nose the camera mount sits on
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.001, 0.026), pcb), 0, 0.0032, 0.001);
+    // the 1.5 mm carbon plate as the photos show it from below: a box of slim rails from motor pad to motor pad, a + across its
+    // middle, a nose for the camera mount; the AIO bare above it, corner forward, on four dark grommets at the ends of the +
+    const mx = Math.max(...p.motors.map(m => Math.abs(m.pos.x))),
+      mz = Math.max(...p.motors.map(m => Math.abs(m.pos.z))),
+      rail = (w, d, x, z) => add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.0015, d), frameMat), x, -0.0015, z);
+    for (const sx of [-1, 1]) rail(0.0026, mz * 2, sx * mx, 0);
+    for (const sz of [-1, 1]) rail(mx * 2, 0.0026, 0, sz * mz);
+    rail(0.003, mz * 2, 0, 0);
+    rail(mx * 2, 0.003, 0, 0);
+    rail(0.008, 0.007, 0, -mz - 0.0035); // the nose
+    const bd = add(new THREE.Mesh(new THREE.BoxGeometry(0.0255, 0.001, 0.0255), pcb), 0, 0.0032, 0);
+    bd.rotation.y = Math.PI / 4;
     for (const [x, z] of [
-      [1, 1],
-      [1, -1],
-      [-1, 1],
-      [-1, -1]
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
     ]) {
       add(
-        new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 0.0038, 10), std(0xd93a2b, { roughness: 0.6 })),
-        x * 0.0115,
+        new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.0038, 10), std(0x17181b, { roughness: 0.8 })),
+        x * 0.0163,
         0.0011,
-        0.001 + z * 0.0115
+        z * 0.0163
       );
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 0.0008, 8), steel), x * 0.0115, 0.0041, 0.001 + z * 0.0115);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 0.0008, 8), steel), x * 0.0163, 0.0041, z * 0.0163);
     }
     for (const [x, z, w, d, c] of [
-      [0, 0.002, 0.007, 0.007, 0x16181c],
-      [-0.0075, -0.004, 0.003, 0.004, 0x16181c],
-      [0.007, -0.004, 0.0035, 0.003, 0x8a8f98],
-      [0, 0.0105, 0.005, 0.003, 0xe9e3d2],
-      [0.008, 0.007, 0.0025, 0.0025, 0xb87333]
+      [0, 0.001, 0.007, 0.007, 0x16181c],
+      [-0.006, -0.003, 0.003, 0.004, 0x16181c],
+      [0.006, -0.003, 0.0035, 0.003, 0x8a8f98],
+      [0, 0.009, 0.005, 0.003, 0xe9e3d2],
+      [0.005, 0.005, 0.0025, 0.0025, 0xb87333]
     ])
       add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.0011, d), std(c, { metalness: 0.4 })), x, 0.0042, z);
   } else {

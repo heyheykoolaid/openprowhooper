@@ -753,9 +753,11 @@ function hubRender() {
       (all.length ? hubFilterBar(all) : '') +
       `<div class="hubList" id="hubList">${rows || `<p class="note">${esc(HUB.msg[sec.id] || (HUB.busy[sec.id] ? 'Loading…' : all.length ? 'Nothing matches the filters.' : sec.id === 'trick' && !HUB.trick ? 'Pick a trick above.' : sec.id === 'quick' ? 'Nothing to check in your last run.' : sec.id === 'mine' ? 'No runs yet: fly one (10 s or more) and it shows up here.' : sec.id === 'queue' ? 'All caught up: no moments waiting for a second opinion in the last few days of shared flights. Check back after more pilots have flown.' : 'Nothing here right now.'))}</p>`}</div>`;
   }
-  el.innerHTML = `<div class="hubTop"><h2>Review Hub</h2><span class="note hubMe">${pilotName() ? badgeLine(pilotName()) + ' · ' : ''}You judged <b>${q.n}</b> today</span>${pend ? `<button data-hub="undo" class="ghost" title="Take back your verdicts on ${esc(pend.title)} before they are sent">↶ Undo ${esc(pend.title.slice(0, 30))} (${Math.max(0, Math.ceil((pend.due - Date.now()) / 1000))} s)</button>` : ''}<button data-hub="close">Back</button></div>
+  const hubInfo = `<span class="note hubMe">${pilotName() ? badgeLine(pilotName()) + ' · ' : ''}You judged <b>${q.n}</b> today</span>${pend ? `<button data-hub="undo" class="ghost" title="Take back your verdicts on ${esc(pend.title)} before they are sent">↶ Undo ${esc(pend.title.slice(0, 30))} (${Math.max(0, Math.ceil((pend.due - Date.now()) / 1000))} s)</button>` : ''}`,
+    lowInfo = sec.id === 'queue' && hqOn() && !!desk.list; // the preview queue: this line sits under it, clear of Send and next
+  el.innerHTML = `<div class="hubTop"><h2>Review Hub</h2>${lowInfo ? '' : hubInfo}<button data-hub="close">Back</button></div>
     <div class="hubCols"><div class="hubSide">${side}</div><div class="hubMain">${sec.id === 'queue' && hqOn() && desk.list && HQ.list.length ? '' : `<p class="note">${esc(sec.hint)}</p>`}${body}
-    <p class="note hubKeys ${sec.id === 'queue' && hqOn() ? 'hide' : ''}">In the player: <kbd>Y</kbd> yes, the call that is playing · <kbd>N</kbd> not a trick · <kbd>Shift</kbd>+<kbd>→</kbd> next · <kbd>Shift</kbd>+<kbd>←</kbd> previous · <kbd>Esc</kbd> back here${owner ? '' : ''}</p></div></div>`;
+    <p class="note hubKeys ${sec.id === 'queue' && hqOn() ? 'hide' : ''}">In the player: <kbd>Y</kbd> yes, the call that is playing · <kbd>N</kbd> not a trick · <kbd>Shift</kbd>+<kbd>→</kbd> next · <kbd>Shift</kbd>+<kbd>←</kbd> previous · <kbd>Esc</kbd> back here${owner ? '' : ''}</p></div></div>${lowInfo ? `<div class="hubTop hubFoot">${hubInfo}</div>` : ''}`;
   el.classList.toggle('wide', sec.id === 'queue' && hqOn() && !!desk.list);
   hqMount();
   const L = $('#hubList');
