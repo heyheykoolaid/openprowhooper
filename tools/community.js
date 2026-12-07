@@ -207,5 +207,7 @@ if (isMainThread) (async () => {
     stats: { flights: runs.length, pilots: pilotsFlying.size, labellers: authors.size, evidence: evAll.length, found: [+(s0.hit / (s0.want || 1)).toFixed(3), +(after.hit / (after.want || 1)).toFixed(3)], changes } };
   console.log(L.join('\n'));
   stop();
-  if (WRITE) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(profilePath, JSON.stringify(profile, null, 1) + '\n'); fs.writeFileSync(path.join(OUT, 'REPORT.md'), L.join('\n') + '\n'); log(`wrote ${path.relative(process.cwd(), profilePath)} and REPORT.md`); }
+  if (WRITE) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(profilePath, JSON.stringify(profile, null, 1) + '\n'); fs.writeFileSync(path.join(OUT, 'REPORT.md'), L.join('\n') + '\n'); log(`wrote ${path.relative(process.cwd(), profilePath)} and REPORT.md`);
+    // combos in the labels: tiles cut between their tricks, the game's calls against the labelled order, which tricks follow which (tools/combos.js)
+    try { const C = await require('./combos.js').report(files, S, load); fs.writeFileSync(path.join(OUT, 'COMBOS.md'), C.md + '\n'); log('wrote COMBOS.md'); } catch (e) { log('combos report failed: ' + (e && e.message)); } }
 })();

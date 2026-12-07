@@ -1858,3 +1858,14 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   so each trick gets a clean example; (2) score order: the game's calls in the stretch against the labelled sequence, which would show
   merges and splits (Flip + Matty for one Matty, a Twister cut into pieces); (3) a report of which tricks pilots chain. **Open**: the
   owner to say which, if any.
+- **Built** (owner, same day: "1 through three baybeee"): all three, as a report plus one change to how library examples are measured.
+  A combo block is cut between its tricks (the game's own call of a trick is its slice; the rest is cut at the pauses in the rotation;
+  with no pause it is left whole, as before); the trick library measures each trick over its own slice; a new report (tools/combos.js,
+  community/COMBOS.md in the weekly run) lists each block against the game's calls (missed, merged, split, another name, another order)
+  and which confirmed tricks follow which with the breath between them. **Decided by Claude**: nothing here changes a weight or a rule
+  (a block is one person's word); an even split is never used as a library example; the written report carries no flight ids or pilot
+  names; "follows" means within 3 s, the combo timer's own number. **What the first read showed**: only 6 such blocks exist in all label
+  history (3 people), so today this moves little; the preview queue's "and then it was…" is what will fill it. In none of the 6 did the
+  game call the whole sequence; "Half Matty then 540 Half Matty" was missed three times (one person). **Open**: using the order to
+  score rule changes in the community learner once there are blocks from 2+ pilots per pair; the same cut for the witness's training
+  data; whether ordinary neighbouring labels (not in one block) should also be checked for order.

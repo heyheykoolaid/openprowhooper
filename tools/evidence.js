@@ -72,8 +72,9 @@ async function load(files, opts = {}) {
   for (const fl of flights.values()) {
     if (opts.only && !opts.only.has(fl.id)) continue;
     if (fl.replica === false) continue;   // a bot replica that drifted away from the pilot's flight shows nothing about that trick
-    let rows; try { rows = await FL.unpack(fl.trace); } catch { continue; } if (!Array.isArray(rows) || rows.length < 100) continue;
-    const T0 = rows[0][0], T1 = rows[rows.length - 1][0], ev = [];
+    let rows = null; if (!opts.light) { try { rows = await FL.unpack(fl.trace); } catch { continue; } if (!Array.isArray(rows) || rows.length < 100) continue; }   // opts.light: labels only, no traces (tools/combos.js's chain count)
+    const T0 = rows ? rows[0][0] : -Infinity, T1 = rows ? rows[rows.length - 1][0] : Infinity, ev = [];
+    const tileRaw = {};   // tiles: one block a person labelled as several tricks in order (`tile`, `order`, `of` on the labels)
     // the pilot's pace from their Warm-up, without what their own reviews taught their game (that is theirs, not everyone's)
     const own = fl.profile && typeof fl.profile === 'object' ? { rate: fl.profile.rate, air: fl.profile.air } : null;
     const labelled = [];   // times covered by decided labels (live flags there are superseded)
@@ -95,6 +96,7 @@ async function load(files, opts = {}) {
       // a hand-added file (outside the inbox: the owner's own) carries its own time in `at` (ms), so a correction he asks for is his latest word
       const item = { a, b, author, custom: !!l.custom, actual, target, verdict: l.verdict, src: bot ? 'bot' : vote ? 'judge' : rev ? 'reviewer' : 'own', at: lf._relayAt || (!lf._inbox && Number.isFinite(+lf.at) ? +lf.at : 0), crash: l.execActual === 'CRASH' };
       if (l.verdict === 'yes' && typeof l.execActual === 'string') grades.push({ flight: fl.id, t: +l.t, trick: actual, game: str(l.exec || '').slice(0, 12), pilot: l.execActual.slice(0, 12), author });   // how it was flown: the game's grade next to the pilot's (tools/grades.js)   // when it was sent: a person's latest word wins
+      if (+l.of > 1 && Number.isFinite(+l.order) && actual && actual !== 'not a trick') { const k = labelFiles.indexOf(lf) + '|' + l.tile + '|' + a.toFixed(2) + '|' + b.toFixed(2); (tileRaw[k] = tileRaw[k] || { a, b, author, at: item.at, of: +l.of, parts: [] }).parts.push({ name: actual, order: +l.order }); }
       labelled.push([a - 1, b + 2]);
       item.wYes = vote ? W.judge : fl.replica || fl.botSrc === 'library' ? W.replica : rev ? W.reviewer : W.own;   // a yes on the knowledge bot re-flying a library example confirms that example: half weight, and it adds no new motion
       item.wNo = vote ? W.judge : l.inferred ? W.inferred : fl.replica ? W.replica : rev ? W.reviewer : W.own; item.inferred = !!l.inferred;
@@ -107,7 +109,9 @@ async function load(files, opts = {}) {
     for (const e of fl.events) { if (!e || !Number.isFinite(+e.t) || covered(+e.t)) continue; const name = str(e.name);
       if (e.flagged) ev.push({ kind: 'not', name, a: +e.t0 || +e.t - 1.5, b: +e.t, w: W.flag, author: fl.pilot, src: 'F flag' }); }
     for (const m of fl.missed) if (m && Number.isFinite(+m.t) && !covered(+m.t)) ev.push({ kind: 'miss', t: +m.t, w: W.q, author: fl.pilot, src: 'Q flag' });
-    runs.push({ id: fl.id, pilot: fl.pilot, name: fl.name, map: fl.map, started: fl.started || null, src: fl.src, rows, world: worldOf(fl.map, fl.layout, fl.official), camTilt: fl.camTilt, own, ev, live: fl.events, T0, T1 });
+    // a person's latest tile on a stretch stands; two or more tricks, in the order they gave
+    const tiles = []; for (const t of Object.values(tileRaw).sort((x, y) => (y.at || 0) - (x.at || 0))) { if (t.parts.length < 2 || tiles.some(o => o.author === t.author && Math.abs(o.a - t.a) < MOMENT && Math.abs(o.b - t.b) < MOMENT)) continue; tiles.push({ a: t.a, b: t.b, author: t.author, names: t.parts.sort((x, y) => x.order - y.order).map(x => x.name) }); }
+    runs.push({ id: fl.id, pilot: fl.pilot, name: fl.name, map: fl.map, started: fl.started || null, src: fl.src, rows, world: opts.light ? null : worldOf(fl.map, fl.layout, fl.official), camTilt: fl.camTilt, own, ev, tiles, live: fl.events, T0, T1 });
   }
   if (!opts.noCap) capEvidence(runs);
   return { runs, grades, nFlights: flights.size, nLabelFiles: labelFiles.length };

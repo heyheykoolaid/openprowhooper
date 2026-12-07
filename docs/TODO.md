@@ -119,6 +119,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - Clappy Park's new look (2026-11-27): the shade, the haze, the eight shop names (Clappy Cafe, Ramen, Boba Tea, Books, Flowers,
   Arcade, Whoop Shop, Laundry), the fountain, the bus stop, the parked cars. Shop names and the cloud count are easy to change.
 - Confirm the Review queue fills for a second pilot after the last relay deploy (and that a verdict arrives as a vote).
+- **Combos in the labels** (2026-12-07): community/COMBOS.md comes with each weekly run. Label a few combos with "and then it was…" so there is
+  something to read (6 blocks in all history). Next, once pairs have 2+ pilots: score rule changes by order; the same cut for the witness.
 - **The Review queue on one screen** (2026-12-07): go through a few moments by hand (the preview, Y / N, the grade, Next, Undo). Say
   if the old queue can go, if the clips are the right length, and whether My answers, Disagreements and Per trick should use the same
   preview. `weekly-run.cmd` still does not run the board verification (offered).

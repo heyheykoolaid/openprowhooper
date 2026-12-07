@@ -14,7 +14,7 @@
 // flagged flight plus a rolling sample of unlabelled ones (--plain=60, --plain-days=14, --plain-per=5; --plain=all for every flight):
 // only labels can say whether a maybe call was right or wrong (2026-12-01).
 const fs = require('fs'), path = require('path');
-const { load, W, CONFIRM } = require('./evidence.js'); const S = globalThis.Sim;
+const { load, W, CONFIRM } = require('./evidence.js'); const S = globalThis.Sim; const { cutsFor } = require('./combos.js');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { prescan, choose, share } = require('./fleet.js'), progress = require('./progress.js');
 const ROOT = path.join(__dirname, '..'), args = process.argv.slice(2), opt = (k, d) => { const a = args.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -79,12 +79,17 @@ function motionOf(rows, det, world, from, sig) {
   return S.libMo(mo) ? mo : null;
 }
 // ---------- pilots' labels
+let nCut = 0;   // examples measured over their own slice of a tile
 function flightExamples(runs) {
   const out = [], pid = {}, P = a => pid[a] || (pid[a] = String(Object.keys(pid).length + 1));
   for (const r of runs) {
     // each labelled stretch is re-flown through the detector itself, so the example is measured exactly as the game measures
     // a move live: rotation, up.y, the over/under/gap passes and the sticks (the detector's libSigOf)
-    for (const e of r.ev) { if (e.kind !== 'want' && e.kind !== 'not' && e.kind !== 'custom') continue; if (e.inferred) continue; if (e.crashed) continue;   // graded "crash": the right trick, but not how it is flown   // a guessed 'no' is never a counter-example
+    // a block labelled as several tricks in order (a tile) is cut between them first, so each trick's example is its own slice and
+    // not the whole combo (owner, 2026-12-07; tools/combos.js). Where there is no call or pause to cut at, the whole stretch as before.
+    const cuts = r.tiles && r.tiles.length ? cutsFor(r, S) : [];
+    for (const e0 of r.ev) { if (e0.kind !== 'want' && e0.kind !== 'not' && e0.kind !== 'custom') continue; if (e0.inferred) continue; if (e0.crashed) continue;
+      let e = e0; if (e0.kind === 'want') { const t = cuts.find(t => Math.abs(t.a - e0.a) < 0.05 && Math.abs(t.b - e0.b) < 0.05 && t.names.includes(e0.name)), sl = t && t.slices[t.names.indexOf(e0.name)]; if (sl && sl.how !== 'even' && sl.b - sl.a >= 0.2) { e = { ...e0, a: sl.a, b: sl.b }; nCut++; } }   // graded "crash": the right trick, but not how it is flown   // a guessed 'no' is never a counter-example
       const from = Math.max(r.rows[0][0], e.a - 3.5), { det, events: rev } = S.replayTrace(r.rows, { world: r.world, camTilt: r.camTilt, from, to: e.b + 0.4, tail: 0, debug: false, open: true });   // the detector's clock starts at 0 at 'from'
       const sig = det.libSigOf(e.a - from - 0.25, e.b - from + 0.25); if (!sig) continue;
       const mo = e.kind === 'want' && e.botSrc !== 'library' ? motionOf(r.rows, det, r.world, from, sig) : null;
@@ -153,6 +158,7 @@ else (async () => {
   const tricks = Object.entries(L.by).sort((a, b) => (b[1].demo - a[1].demo) || (b[1].pos - a[1].pos));
   const R = [`# Trick library`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${L.ex.length} examples of ${tricks.length} tricks: ${demos.length} from the demo GIFs (the reference), ${fl.filter(e => !e.neg).length} confirmed by pilots, ${fl.filter(e => e.neg).length} counter-examples (calls pilots rejected).`, ``,
     `"Maybe" calls are made only for tricks with a demo GIF or confirmed examples from 2+ pilots (trusted below).`, ``,
+    `Examples cut out of a combo block (a tile labelled as several tricks in order): ${nCut}.`, ``,
     `Leave-one-out (each example's nearest other example is the same trick): **${tot ? Math.round(right / tot * 100) : 0}%** of ${tot}.`, ``,
     `| trick | demo | pilot examples | pilots | counter-examples | trusted | leave-one-out | mixed up with |`, `|---|---|---|---|---|---|---|---|`,
     ...tricks.map(([t, b]) => { const k = loo[t]; return `| ${t} | ${b.demo ? '✓' : ''} | ${b.pos - (b.demo ? 1 : 0)} | ${b.pilots.size} | ${b.neg} | ${b.trusted ? '✓' : ''} | ${k ? `${k.ok}/${k.n}` : '—'} | ${k ? Object.entries(k.conf).map(([n, c]) => `${n}×${c}`).join(', ') : ''} |`; }),

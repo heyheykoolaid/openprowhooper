@@ -93,7 +93,7 @@ async function go() {
         await run(s, process.execPath, [path.join('tools', 'community.js'), DATA, '--write', '--jobs=' + jobs], ROOT);
       } else if (s.id === 'save') {
         fs.mkdirSync(out, { recursive: true });
-        for (const [dir, f] of [['library', 'library.json'], ['library', 'REPORT.md'], ['community', 'profile.json'], ['community', 'REPORT.md']]) {
+        for (const [dir, f] of [['library', 'library.json'], ['library', 'REPORT.md'], ['community', 'profile.json'], ['community', 'REPORT.md'], ['community', 'COMBOS.md']]) {
           if (step(dir).status !== 'done') continue;   // only what this run made
           const src = path.join(ROOT, dir, f);
           if (fs.existsSync(src)) fs.copyFileSync(src, path.join(out, dir + '-' + f));

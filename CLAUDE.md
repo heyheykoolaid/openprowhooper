@@ -1141,6 +1141,26 @@ into the map as before). Flights on a pilot's own layout are shown on the offici
 headless browser with real flights on Haunt, Moose and Clappy (each map built once, answers, grade, Undo, Next, the label sent, a
 narrow window); **not used by hand**; the first moment on a big map takes a second or two to build.
 
+
+## Combos in the labels (owner, 2026-12-07: "1 through three"; tools/combos.js, `tiles` / `opts.light` in tools/evidence.js, tools/library.js; test/combos.js)
+A **tile** is a block one person labelled as several tricks in order (`tile` / `order` / `of` on the labels: the full player's "＋ trick in
+this tile…", Quick check's "＋ then…", the preview queue's "and then it was…"). Until now each of its tricks was only "this trick is
+somewhere in this stretch" (the community learner still reads it so), nothing read the order, and the library measured every one over the
+whole stretch. `load` now gives each run `tiles` [{ a, b, author, names }] (a person's latest on a stretch; "not a trick" parts left out) and
+takes `opts.light` (labels only, no trace unpacked, `rows` null). **(1) Cuts** (`cutsFor(run, S)` → `cutTile`): one re-fly of the stretch;
+a trick the game called there takes that call's own window (`watch.t0..t1`, how 'call'); the tricks between are cut at the longest pauses
+in the rotation (`movesOf`: gyro 90 deg/s or more, apart by `CUT_QUIET` 0.35 / 0.2 / 0.12 s, how 'moves'); with no pause to cut at the room
+is shared evenly (how 'even', rough). tools/library.js measures a tile trick's example over its slice ('call' / 'moves' only; 'even' keeps
+the whole stretch as before) and its report says how many. **(2) Order** (`orderCheck`): the game's calls whose move lies mostly in the
+stretch against the labelled sequence: same / another order / differs, in parts: missed, extra, merge (fewer calls than tricks), split
+(more), name. **(3) Chains** (`chainsOf`): confirmed tricks of one flight within `CHAIN_GAP` 3 s of each other (a tile's in their order;
+two names for one moment are not a chain), counted per pair with pilots and the median breath between them. **Report only: no weight and
+no rule changes.** `node tools/combos.js <data repo> [--ids] [--json]` prints it (`--ids` names each tile's flight, terminal only);
+tools/community.js `--write` also writes **community/COMBOS.md** (no flight ids or pilot names) and the weekly run copies it to the results.
+First read (2026-12-07): only 6 tiles from 3 people in all label history (the preview queue should bring more); 4 slices from calls, 5 from
+pauses, 3 rough; in none of the 6 did the game call the whole labelled sequence (540 Half Matty after a Half Matty missed 3 times, one
+person). Not done: tools/witness-data.js still takes whole label spans where the game made no call.
+
 **Review badges** (owner, 2026-11-20; `BADGE_TIERS` / `badgeHtml` / `badgesLoad` in hub.js, `badgeAdd` / `reviewMoments` in
 tools/dropoff-worker.mjs, tools/badges.js, test/badges.js): a pixel Skittle next to a pilot's name by reviews made: 25 Red, 50 Orange,
 100 Yellow, 250 Green, 500 Purple, 1000 Taste the Rainbow (a striped Skittle that shimmers). One review per decided moment sent (✓,
