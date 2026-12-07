@@ -18,7 +18,7 @@ const ctx = { S, console, setTimeout, performance: { now: () => 0 }, innerWidth:
   desk: { list: [{ day: '2026-12-06', file: 'f1.json' }], info: { 'f1.json': { p: { id: 'flightA', name: 'Rod<b>', started: '2026-12-06T00:00:00Z', map: 'clappy' } } } },
   HUB: { sec: 'queue', pending: [], done: {} } };
 ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(src + '\n;globalThis.__t = { HQ, hqOn, hqSort, hqAsk, hqTag, hqLabels, hqPkg, hqWindow, hqRowAt, hqSaidTxt, hqUndone };', ctx, { filename: 'hubq.js' });
+vm.runInContext(src + '\n;globalThis.__t = { HQ, hqOn, hqSort, hqAsk, hqTag, hqLabels, hqPkg, hqWindow, hqRowAt, hqSaidTxt, hqUndone, hqSig, hqDragSpan };', ctx, { filename: 'hubq.js' });
 const Q = ctx.__t, item = q => ({ key: 'queue:' + q.file + '@' + q.t, map: 'clappy', q });
 check('the preview queue is the default, the old one a stored switch', Q.hqOn() === true && ((kv.hubQOld = true), Q.hqOn() === false)); kv.hubQOld = false;
 
@@ -65,6 +65,22 @@ check('the labels go out as reviewer labels for THAT flight', pk && pk.of.flight
 check('never a board vote', !('judge' in pk.labels[0]));
 check('no answer, or a flight that is not loaded: nothing to send', Q.hqPkg(item(qc), {}) === null && Q.hqPkg(item({ ...qc, file: 'nope.json' }), { pick: 'Roll' }) === null);
 check('what you said, in words', Q.hqSaidTxt(Q.hqAsk(qc), { pick: 'Matty Flip', exec: 'BUMP' }) === '✓ yes, Matty Flip · bump' && Q.hqSaidTxt(Q.hqAsk(qc), { pick: 'Roll' }) === '✗ it was Roll' && Q.hqSaidTxt(Q.hqAsk(qc), { pick: 'not a trick' }) === '✗ not a trick' && Q.hqSaidTxt(Q.hqAsk(qs), { pick: 'Roll' }) === '✓ Roll');
+
+// ---- "and then it was…" and the label's length (owner, 2026-12-07)
+L = Q.hqLabels(item(qc), { pick: 'Matty Flip', exec: 'CLEAN', extra: ['Roll', 'Trippy Spin x1'] });
+check('a combo: the call, then one added label per trick that followed, as the full player\'s tiles', L.length === 3 && L[0].tile === 1 && L[0].order === 1 && L[0].of === 3 && L[0].via === 'review' && L[1].target === 'Roll' && L[1].verdict === 'yes' && L[1].via === 'review-added' && L[1].order === 2 && L[1].of === 3 && L[1].repStart === L[0].repStart && L[1].t === L[0].t && L[1].detected.length === 0 && L[2].target === 'Trippy Spin' && L[2].laps === 1 && L[2].order === 3 && !('execActual' in L[1]));
+check('a combo on a correction and on a Q press', Q.hqLabels(item(qc), { pick: 'Roll', extra: ['Flip'] }).map(l => l.verdict + ':' + l.actual).join() === 'no:Roll,yes:Flip' && Q.hqLabels(item(qq), { pick: 'Flip', extra: ['Roll'] }).map(l => l.via + ':' + l.target + ':' + l.order).join() === 'review-added:Flip:1,review-added:Roll:2');
+check('"not a trick" has no combo', Q.hqLabels(item(qc), { pick: 'not a trick', extra: ['Roll'] }).length === 1);
+check('with nothing after it the label carries no tile', !('tile' in Q.hqLabels(item(qc), { pick: 'Matty Flip', extra: [] })[0]));
+L = Q.hqLabels(item(qc), { pick: 'Matty Flip', span: [17.9, 20.4], extra: ['Roll'] });
+check('a dragged length: repStart..t is the reviewer\'s, marked timed, the game\'s span kept beside it; the combo follows it', L[0].repStart === 17.9 && L[0].t === 20.4 && L[0].timed === true && L[0].gameSpan.join() === '18.6,20' && L[1].repStart === 17.9 && L[1].t === 20.4 && L[1].timed === true);
+L = Q.hqLabels(item(qq), { pick: 'Flip', span: [46.2, 48.8] });
+check('a dragged length on a Q press and on pilots\' labels', L[0].repStart === 46.2 && L[0].t === 48.8 && L[0].timed === true && Q.hqLabels(item(qs), { pick: 'Roll', span: [29, 30.5] })[0].repStart === 29);
+check('a length with no answer is not a label', Q.hqLabels(item(qc), { span: [17.9, 20.4] }).length === 0);
+check('a changed combo or length is a changed answer (Next sends again)', Q.hqSig({ pick: 'Roll' }) !== Q.hqSig({ pick: 'Roll', extra: ['Flip'] }) && Q.hqSig({ pick: 'Roll' }) !== Q.hqSig({ pick: 'Roll', span: [1, 2] }) && Q.hqSig({ pick: 'Roll', extra: [] }) === Q.hqSig({ pick: 'Roll' }));
+check('what you said names the combo and the length', Q.hqSaidTxt(Q.hqAsk(qc), { pick: 'Matty Flip', extra: ['Roll'], exec: 'CLEAN', span: [18, 20.5] }) === '✓ yes, Matty Flip → Roll · clean · 2.5 s long');
+{ const C = { a: 10, b: 16, e0: 12, e1: 14 };
+  check('dragging an end moves only that end, inside the clip, never shorter than 0.2 s', Q.hqDragSpan([12, 14], 0, 11.2, C).join() === '11.2,14' && Q.hqDragSpan([12, 14], 1, 15.5, C).join() === '12,15.5' && Q.hqDragSpan([12, 14], 0, 5, C).join() === '10,14' && Q.hqDragSpan([12, 14], 1, 99, C).join() === '12,16' && Q.hqDragSpan([12, 14], 0, 15, C).join() === '13.8,14' && Q.hqDragSpan([12, 14], 1, 11, C).join() === '12,12.2'); }
 
 // ---- undo clears the held answer, so moving on cannot send it again unasked
 Q.HQ.said['queue:k'] = { pick: 'Roll', exec: 'CLEAN', sent: 'Roll|CLEAN' }; Q.hqUndone('queue:k', 'x');

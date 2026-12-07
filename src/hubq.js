@@ -30,7 +30,9 @@ const HQ = {
 const HQ_SCENES = 3,
   HQ_TRACES = 6,
   HQ_LEAD = 1.6,
-  HQ_TAIL = 1.3;
+  HQ_TAIL = 1.3,
+  HQ_THEN = 5,
+  HQ_MIN_LEN = 0.2;
 const hqOn = () => !store.get('hubQOld', false);
 const hqShown = () => !!HQ.cv && HQ.cv.isConnected && !$('#hubScreen').classList.contains('hide') && HUB.sec === 'queue' && hqOn();
 // the list: the hub's rows, moments on one map together (a map is built once, then every moment on it plays at once); answers given
@@ -167,8 +169,40 @@ function hqLabels(it, ans) {
       via: 'review-added'
     };
   }
-  return [l];
+  // the length the reviewer set by dragging the ends of the bar's blue part (the full player's stretched block): repStart..t, `timed`
+  if (Array.isArray(ans.span) && ans.span.length === 2 && ans.span.every(Number.isFinite) && ans.span[1] > ans.span[0]) {
+    l.repStart = +ans.span[0].toFixed(3);
+    l.t = +ans.span[1].toFixed(3);
+    l.timed = true;
+  }
+  // "then it was…": the tricks that followed in the same stretch, in order (the full player's tiles: one label each over the span)
+  const then = pick === 'not a trick' ? [] : (ans.extra || []).filter(n => n && n !== 'not a trick').slice(0, HQ_THEN);
+  if (!then.length) return [l];
+  l.tile = 1;
+  l.order = 1;
+  l.of = then.length + 1;
+  return [
+    l,
+    ...then.map((nm, k) => {
+      const v = hqVariant(nm, A);
+      return {
+        target: v.actual,
+        verdict: 'yes',
+        ...v,
+        repStart: l.repStart,
+        t: l.t,
+        timed: l.timed,
+        detected: [],
+        via: 'review-added',
+        tile: 1,
+        order: k + 2,
+        of: then.length + 1
+      };
+    })
+  ];
 }
+// everything about an answer that is sent: a change to any of it makes Next send again
+const hqSig = ans => JSON.stringify([ans.pick || '', ans.exec || '', ans.pick === 'not a trick' ? [] : ans.extra || [], ans.span || null]);
 function hqPkg(it, ans) {
   const q = it.q,
     i = desk.info[q.file] || {},
@@ -187,6 +221,14 @@ function hqPkg(it, ans) {
       .slice(0, 30)}-by-${telPilot()}-${Date.now().toString(36)}`
   };
 }
+// one end of the label moved to time t: kept inside the clip, the label at least HQ_MIN_LEN long
+function hqDragSpan(sp, end, t, C) {
+  const o = [sp[0], sp[1]];
+  t = Math.max(C.a, Math.min(C.b, t));
+  if (end === 0) o[0] = Math.min(t, o[1] - HQ_MIN_LEN);
+  else o[1] = Math.max(t, o[0] + HQ_MIN_LEN);
+  return [+Math.max(C.a, o[0]).toFixed(3), +Math.min(C.b, o[1]).toFixed(3)];
+}
 const hqSaidTxt = (A, ans) =>
   !ans || !ans.pick
     ? ''
@@ -196,11 +238,14 @@ const hqSaidTxt = (A, ans) =>
           ? `✓ yes, ${ans.pick}`
           : A.kind === 'call'
             ? `✗ it was ${ans.pick}`
-            : `✓ ${ans.pick}`) + (ans.exec ? ` · ${ans.exec.toLowerCase()}` : '');
+            : `✓ ${ans.pick}`) +
+      (ans.pick === 'not a trick' ? '' : (ans.extra || []).map(n => ` → ${n}`).join('')) +
+      (ans.exec ? ` · ${ans.exec.toLowerCase()}` : '') +
+      (ans.span ? ` · ${(ans.span[1] - ans.span[0]).toFixed(1)} s long` : '');
 // Next: the answer in hand is committed (sent in 10 s unless taken back); no answer = skipped, nothing is sent
 function hqCommit(it) {
   const ans = HQ.said[it.key];
-  if (!ans || !ans.pick || ans.sent === ans.pick + '|' + (ans.exec || '')) return;
+  if (!ans || !ans.pick || ans.sent === hqSig(ans)) return;
   const pkg = hqPkg(it, ans),
     A = hqAsk(it.q);
   if (!pkg) {
@@ -213,7 +258,7 @@ function hqCommit(it) {
     HUB.pending = HUB.pending.filter(p => p !== was);
   }
   const first = !ans.sent;
-  ans.sent = ans.pick + '|' + (ans.exec || '');
+  ans.sent = hqSig(ans);
   hubDeferPkg(it.key, `${hqSaidTxt(A, ans)}`, pkg);
   const dq = store.get('deskQDone', {});
   dq[deskQKey(it.q.file, it.q.t)] = Date.now();
@@ -254,7 +299,10 @@ function hqPick(pick) {
   if (!it) return;
   const a = HQ.said[it.key] || (HQ.said[it.key] = {});
   a.pick = pick || null;
-  if (!a.pick || a.pick === 'not a trick') a.exec = null;
+  if (!a.pick || a.pick === 'not a trick') {
+    a.exec = null;
+    a.extra = [];
+  }
   HQ.msg = '';
   hubRender();
 }
@@ -338,12 +386,17 @@ function hqHtml(items, all) {
           )
           .join('')}</div>`
       : '';
-  const dirty = ans.pick && ans.sent !== ans.pick + '|' + (ans.exec || ''),
+  // "then it was…" (owner, 2026-12-07: "like the full player"): the tricks that followed in the same stretch
+  const thenRow =
+    ans.pick && ans.pick !== 'not a trick'
+      ? `<div class="row hqThen"><span class="note">A combo?</span>${(ans.extra || []).map((n, j) => `<span class="rcChip">→ ${esc(n)}<button data-hqthendel="${j}" title="Take it out of the combo">✕</button></span>`).join('')}${(ans.extra || []).length < HQ_THEN ? `<select data-hqthen title="It was more than one trick: add the next one, in the order flown"><option value="">＋ and then it was…</option>${names.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}</div>`
+      : '';
+  const dirty = ans.pick && ans.sent !== hqSig(ans),
     pend = HUB.pending.find(x => x.key === it.key);
   const state = !ans.pick
     ? ans.sent === false
       ? ''
-      : '<span class="note">No answer yet. Next skips it: nothing is sent.</span>'
+      : `<span class="note">${ans.span ? 'Length set. Pick an answer for it to count: ' : 'No answer yet. '}Next skips it: nothing is sent.</span>`
     : dirty
       ? `<span class="hqSaid">Your answer: <b>${esc(hqSaidTxt(A, ans))}</b> · sent when you press Next</span>`
       : `<span class="hqSaid ok">You said: <b>${esc(hqSaidTxt(A, ans))}</b> · ${pend ? 'sending in a few seconds <button data-hub="undo" class="ghost">↶ Undo</button>' : 'sent (change it here and press Next, or later in My answers)'}</span>`;
@@ -366,11 +419,12 @@ function hqHtml(items, all) {
     <div class="hqMid">
       <div class="hqProg"><b>${k + 1} of ${L.length}</b> · ${esc(hubMapT(p.map))} · ${badgeHtml(p.name || '')}${esc(p.name || '(no name)')} · ${esc(hqTag(q))}</div>
       <div class="hqView" id="hqView"><div class="hqLoad" id="hqLoad"></div><canvas id="hqSticks" width="220" height="100" class="${HQ.sticks ? '' : 'hide'}"></canvas></div>
-      <div class="hqBar" id="hqBar" title="The clip. The bright part is where the ${A.kind === 'call' ? 'game made its call' : 'pilots put the trick'}. Click to jump."><i id="hqSpan"></i><u id="hqHead"></u></div>
-      <div class="row hqCtl"><button data-hq="replay" title="R">⟲ Replay</button><button data-hq="pause" title="Space">${HQ.playing ? '⏸ Pause' : '▶ Play'}</button><button data-hq="speed" title="S">Speed ${sp[HQ.speed]}</button><button data-hq="cam" title="C">📷 ${HQ.camMode === 'fpv' ? 'FPV' : 'Chase'}</button><button data-hq="sticks" title="V">🕹 Sticks ${HQ.sticks ? 'on' : 'off'}</button><button data-hq="full" class="ghost" title="Add a trick at a time of your choosing, move or stretch a call, combos${p.map !== MAP_ID ? ': loads ' + esc(hubMapT(p.map)) : ''}">Open in the full player</button></div>
+      <div class="hqBar" id="hqBar" title="The clip. The bright part is where the ${A.kind === 'call' ? 'game made its call' : 'pilots put the trick'}. Drag its ends to set where the trick starts and ends. Click to jump."><i id="hqSpan"><b class="hqH" data-hqh="0"></b><b class="hqH" data-hqh="1"></b></i><u id="hqHead"></u></div>
+      <div class="row hqCtl"><button data-hq="replay" title="R">⟲ Replay</button><button data-hq="pause" title="Space">${HQ.playing ? '⏸ Pause' : '▶ Play'}</button><button data-hq="speed" title="S">Speed ${sp[HQ.speed]}</button><button data-hq="cam" title="C">📷 ${HQ.camMode === 'fpv' ? 'FPV' : 'Chase'}</button><button data-hq="sticks" title="V">🕹 Sticks ${HQ.sticks ? 'on' : 'off'}</button>${ans.span ? '<button data-hq="unspan" title="Put the trick\'s start and end back where they were">↩ length</button>' : ''}<button data-hq="full" class="ghost" title="Add a trick at a time of your choosing, move or stretch a call, combos${p.map !== MAP_ID ? ': loads ' + esc(hubMapT(p.map)) : ''}">Open in the full player</button></div>
       <div class="hqQ">${ask}</div>
       <div class="row hqAns">${btns}</div>
       ${grade}
+      ${thenRow}
       <div class="hqState">${state}${HQ.msg ? `<span class="note">${esc(HQ.msg)}</span>` : ''}</div>
       <div class="row hqNav"><button data-hq="prev" ${k > 0 ? '' : 'disabled'} title="←">◂ Previous</button><button data-hq="next" class="primary" title="→ or Enter">${dirty ? 'Send and next ▸' : ans.pick ? 'Next ▸' : 'Skip ▸'}</button>${oldBtn}</div>
       <p class="note hqKeys"><kbd>Y</kbd> yes · <kbd>N</kbd> not a trick · <kbd>1</kbd>-<kbd>4</kbd> grade · <kbd>→</kbd> next · <kbd>←</kbd> previous · <kbd>R</kbd> replay · <kbd>S</kbd> speed · <kbd>C</kbd> camera · <kbd>Z</kbd> undo</p>
@@ -641,7 +695,7 @@ function hqFrame(now) {
     HQ.r.setSize(w, h, false);
     HQ.cam.aspect = w / h;
   }
-  if (HQ.playing) {
+  if (HQ.playing && !HQ.drag) {
     HQ.t += dt * HQ.speed;
     if (HQ.t > C.b + 0.35) HQ.t = C.a; // a short hold on the last frame, then round again
   }
@@ -702,10 +756,13 @@ function hqFrame(now) {
     span = $('#hqSpan'),
     D = C.b - C.a || 1;
   if (head) head.style.left = `${Math.max(0, Math.min(100, ((HQ.t - C.a) / D) * 100))}%`;
-  if (span && span.dataset.k !== C.key) {
-    span.dataset.k = C.key;
-    span.style.left = `${((C.e0 - C.a) / D) * 100}%`;
-    span.style.width = `${Math.max(1.5, ((C.e1 - C.e0) / D) * 100)}%`;
+  const sp = (HQ.said[C.key] || {}).span || [C.e0, C.e1],
+    sk = C.key + sp[0] + '|' + sp[1] + '|' + C.a + '|' + C.b;
+  if (span && span.dataset.k !== sk) {
+    span.dataset.k = sk;
+    span.style.left = `${((sp[0] - C.a) / D) * 100}%`;
+    span.style.width = `${Math.max(1.5, ((sp[1] - sp[0]) / D) * 100)}%`;
+    span.classList.toggle('set', !!(HQ.said[C.key] || {}).span);
   }
 }
 // ---- clicks and keys
@@ -735,6 +792,9 @@ function hqDo(a) {
     hubRender();
   } else if (a === 'sticks') {
     HQ.sticks = !HQ.sticks;
+    hubRender();
+  } else if (a === 'unspan') {
+    if (HQ.said[it.key]) delete HQ.said[it.key].span;
     hubRender();
   } else if (a === 'full') {
     hqCommit(it);
@@ -777,8 +837,16 @@ document.addEventListener('click', e => {
     hqDo(b.dataset.hq);
     return;
   }
+  const td = t.closest('[data-hqthendel]');
+  if (td) {
+    const it = hqItem(),
+      a = it && HQ.said[it.key];
+    if (a && a.extra) a.extra.splice(+td.dataset.hqthendel, 1);
+    hubRender();
+    return;
+  }
   const bar = t.closest('#hqBar');
-  if (bar && HQ.cur) {
+  if (bar && HQ.cur && !t.closest('[data-hqh]') && performance.now() - (HQ.dragAt || 0) > 300) {
     const R = bar.getBoundingClientRect();
     HQ.t = HQ.cur.a + Math.max(0, Math.min(1, (e.clientX - R.left) / R.width)) * (HQ.cur.b - HQ.cur.a);
   }
@@ -786,7 +854,50 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const s = e.target.closest && e.target.closest('[data-hqfix]');
   if (s && s.value) hqPick(s.value);
+  const th = e.target.closest && e.target.closest('[data-hqthen]'),
+    it = hqItem();
+  if (th && th.value && it) {
+    const a = HQ.said[it.key] || (HQ.said[it.key] = {});
+    a.extra = (a.extra || []).concat(th.value).slice(0, HQ_THEN);
+    hubRender();
+  }
 });
+// the ends of the bar's blue part drag (owner, 2026-12-07: "adjust the length of the label … by dragging the edges of the blue bar"):
+// the picture follows the end being moved, so you see the moment you are putting it on
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('[data-hqh]'),
+    C = HQ.cur,
+    it = hqItem();
+  if (!h || !C || !it || C.key !== it.key) return;
+  e.preventDefault();
+  HQ.drag = { end: +h.dataset.hqh, bar: $('#hqBar'), moved: false };
+});
+document.addEventListener('pointermove', e => {
+  const d = HQ.drag,
+    C = HQ.cur;
+  if (!d || !C || !d.bar) return;
+  const R = d.bar.getBoundingClientRect(),
+    a = HQ.said[C.key] || (HQ.said[C.key] = {});
+  a.span = hqDragSpan(a.span || [C.e0, C.e1], d.end, C.a + ((e.clientX - R.left) / (R.width || 1)) * (C.b - C.a), C);
+  HQ.t = a.span[d.end];
+  d.moved = true;
+});
+const hqDragEnd = () => {
+  const d = HQ.drag;
+  if (!d) return;
+  HQ.drag = null;
+  HQ.dragAt = performance.now();
+  // an end left at the clip's edge: the clip grows a second that way, so the label can be made longer still
+  const C = HQ.cur,
+    sp = C && (HQ.said[C.key] || {}).span;
+  if (d.moved && sp) {
+    if (sp[0] - C.a < 0.3) C.a = Math.max(C.rows[0][0], sp[0] - 1);
+    if (C.b - sp[1] < 0.3) C.b = Math.min(C.rows[C.rows.length - 1][0], sp[1] + 1);
+  }
+  if (d.moved) hubRender();
+};
+document.addEventListener('pointerup', hqDragEnd);
+document.addEventListener('pointercancel', hqDragEnd);
 addEventListener(
   'keydown',
   e => {

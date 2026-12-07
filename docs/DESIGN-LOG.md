@@ -1842,3 +1842,10 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   before); the filter bar stays as it was (chips not built). **Not built**: the same preview for My answers, Disagreements and Per trick
   (not answered); hiding earlier pilots' answers. **Open**: the owner's go with it by hand; clip lengths; whether the plain picture is
   enough to judge wall and gap tricks.
+- **Combos and label length in the preview** (owner, same day: "it'd be good if it also had a 'and then it was' like the full player, you
+  should also be able to adjust the length of the label in the preview by dragging the edges of the blue bar. push to live when done").
+  **Built**: a "A combo?" row with "＋ and then it was…" once a trick is named (up to five more, in order); a handle on each end of the
+  bar's blue part, the picture following the end you drag, "↩ length" to put it back. They are sent the way the full player sends a tile
+  and a stretched block. **Decided by Claude**: the grade applies to the first trick only (as in the full player); a dragged length with
+  no answer sends nothing; an end dragged to the edge of the clip grows the clip by a second. Still only in the full player: adding a
+  separate trick at another time in the flight, and grouping calls that the game made separately.

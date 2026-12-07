@@ -1127,6 +1127,14 @@ changeable, until **Next** (`hqGo` → `hqCommit`), which builds reviewer labels
 nothing) and hands them to `hubDeferPkg` (split out of `hubDefer`): sent 10 s later, ↶ Undo / Z takes it back and clears the answer
 (`hqUndone`); the moment is marked in `deskQDone` / `hubDone` / `hubDay` as the player does; changing an answer already sent sends a new
 label (a person's newest word counts). Skip = Next with no answer. Keys: Y, N, 1-4, → / Enter / K, ←, R, Space, S, C, V, Z.
+**"And then it was…" and the label's length** (owner, same day: "it'd be good if it also had a 'and then it was' like the full player, you
+should also be able to adjust the length of the label in the preview by dragging the edges of the blue bar"): once a trick is named a
+**A combo?** row adds the tricks that followed, in order (`ans.extra`, up to `HQ_THEN` 5, ✕ takes one out): `hqLabels` sends the first
+label with `tile` 1 / `order` 1 / `of` n and one `via 'review-added'` yes per following trick over the same span, as the player's tiles.
+The bar's blue part has a **handle at each end** (`.hqH`, pointer events; `hqDragSpan`: inside the clip, `HQ_MIN_LEN` 0.2 s at least; the
+picture follows the end being dragged; an end left at the clip's edge grows the clip a second that way): `ans.span` becomes the label's
+`repStart..t` with `timed: true` (the game's span stays in `gameSpan`), the blue turns yellow, "↩ length" puts it back. A combo or length
+changed after sending is a changed answer (`hqSig`): Next sends again. A length with no answer sends nothing.
 **The old queue is kept** (owner): "Use the old queue" / "▶ Use the preview queue" (`store 'hubQOld'`, `hqOn()`), and **Open in the full
 player** on every moment (adding a trick at a time of your choosing, moving or stretching a call, combos: `hubOpenItem`, which reloads
 into the map as before). Flights on a pilot's own layout are shown on the official map (as the queue always opened them). Checked in a
