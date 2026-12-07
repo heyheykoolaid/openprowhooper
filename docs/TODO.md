@@ -142,3 +142,6 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - Edit the coaching cues' wording.
 - Train's new parts: is three examples the right number, should "connect it" need the two tricks in one combo by a tighter gap than
   3 s, and should the ladder's order follow the book's difficulty or an order of your own?
+- **Try the new Garage** (2026-12-07): the tabs, part cards, the rates curve (drag the points; your stick should show as a dot with a
+  radio plugged in), My setups and a setup code sent to another pilot. Say whether the Freestyle / Race / Cinematic rates and the weight
+  bands are right, whether builds and saved rates should fold into setups, and whether you still want the Test hover.

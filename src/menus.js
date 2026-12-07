@@ -449,117 +449,9 @@ function openGarage() {
   show('#garage');
   renderGarage();
 }
-function renderGarage() {
-  const P = S.PARTS,
-    st = params.stats,
-    hv = S.hoverInfo(params);
-  const PARTK = ['frame', 'motor', 'prop', 'battery', 'electronics'],
-    sameParts = (a, b) => PARTK.every(k => a[k] === b[k]);
-  const presetName = Object.keys(S.PRESETS).find(k => sameParts(S.PRESETS[k], spec)) || '';
-  const builds = myBuilds(),
-    buildName =
-      (builds.find(b => sameParts(b.spec, spec) && JSON.stringify(b.spec.look || {}) === JSON.stringify(spec.look || {})) || {}).name || '',
-    look = spec.look || {};
-  const dflt = {
-      frame: (WHOOP_LOOK.frames[spec.frame] || {}).c ?? 0x18181c,
-      canopy: (WHOOP_LOOK.canopies[spec.electronics] || WHOOP_LOOK.canopies.air).c,
-      props: WHOOP_LOOK.props[spec.prop] ?? 0xe0f040
-    },
-    hex = n => '#' + n.toString(16).padStart(6, '0');
-  $('#gBuild').innerHTML = `
-    <div id="gPreviewBox"></div>
-    <label>My builds<select id="gMyBuild"><option value="">${builds.length ? '— pick a saved build —' : '— none saved yet —'}</option>${builds.map(b => `<option ${b.name === buildName ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>
-    <div class="row"><input id="gBuildName" maxlength="30" placeholder="name this build" value="${esc(buildName)}" onkeydown="event.stopPropagation()"><button id="gBuildSave">Save</button><button id="gBuildDel" class="ghost" ${buildName ? '' : 'disabled'}>Delete</button></div>
-    <label>Preset<select id="gPreset"><option value="">Custom</option>${Object.keys(S.PRESETS)
-      .map(k => `<option ${k === presetName ? 'selected' : ''}>${k}</option>`)
-      .join('')}</select></label>
-    <label>Frame<select data-part="frame">${opt(P.frames, spec.frame)}</select></label>
-    <label>Motors<select data-part="motor">${opt(P.motors, spec.motor)}</select></label>
-    <label>Props<select data-part="prop">${opt(P.props, spec.prop)}</select></label>
-    <label title="Only packs that fit this frame: its cell count and size">Battery<select data-part="battery">${opt(Object.fromEntries(Object.entries(P.batteries).filter(([k]) => S.batteryFits(spec.frame, k))), spec.battery)}</select></label>
-    <label>Electronics<select data-part="electronics">${opt(Object.fromEntries(Object.entries(P.electronics).filter(([k]) => S.electronicsFit(spec.frame, k))), spec.electronics)}</select></label>
-    ${(WHOOP_LOOK.frames[spec.frame] || {}).ring && (WHOOP_LOOK.canopies[spec.electronics] || {}).bridge ? `<label>Canopy<select id="gCanopy"><option value="beastbrain" ${(spec.canopy || 'beastbrain') === 'beastbrain' ? 'selected' : ''}>Beast Brain (printed)</option><option value="bridge" ${spec.canopy === 'bridge' ? 'selected' : ''}>Air bridge</option></select></label>` : ''}
-    <div class="row gLook"><span>Colours</span>${[
-      ['frame', 'frame'],
-      ['canopy', 'canopy'],
-      ['props', 'props']
-    ]
-      .map(
-        ([k, l]) =>
-          `<label title="${l} colour"><input type="color" data-look="${k}" value="${/^#[0-9a-f]{6}$/i.test(look[k] || '') ? look[k] : hex(dflt[k])}">${l}</label>`
-      )
-      .join('')}${spec.look ? '<button id="gLookReset" class="ghost" title="Back to the parts\' own colours">reset</button>' : ''}</div>
-    ${params.warnings.map(w => `<p class="warn">⚠ ${w}</p>`).join('')}
-    <div class="stats">
-      <div><b>${st.auw.toFixed(1)}g</b><span>all-up weight</span></div><div><b>${st.twr.toFixed(1)}:1</b><span>thrust/weight</span></div>
-      <div><b>${Math.round(st.thrust)}g</b><span>max thrust</span></div><div><b>${Math.round(hv.duty * 100)}%</b><span>hover throttle</span></div>
-      <div><b>${(st.rpmMax / 1000).toFixed(0)}k</b><span>max rpm (loaded)</span></div><div><b>${st.ampsMax.toFixed(1)}A</b><span>max current</span></div>
-      <div><b>${hv.minutes.toFixed(1)} min</b><span>est. hover time</span></div><div><b>${Math.round(st.I.x * 1e7)}</b><span>roll inertia (g·cm²)</span></div>
-    </div><p class="note">Part numbers are first-pass estimates from spec sheets. Fitting them to your Blackbox logs is the next step.</p>`;
-  const R = tune.rates,
-    isA = tune.ratesType === 'ACTUAL';
-  const rateRow = ax =>
-    isA
-      ? `<tr><td>${ax}</td><td><input type=number data-r="${ax}.center" value="${R[ax].center}"></td><td><input type=number data-r="${ax}.max" value="${R[ax].max}"></td><td><input type=number step=0.01 data-r="${ax}.expo" value="${R[ax].expo}"></td></tr>`
-      : `<tr><td>${ax}</td><td><input type=number step=0.01 data-r="${ax}.rcRate" value="${R[ax].rcRate}"></td><td><input type=number step=0.01 data-r="${ax}.superRate" value="${R[ax].superRate}"></td><td><input type=number step=0.01 data-r="${ax}.rcExpo" value="${R[ax].rcExpo}"></td></tr>`;
-  const pidRow = ax =>
-    `<tr><td>${ax}</td>${['p', 'i', 'd', 'f'].map(k => `<td><input type=number data-pid="${ax}.${k}" value="${tune.pid[ax][k]}"></td>`).join('')}</tr>`;
-  const profs = rateProfiles(),
-    cur = tune.rateProfile || '';
-  $('#gTune').innerHTML = `
-    <div class="row advRow"><button id="gAdvOpen">⚙ Advanced physics…</button><span class="note">${advSummary()}</span></div>
-    <label>Rate profile<select id="gRP"><option value="">${cur ? '— pick —' : '— unsaved rates —'}</option>${profs.map(p => `<option value="${esc(p.name)}" ${p.name === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="__default__">Game default (150 / 680 / 0.5)</option></select></label>
-    <div class="row rpRow"><input id="gRPName" maxlength="24" placeholder="name these rates" value="${esc(cur)}" onkeydown="event.stopPropagation()"><button id="gRPSave">Save</button><button id="gRPDel" class="ghost" ${cur ? '' : 'disabled'}>Delete</button></div>
-    <p class="note" id="gRPMsg">${cur ? `Flying "${esc(cur)}".` : 'Name your rates to keep them and switch between sets.'}</p>
-    <label>Rates type<select id="gRT"><option ${isA ? 'selected' : ''}>ACTUAL</option><option ${!isA ? 'selected' : ''}>BETAFLIGHT</option></select></label>
-    <table class="tt"><tr><th></th>${isA ? '<th>Center</th><th>Max</th><th>Expo</th>' : '<th>RC rate</th><th>Super</th><th>Expo</th>'}</tr>${['roll', 'pitch', 'yaw'].map(rateRow).join('')}</table>
-    <label class="chk" title="One set of rates for roll, pitch and yaw. Ticking it copies roll's rates to pitch and yaw; while it is on, a change to any axis goes to all three."><input type=checkbox id="gRateLink" ${rateLinked() ? 'checked' : ''}> 🔗 Same rates on every axis</label>
-    <canvas id="rateCurve" width=300 height=120></canvas>
-    <table class="tt"><tr><th></th><th>P</th><th>I</th><th>D</th><th>FF</th></tr>${['roll', 'pitch', 'yaw'].map(pidRow).join('')}</table>
-    <div class="grid2">
-      <label>Motor idle %<input type=number step=0.1 data-t="idle" data-scale="100" value="${(tune.idle * 100).toFixed(1)}"></label>
-      <label>Throttle mid<input type=number step=0.01 data-t="thrMid" value="${tune.thrMid}"></label>
-      <label>Throttle expo<input type=number step=0.01 data-t="thrExpo" value="${tune.thrExpo}"></label>
-      <label>Camera tilt °<input type=number data-t="camTilt" value="${tune.camTilt}"></label>
-      <label>Camera FOV ° (horiz)<input type=number data-t="camFov" value="${tune.camFov}"></label>
-      <label class="chk"><input type=checkbox data-tb="airmode" ${tune.airmode ? 'checked' : ''}> Airmode</label>
-      <label class="chk"><input type=checkbox data-tb="itermRelax" ${tune.itermRelax ? 'checked' : ''}> I-term relax</label>
-      <label class="chk" title="Draw the whoop's own frame, ducts and props in the FPV view (H while flying). Off: a clean picture with nothing of the quad in it. The chase view always shows it."><input type=checkbox id="gShowFrame" ${showFrame ? 'checked' : ''}> Show the frame in FPV</label>
-      <label class="chk" title="On: the pack runs down as you fly, the voltage sags more near the end, and when it browns out the quad drops (B for a fresh pack). Off: it never runs down."><input type=checkbox data-tb="batteryLife" ${tune.batteryLife === true ? 'checked' : ''}> Battery life</label>
-      <label class="chk" title="Betaflight's 3D mode: throttle stick in the middle is zero thrust, below the middle the motors spin backward so the quad can fly upside-down. Same as the 3 key while flying (1 acro, 2 angle)."><input type=checkbox data-t3d ${tune.flightMode === '3d' ? 'checked' : ''}> 3D mode (reversible motors)</label>
-    </div>
-    <details><summary>Import Betaflight <code>diff all</code></summary><textarea id="gDiff" placeholder="Paste the output of 'diff all' from the Betaflight CLI"></textarea><button id="gDiffBtn">Apply</button><span id="gDiffMsg"></span></details>
-    <button id="gReset" class="ghost">Reset tune to defaults</button>`;
-  drawRateCurve();
-  garagePreviewRefresh();
-  if (ADV.open) renderAdv();
-}
-function drawRateCurve() {
-  const c = $('#rateCurve');
-  if (!c) return;
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, c.width, c.height);
-  g.strokeStyle = '#555';
-  g.strokeRect(0.5, 0.5, c.width - 1, c.height - 1);
-  const cols = { roll: '#ff5a5a', pitch: '#5ad1ff', yaw: '#ffd25a' },
-    max = 2000;
-  for (const ax of ['roll', 'pitch', 'yaw']) {
-    g.strokeStyle = cols[ax];
-    g.beginPath();
-    for (let i = 0; i <= 100; i++) {
-      const x = i / 100,
-        r = S.applyRate(x, tune.rates[ax], tune.ratesType);
-      const px = x * c.width,
-        py = c.height - (r / max) * c.height;
-      i ? g.lineTo(px, py) : g.moveTo(px, py);
-    }
-    g.stroke();
-    g.fillStyle = cols[ax];
-    g.fillText(`${ax} ${Math.round(S.applyRate(1, tune.rates[ax], tune.ratesType))}°/s`, 6, 14 + ['roll', 'pitch', 'yaw'].indexOf(ax) * 13);
-  }
-}
 function applyParts() {
   Object.assign(spec, S.fitParts(spec));
+  garCompare(); // the Garage's "what that changed" line (garage.js), from the stats before the rebuild
   params = S.buildDrone(spec);
   drone.setParams(params, tune);
   drone.reset(activeWorld.spawn);
@@ -637,16 +529,16 @@ function garagePreviewRefresh() {
   if (!gPrev.cv) {
     gPrev.cv = document.createElement('canvas');
     gPrev.cv.id = 'gPreview';
-    gPrev.cv.width = 560;
-    gPrev.cv.height = 300;
-    gPrev.cv.title = 'Your whoop as built: drag to turn it';
+    gPrev.cv.width = 640;
+    gPrev.cv.height = 440;
+    gPrev.cv.title = 'Your whoop as built: drag to turn it, wheel to zoom';
   }
   const cv = gPrev.cv;
   if (cv.parentElement !== box) box.appendChild(cv); // one canvas, one WebGL context, re-homed after every Garage redraw
   try {
     if (!gPrev.scene) {
       gPrev.scene = new THREE.Scene();
-      gPrev.cam = new THREE.PerspectiveCamera(32, 560 / 300, 0.005, 5);
+      gPrev.cam = new THREE.PerspectiveCamera(32, 640 / 440, 0.005, 5);
       gPrev.scene.add(new THREE.HemisphereLight(0xffffff, 0x30343c, 1.15));
       const d = new THREE.DirectionalLight(0xffffff, 1.5);
       d.position.set(0.3, 0.6, 0.4);
@@ -658,7 +550,7 @@ function garagePreviewRefresh() {
     if (!gPrev.r) {
       gPrev.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
       gPrev.r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-      gPrev.r.setSize(560, 300, false);
+      gPrev.r.setSize(640, 440, false);
     }
     if (gPrev.model) gPrev.scene.remove(gPrev.model);
     gPrev.model = makeWhoopMesh(params, spec, tune).g;
@@ -667,7 +559,7 @@ function garagePreviewRefresh() {
     const tick = () => {
       if (!gPrev.r || $('#garage').classList.contains('hide') || !document.body.contains(cv)) return;
       if (!gPrev.drag) gPrev.yaw += 0.006;
-      const R = (params.arm + params.rDuct) * 4.6,
+      const R = (params.arm + params.rDuct) * 4.6 * (gPrev.zoom || 1),
         cp = Math.cos(gPrev.pitch);
       gPrev.cam.position.set(Math.sin(gPrev.yaw) * cp * R, Math.sin(gPrev.pitch) * R, Math.cos(gPrev.yaw) * cp * R);
       gPrev.cam.lookAt(0, 0.002, 0);
@@ -694,6 +586,15 @@ addEventListener('pointermove', e => {
 addEventListener('pointerup', () => {
   gPrev.drag = null;
 });
+addEventListener(
+  'wheel',
+  e => {
+    if (e.target.id !== 'gPreview') return;
+    gPrev.zoom = Math.max(0.45, Math.min(1.8, (gPrev.zoom || 1) * (e.deltaY > 0 ? 1.1 : 0.9)));
+    e.preventDefault();
+  },
+  { passive: false }
+);
 window.__pwGarage = gPrev;
 // The credits on the main menu: one line that scrolls (owner, 2026-11-18: room to grow). The text is doubled so the loop
 // has no seam, and the speed stays the same however long the credits get (about 40 px a second).
@@ -722,11 +623,10 @@ creditsTicker();
     el.classList.remove('hide');
   }
 }
-// ============================================================ Advanced physics (a popup from the Garage)
+// ============================================================ Advanced physics (the Garage's Tune and Feel tabs since 2026-12-07; drawn by garage.js)
 // Everything that shapes how the whoop flies beyond the parts and the PIDs, in tabs, with sliders and button rows rather
 // than drop-downs. The Betaflight tab uses Betaflight's own settings (src/sim.js FlightController; imported from a diff all
 // or straight from a Blackbox log's header); untouched, every one of them is the sim as it always was (S.BF_SIM).
-const ADV = { open: false, tab: 'feel' };
 // [tune key, name, min, max, step, shown = value × this, unit, what it does, default]
 const ADV_SL = {
   wobble: [
@@ -889,7 +789,11 @@ const advShow = d => {
   return Math.round(v * d[5] * 10) / 10 + d[6];
 };
 const advSlider = d =>
-  `<label class="advS" title="${d[7]}"><span>${d[1]} <b id="advV-${d[0]}">${advShow(d)}</b></span><input type=range data-adv="${d[0]}" min=${d[2]} max=${d[3]} step=${d[4]} value="${advVal(d)}"></label>`;
+  optRow(
+    d[1],
+    d[7],
+    `<input type=range data-adv="${d[0]}" min=${d[2]} max=${d[3]} step=${d[4]} value="${advVal(d)}"><b class="gVal" id="advV-${d[0]}">${advShow(d)}</b>`
+  );
 const advSeg = (key, opts, cur, title = '') =>
   `<div class="advSeg" title="${title}">${opts.map(([v, l]) => `<button data-advset="${key}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 function advSummary() {
@@ -916,169 +820,9 @@ function advSummary() {
   if (tune.rcLinkHz || tune.rcDelayMs || (tune.rcSmooth && tune.rcSmooth !== 'sim')) n.push('radio link');
   return n.length ? 'Changed: ' + n.join(', ') : 'Feel, wobble, Betaflight filters and PID extras, radio link';
 }
-function renderAdv() {
-  let el = $('#advModal');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'advModal';
-    document.body.appendChild(el);
-  }
-  const body = el.querySelector('.advBody'),
-    sc = body ? body.scrollTop : 0;
-  el.classList.remove('hide');
-  ADV.open = true;
-  const tabs = [
-    ['feel', 'Feel'],
-    ['wobble', 'Wobble and lag'],
-    ['bf', 'Betaflight filters'],
-    ['extras', 'PID extras'],
-    ['link', 'Radio link']
-  ];
-  let h = '';
-  if (ADV.tab === 'feel')
-    h = `<p class="note">How the whoop behaves in the air, on top of your parts. 100% is the sim as built from the parts (Weight defaults to 90%: real whoops hover like that in their Blackbox logs); these change only how the physics feels, not the parts or the Garage figures.</p>
-    ${FEEL.map(([k, name, help]) => {
-      const v = Math.round((+tune[k] || (tune[k] === 0 ? 0 : 1)) * 100),
-        [lo, hi] = S.FEEL_KEYS[k];
-      return `<label class="advS" title="${help}"><span>${name} <b id="gFeelV-${k}">${v}%</b></span><input type=range data-feel="${k}" min=${lo * 100} max=${hi * 100} step=5 value="${v}"></label>`;
-    }).join('')}
-    ${advSlider(['wallGrip', 'Wall grip', 0.2, 1.4, 0.05, 100, '%', "How hard the ducts grip a wall or the side of anything: push into a wall and the whoop sticks there. 45% is the ground's grip (the old sim slid down walls); the default 90% is TPU ducts on a wall", WALL_GRIP_DEF])}
-    ${advSlider(['wallPull', 'Wall pull', 0, 2, 0.1, 100, '%', "A ducted whoop hovering beside a wall is drawn toward it (and lifts a touch more): about 6% of a rotor's thrust with its duct on the wall, gone by a few centimetres. From measurements on a small ducted quadrotor (Ding et al., 2023). 0% is the old sim."])}
-    ${advSlider(['ceilPull', 'Ceiling pull', 0, 2, 0.1, 100, '%', 'Right under a ceiling the props lift a little more, so the whoop is drawn up into it: a percent or two at touching distance, gone a few centimetres below. From the ceiling-effect model measured on micro quadrotors. 0% is the old sim.'])}
-    ${advSlider(['deadSpin', 'Disarmed spin drag', 0.02, 1, 0.02, 100, '%', 'How much air drag slows a tumbling quad once its motors are off. 100% is the old sim (a cut flip stops almost at once); the default 10% lets a disarmed flip, roll or flat spin carry right round for the disarm tricks', DEAD_SPIN_DEF])}
-    ${advSlider(['drain', 'Battery drain', 1, 5, 0.1, 1, '×', 'How hard the motors pull on the pack (with Battery life on): the default 2.4× (with the fitted props) is what real whoops draw in their Blackbox logs (a 300 mAh pack lasts about 4 minutes of freestyle); 1× is the motor model alone; a cold day is about a third more', DRAIN_DEF])}
-    ${advSlider(['propCt', 'Prop grip', 0.8, 2, 0.01, 100, '%', 'How much thrust the props make per turn: more grip, lower rpm at hover. The default 131% (with Prop load 180%) hovers an Air65 at about 34,000 rpm (a real one: 31,000; the parts alone: 38,000) with the same top thrust', PROP_FIT.ct])}
-    ${advSlider(['propCq', 'Prop load', 0.8, 8, 0.05, 100, '%', 'How hard the props are to turn: more load, lower top rpm and more current. Raise it with Prop grip to keep the same top thrust', PROP_FIT.cq])}
-    <div class="advPair" title="How the props' thrust changes as air flows through them. Momentum theory (the default): the rotor's own inflow is worked out, so a climb loses less thrust than the old straight line and flying forward gives some extra lift (translational lift). Hover is the same either way"><span>Prop thrust in moving air</span>${advSeg(
-      'inflow',
-      [
-        [1, 'Momentum theory'],
-        [0, 'Straight line (old)']
-      ],
-      tune.inflow ? 1 : 0
-    )}</div>
-    <div class="row"><button data-advreset="feel" class="ghost">Feel back to the defaults</button><button data-advfeel="logload" class="ghost" title="Fitted to the owner's Air65 Blackbox logs (2026-11-27): prop grip 170 % and a figure of merit of 0.15 (the props plus the motors' own losses: about 680 % prop load on an Air65; moving Prop load takes it off), battery drain 1×. The motors' rpm at every throttle, the hover rpm and the current drawn match the logs; the whoop punches about half as hard (thrust to weight about 3)">Logged Air65 load</button></div>`;
-  if (ADV.tab === 'wobble')
-    h = `<p class="note">The life a real whoop has in the air, fitted from real Blackbox logs (Tools &amp; labs → Feel Lab). The defaults are the owner\'s own tuning. "Real 30000KV whoop" is what a real whoop\'s Blackbox logs measured: its wobble when moving, its lag (no extra delay needed).</p>
-    ${ADV_SL.wobble.map(advSlider).join('')}<div class="row"><button data-advreset="wobble" class="ghost">Back to the defaults</button><button data-advpreset="fit30k" class="ghost" title="Fitted to a real 30000KV whoop's Blackbox logs: wobble 225 % at 100 ms, on movement">Real 30000KV whoop</button><button data-advpreset="logfit" class="ghost" title="The owner's Air2 build answered about 4 ms later than the 30000KV whoop: the same wobble with 3 ms of motor / ESC delay">Laggier whoop (+3 ms)</button><button data-advpreset="calm" class="ghost" title="The old smooth sim with a hint of wobble">Calm</button></div>`;
-  if (ADV.tab === 'bf')
-    h = `<p class="note">The flight controller's filters, as Betaflight has them. Lower cutoffs are smoother and laggier; a dynamic lowpass opens with the throttle. The sim has no motor noise to filter, so here they shape only the lag and the softness. Untouched: one 180 Hz gyro filter and one 90 Hz D-term filter, the sim as it always was.</p>
-    ${ADV_SL.filters.slice(0, 3).map(advSlider).join('')}
-    <div class="advPair"><span>Gyro lowpass 1 type</span>${advSeg(
-      'gyroLpfType',
-      [
-        ['PT1', 'PT1'],
-        ['PT2', 'PT2'],
-        ['PT3', 'PT3'],
-        ['BIQUAD', 'BIQUAD']
-      ],
-      tune.gyroLpfType || 'PT1',
-      'gyro_lpf1_type'
-    )}</div>
-    <div class="advPair"><span>Gyro lowpass 2 type</span>${advSeg(
-      'gyroLpf2Type',
-      [
-        ['PT1', 'PT1'],
-        ['PT2', 'PT2'],
-        ['PT3', 'PT3'],
-        ['BIQUAD', 'BIQUAD']
-      ],
-      tune.gyroLpf2Type || 'PT1',
-      'gyro_lpf2_type'
-    )}</div>
-    ${advSlider(['gyroLpfExpo', 'Gyro dynamic curve expo', 0, 10, 1, 1, '', 'gyro_lpf1_dyn_expo: how early in the throttle the dynamic filter opens', 5])}
-    ${ADV_SL.filters.slice(3).map(advSlider).join('')}
-    <div class="advPair"><span>D-term lowpass 1 type</span>${advSeg(
-      'dtermLpfType',
-      [
-        ['PT1', 'PT1'],
-        ['PT2', 'PT2'],
-        ['PT3', 'PT3'],
-        ['BIQUAD', 'BIQUAD']
-      ],
-      tune.dtermLpfType || 'PT1',
-      'dterm_lpf1_type'
-    )}</div>
-    <div class="advPair"><span>D-term lowpass 2 type</span>${advSeg(
-      'dtermLpf2Type',
-      [
-        ['PT1', 'PT1'],
-        ['PT2', 'PT2'],
-        ['PT3', 'PT3'],
-        ['BIQUAD', 'BIQUAD']
-      ],
-      tune.dtermLpf2Type || 'PT1',
-      'dterm_lpf2_type'
-    )}</div>
-    ${advSlider(['dtermLpfExpo', 'D-term dynamic curve expo', 0, 10, 1, 1, '', 'dterm_lpf1_dyn_expo', 5])}
-    <div class="row"><button data-advpreset="bfstock">Betaflight 4.5 stock</button><button data-advpreset="sim" class="ghost">Sim default</button><label class="advFile" title="Reads the Betaflight settings in the log's header (filters, TPA, anti-gravity, thrust linear, boost, PIDs, idle). Nothing leaves the browser.">From my Blackbox log (.bbl)<input type=file id="advBbl" accept=".bbl,.bfl,.txt"></label></div><p class="note" id="advMsg"></p>`;
-  if (ADV.tab === 'extras')
-    h = `<p class="note">Betaflight's PID helpers. The first four are its simplified-tuning sliders, here on top of the PID table in the Garage (100% = the table as typed). Untouched, the rest are off.</p>
-    ${ADV_SL.extras.slice(0, 4).map(advSlider).join('')}<h4>Throttle</h4>${ADV_SL.extras.slice(4).map(advSlider).join('')}
-    <div class="advPair"><span>TPA mode</span>${advSeg(
-      'tpaMode',
-      [
-        ['D', 'D only'],
-        ['PD', 'P and D']
-      ],
-      tune.tpaMode || 'D',
-      'tpa_mode'
-    )}</div>
-    <div class="row"><button data-advpreset="bfstock">Betaflight 4.5 stock</button><button data-advpreset="sim" class="ghost">Sim default</button></div>`;
-  if (ADV.tab === 'link')
-    h = `<p class="note">By default your sticks reach the flight controller instantly, which is crisper than any real quad. These add what a real radio link does. Try "Real radio feel" if the sim feels harsher than your quad on the same rates.</p>
-    <div class="advPair"><span>Radio link rate</span>${advSeg(
-      'rcLinkHz',
-      [
-        [0, 'ideal'],
-        [50, '50'],
-        [150, '150'],
-        [250, '250'],
-        [500, '500'],
-        [1000, '1000 Hz']
-      ],
-      +tune.rcLinkHz || 0
-    )}</div>
-    ${advSlider(['rcDelayMs', 'Link delay', 0, 80, 1, 1, ' ms', 'Radio + receiver delay', 0])}
-    <div class="advPair"><span>Stick smoothing</span>${advSeg(
-      'rcSmooth',
-      [
-        ['sim', 'sim (light)'],
-        ['off', 'off'],
-        ['auto', 'Betaflight auto']
-      ],
-      tune.rcSmooth || 'sim'
-    )}</div>
-    ${tune.rcSmooth === 'auto' ? advSlider(['rcSmoothFactor', 'Auto smoothing factor', 0, 250, 5, 1, '', 'rc_smoothing_auto_factor (30 stock)', 30]) : ''}
-    <div class="row"><button id="gLinkReal">Real radio feel</button><button id="gLinkIdeal" class="ghost">Back to ideal</button></div>`;
-  el.innerHTML = `<div class="advPanel"><div class="advHead"><h3>Advanced physics</h3><button id="advClose" class="ghost">Done</button></div>
-    <div class="advTabs">${tabs.map(([k, l]) => `<button data-advtab="${k}" class="${ADV.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="advBody">${h}</div><p class="note advFoot">Changes apply at once; they are saved with your tune.</p></div>`;
-  el.querySelector('.advBody').scrollTop = sc;
-}
-function closeAdv() {
-  ADV.open = false;
-  const el = $('#advModal');
-  if (el) el.classList.add('hide');
-  renderGarage();
-}
 document.addEventListener('click', e => {
   const t = e.target;
   if (!t || !t.closest) return;
-  if (t.id === 'gAdvOpen') {
-    renderAdv();
-    return;
-  }
-  if (t.id === 'advClose' || t.id === 'advModal') {
-    closeAdv();
-    return;
-  }
-  if (t.dataset.advtab) {
-    ADV.tab = t.dataset.advtab;
-    const b = $('#advModal .advBody');
-    if (b) b.scrollTop = 0;
-    renderAdv();
-  }
   if (t.dataset.advset) {
     const k = t.dataset.advset,
       v = t.dataset.v;
@@ -1179,16 +923,6 @@ document.addEventListener('change', async e => {
     }
   }
 });
-addEventListener(
-  'keydown',
-  e => {
-    if (ADV.open && e.key === 'Escape') {
-      e.stopPropagation();
-      closeAdv();
-    }
-  },
-  true
-);
 const rateProfiles = () => {
   const a = store.get('rateProfiles', []);
   return Array.isArray(a) ? a.filter(p => p && p.name && p.rates) : [];
@@ -1373,7 +1107,11 @@ document.addEventListener('click', e => {
     $('#gDiffMsg').textContent = r.found.length ? `Imported ${r.found.length} settings` : 'No Betaflight settings found';
   }
   if (e.target.id === 'gReset') {
-    tune = Object.assign(S.defaultTune(), FEEL_DEF, { weightFeel: WEIGHT_DEF, batteryLife: false });
+    {
+      const mode = tune.flightMode;
+      tune = garTuneDefaults();
+      if (mode) tune.flightMode = mode;
+    }
     saveTune();
     renderGarage();
   } // the game's feel defaults too (the physics' own defaults have no wobble)

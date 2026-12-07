@@ -1903,3 +1903,19 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   mid-run does not put it on the standard board); the menu's daily champions stay the standard board's. **Open**: 3D runs posted
   before today sit on the standard board (Metal Craft's among them): move them by hand if wanted; whether 3D champions should show
   on the menu too.
+- **The Garage rebuilt** (owner, same day: "let's work on the garage changes from earlier that you suggested. 1, 2, 3, 4, 5, 7"; the
+  Test hover, 6, was left out). **Built**: the whoop always in view on the left with weight / thrust to weight / hover throttle as bars
+  against a real whoop's range, and tabs on the right: Whoop (part cards with a drawing, the weight each would add, a "what that changed"
+  line with Undo), Rates (a big curve with three points to drag per axis, your own sticks as live dots, deg/s and time for a full
+  flip, presets, same-on-every-axis, copy as Betaflight CLI, diff import), Camera, Tune (flying switches, throttle, PIDs, filters, radio
+  link) and Feel (the old Advanced physics popup, gone as a popup); every setting a row with a plain name and a line of help; a search
+  box over all of it; **My setups**: whoop + colours + rates + camera + tune + feel under one name, shareable as a `PWSETUP1-` code.
+  **Decided by Claude**: PIDs and filters stay visible on Tune (no "expert" switch); the bars show the whoop as it flies with the Feel
+  sliders on (Weight 90 %, prop grip), so hover reads ~39 % for the stock Air65, not the parts-only 44 % the old Garage showed; the
+  weight bands per frame size (65 mm 21-28 g, 75 mm 1S 26-38, 75 mm 2S 38-52, 85 mm 2S 55-75) and the Freestyle / Race / Cinematic
+  rates (200 / 850 / 0.55, 130 / 600 / 0.3, 70 / 380 / 0.25, all axes) are Claude's first picks, not measured; a setup does not carry
+  the flight mode (acro / angle / 3D), and a pasted code is cleaned to known parts and in-range numbers; My builds and saved rates stay
+  beside setups; "Reset" now goes back to the game's defaults (it used to drop the fitted prop values) and keeps the flight mode.
+  **Checked** in a headless browser (tabs, cards, compare and undo, dragging points, CLI, sliders, save / copy / paste a setup, a hostile
+  code, search, a narrow window); **not used by hand, and the live stick dot not seen with a real radio**. **Open, the owner's**: the
+  preset rates and weight bands; whether builds and saved rates should fold into setups; the Test hover.

@@ -4,7 +4,7 @@
 Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's Pro Whooper (TPW) trick library.
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
-`menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
+`menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
 `mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
@@ -876,6 +876,34 @@ default): H while flying, or "Show the frame in FPV" in the Garage, hides the wh
 **Same rates on every axis** (Metal Craft Fpv via the owner, 2026-12-07; `rateLinked`, `rateLinkFrom` in menus.js, `#gRateLink`, `store 'rateLink'`):
 a Garage checkbox under the rates table: ticking it copies roll's rates to pitch and yaw, and while it is on a change to any axis goes to
 all three (boxes and curve follow). Picking a saved profile whose axes differ switches it off, so the profile stays as saved.
+
+## The Garage, rebuilt (owner, 2026-12-07: "the garage changes … 1, 2, 3, 4, 5, 7"; src/garage.js after ghsync.js, `GAR`, `renderGarage`, `window.__pw.garage`; menus.js keeps the handlers)
+**This replaces the two-column Garage and the Advanced physics popup described elsewhere in this file** ("⚙ Advanced physics…", `#advModal`,
+"Advanced physics → Feel → …" now means the Garage's Feel or Tune tab; `renderAdv()` just redraws the Garage). Left (`#gSide`, sticky): the
+whoop's picture (`#gPreviewBox`, made once; 640 x 440, drag to turn, wheel to zoom), three bars against a real whoop's range (`garBar`:
+Weight by frame size `garWeightRange`, thrust to weight 4.5-7, hover throttle 25-40 %; **as the whoop flies**: `garStats` reads
+`S.staticStats(drone.p)` / `S.hoverInfo(drone.p)`, so the Feel sliders count), the compare line after a part change (`garCompare` from
+`applyParts`, `garCmpHtml`, ↶ Undo) and **My setups**. Right: tabs (`GAR_TABS`, `store 'garTab'`) Whoop / Rates / Camera / Tune / Feel, each
+setting an `optRow` (name, one line of help, control; `advSlider` makes rows too), and `#gSearch` over every tab's rows (`data-q`; loose
+notes and buttons carry `gLoose` and hide while searching). **Every control kept its id / data attribute** (`data-r`, `data-pid`, `data-t`,
+`data-tb`, `data-t3d`, `data-feel`, `data-adv`, `data-advset`, `#gRP…`, `#gRT`, `#gRateLink`, `#gPreset`, `#gMyBuild`, `#gDiff`, `#gReset`,
+`#advBbl`), so menus.js's handlers do the saving; parts are cards now (`garCards`, `data-partpick="<part>:<key>"`, a drawn icon `garIcon`,
+the facts, the weight each would add; batteries and electronics that do not fit are not shown).
+**Rates** (`drawRateCurve`, `#rateCurve` 760 x 340): all three curves, the picked axis (`GAR.ax`, `data-rax`) bold with three points to drag
+(`garHandles`: at 30 % stick the centre / RC rate, at 70 % the expo, at 100 % the max / super rate; `garRateSolve` bisects the setting so
+the curve passes under the pointer; the linked switch copies to the other axes), the pilot's own sticks as live dots (`garSticks` reads the
+radio profile's axes; none on the keyboard; `garTick` redraws only when a stick moved), a readout per axis (deg/s at full and half stick,
+seconds for a full roll / flip / spin), presets (`RATE_PRESETS`, ACTUAL, all axes: Game default 150 / 680 / 0.5, Freestyle 200 / 850 / 0.55,
+Race 130 / 600 / 0.3, Cinematic 70 / 380 / 0.25: first picks, not measured), **Copy as CLI** (`garCli`: `set rates_type`, `<axis>_rc_rate`,
+`_srate`, `_expo`, the reverse of `importDiff`; Betaflight caps srate at 100), and the `diff all` import.
+**Setups** (`store 'setups'`, 30; `garSetupClean`, `garSetupApply`, `garTuneDefaults`): { name, spec (parts, canopy, colours), tune } with
+the tune cleaned to known keys (`garNumKeys` ranges, `GS_BOOL`, `GS_ENUM`, rates, pid); **not the flight mode** and not the rate profile's
+name. A code is `PWSETUP1-<deflate-raw JSON, base64url>` (`pro-whooper-setup/1`; `meZip`), read through the same cleaner: other people's
+text, never trusted. My builds (`store 'builds'`) and saved rates (`store 'rateProfiles'`) are unchanged. `#gReset` now sets
+`garTuneDefaults()` (the game's defaults, fitted props included) and keeps the flight mode. `S.staticStats` is exported.
+Checked in a headless browser (tabs, a part pick with compare and undo, dragging the max and centre points, CLI text, feel and adv
+sliders, 3D switch, PID box, save / copy / reset / paste a setup, a hostile setup cleaned, search, a 700 px window); **not used by hand;
+the live stick dot was not seen with a real radio**. Not built: the Test hover.
 
 ## Physics feel (Garage → Advanced; `FEEL_KEYS`, `Drone.setParams`)
 Six sliders, all 100% by default (and at 100% the physics is exactly as built from the parts: `d.p === params`):

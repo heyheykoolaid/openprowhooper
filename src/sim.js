@@ -10129,6 +10129,7 @@
     DRAFT,
     CONTEXT_TRICKS,
     hoverInfo,
+    staticStats,
     PARTS,
     PRESETS,
     defaultTune,

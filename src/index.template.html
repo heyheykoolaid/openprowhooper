@@ -530,7 +530,7 @@ body.rcWide #recapBar { right: 12px; }
 #advModal .advS { display: block; margin: 10px 0; } #advModal .advS span { display: flex; justify-content: space-between; font-size: 13px; } #advModal .advS b { color: #ffd25a; font-family: var(--mono); }
 #advModal .advS input[type=range] { width: 100%; height: 26px; accent-color: #ffd25a; margin: 2px 0 0; }
 #advModal .advPair { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; font-size: 13px; flex-wrap: wrap; }
-#advModal .advSeg { display: flex; gap: 0; } #advModal .advSeg button { padding: 5px 10px; font-size: 12px; background: #222; color: #ccc; border: 1px solid #3a352c; margin-left: -1px; } #advModal .advSeg button.on { background: #ffd25a; color: #111; }
+.advSeg { display: flex; gap: 0; flex-wrap: wrap; } .advSeg button { padding: 6px 11px; font: 13px system-ui, sans-serif; text-transform: none; letter-spacing: 0; box-shadow: none; transform: none; background: #222; color: #ccc; border: 1px solid #3a352c; margin-left: -1px; } .advSeg button.on { background: #ffd25a; color: #111; }
 #advModal .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; align-items: center; } #advModal .advFile { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 4px 8px; border: 1px dashed #555; cursor: pointer; } #advModal .advFile input { max-width: 180px; }
 .advRow { align-items: center; gap: 10px; margin: 10px 0; } .advRow .note { margin: 0; }
 #fbModal, #pilotModal { position: fixed; inset: 0; z-index: 3100; background: #000a; display: flex; align-items: center; justify-content: center; }
@@ -581,6 +581,33 @@ input.oSw:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .optMain .optExplain { margin: 10px 14px; } .optMain .row { margin: 8px 14px; }
 .optMain #learnBox p, .optMain #ghSection p { font: 13.5px/1.5 system-ui, sans-serif; color: #c9c1b2; }
 @media (max-width: 760px) { .opt { grid-template-columns: 1fr; } .optNav { position: static; flex-direction: row; flex-wrap: wrap; } .optNav input[type=search] { flex-basis: 100%; } .oRow { flex-wrap: wrap; } }
+
+/* the Garage (owner, 2026-12-07): the whoop always in view on the left, tabs of plain rows on the right */
+.panel.gPanel { max-width: 1280px; width: 96vw; }
+.gPanel .topbar { gap: 14px; } #gSearch { flex: 1; max-width: 340px; margin-left: auto; padding: 8px 10px; font: 14px system-ui, sans-serif; background: #0e0d0c; color: #eee; border: 1px solid #3a3630; }
+.gLay { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 24px; align-items: start; }
+#gSide { position: sticky; top: 0; } #gPreviewBox { background: radial-gradient(ellipse at 50% 60%, #26231e, #0e0d0c); border: 1px solid #2c2925; } #gPreview { display: block; width: 100%; height: auto; cursor: grab; touch-action: none; }
+.gBars { margin: 12px 0 6px; } .gBar { margin: 0 0 10px; } .gBarTop { display: flex; justify-content: space-between; font: 13px system-ui, sans-serif; color: #c9c1b2; } .gBarTop b { font-family: 'Bungee'; font-weight: 400; font-size: 15px; color: var(--acid); } .gBarTop b.out { color: #ffb02e; }
+.gBarTrack { position: relative; height: 10px; background: #0e0d0c; border: 1px solid #2c2925; margin-top: 3px; } .gBarBand { position: absolute; top: 0; bottom: 0; background: #d7f23a30; border-left: 1px solid #d7f23a80; border-right: 1px solid #d7f23a80; } .gBarDot { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; background: var(--acid); } .gBarDot.out { background: #ffb02e; }
+.gCmp { background: #1c2412; border: 1px solid #55661f; border-left: 4px solid var(--acid); padding: 8px 10px; margin: 4px 0 10px; font: 13px/1.45 system-ui, sans-serif; color: #dfe8c0; display: flex; flex-direction: column; gap: 4px; } .gCmp b { color: #fff; font-weight: 600; } .gCmp button { align-self: flex-start; padding: 3px 9px; font-size: 12px; }
+.gMini { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; font: 12.5px system-ui, sans-serif; color: #a89f8e; margin-bottom: 8px; } .gMini b { color: #f2ede4; font-weight: 600; }
+.gSetups { border-top: 1px solid #2c2925; margin-top: 10px; padding-top: 8px; } .gSetups h3 { margin: 0; font-size: 16px; } .gSetups .oNote { margin: 4px 0 8px; } .gSetups select, .gSetups input { width: 100%; box-sizing: border-box; } .gSetups .row { display: flex; gap: 6px; margin-top: 6px; } .gSetups .row input { flex: 1; min-width: 0; } .gSetups .row button { padding: 6px 10px; font-size: 12px; }
+.gTabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 2px solid #2a261f; padding-bottom: 8px; margin-bottom: 6px; position: sticky; top: 0; background: #151311; z-index: 2; } .gTabs button { padding: 9px 16px; font: 600 15px system-ui, sans-serif; text-transform: none; letter-spacing: 0; box-shadow: none; transform: none; background: transparent; color: #d8d0c0; border: 1px solid transparent; } .gTabs button:hover { background: #ffffff10; color: #fff; } .gTabs button.on { background: #2a2620; color: #fff; border-color: #4a443a; border-bottom: 3px solid var(--acid); }
+#gBody h3 { margin: 18px 14px 4px; font-size: 16px; } #gBody h3 small { font: 13px system-ui, sans-serif; color: #a89f8e; margin-left: 8px; text-transform: none; letter-spacing: 0; } #gBody section > h3:first-child { margin-top: 8px; }
+#gBody .gSecName { font-size: 20px; margin: 18px 0 4px; color: var(--acid); } #gBody.searching section > h3, #gBody.searching .gLoose { display: none; }
+#gBody .oRow.wide { flex-direction: column; align-items: stretch; gap: 8px; } #gBody .oCtl { gap: 10px; } #gBody .oCtl input[type=number] { width: 90px; padding: 7px 8px; font: 14px var(--mono); background: #0e0d0c; color: #fff; border: 1px solid #4a443a; } #gBody .oCtl input[type=range] { width: 220px; accent-color: var(--acid); }
+#gBody .oTxt small code { font: 12.5px var(--mono); color: #d8d0c0; } .gVal { font: 14px var(--mono); color: #ffd25a; min-width: 62px; text-align: right; }
+.gStack { display: flex; flex-direction: column; gap: 6px; min-width: 0; } .gStack .row { display: flex; gap: 6px; align-items: center; } .gStack .row input { flex: 1; min-width: 0; padding: 7px 8px; background: #0e0d0c; color: #fff; border: 1px solid #4a443a; } .gStack button { padding: 6px 10px; font-size: 12px; } .gStack textarea { width: 100%; min-height: 70px; box-sizing: border-box; background: #0e0d0c; color: #eee; border: 1px solid #4a443a; font: 12px var(--mono); }
+.gPartSec { margin-bottom: 4px; } .gCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; padding: 0 14px; }
+.gCard { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; text-align: left; text-transform: none; letter-spacing: 0; box-shadow: none; transform: none; background: #0e0d0c; color: #8f8778; border: 1px solid #2c2925; position: relative; min-height: 112px; } .gCard:hover { border-color: #6a6253; color: #d8d0c0; background: #171512; }
+.gCard b { font: 600 13.5px/1.25 system-ui, sans-serif; color: #f2ede4; } .gCard small { font: 12px system-ui, sans-serif; color: #a89f8e; text-transform: none; } .gCard em { position: absolute; top: 8px; right: 9px; font: normal 11.5px var(--mono); color: #8f8778; } .gCard em.up { color: #ffb02e; } .gCard em.dn { color: #7dff9a; }
+.gCard.on { border-color: var(--acid); background: #1c2412; color: var(--acid); } .gCard.on em { color: var(--acid); }
+.gRatesTop { padding: 4px 14px 8px; } .gAxSeg button.on { background: var(--c); color: #111; } .gAxSeg { display: inline-flex; vertical-align: middle; } .gPresets { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-left: 14px; font: 13px system-ui, sans-serif; color: #a89f8e; } .gPresets button { padding: 5px 10px; font-size: 12px; }
+#garage #rateCurve { width: 100%; height: auto; background: #0e0d0c; border: 1px solid #2c2925; margin: 10px 0 6px; cursor: crosshair; touch-action: none; display: block; }
+#gRateRead { font: 13.5px/1.6 system-ui, sans-serif; color: #b8b0a2; } #gRateRead div.on { color: #fff; } #gRateRead b { display: inline-block; width: 44px; font-weight: 600; } #gRateRead i, .gDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; } #gRateRead small { display: block; margin-top: 4px; color: #8f8778; font-size: 12.5px; }
+.gRateT { width: auto; } .gRateT input { width: 82px !important; } .gCli { margin: 0; padding: 8px 10px; background: #0e0d0c; border: 1px solid #2c2925; font: 12px/1.45 var(--mono); color: #cfe; max-height: 150px; overflow: auto; white-space: pre; }
+#gBody .row.gLoose { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 14px; align-items: center; } #gBody .advFile { display: inline-flex; gap: 6px; align-items: center; font: 12px system-ui, sans-serif; padding: 4px 8px; border: 1px dashed #555; cursor: pointer; } #gBody .advFile input { max-width: 180px; } #gBody .gFoot { margin-top: 22px; border-top: 1px solid #2c2925; padding-top: 12px; }
+@media (max-width: 900px) { .gLay { grid-template-columns: 1fr; } #gSide { position: static; } #gPreview { max-height: 240px; width: auto; max-width: 100%; margin: 0 auto; } .oRow { flex-wrap: wrap; } }
 
 /* the main menu, laid out 2026-12-02 (owner): pilot and news left; fly, map card, menus in one column right; credits in a footer */
 #mainMenu .menuWrap { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 1060px; max-height: 100%; overflow-y: auto; overflow-x: hidden; }
@@ -710,9 +737,9 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 
 <div id="rgEd" class="hide"><div id="edTopBar"></div><div id="edLeftP"></div><div id="edRightP"></div><div id="edHint2"></div></div>
 
-<div id="garage" class="screen hide"><div class="panel">
-  <div class="topbar"><h2>Garage</h2><button data-act="back">Back</button></div>
-  <div class="cols"><div><h3>Build</h3><div id="gBuild"></div></div><div><h3>Tune (Betaflight-style)</h3><div id="gTune"></div></div></div>
+<div id="garage" class="screen hide"><div class="panel gPanel">
+  <div class="topbar"><h2>Garage</h2><input type="search" id="gSearch" placeholder="Search every setting…" onkeydown="event.stopPropagation()"><button data-act="back">Back</button></div>
+  <div class="gLay"><aside id="gSide"></aside><div class="gMain"><div class="gTabs" id="gTabs"></div><div id="gBody"></div></div></div>
 </div></div>
 
 <div id="controls" class="screen hide"><div class="panel" style="max-width:720px">
