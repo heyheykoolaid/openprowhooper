@@ -1984,3 +1984,10 @@ by eye; Fractal 65 / 75 photos are still to come; if "the air frame" meant somet
   offices' rooms are joined by doors into a loop; plain flat colours for a first build; the conveyor question does not arise (it stays
   in More Warehouse). **Open, the owner's**: fly it and mark what is in the wrong place or the wrong size (above all which side the
   second bay and offices are on, and the hall's size); how dense the clutter should be; textures and signs; whether it ever goes public.
+- **TC Warehouse, "super ultra canadian" inside** (owner asked, same day; proposed, nothing built). Ideas put to him: from the real
+  footage (the flag, the bear cut-out and the yellow SLOW diamond by the office door, bilingual FLAMMABLE / INFLAMMABLE cabinets and
+  SORTIE exit signs); a hockey corner (net, sticks, pucks, taped goal crease on the floor, a table-hockey game in the lunch room); a
+  canoe hung from the joists and a row of flags as over/unders; a made-up doughnut shop's boxes and a double-double on every bench;
+  plaid, toques on hooks, a snow shovel and road salt by the dock, snow blowing in at the open dock door; maple-leaf stencils on crates,
+  a moose crossing sign, a goose that hisses like the bodega cat. **Rule kept**: no real brands, teams or leagues (invented names only).
+  **Open**: his pick, and how loud (a few touches or every surface).
