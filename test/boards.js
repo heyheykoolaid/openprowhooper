@@ -42,6 +42,15 @@
   check("a run can be opened by its day", r.status === 200 && JSON.parse(await r.text()).score === 7000);
   r = await get(`run?day=2099-01-01&id=${encodeURIComponent(c.id)}`);
   check('but not a day that has not come yet', r.status === 400);
+  // the 3D board (owner, 2026-12-07): a 3D-mode run is posted as "<map>3d", which the relay as it stands files and lists like a map
+  { require('../src/tricks.js'); require('../src/sim.js'); const S = globalThis.Sim;
+    const r3 = await post(run('Rod', 9100, { map: 'moose' + S.BOARD_3D }));
+    check('a 3D-board run is taken by the relay as it is', r3.status === 200, r3.status);
+    const b = JSON.parse(await (await get('board')).text()), rod = b.runs.filter(e => e.name === 'Rod');
+    check('the same pilot has a row on each board, each with its own best', rod.some(e => e.map === 'moose3d' && e.score === 9100) && rod.some(e => e.map === 'moose' && e.score < 9100), rod.map(e => e.map + ' ' + e.score).join(', '));
+    check('its card is filed under the 3D board', idx().runs.some(c => c.m === 'moose3d' && c.s === 9100));
+    check('boardMap turns it back into the map and a 3D mark', S.boardMap('moose3d').map === 'moose' && S.boardMap('moose3d').m3d && !S.boardMap('moose').m3d && S.boardMap('warehouse').map === 'warehouse' && !S.boardMap('3d').m3d);
+    check('a 3D-board run re-flies as a 3D flight', S.flight3d({ map: 'clappy3d' }) && !S.flight3d({ map: 'clappy' })); }
   // the verifier's arithmetic
   const good = { score: 1300, totals: { trick: 1000, switchMult: 1, kwad: 250, gaps: 50 }, sheet: [{ name: 'Matty Flip', net: 700, base: 300 }, { name: 'Flip', net: 300, base: 75 }] };
   check('a run whose parts add up passes the sheet checks', sheetChecks(good) === null, sheetChecks(good));

@@ -313,6 +313,7 @@ function startFlyGo(withSession) {
   if (actx && actx.state === 'suspended') actx.resume();
   if (race.on || activeWorld !== world) raceOff();
   score = newScore();
+  sess3d = tune.flightMode === '3d';
   kwadShow();
   detector.reset();
   drone.reset(world.spawn);

@@ -9740,8 +9740,20 @@
     const f = p && p.summary && p.summary.feel;
     return !!(
       (f && (f.flightMode === '3d' || (f.atStart && f.atStart.flightMode === '3d'))) ||
-      (p && p.tune && p.tune.flightMode === '3d')
+      (p && p.tune && p.tune.flightMode === '3d') ||
+      (p && boardMap(p.map).m3d)
     );
+  }
+  // The 3D board (owner, 2026-12-07: "we want a separate 3d board for sure"): a 2:00 Session flown in 3D mode is posted with the map
+  // id plus BOARD_3D ("moose3d"), which the relay as it stands files and lists like any map, so 3D runs never share a board with
+  // ordinary ones. (No hyphen: the relay's board reads file names, and a hyphen there runs into the pilot's name.) Everything that
+  // reads a posted run turns that back into the map and a 3D mark. A real map id never ends in "3d".
+  const BOARD_3D = '3d';
+  function boardMap(m) {
+    const s = typeof m === 'string' ? m : '';
+    return s.endsWith(BOARD_3D) && s.length > BOARD_3D.length && !(globalThis.Sim && globalThis.Sim.MAPS && globalThis.Sim.MAPS[s])
+      ? { map: s.slice(0, -BOARD_3D.length), m3d: true }
+      : { map: s, m3d: false };
   }
   function replayTrace(rows, opts = {}) {
     const det = new StreamDetector(opts.world);
@@ -10099,6 +10111,8 @@
     LIB_THR,
     replayTrace,
     flight3d,
+    boardMap,
+    BOARD_3D,
     learnFromLabels,
     learnScore,
     learnWindows,

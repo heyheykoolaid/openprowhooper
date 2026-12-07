@@ -18,7 +18,7 @@ try { S.setCommunity(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'comm
 try { S.setLibrary(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'library', 'library.json'), 'utf8'), S.canonReviver)); } catch { /* none */ }
 const VERIFY_FOUND = 0.8, VERIFY_T = 2.5;
 const LAP = new Set(['Trippy Spin', 'Orbits', 'Double Rolling Trippy Spin', 'Trippy Switch']);
-const worlds = {}, worldOf = id => worlds[id] || (worlds[id] = S.MAPS[S.MAPS[id] ? id : 'playground'].build());
+const worlds = {}, worldOf = id0 => { const id = S.boardMap(id0).map; return worlds[id] || (worlds[id] = S.MAPS[S.MAPS[id] ? id : 'playground'].build()); };   // a 3D-board run is filed as "<map>3d"
 const prevDay = d => new Date(Date.parse(d + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
 
 function sheetChecks(p) {

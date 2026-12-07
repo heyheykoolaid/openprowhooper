@@ -1896,3 +1896,10 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
   as "3D <TRICK>", sharing its repeat ladder and counting for K.W.A.D.; a one-second hold each way; INVERTED seconds still pay beside it.
   **Checked** by turning eight of the bot's flights over, not by flying real 3D physics. **Open, the owner's**: a bonus for the 3D
   version (option 2); 3D-only tricks (3); a 3D board (4); whether the hold should be shorter; Metal Craft's read after flying it.
+- **A separate 3D board** (owner, same day: "we want a seperate 3d board for sure"). **Built**: a session flown with 3D mode on at
+  any moment posts to the 3D board; the board screen has Standard / 3D mode buttons, and every tab (today, week, season, all time,
+  records, me, trophies) is per class. **Decided by Claude**: done with no relay change (a 3D run is filed under "<map>3d", which the
+  relay already takes), so it works today without a redeploy; any 3D flying in the run makes it a 3D run (switching back to acro
+  mid-run does not put it on the standard board); the menu's daily champions stay the standard board's. **Open**: 3D runs posted
+  before today sit on the standard board (Metal Craft's among them): move them by hand if wanted; whether 3D champions should show
+  on the menu too.

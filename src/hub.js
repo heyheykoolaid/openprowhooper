@@ -199,7 +199,7 @@ async function answersOpen(x) {
       try {
         const r = await fetch(`${lbBase()}/run?day=${day}&id=${encodeURIComponent(x.ref)}`);
         if (!r.ok) continue;
-        const run = await r.json();
+        const run = lbNorm(await r.json());
         if (!run || !run.trace || run.map !== MAP_ID) continue;
         guestOpen(
           await FlightLog.unpack(run.trace),
@@ -900,7 +900,7 @@ async function hubOpenMine(r, at) {
 async function hubOpenBoard(e) {
   const r = await fetch(`${lbBase()}/run?day=${LB.day || lbToday()}&id=${encodeURIComponent(e.id)}`);
   if (!r.ok) throw new Error('run');
-  const run = await r.json();
+  const run = lbNorm(await r.json());
   if (!run || typeof run.name !== 'string' || !run.trace || run.map !== MAP_ID) throw new Error('run');
   guestOpen(
     await FlightLog.unpack(run.trace),

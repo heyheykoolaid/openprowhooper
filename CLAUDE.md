@@ -2101,6 +2101,19 @@ to find), and the INVERTED seconds still run beside it. Known edges: a trick sta
 frame; tricks that hold still upside down for over a second mid-way (a slow Inverted Yaw Tracking, a long Inverted Rewind) can change
 frame half way.
 
+## The 3D board (owner, 2026-12-07: "we want a separate 3d board for sure"; `BOARD_3D`, `boardMap`, `flight3d` in sim.js, `lbNorm` / `sess3d` in dropoff.js / play.js, `BD.cls` in boards.js; test/boards.js)
+A 2:00 Session in which 3D mode was on at any moment (`sess3d`: set at the flight's start and by every detector snapshot taken in 3D)
+posts to its own board. **No relay change**: the run is posted with the map id plus `BOARD_3D` ("moose3d"; no hyphen, because the
+relay's GET /board reads file names and a hyphen there runs into the pilot's name), which the relay as deployed files, lists and cards
+like any map, so a pilot's best is kept per map AND class. Everything that reads a posted run turns it back (`S.boardMap(m)` →
+{ map, m3d }; a real map id never ends in "3d"): `lbNorm` on GET /board rows and every GET /run (`e.map` the base id, `e.m3d`), the
+cards of GET /boards (`c.m` the base, `c.x` 1), tools/evidence.js (score payloads: the base map, `mode3d`), every tool's `worldOf`, and
+`S.flight3d` (so board runs re-fly mirrored). **The board screen** has Standard / 3D mode buttons over its tabs (`BD.cls`,
+`store 'lbClass'`): `bdCards()` returns one class, so Today, the periods, Records, Me, trophies, the rival line and the count are per
+class; the menu's Yesterday's champions are the standard board's. The results box lists today's runs of the run's own class and says a
+3D run posts to the 3D board; "beat this" links carry the class. Review sections (hub board runs, Judge the community) list both classes
+under the base map. Runs posted in 3D before this day are on the standard board (they cannot be told apart).
+
 ## INVERTED (owner, 2026-11-25; 3D mode only; `InvertedTimer`, `INV_PTS`, `INV_UP`, `ScoreKeeper.inverted` in sim.js, `invTick` in play.js; test/inverted.js)
 "Every 1 second spent inverted while 3D is called INVERTED, and ticks 200 per second inverted without bumps or crash. No repeat
 penalty." In 3D mode (`tune.flightMode === '3d'`), armed, not crashed, touching nothing, with up.y under `INV_UP` -0.7 (within ~45 deg

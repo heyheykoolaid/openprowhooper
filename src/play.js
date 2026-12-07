@@ -1021,6 +1021,7 @@ const buzzE = new THREE.Euler(),
 // snapshot of each (the Drone replaces pos / vel / q / w every step, so a snapshot holds them by reference). The calls are
 // identical; trick pop-ups come one frame later. Arming while steps wait (`detArm`) is queued in its place too.
 const detQ = [];
+let sess3d = false; // was 3D mode used at any point in this flight? (set at each flight start in menus.js)
 function detSnap(d, rc) {
   const s = Object.create(S.Drone.prototype);
   s.pos = d.pos;
@@ -1037,7 +1038,9 @@ function detSnap(d, rc) {
   s.contactGround = d.contactGround;
   s.lastImpact = d.lastImpact;
   s.rc = rc;
-  s.m3d = tune.flightMode === '3d'; // 3D mode: the detector reads tricks flown from inverted in a mirrored frame
+  s.m3d = tune.flightMode === '3d';
+  if (s.m3d) sess3d = true; // any 3D flying makes it a 3D run (the 3D board)
+  // 3D mode: the detector reads tricks flown from inverted in a mirrored frame
   return s;
 }
 function detArm(on) {
