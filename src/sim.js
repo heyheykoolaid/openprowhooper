@@ -8911,6 +8911,7 @@
   // reads as a place ("Under the …", "Tunnel", "Door", …).
   const GAP_NAMES = {
     'Dock Door': 'Through the Dock Door',
+    'Hockey Net': 'He Shoots, He Scores',
     'Shop Doorway': 'Through the Shop Doorway',
     'Green Door': 'Through the Green Door',
     'Office Door': 'Through the Office Door',

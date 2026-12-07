@@ -1230,6 +1230,356 @@ function mats() {
     ])
       MAT[k] = g(c, o);
     MAT.tcLight = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
+    // the hosers' Christmas: bulbs, snow, pine, ice, plaid, and signs drawn on canvases (no random draws)
+    for (const [k, c] of [
+      ['tcBulbR', 0xff3b30],
+      ['tcBulbG', 0x35d05a],
+      ['tcBulbY', 0xffd23a],
+      ['tcBulbB', 0x3d8bff],
+      ['tcBulbW', 0xfff3d6]
+    ])
+      MAT[k] = new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+    MAT.tcIce = g(0xdcecf6, { roughness: 0.25 });
+    MAT.tcGold = g(0xe2b93b, { roughness: 0.6 });
+    const T2 = (w, h, draw, basic) => {
+      const [c, x] = cnv(w, h);
+      draw(x, w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return basic
+        ? new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.4, toneMapped: false })
+        : new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, transparent: true, alphaTest: 0.4 });
+    };
+    const words = (x, w, h, lines, col, font = 'Impact, "Arial Black", sans-serif', pad = 0.72) => {
+      x.fillStyle = col;
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      lines.forEach((t, i) => {
+        let fs = Math.floor((h * pad) / lines.length);
+        x.font = `900 ${fs}px ${font}`;
+        while (x.measureText(t).width > w * 0.9 && fs > 8) x.font = `900 ${--fs}px ${font}`;
+        x.fillText(t, w / 2, h * (0.5 + (i - (lines.length - 1) / 2) * (pad / lines.length)));
+      });
+    };
+    const board = (bg, fg, lines, w = 512, h = 128, basic) =>
+      T2(
+        w,
+        h,
+        (x, W, H) => {
+          x.fillStyle = bg;
+          x.fillRect(0, 0, W, H);
+          words(x, W, H, lines, fg);
+        },
+        basic
+      );
+    const diamond = lines =>
+      T2(256, 256, (x, W, H) => {
+        x.translate(W / 2, H / 2);
+        x.rotate(Math.PI / 4);
+        x.fillStyle = '#111';
+        x.fillRect(-88, -88, 176, 176);
+        x.fillStyle = '#f2c41c';
+        x.fillRect(-80, -80, 160, 160);
+        x.rotate(-Math.PI / 4);
+        x.translate(-W / 2, -H / 2);
+        words(x, W, H, lines, '#111', 'Impact, "Arial Black", sans-serif', 0.42);
+      });
+    const LEAF = [
+      [0, -100],
+      [14, -72],
+      [30, -80],
+      [22, -34],
+      [48, -58],
+      [54, -44],
+      [84, -50],
+      [72, -16],
+      [86, -6],
+      [44, 30],
+      [50, 52],
+      [6, 44],
+      [8, 100],
+      [-8, 100],
+      [-6, 44],
+      [-50, 52],
+      [-44, 30],
+      [-86, -6],
+      [-72, -16],
+      [-84, -50],
+      [-54, -44],
+      [-48, -58],
+      [-22, -34],
+      [-30, -80],
+      [-14, -72]
+    ];
+    MAT.tcFlagCA = T2(512, 256, (x, W, H) => {
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, W, H);
+      x.fillStyle = '#d52b1e';
+      x.fillRect(0, 0, W / 4, H);
+      x.fillRect((W * 3) / 4, 0, W / 4, H);
+      const L = LEAF.map(([a, b]) => [a, b]);
+      x.beginPath();
+      L.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](W / 2 + a, H / 2 + b));
+      x.closePath();
+      x.fill();
+    });
+    MAT.tcSignExit = board('#0d6b2c', '#ffffff', ['SORTIE · EXIT'], 512, 128, true);
+    MAT.tcSignMoose = diamond(['MOOSE', 'ORIGNAL', 'X-ING']);
+    MAT.tcSignSlow = diamond(['SLOW', 'LENT', 'EH']);
+    MAT.tcSignFlam = board('#f2c41c', '#b3170d', ['FLAMMABLE', 'INFLAMMABLE'], 512, 256);
+    MAT.tcSignArena = board('#ffffff', '#b3170d', ['TC ARENA · HOME OF THE HOSERS'], 1024, 96);
+    MAT.tcSignScore = board('#0a0a0c', '#ff4a2a', ['HOSERS 3   BEAUTIES 2', '3RD PERIOD · GIVE ER'], 512, 192, true);
+    MAT.tcSignZam = board('#2f4fa0', '#ffffff', ['THE ZAMBUDDY'], 512, 128);
+    MAT.tcSignBienv = board('#6b4a32', '#f6e9d0', ['BIENVENUE · WELCOME'], 768, 128);
+    MAT.tcSignSorry = board('#b3170d', '#ffffff', ['SORRY, EH', 'MERRY CHRISTMAS · JOYEUX NOËL'], 768, 192);
+    MAT.tcSignDonut = board('#f6e9d0', '#8a3a1c', ["HOSER'S", 'DONUTS'], 256, 180);
+    // textures, drawn here with their own little number stream (never the maps' rnd)
+    const lcg = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const TR = (w, h, draw, rx, ry, o = {}) => {
+      const [c, x] = cnv(w, h);
+      draw(x, w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      t.anisotropy = 8;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, ...o });
+    };
+    MAT.tcSnow = TR(
+      256,
+      256,
+      (x, W, H) => {
+        const r = lcg(11);
+        x.fillStyle = '#eef3f8';
+        x.fillRect(0, 0, W, H);
+        for (let i = 0; i < 900; i++) {
+          x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(150,175,205,0.22)';
+          x.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 2);
+        }
+      },
+      4,
+      4,
+      { roughness: 1 }
+    );
+    MAT.tcPine = TR(
+      128,
+      128,
+      (x, W, H) => {
+        const r = lcg(23);
+        x.fillStyle = '#1c5230';
+        x.fillRect(0, 0, W, H);
+        for (let i = 0; i < 700; i++) {
+          x.strokeStyle = ['#2f7a45', '#123a20', '#3d9156', '#0f2f1a'][(r() * 4) | 0];
+          x.lineWidth = 1 + r();
+          const a = r() * W,
+            b = r() * H;
+          x.beginPath();
+          x.moveTo(a, b);
+          x.lineTo(a + (r() - 0.5) * 9, b + 5 + r() * 9);
+          x.stroke();
+        }
+      },
+      6,
+      2,
+      { roughness: 1, flatShading: true }
+    );
+    MAT.tcRink = T2(1024, 682, (x, W, H) => {
+      const r = lcg(5),
+        X = m => ((m - 8) / 18) * W,
+        M = W / 18;
+      x.fillStyle = '#e6f1f8';
+      x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 420; i++) {
+        // skate marks
+        x.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,0.8)' : 'rgba(120,160,195,0.25)';
+        x.lineWidth = 0.6 + r();
+        const a = r() * W,
+          b = r() * H,
+          t = r() * 6.28,
+          L = 10 + r() * 60;
+        x.beginPath();
+        x.moveTo(a, b);
+        x.quadraticCurveTo(
+          a + Math.cos(t) * L * 0.5 + (r() - 0.5) * 20,
+          b + Math.sin(t) * L * 0.5 + (r() - 0.5) * 20,
+          a + Math.cos(t) * L,
+          b + Math.sin(t) * L
+        );
+        x.stroke();
+      }
+      x.fillStyle = '#2f55b5';
+      for (const m of [12.5, 21.5]) x.fillRect(X(m) - 5, 0, 10, H);
+      x.fillStyle = '#c8201a';
+      x.fillRect(X(17) - 5, 0, 10, H);
+      for (const m of [9.6, 24.4]) x.fillRect(X(m) - 1.5, 0, 3, H);
+      x.lineWidth = 3;
+      for (const [m, d] of [
+        [9.6, 1],
+        [24.4, -1]
+      ]) {
+        x.fillStyle = 'rgba(90,160,225,0.45)';
+        x.strokeStyle = '#c8201a';
+        x.beginPath();
+        x.arc(X(m), H / 2, 1.3 * M, -Math.PI / 2, Math.PI / 2, d < 0);
+        x.closePath();
+        x.fill();
+        x.stroke();
+        for (const s of [-1, 1]) {
+          x.beginPath();
+          x.arc(X(m + d * 3.2), H / 2 + s * 3.4 * M, 1.5 * M, 0, 6.3);
+          x.stroke();
+          x.fillStyle = '#c8201a';
+          x.beginPath();
+          x.arc(X(m + d * 3.2), H / 2 + s * 3.4 * M, 0.16 * M, 0, 6.3);
+          x.fill();
+        }
+      }
+      x.strokeStyle = '#2f55b5';
+      x.beginPath();
+      x.arc(W / 2, H / 2, 1.8 * M, 0, 6.3);
+      x.stroke();
+      x.fillStyle = '#c8201a';
+      x.save();
+      x.translate(W / 2, H / 2);
+      x.scale(0.62, 0.62);
+      x.beginPath();
+      LEAF.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b));
+      x.closePath();
+      x.fill();
+      x.restore();
+    });
+    MAT.tcRink.roughness = 0.22;
+    MAT.tcBoards = TR(
+      512,
+      128,
+      (x, W, H) => {
+        const r = lcg(41);
+        x.fillStyle = '#f4f5f6';
+        x.fillRect(0, 0, W, H);
+        for (let i = 0; i < 260; i++) {
+          // puck marks
+          x.fillStyle = `rgba(20,20,24,${0.08 + r() * 0.3})`;
+          x.fillRect(r() * W, H * (0.3 + r() * 0.7), 3 + r() * 16, 1 + r() * 2);
+        }
+        x.fillStyle = 'rgba(0,0,0,0.12)';
+        for (let i = 0; i < 4; i++) x.fillRect(i * 128, 0, 2, H);
+      },
+      1,
+      1,
+      { roughness: 0.5 }
+    );
+    MAT.tcStencil = T2(256, 256, (x, W, H) => {
+      x.fillStyle = '#a5281c';
+      x.save();
+      x.translate(W / 2, H / 2 - 22);
+      x.scale(0.78, 0.78);
+      x.beginPath();
+      LEAF.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b));
+      x.closePath();
+      x.fill();
+      x.restore();
+      x.font = '900 21px Impact, "Arial Black", sans-serif';
+      x.textAlign = 'center';
+      x.fillText('PRODUCT OF CANADA', W / 2, 206);
+      x.fillText('PRODUIT DU CANADA', W / 2, 232);
+      x.strokeStyle = '#a5281c';
+      x.lineWidth = 5;
+      x.strokeRect(8, 8, W - 16, H - 16);
+    });
+    MAT.tcKnit = TR(
+      256,
+      128,
+      (x, W, H) => {
+        // a toque's band: zigzags, snowflakes and a leaf, one metre a repeat
+        x.fillStyle = '#a81a14';
+        x.fillRect(0, 0, W, H);
+        x.fillStyle = '#f4efe2';
+        for (let i = 0; i < W; i += 8) {
+          const k = (i / 8) % 4,
+            d = k < 2 ? k : 4 - k;
+          for (const y of [8, H - 16]) x.fillRect(i, y + d * 4, 8, 4);
+          x.fillRect(i, 0, 4, 3);
+          x.fillRect(i + 4, H - 3, 4, 3);
+        }
+        for (const cx of [64, 192]) {
+          for (let a = 0; a < 4; a++) {
+            x.save();
+            x.translate(cx, H / 2);
+            x.rotate((a * Math.PI) / 4);
+            x.fillRect(-22, -2, 44, 4);
+            x.fillRect(-22, -6, 4, 12);
+            x.fillRect(18, -6, 4, 12);
+            x.restore();
+          }
+        }
+        x.fillStyle = '#1f6a3a';
+        for (const cx of [0, 128, 256]) {
+          x.beginPath();
+          x.moveTo(cx, H / 2 - 20);
+          x.lineTo(cx + 14, H / 2 + 14);
+          x.lineTo(cx - 14, H / 2 + 14);
+          x.closePath();
+          x.fill();
+          x.fillRect(cx - 3, H / 2 + 14, 6, 7);
+        }
+      },
+      6,
+      1
+    );
+    MAT.tcWrapDots = TR(
+      64,
+      64,
+      (x, W, H) => {
+        x.fillStyle = '#1f7a3c';
+        x.fillRect(0, 0, W, H);
+        x.fillStyle = '#fff';
+        for (const [a, b] of [
+          [16, 16],
+          [48, 48]
+        ]) {
+          x.beginPath();
+          x.arc(a, b, 6, 0, 6.3);
+          x.fill();
+        }
+      },
+      2,
+      2
+    );
+    MAT.tcWrapStripe = TR(
+      64,
+      64,
+      (x, W, H) => {
+        x.fillStyle = '#e2b93b';
+        x.fillRect(0, 0, W, H);
+        x.fillStyle = '#b3170d';
+        for (let i = -64; i < 64; i += 16) {
+          x.beginPath();
+          x.moveTo(i, 64);
+          x.lineTo(i + 64, 0);
+          x.lineTo(i + 72, 0);
+          x.lineTo(i + 8, 64);
+          x.fill();
+        }
+      },
+      2,
+      2
+    );
+    MAT.tcPlaid = TR(
+      128,
+      128,
+      (x, W, H) => {
+        x.fillStyle = '#b3170d';
+        x.fillRect(0, 0, W, H);
+        x.fillStyle = 'rgba(0,0,0,0.55)';
+        for (let i = 0; i < 4; i++) {
+          x.fillRect(i * 32, 0, 16, H);
+          x.fillRect(0, i * 32, W, 16);
+        }
+      },
+      2,
+      2
+    );
   }
   MAT.metal = MAT.galv;
   MAT.chain = new THREE.MeshStandardMaterial({ color: 0x8b8f92, metalness: 0.8, roughness: 0.4 });

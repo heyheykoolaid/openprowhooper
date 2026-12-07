@@ -48,4 +48,15 @@ for (const id of Object.keys(S.MAPS)) {
   check('tcwarehouse: hidden and owner-only', M.hidden === true && M.owner === true, '');
   for (const [nm, label] of [['Dock Door', 'Through the Dock Door'], ['Shop Doorway', 'Through the Shop Doorway'], ['Green Door', 'Through the Green Door'], ['Office Door', 'Through the Office Door'], ['Duct Arch', 'Under the Dust Duct'], ['Crate Tunnel', 'Crate Tunnel'], ['Step Ladder opening', 'Through the Step Ladder']]) { const g = w.objs.find(o => o.name === nm && o.gap); check(`tcwarehouse: the ${nm} is a gap called "${label}"`, !!g && S.gapLabel(g.name, g.low).startsWith(label), g ? S.gapLabel(g.name, g.low) : 'no gap'); }
   check('tcwarehouse: the roof joists are never over/unders', !w.objs.some(o => o.obstacle && /Joist/.test(o.name)), ''); }
+{ // TC Warehouse's Christmas dressing (2026-12-07): the rink's nets are gaps, the canoe / flags / scoreboard over/unders, a goose
+  const w = S.MAPS.tcwarehouse.build(), has = (k, nm) => w.objs.some(o => o.name === nm && (k === 'gap' ? o.gap : k === 'ou' ? o.obstacle : true));
+  check('TC Warehouse: two hockey nets to score in', w.objs.filter(o => o.name === 'Hockey Net' && o.gap).length === 2 && S.gapLabel('Hockey Net') .indexOf('Scores') > 0);
+  check('TC Warehouse: canoe, flag line and scoreboard are over/unders', has('ou', 'Hanging Canoe') && has('ou', 'Flag Line') && has('ou', 'Scoreboard'));
+  check('TC Warehouse: the goose reacts, the tree is a pole', w.objs.some(o => o.goose && o.cat) && has('', 'Christmas Tree'));
+  for (const obj of ['Scoreboard', 'Flag Line']) {
+    let k = 0;
+    for (const sd of [11, 12, 13]) { const ev = MV.detect(MV.make('Powerloop', w, sd, { object: obj }), w, 30); if (ev.some(e => e.name === 'Powerloop' && e.obstacle === obj)) k++; }
+    check(`TC Warehouse: bot Powerloop on the ${obj} (${k}/3)`, k === 3);
+  }
+}
 console.log(`\n${ok}/${n} map checks`);

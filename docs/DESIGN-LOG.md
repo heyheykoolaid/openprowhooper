@@ -1991,3 +1991,21 @@ by eye; Fractal 65 / 75 photos are still to come; if "the air frame" meant somet
   plaid, toques on hooks, a snow shovel and road salt by the dock, snow blowing in at the open dock door; maple-leaf stencils on crates,
   a moose crossing sign, a goose that hisses like the bodega cat. **Rule kept**: no real brands, teams or leagues (invented names only).
   **Open**: his pick, and how loud (a few touches or every surface).
+
+### 2026-12-07 — TC Warehouse: the hosers' Christmas (built)
+Owner: "Just let er rip bud, show er how hosers get er done, with a nice wintery christmas vibe. ders gotta be some hockey, by's."
+Built the whole list from the "super ultra canadian" entry, loud, as one drawn-and-flown layer added last in `buildTCWarehouse`:
+a shinny rink on the shop floor (nets are gaps, a scoreboard over centre ice), a canoe and a line of flags overhead (over/unders),
+a 5 m tree (a pole) with presents, strings of bulbs everywhere, snow at the dock and a snowman outside, a plywood moose, a goose
+that honks when touched, bilingual signs, doughnuts and table hockey.
+**Decided by Claude**: the rink goes in the open floor at the hall's north-east; the
+ice is paint, not a slippery surface (no physics change); the names are invented (TC Arena, Hosers vs Beauties, The Zambuddy,
+Hoser's Donuts); the maple-leaf flag is drawn; the apron outside is snow; the map's light is unchanged (no winter night outside,
+the hall has no windows to see it through).
+**Open**: slippery ice (`groundSurf` / a `surf` patch) if the owner wants it; falling snow at the dock door; whether this is a
+seasonal layer to switch off in January or the map's permanent look; the plan's marks are still owed.
+**Owner, mid-build**: "we don't move any of the original objects for the canadian stuff, we just wanna drape it all in canadiana.
+use textures too." The ladder and counter moved for the rink went back (they stand on the ice now; all 106 original objects are
+identical, checked by hash). Rule from here: Canadiana is a layer over the traced shop, never a change to it. Textures added:
+the rink as one painted picture, scuffed boards, snow, pine, buffalo plaid, a knitted band round the walls, crate stencils,
+wrapping paper. The shop's own surfaces (walls, crates, floor) are still flat colours: texturing those is the second pass.

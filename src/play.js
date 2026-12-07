@@ -268,10 +268,10 @@ function catIdsFor() {
     CAT.ids = new Set(world.objs.filter(o => o.cat).map(o => o.id));
   }
 }
-function catMeow() {
+function catMeow(goose) {
   if (!actx) return;
   const t = actx.currentTime,
-    f0 = 560 + Math.random() * 140,
+    f0 = goose ? 250 + Math.random() * 40 : 560 + Math.random() * 140, // TC Warehouse's goose honks lower
     o = actx.createOscillator();
   o.type = 'sawtooth';
   o.frequency.setValueAtTime(f0, t);
@@ -298,12 +298,18 @@ function catHit() {
   const now = performance.now() / 1000;
   if (now - CAT.last < 1.2) return;
   CAT.last = now;
-  try {
-    catMeow();
-  } catch {}
   const cat = world.objs.find(o => CAT.ids.has(o.id)),
-    c = cat && cat.vis[0] && cat.vis[0].c;
+    c = cat && cat.vis[0] && cat.vis[0].c,
+    goose = !!(cat && cat.goose),
+    word = goose ? 'HONK' : 'meow';
+  try {
+    catMeow(goose);
+  } catch {}
   if (!c) return;
+  if (CAT.word !== word) {
+    CAT.word = word;
+    CAT.tex = null;
+  }
   if (!CAT.tex) {
     const [cv, g] = cnv(256, 96);
     g.font = "900 64px 'Comic Sans MS', 'Arial Black', sans-serif";
@@ -311,9 +317,9 @@ function catHit() {
     g.textBaseline = 'middle';
     g.lineWidth = 8;
     g.strokeStyle = '#1a1a1a';
-    g.strokeText('meow', 128, 50);
+    g.strokeText(word, 128, 50);
     g.fillStyle = '#fff6d8';
-    g.fillText('meow', 128, 50);
+    g.fillText(word, 128, 50);
     CAT.tex = new THREE.CanvasTexture(cv);
     CAT.tex.colorSpace = THREE.SRGBColorSpace;
   }
@@ -327,7 +333,11 @@ function catHit() {
   }
   if (!CAT.said) {
     CAT.said = true;
-    flash('<b>THE BODEGA CAT JUDGES YOU</b><small>spiritually costly</small>');
+    flash(
+      goose
+        ? '<b>THE GOOSE HAS CHOSEN VIOLENCE</b><small>sorry</small>'
+        : '<b>THE BODEGA CAT JUDGES YOU</b><small>spiritually costly</small>'
+    );
   }
 }
 function meowTick(dt) {

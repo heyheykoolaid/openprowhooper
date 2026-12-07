@@ -10416,8 +10416,306 @@
         box(sw, v3(27 + 0.45 * i, 1.4, 34 - 0.04), v3(0.02, 0.9, 0.006), 'tcLight', 0, 0, -0.35, { noCollide: true, glow: true });
       for (const z of [24, 26]) chair(ch, 29, z, Math.PI / 2, 'tcChair');
     }
+    // ---- hosers' Christmas (owner, 2026-12-07: "show er how hosers get er done, with a nice wintery christmas vibe. ders gotta be
+    // some hockey"): a shinny rink on the shop floor, a canoe and flags overhead, a tree, lights, snow at the dock, bilingual signs.
+    // Invented names only: no real brands, teams or leagues.
+    {
+      const lit = { noCollide: true, glow: true },
+        dec = { noCollide: true, decal: 1 },
+        RY = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 },
+        sign = (o, c, w, h, face, mat, glow) =>
+          o.vis.push({ shape: 'sign', c, w, h, ry: RY[face], mat, decal: 1, alpha: true, ...(glow ? { glow: true } : {}) }),
+        BULBS = ['tcBulbR', 'tcBulbG', 'tcBulbY', 'tcBulbB', 'tcBulbW'],
+        lights = (o, a, b, n, sag = 0.25) => {
+          for (let i = 0; i <= n; i++) {
+            const t = i / n,
+              y = a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t);
+            K.ball(o, v3(a.x + (b.x - a.x) * t, y, a.z + (b.z - a.z) * t), 0.07, BULBS[i % 5], lit);
+          }
+          pipe(o, a, b, 0.006, 'tcBlack', { noCollide: true });
+        };
+      // the rink: ice painted on the floor, boards on two sides, two nets, a scoreboard hung over centre ice
+      const RX0 = 8,
+        RX1 = 26,
+        RZ0 = -13,
+        RZ1 = -1,
+        rk = O('Shop Rink', 'deco');
+      rk.vis.push({ shape: 'sign', c: v3(17, 0.008, -7), w: RX1 - RX0, h: RZ1 - RZ0, rx: -Math.PI / 2, ry: 0, mat: 'tcRink', decal: 1 });
+      for (const [c, h, n] of [
+        [v3(17, 0.53, RZ0 - 0.06), v3(9.1, 0.53, 0.06), v3(0, 0, 1)],
+        [v3(RX1 + 0.06, 0.53, -7), v3(0.06, 0.53, 6), v3(-1, 0, 0)]
+      ]) {
+        const b = O('Rink Boards', 'wall', { wallNormal: n });
+        box(b, c, h, 'tcBoards', 0, 0, 0, trim);
+        box(b, v3(c.x, 0.1, c.z), v3(h.x + 0.004, 0.1, h.z + 0.004), 'tcGold', 0, 0, 0, seen);
+        box(b, v3(c.x, 1.08, c.z), v3(h.x + 0.01, 0.025, h.z + 0.01), 'tcRed', 0, 0, 0, seen);
+      }
+      sign(rk, v3(17, 0.62, RZ0 + 0.012), 6, 0.5, 's', 'tcSignArena');
+      for (const [gx, d] of [
+        [9.6, 1],
+        [24.4, -1]
+      ]) {
+        const nt = O('Hockey Net', 'deco'),
+          bx = gx - d * 0.9; // the back of the net
+        for (const z of [-7.92, -6.08]) {
+          pipe(nt, v3(gx, 0, z), v3(gx, 1.22, z), 0.03, 'tcRed', trim);
+          pipe(nt, v3(gx, 1.22, z), v3(bx, 0.03, z), 0.02, 'tcRed', trim);
+          box(nt, v3((gx + bx) / 2, 0.6, z), v3(0.45, 0.6, 0.008), 'chainlink', 0, 0, 0, trim);
+        }
+        pipe(nt, v3(gx, 1.22, -7.92), v3(gx, 1.22, -6.08), 0.03, 'tcRed', trim);
+        pipe(nt, v3(bx, 0.03, -7.92), v3(bx, 0.03, -6.08), 0.02, 'tcRed', trim);
+        box(nt, v3(bx + d * 0.02, 0.6, -7), v3(0.008, 0.6, 0.92), 'chainlink', 0, 0, 0, trim);
+        box(nt, v3((gx + bx) / 2, 1.19, -7), v3(0.45, 0.008, 0.92), 'chainlink', -d * 0, 0, 0, trim);
+        O('Hockey Net', 'gap', { gap: { c: v3(gx, 0.61, -7), n: v3(1, 0, 0), hu: 0.82, hv: 0.52, u: v3(0, 0, 1) } });
+      }
+      {
+        const sb = slabOU('Scoreboard', v3(17, 5.0, -7), v3(1.3, 0.5, 0.18), 'tcBlack');
+        for (const x of [16.2, 17.8]) pipe(sb, v3(x, 5.5, -7), v3(x, 6.72, -7), 0.02, 'galv', trim);
+        pipe(sb, v3(15, 6.72, -7), v3(18, 6.72, -7), 0.04, 'tcSteel', trim);
+        sign(sb, v3(17, 5.0, -7 + 0.185), 2.4, 0.9, 's', 'tcSignScore', true);
+        sign(sb, v3(17, 5.0, -7 - 0.185), 2.4, 0.9, 'n', 'tcSignScore', true);
+        const st = O('Hockey Sticks', 'deco');
+        for (let i = 0; i < 6; i++) {
+          const x = 10.5 + 0.22 * i;
+          box(st, v3(x, 0.72, RZ0 + 0.22), v3(0.014, 0.74, 0.01), i % 2 ? 'tcCrate' : 'tcBlack', 0, 0.22, 0, seen);
+          box(st, v3(x + 0.1, 0.03, RZ0 + 0.4), v3(0.11, 0.03, 0.008), 'tcBlack', 0, 0, 0, seen);
+        }
+        for (const [x, z] of [
+          [16.4, -6.2],
+          [18.3, -8.9],
+          [13.1, -4.4],
+          [22.2, -10.1],
+          [11.2, -7.3]
+        ])
+          K.disc(st, v3(x, 0.013, z), 0.038, 0.013, 'tcBlack');
+        // the shop's ice resurfacer, parked off the corner of the rink
+        const zb = O('Ice Resurfacer', 'deco');
+        box(zb, v3(27.9, 0.75, -15.4), v3(1.5, 0.55, 0.8), 'tcBlue');
+        box(zb, v3(27.2, 1.55, -15.4), v3(0.8, 0.25, 0.75), 'tcWhite', 0, 0, 0, trim);
+        box(zb, v3(28.9, 1.5, -15.4), v3(0.3, 0.2, 0.4), 'tcBlack', 0, 0, 0, trim);
+        for (const sx of [-0.95, 0.95])
+          for (const sz of [-0.72, 0.72]) box(zb, v3(27.9 + sx, 0.2, -15.4 + sz), v3(0.22, 0.2, 0.1), 'tcBlack', 0, 0, 0, trim);
+        sign(zb, v3(27.9, 0.85, -15.4 + 0.812), 1.9, 0.5, 's', 'tcSignZam');
+      }
+      // the padded column at centre ice, and candy-cane stripes on its neighbour
+      {
+        const pd = O('Column Pad', 'deco');
+        pipe(pd, v3(18, 0.02, -6), v3(18, 1.8, -6), 0.16, 'tcPlaid', trim);
+        for (let i = 0; i < 9; i++) pipe(pd, v3(6, 0.2 + 0.7 * i, -6), v3(6, 0.5 + 0.7 * i, -6), 0.096, 'tcRed', { noCollide: true });
+      }
+      // overhead: a red canoe slung from the joists over the benches, a line of flags, the big flag on the west wall
+      {
+        const cn = bar('Hanging Canoe', v3(-4.9, 4.6, -0.5), v3(-1.1, 4.6, -0.5), 0.36, 'tcRed');
+        pipe(cn, v3(-4.9, 4.6, -0.5), v3(-5.9, 4.72, -0.5), 0.36, 'tcRed', { cone: true, noCollide: true });
+        pipe(cn, v3(-1.1, 4.6, -0.5), v3(-0.1, 4.72, -0.5), 0.36, 'tcRed', { cone: true, noCollide: true });
+        box(cn, v3(-3, 4.93, -0.5), v3(1.8, 0.02, 0.3), 'tcCrate2', 0, 0, 0, seen);
+        for (const x of [-4.6, -1.4]) pipe(cn, v3(x, 4.9, -0.5), v3(x, 6.72, -0.5), 0.012, 'tcCard', trim);
+        pipe(cn, v3(-6, 6.72, -0.5), v3(0, 6.72, -0.5), 0.04, 'tcSteel', trim);
+        const fl = bar('Flag Line', v3(-18, 5.3, -6), v3(-6, 5.3, -6), 0.012, 'tcBlack');
+        for (let i = 0; i < 7; i++) {
+          const x = -16.8 + 1.6 * i,
+            m = i % 2 ? 'tcFlagCA' : ['tcBulbR', 'tcWhite', 'tcBulbG', 'tcWhite'][(i / 2) | 0];
+          if (i % 2) {
+            sign(fl, v3(x, 4.98, -6 + 0.004), 1.1, 0.55, 's', m);
+            sign(fl, v3(x, 4.98, -6 - 0.004), 1.1, 0.55, 'n', m);
+          } else box(fl, v3(x, 5.02, -6), v3(0.3, 0.26, 0.004), m, 0, 0, 0, seen);
+        }
+        const bf = O('Big Flag', 'deco');
+        sign(bf, v3(-30 + 0.012, 4.6, -9), 5.2, 2.6, 'e', 'tcFlagCA');
+        sign(bf, v3(25, 1.9, 34 - 0.045), 2.2, 1.1, 'n', 'tcFlagCA');
+      }
+      // the tree: five metres of it by the carts, presents under it, a star on top; its trunk is a pole
+      {
+        const tx = -9.5,
+          tz = 9.6,
+          tr = O('Christmas Tree', 'tree');
+        pipe(tr, v3(tx, 0, tz), v3(tx, 4.9, tz), 0.09, 'tcWalnut');
+        for (const [y0, y1, R] of [
+          [0.7, 2.6, 1.55],
+          [1.7, 3.6, 1.2],
+          [2.7, 4.5, 0.85],
+          [3.6, 5.1, 0.5]
+        ]) {
+          pipe(tr, v3(tx, y0, tz), v3(tx, y1, tz), R, 'tcPine', { cone: true, noCollide: true });
+          K.coneSolid(tr, v3(tx, y0, tz), v3(tx, y1, tz), R, 0.9, 3);
+        }
+        K.ball(tr, v3(tx, 5.22, tz), 0.16, 'tcBulbY', lit);
+        for (let i = 0; i < 44; i++) {
+          const t = i / 44,
+            y = 0.9 + 3.9 * t,
+            R = 1.5 * (1 - t) + 0.12,
+            a = i * 2.4;
+          K.ball(tr, v3(tx + Math.cos(a) * R * 0.78, y, tz + Math.sin(a) * R * 0.78), 0.05, BULBS[i % 5], lit);
+        }
+        K.disc(tr, v3(tx, 0.012, tz), 1.9, 0.012, 'tcPlaid');
+        const pr = O('Presents', 'deco');
+        [
+          [-1.3, 0.5, 0.3, 'tcRed'],
+          [-0.9, -1.0, 0.22, 'tcPlaid'],
+          [1.2, 0.7, 0.26, 'tcWrapDots'],
+          [0.9, -0.9, 0.34, 'tcPlaid'],
+          [0.1, 1.5, 0.2, 'tcWrapStripe'],
+          [-0.2, -1.6, 0.25, 'tcBlue']
+        ].forEach(([dx, dz, s, m]) => {
+          box(pr, v3(tx + dx, s, tz + dz), v3(s * 1.2, s, s), m, dx, 0, 0, trim);
+          box(pr, v3(tx + dx, s, tz + dz), v3(s * 1.21, s * 1.01, 0.03), 'tcWhite', dx, 0, 0, seen);
+        });
+        O('Tree Glow', 'deco', { light: v3(tx, 2.6, tz + 1.9), lightColor: 0xffc890, lightPower: 16, lightRange: 10, float: true });
+      }
+      // strings of lights: along the striped wall, round the pallet rack, over the rink, down the office corridor, round the dock door
+      {
+        const sl = O('Christmas Lights', 'deco', { float: true });
+        for (let x = -27; x < 27; x += 6) lights(sl, v3(x, 6.3, -17.6), v3(x + 6, 6.3, -17.6), 14, 0.45);
+        for (let x = 8; x < 26; x += 6) lights(sl, v3(x, 6.3, -1), v3(x + 6, 6.3, -1), 14, 0.5);
+        lights(sl, v3(-28, 5.5, 12.45), v3(-17.2, 5.5, 12.45), 26, 0.05);
+        for (let x = 4; x < 28; x += 6) lights(sl, v3(x, 2.5, 18.25), v3(x + 6, 2.5, 18.25), 12, 0.18);
+        lights(sl, v3(29.8, 3.3, 5.9), v3(29.8, 3.3, 9.1), 9, 0.05);
+        for (const z of [5.9, 9.1]) lights(sl, v3(29.8, 0.2, z), v3(29.8, 3.3, z), 9, 0);
+        lights(sl, v3(-14.1, 4.15, 17.8), v3(-9.9, 4.15, 17.8), 11, 0.05);
+        lights(sl, v3(2.3, 2.45, 22), v3(13.7, 2.45, 22), 22, 0.15);
+        lights(sl, v3(20.3, 2.45, 33.7), v3(29.7, 2.45, 33.7), 18, 0.15);
+        // wreaths: the green door and the lobby wall
+        for (const [c, face] of [
+          [v3(17.5, 2.45, 18 - 0.17), 'n'],
+          [v3(22, 1.9, 34 - 0.05), 'n']
+        ]) {
+          for (let i = 0; i < 12; i++)
+            K.ball(sl, v3(c.x + Math.cos(i * 0.5236) * 0.24, c.y + Math.sin(i * 0.5236) * 0.24, c.z), 0.07, 'tcPine', { noCollide: true });
+          box(sl, v3(c.x, c.y - 0.24, c.z - 0.03), v3(0.09, 0.05, 0.02), 'tcRed', 0, 0, 0, seen);
+          void face;
+        }
+      }
+      // winter at the dock: a drift blown in at the open door, snowbanks and a snowman on the apron, the tools for it inside
+      {
+        const sn = O('Snow Drift', 'deco');
+        for (const [x, z, h, w] of [
+          [29.3, 7.5, 0.1, 1.4],
+          [28.5, 7.9, 0.06, 1.1],
+          [27.8, 7.2, 0.035, 0.9]
+        ])
+          box(sn, v3(x, h, z), v3(0.55, h, w), 'tcSnow', 0, 0, 0, trim);
+        for (const [x, z, r] of [
+          [32, 2.5, 1.3],
+          [33, 13, 1.6],
+          [38, 4, 1.4],
+          [38.5, 11, 1.2]
+        ])
+          K.ball(sn, v3(x, 0, z), r, 'tcSnow');
+        const sm = O('Snowman', 'deco');
+        K.ball(sm, v3(35, 0.45, 9.5), 0.5, 'tcSnow');
+        K.ball(sm, v3(35, 1.15, 9.5), 0.36, 'tcSnow');
+        K.ball(sm, v3(35, 1.68, 9.5), 0.25, 'tcSnow');
+        pipe(sm, v3(34.76, 1.68, 9.5), v3(34.5, 1.66, 9.5), 0.03, 'tcForkRed', { cone: true, noCollide: true });
+        box(sm, v3(35, 1.93, 9.5), v3(0.2, 0.04, 0.2), 'tcRed', 0, 0, 0, seen);
+        box(sm, v3(35, 2.02, 9.5), v3(0.13, 0.07, 0.13), 'tcRed', 0, 0, 0, seen);
+        K.ball(sm, v3(35, 2.13, 9.5), 0.06, 'tcWhite', { noCollide: true });
+        for (const s of [-1, 1]) pipe(sm, v3(35, 1.2, 9.5 + s * 0.3), v3(35, 1.5, 9.5 + s * 0.85), 0.015, 'tcWalnut', trim);
+        box(sm, v3(35, 0.9, 10.42), v3(0.01, 0.75, 0.02), 'tcCrate', 0, 0, 0, seen); // a hockey stick, naturally
+        const wt = O('Winter Kit', 'deco');
+        box(wt, v3(28.6, 0.45, 10.2), v3(0.4, 0.45, 0.3), 'tcForkRed');
+        box(wt, v3(28.25, 0.3, 10.2), v3(0.12, 0.3, 0.36), 'tcBlack', 0, 0, 0, trim);
+        pipe(wt, v3(28.9, 0.8, 10.0), v3(29.3, 1.15, 10.0), 0.015, 'tcBlack', trim);
+        pipe(wt, v3(28.9, 0.8, 10.4), v3(29.3, 1.15, 10.4), 0.015, 'tcBlack', trim);
+        for (let i = 0; i < 3; i++)
+          box(wt, v3(29.5, 0.08 + 0.16 * i, 4.6), v3(0.3, 0.08, 0.2), i === 1 ? 'tcWhite' : 'tcBlue', 0.1 * i, 0, 0, trim);
+        box(wt, v3(29.82, 0.75, 4.0), v3(0.015, 0.75, 0.02), 'tcCrate', 0, 0, 0.06, seen);
+        box(wt, v3(29.78, 0.2, 4.0), v3(0.02, 0.2, 0.18), 'tcSteel', 0, 0, 0, seen);
+        for (let i = 0; i < 4; i++) {
+          const z = -2 - 0.75 * (i % 2),
+            y = 0.33 + 0.16 * ((i / 2) | 0);
+          pipe(wt, v3(28.4, y, z), v3(29.6, y, z), 0.33, 'tcBlack', trim);
+        }
+      }
+      // the wildlife: a plywood moose to fly under, and a goose with opinions
+      {
+        const ms = O('Plywood Moose', 'deco'),
+          mx = -24,
+          mz = -3;
+        box(ms, v3(mx, 1.75, mz), v3(1.1, 0.45, 0.03), 'tcWalnut');
+        for (const dx of [-0.9, -0.6, 0.6, 0.9]) box(ms, v3(mx + dx, 0.65, mz), v3(0.07, 0.65, 0.03), 'tcWalnut', 0, 0, 0, trim);
+        box(ms, v3(mx + 1.45, 2.15, mz), v3(0.42, 0.26, 0.03), 'tcWalnut', 0, 0, 0.35, trim);
+        box(ms, v3(mx + 1.5, 2.72, mz), v3(0.5, 0.16, 0.03), 'tcCrate2', 0, 0, 0, trim);
+        box(ms, v3(mx, 0.02, mz), v3(1.2, 0.02, 0.3), 'tcCrate', 0, 0, 0, trim);
+        K.ball(ms, v3(mx + 1.86, 2.2, mz), 0.07, 'tcBulbR', lit); // somebody gave it a red nose
+        const gs = O('Canada Goose', 'deco', { cat: true, goose: true });
+        K.ball(gs, v3(2.6, 0.3, 10.5), 0.2, 'tcCard');
+        pipe(gs, v3(2.75, 0.4, 10.5), v3(2.86, 0.74, 10.5), 0.045, 'tcBlack', trim);
+        K.ball(gs, v3(2.9, 0.78, 10.5), 0.065, 'tcBlack');
+        box(gs, v3(2.99, 0.77, 10.5), v3(0.04, 0.015, 0.02), 'tcBlack', 0, 0, 0, seen);
+        box(gs, v3(2.9, 0.74, 10.5), v3(0.03, 0.02, 0.068), 'tcWhite', 0, 0, 0, seen);
+        for (const s of [-1, 1]) pipe(gs, v3(2.6, 0, 10.5 + s * 0.07), v3(2.6, 0.14, 10.5 + s * 0.07), 0.012, 'tcBlack', trim);
+        const mp = O('Moose Crossing Sign', 'pole');
+        pipe(mp, v3(-15.5, 0, 15.5), v3(-15.5, 2.3, 15.5), 0.03, 'galv');
+        sign(mp, v3(-15.5, 2.0, 15.5 - 0.035), 0.8, 0.8, 'n', 'tcSignMoose');
+        sign(mp, v3(-15.5, 2.0, 15.5 + 0.035), 0.8, 0.8, 's', 'tcSignMoose');
+      }
+      {
+        const dr = O('Canadiana', 'deco', { float: true });
+        for (const [zf, n, skip] of [
+          [7.0, 8, 3],
+          [11.6, 7, -9]
+        ])
+          for (let i = 0; i < n; i++) if (i !== skip) sign(dr, v3(5.25 + 2.5 * i, 0.6, zf - 0.03), 0.95, 0.95, 'n', 'tcStencil');
+        for (let x = -30; x < 30; x += 6) {
+          sign(dr, v3(x + 3, 5.3, 17.85 - 0.012), 6, 0.6, 'n', 'tcKnit');
+          if (x < 6) sign(dr, v3(x + 3, 3.55, -17.85 + 0.014), 6, 0.6, 's', 'tcKnit');
+        }
+        for (let z = -18; z < 12; z += 6) sign(dr, v3(29.85 - 0.012, 5.3, z + 3), 6, 0.6, 'w', 'tcKnit');
+        for (const [x, z, w, d, y, ry] of [
+          [8, 28, 0.5, 3.2, 0.752, 0],
+          [-6.5, -2.5, 0.6, 1.6, 0.922, 0],
+          [0.5, 1.5, 0.6, 1.6, 0.922, 0]
+        ])
+          dr.vis.push({ shape: 'sign', c: v3(x, y, z), w, h: d, rx: -Math.PI / 2, ry, mat: 'tcPlaid', decal: 1 });
+      }
+      // signs, both languages; the yellow cabinet; coffee and doughnuts on every bench; the lunch room's table hockey
+      {
+        const sg = O('Shop Signs', 'deco', { float: true });
+        sign(sg, v3(29.6, 3.75, 7.5), 1.3, 0.36, 'w', 'tcSignExit', true);
+        sign(sg, v3(17.5, 2.75, 18 - 0.17), 1.0, 0.28, 'n', 'tcSignExit', true);
+        sign(sg, v3(-12, 4.5, 18 - 0.17), 1.3, 0.36, 'n', 'tcSignExit', true);
+        sign(sg, v3(19.3, 1.6, 18 - 0.165), 0.7, 0.7, 'n', 'tcSignSlow');
+        sign(sg, v3(25, 2.2, 21.5 + 0.165), 2.2, 0.4, 's', 'tcSignBienv');
+        sign(sg, v3(17, 2.0, 34 - 0.02), 2.4, 0.6, 'n', 'tcSignSorry');
+        const cb = O('Flammables Cabinet', 'deco');
+        box(cb, v3(-29.6, 0.9, 5), v3(0.3, 0.9, 0.55), 'tcBulbY');
+        sign(cb, v3(-29.29, 1.1, 5), 0.9, 0.5, 'e', 'tcSignFlam');
+        const dn = O('Coffee Run', 'deco');
+        for (const [x, z, ry] of [
+          [-7.2, -2.6, 0.3],
+          [1.1, -2.3, -0.2],
+          [-6, 1.6, 1.2],
+          [0.2, 1.4, 0.6],
+          [-5.4, 27.1, 0.4],
+          [8, 28, 0]
+        ]) {
+          const y = z > 20 && x > 2 ? 0.75 : 0.9;
+          box(dn, v3(x, y + 0.045, z), v3(0.2, 0.045, 0.14), 'tcWhite', ry, 0, 0, trim);
+          dn.vis.push({ shape: 'sign', c: v3(x, y + 0.092, z), w: 0.4, h: 0.28, rx: -Math.PI / 2, ry, mat: 'tcSignDonut', decal: 1 });
+          for (let k = 0; k < 2; k++)
+            pipe(dn, v3(x + 0.35 + 0.12 * k, y, z + 0.1), v3(x + 0.35 + 0.12 * k, y + 0.12, z + 0.1), 0.04, 'tcRed', trim);
+        }
+        const th = table('Table Hockey', 18.5, 23.5, 1.2, 0.7, 0.8, 'tcIce', 'tcBlack', 0.05);
+        box(th, v3(18.5, 0.86, 23.5), v3(0.6, 0.03, 0.01), 'tcRed', 0, 0, 0, seen);
+        for (const z of [23.17, 23.83]) box(th, v3(18.5, 0.84, z), v3(0.6, 0.04, 0.015), 'tcWhite', 0, 0, 0, seen);
+        box(th, v3(15.6, 1.02, 33.5), v3(0.07, 0.12, 0.05), 'tcWalnut', 0, 0, 0, seen); // the maple syrup
+        const lt = O('Lobby Tree', 'deco');
+        pipe(lt, v3(21.3, 0, 32.8), v3(21.3, 0.3, 32.8), 0.05, 'tcWalnut', trim);
+        pipe(lt, v3(21.3, 0.25, 32.8), v3(21.3, 1.9, 32.8), 0.5, 'tcPine', { cone: true, noCollide: true });
+        K.coneSolid(lt, v3(21.3, 0.25, 32.8), v3(21.3, 1.9, 32.8), 0.5, 0.9, 2);
+        for (let i = 0; i < 14; i++) {
+          const t = i / 14,
+            a = i * 2.4,
+            R = 0.42 * (1 - t) + 0.04;
+          K.ball(lt, v3(21.3 + Math.cos(a) * R, 0.4 + 1.4 * t, 32.8 + Math.sin(a) * R), 0.035, BULBS[i % 5], lit);
+        }
+        const sk = O('Stockings', 'deco');
+        for (let i = 0; i < 5; i++)
+          box(sk, v3(15.4 + 0.75 * i, 0.72, 33.5 - 0.335), v3(0.07, 0.14, 0.012), i % 2 ? 'tcPlaid' : 'tcRed', 0, 0, 0, seen);
+      }
+    }
     const zones = [
-      { shape: 'zone', mat: 'asphalt', c: v3(36, 0.004, 0), h: v3(12, 0, 30) },
+      { shape: 'zone', mat: 'tcSnow', c: v3(36, 0.004, 0), h: v3(12, 0, 30) },
       { shape: 'zone', mat: 'tcFloor', c: v3(0, 0.005, 0), h: v3(30, 0, 18) },
       { shape: 'zone', mat: 'tcFloor', c: v3(-14, 0.005, 29), h: v3(16, 0, 11) },
       { shape: 'zone', mat: 'tcCarpet', c: v3(16, 0.006, 26), h: v3(14, 0, 8) }

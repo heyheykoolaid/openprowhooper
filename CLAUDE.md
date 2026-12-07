@@ -2660,3 +2660,23 @@ Powerloop / Matty Flip / Split S 3/3 on the Dust Trunk, Dust Duct, Rack Beam, Ta
 test/maps.js. Check shots `tools/map_thumbs.py --extra --only=tc --map=tcwarehouse` (`tc-hall`, `-shop`, `-ducts`, `-crates`, `-rack`,
 `-dock`, `-bay`, `-corr`, `-board`, `-lobby`, `-top`). **A plain first build**: flat colours, sparse clutter (the real shop is dense with
 stock, carts and exhibit pieces), no cantilever sheet racks in the bay, the lobby's light slits do not show. **Not flown by hand.**
+**Hosers' Christmas** (owner, same day: "show er how hosers get er done, with a nice wintery christmas vibe. ders gotta be some hockey";
+the block before the zones in `buildTCWarehouse`, added last so the first 159 objects are identical; materials `tcBulb*`, `tcSnow`,
+`tcPine`, `tcIce`, `tcGold`, `tcPlaid`, `tcFlagCA` and the `tcSign*` canvases in worldview.js, no random draws; invented names only):
+a shinny rink painted on the hall floor (x 8..26, z -13..-1: ice, lines, `Rink Boards` on the north and east sides, two **`Hockey Net`**s
+whose mouths are gaps, "He Shoots, He Scores"; pucks, sticks, the **`Scoreboard`** hung over centre ice, an over/under; a padded column;
+the `Ice Resurfacer`); the **`Hanging Canoe`** over the benches and the **`Flag Line`** (x -18..-6, 5.3 m), both over/unders; a big flag
+on the west wall; a 5 m **`Christmas Tree`** at (-9.5, 9.6) (trunk a pole, solid foliage, presents, a warm light) and a small one in
+the lobby; strings of coloured bulbs (drawn only) along the north wall, the rink, the pallet rack, the partition, the doors and the
+offices; wreaths; a snow drift blown in at the open Dock Door, snowbanks and a `Snowman` on the apron (its zone is snow now), a
+snowblower, salt bags, a shovel and winter tires inside; a `Plywood Moose` with a red nose; a `Moose Crossing Sign` (pole); bilingual
+SORTIE / EXIT, FLAMMABLE / INFLAMMABLE, BIENVENUE and a yellow SLOW / LENT / EH diamond; doughnut boxes and cups on the benches;
+`Table Hockey` in the lunch room. **The `Canada Goose`** at (2.6, 10.5) is `cat: true, goose: true`: touching it honks (play.js
+`catHit` / `catMeow(goose)`: a lower call, "HONK"s, THE GOOSE HAS CHOSEN VIOLENCE once a flight). **No original object moves** (owner, same day: "we don't move any of the original objects … just drape it all in canadiana. use
+textures too"): the 106 hand-built objects hash the same as before; a ladder and a counter stand on the ice. Canvas textures with their
+own number stream (`lcg`, never `rnd`): the rink as one picture (`tcRink`: lines, circles, creases, skate marks, a leaf), scuffed
+boards, snow, pine needles, buffalo plaid (column pad, tree skirt, runners on two benches and the boardroom table), a knitted toque
+band round the hall's walls (`tcKnit`), PRODUCT OF CANADA / PRODUIT DU CANADA stencils on the crates (`tcStencil`), wrapping paper.
+137 hand-built objects; gapcheck 56/56, floatcheck 0, clipcheck 0; the bot's Powerloop / Matty Flip / Split S 3/3 on the
+Scoreboard and Flag Line, 2/3 on the canoe. Check shots `tc-rink`, `-net`, `-tree`, `-canoe`, `-snow`, `-moose`, `-lunch`. Not flown
+by hand; the honk was not heard.
