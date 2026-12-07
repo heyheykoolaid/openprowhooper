@@ -15,6 +15,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 2. ~~**Daily K.W.A.D.**~~ built 2026-11-21 (test/kwad.js); the K.W.A.D. mark on the board came with the boards (2026-12-01). Open:
    the owner's look at the pools.
 3. ~~More Warehouse: moving conveyor and the detail pass~~ done 2026-11-21 (gapcheck 25/25, floatcheck 0). Open: parcels riding the belt.
+3b. More Warehouse after the real shop: draft plan docs/warehouse-plan.json sent 2026-12-07; waiting on the owner's marks, then build to the plan.
 4. **Community learner re-run**: done 2026-11-23 (PR community-2026-11-22: 7 confidence floors, the Rubik's Cube fix). Next from its
    to-do list: Rubik's Cubes whose roll is split between roll and yaw (an attitude witness), missed open Rolls and Trippy Spins, Split-S
    still missed in open air, Mavvy Roll read as Mavvelmann (3, RodFPV), Flip vs Powerloop on bars. Treat the custom name "Rubiks Cube"

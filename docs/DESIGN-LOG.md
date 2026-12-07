@@ -1963,3 +1963,16 @@ by eye; Fractal 65 / 75 photos are still to come; if "the air frame" meant somet
   the credit on the main menu and in the README. **Decided by Claude**: ByTe_Me takes its fixed spots on Clappy and Haunt so the walls are
   not left with a hole; with one logo fewer in the rotation, which logo lands on which rotating wall shifts on every map (drawn only).
 
+- **More Warehouse after a real shop: plan first** (owner, same day, with three FPV videos of one real millwork / exhibit shop: "use the
+  same techniques we learned from koolaid haunt with tracing a level … recreate the more warehouse after this real life warehouse").
+  **Done**: the footage read in 3 s steps (the clear HD flight) and contact sheets (the two analog ones); a first top-down plan as data,
+  docs/warehouse-plan.json (26 numbered parts, game metres), and a drawing sent to the owner. **Nothing built yet**: Haunt's lesson was
+  that the plan is signed off before any geometry. What the place is: a tall hall (roof deck ~7.5 m on dark red joists, strip lights,
+  slim columns) with a machine shop along a wall with a green / white / red band (sliding saws, a CNC with spiral dust ducts dropping in
+  Y shapes), big assembly benches, aisles of plywood crates, red and teal pallet racks, a dock with two overhead doors, a forklift and
+  pallet stacks; a 4 m doorway into a second bay (sheet stacks, a spray booth, drying racks); a green door into offices with a 2.7 m
+  ceiling (corridor, boardroom with a long table, lunch room, lobby). **Decided by Claude**: no real company names or logos on signs.
+  **Uncertain** (no top-down view exists): which sides the second bay and offices are on, the hall's size (60 x 36 m guessed), the
+  dock's place, the office rooms' order. **Open, the owner's**: marks on the plan; whether this replaces `warehouse` in place (old
+  flights, labels and board runs re-fly on today's geometry; K.W.A.D. spots change) or is a new map with the old one hidden; whether
+  the conveyor stays.
