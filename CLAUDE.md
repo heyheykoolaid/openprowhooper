@@ -1207,7 +1207,7 @@ re-flies every posted replay not yet checked and writes verified.json: the parts
 about its book value (x2 either way; lap tricks whole quarters), at least 80 % of the calls come out the same, K.W.A.D. letters found (a missing
 one only where a call was not reproduced). A failed run just has no tick. First pass: runs from before ~11-24 mostly fail the re-fly (the detector
 has changed a lot since), recent ones pass. `node tools/boardindex.js <data repo> --write` builds the month files from the runs (the backfill).
-The weekly scheduled task should run boardverify and push verified.json to the data repo (its prompt still needs that step: changing a scheduled task needs the owner's go-ahead). **Redeploy the relay** (the workflow does it once its
+The weekly run (on the owner's PC) should also run boardverify and push verified.json to the data repo (not in weekly-run.cmd yet). **Redeploy the relay** (the workflow does it once its
 secrets are set).
 
 **Board runs play in the flight viewer** (owner, 2026-12-01: "it should just replay as the run was flown with the games main UI"; `lbWatch`
@@ -1228,7 +1228,7 @@ still-missed to-do list). build.py ships the profile (`Sim.setCommunity`, first 
 detector starts from it and `setPilot` puts the pilot's own profile on top (`mergeProfiles`: looser of the two). Node
 tests run without it (null), except test/community.js. A change needs gains from 2+ pilots (pilots = chosen names), no
 lost confirmed trick, no returning rejected call, and no benchmark drop (`PW_COMMUNITY=file npm run bench`). The owner
-approves: a weekly scheduled task runs it and opens a pull request, and also works the to-do list (rule changes per
+approves: the weekly run on the owner's PC runs it (see the next section; the results come back to Claude for the pull request), and the to-do list is worked (rule changes per
 "When asked to analyze the calibration data"). **Speed** (owner, 2026-11-30: the weekly run sat for hours on one step with 587 flights):
 worker threads (`--jobs`, default every core; `startFleet` / `workerMain`), every labelled or flagged flight plus a rolling sample of
 unlabelled ones (`--plain=60`, `--plain=all`; owner, same day: "a rolling sample, rather than old flights": only the last `--plain-days` 14
@@ -1246,7 +1246,7 @@ moment on another map (or with a community/own map loaded) asks, reloads into it
 
 ## The weekly run on the owner's PC (owner, 2026-12-01; tools/weekly.js, weekly-run.cmd, tools/fleet.js, tools/progress.js)
 The owner's PC (Windows, Ryzen 5 5600X, 12 threads, 32 GB; the repos in `C:\opw\openprowhooper` and `C:\opw\openprowhooper-data`)
-can take the heavy part of the weekly run (the cloud took ~9 h on 2 cores). **weekly-run.cmd** (double-click; CRLF by `.gitattributes`)
+runs the weekly run, until further notice (owner, 2026-12-07: the cloud scheduled task is off; the cloud took ~9 h on 2 cores and a restart killed one). **weekly-run.cmd** (double-click; CRLF by `.gitattributes`)
 starts `node tools/weekly.js`: a local page at http://127.0.0.1:47321 (this computer only: other Host headers get 403) with a Start
 button, options (library, community, threads left free for flying, below-normal priority on by default) and four steps with bars: git pull
 of both folders (`--ff-only`; first `git checkout -- library community`, so reports from an earlier run never block it), `tools/library.js
@@ -1280,7 +1280,7 @@ the Watcher (`votes.library`, weight 2 in `conf`, but never in the veto). `node 
 [--check]` rebuilds it (only derived numbers and an anonymous pilot number: the pilot agreed), `--check` re-flies the
 shared flights and counts the maybes. build.py ships it (`Sim.setLibrary`); Node tests run without it except
 test/library.js; `PW_LIBRARY=file npm run bench`. First build: 107 examples (66 demos), leave-one-out 54%, 30 maybes in
-22 flights, none against a label. The weekly scheduled run rebuilds it before the community learner. **Passes and sticks** (2026-11-18): each signature also carries `ps`, the over / under / gap passes during the move in order
+22 flights, none against a label. The weekly run on the owner's PC rebuilds it before the community learner. **Passes and sticks** (2026-11-18): each signature also carries `ps`, the over / under / gap passes during the move in order
 (from `crossLog`, from 0.6 s before the rotation; '' = none, so open-air demos are '', obstacle demos unknown), and `k`, the
 sticks (`th`: throttle at 8 points, `cmd`: % of the rotation with that axis's stick pushed). `libExtra` adds up to
 `LIB_XW` 0.12 for different pass orders (edit distance) when both sides know them; sticks have weight `LIB_KW` 0, because on
