@@ -611,7 +611,7 @@ winter grass (`dryGrass`), leaf litter at the birch corners (`leafLitter`); hous
 sky, low warm sun from the south-west, long shadows). `tools/map_thumbs.py --extra --only=moose` shoots the four corners.
 **Mountains** (`pnwBackdrop`): far, flat and unfogged, so they are drawn back to front with no depth test (renderOrder from -3000, the sky -4000 before them): crossing cones and the snow caps flickered in the far depth buffer. **Sun fix**: a comment ending a line in worldview.js had swallowed the line that places the sun and turns on its shadows, on
 every map, since the morning of 2026-11-19; restored.
-**Wall art** (2026-11-19): the Rogue Monkey FPV, FPV Your World and RidgeRipper FPV logos (`assets/graffiti/roguemonkey`,
+**Wall art** (2026-11-19; **the Rogue Monkey FPV logo was taken out of the game 2026-12-07, owner: "remove the rogue monkey graffiti from the game"**: the file, its places on Clappy's North Shops 3, the school's Main Hall, Haunt's Skate Wall and Slackvegan's shutters, the rotation (now eight) and the credits; ByTe_Me stands where it had a fixed place): the Rogue Monkey FPV, FPV Your World and RidgeRipper FPV logos (`assets/graffiti/roguemonkey`,
 `fpvyourworld`, `ridgeripper`; their makers' marks, at the owner's request, for this game only; credited on the main menu and in
 the README) are in the rotation for graffiti walls (the RodFpv and Alligator Man logos, `rodfpv`, `alligatorman`, 2026-11-20, only on Clappy's South Flats 2, facing the plaza; the toasty.fpv logo, `toasty`, 2026-12-03, on Haunt's Portable beside HeyHey and in the rotation, ninth; windows are left out behind any piece given a width `w`) (`turn()` in worldview.js; wide logos painted smaller: `AH`), on Clappy's
 North Shops 3 and on the school's Main Hall.

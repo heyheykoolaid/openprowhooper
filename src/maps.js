@@ -627,7 +627,7 @@
               ? {
                   graffiti: 'south',
                   art: [
-                    { name: 'roguemonkey', x: 0.18, y: 4.15, h: 1.9, rot: -0.03 },
+                    { name: 'byteme', x: 0.18, y: 4.0, h: 2.6, rot: -0.03 },
                     { name: 'fpvyourworld', x: 0.5, y: 3.95, h: 2.7, rot: 0.02 },
                     { name: 'ridgeripper', x: 0.82, y: 4.2, h: 1.35, rot: -0.04 }
                   ]
@@ -3108,7 +3108,6 @@
       graffiti: 'south',
       art: [
         { name: 'clappy', x: 0.07, y: 3.0, h: 4.4, rot: -0.04 },
-        { name: 'roguemonkey', x: 0.19, y: 3.2, h: 2.3, rot: 0.02 },
         { name: 'mopenguinz', x: 0.31, y: 3.0, h: 4.0, rot: 0.03 },
         { name: 'fpvyourworld', x: 0.43, y: 3.0, h: 3.8, rot: -0.02 },
         { name: 'heyhey', x: 0.56, y: 3.1, h: 3.8, rot: 0.02 },
@@ -5209,7 +5208,7 @@
             }
           );
       };
-      for (let i = 0; i < N; ) {
+      for (let i = 0; i < N;) {
         const sp = special(i);
         let j = i + 1;
         while (j < N && special(j) === sp && j - i < 3 && angd(hd(j), hd(i)) < (j - i === 1 ? 0.6 : 0.3)) j++;
@@ -5723,7 +5722,7 @@
         box(wl, v3(-12.5, 1.4, WZ2), v3(7.5, 1.4, T), 'skateConcrete', 0, 0, 0, {
           noSurvey: true,
           graffiti: 'north',
-          art: art(['rodfpv', 'roguemonkey', 'mopenguinz', 'heyhey'], 15)
+          art: art(['rodfpv', 'byteme', 'mopenguinz', 'heyhey'], 15)
         });
         box(wl, v3(3.5, 1.4, WZ2), v3(6.5, 1.4, T), 'skateConcrete', 0, 0, 0, {
           noSurvey: true,
@@ -8913,7 +8912,7 @@
     const AV0 = 0,
       AV1 = 12,
       XW = 50,
-      LOGOS = ['heyhey', 'mopenguinz', 'roguemonkey', 'clappy', 'fpvyourworld', 'byteme', 'ridgeripper', 'rwdc', 'toasty'];
+      LOGOS = ['heyhey', 'mopenguinz', 'clappy', 'fpvyourworld', 'byteme', 'ridgeripper', 'rwdc', 'toasty'];
 
     // ---- the ground: sidewalks, curbs, lane lines, crosswalks, the plaza, the painted start box
     zones.push(
@@ -9229,7 +9228,7 @@
         let k = 0;
         for (let sh = 0; sh < 3; sh++) {
           const top = 0.44 + sh * 0.7;
-          for (let x = 14.75; ; ) {
+          for (let x = 14.75; ;) {
             const hw = 0.07 + r2() * 0.08,
               hh = 0.07 + r2() * 0.09;
             if (x + 2 * hw > 19.25) break;

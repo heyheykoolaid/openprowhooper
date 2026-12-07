@@ -1958,4 +1958,8 @@ can we have a check box to make the frame transparent? that looks so cool!" Read
 his own STL) takes the same outline, bosses and cage, keeping its six braces; and a "see-through frame" checkbox in the Garage's Colours
 row for any frame. **Open**: his clear printed canopy is not drawn (the Beast Brain stays the Air default); the hoops' exact angles are
 by eye; Fractal 65 / 75 photos are still to come; if "the air frame" meant something else about the Air65, say.
+- **Rogue Monkey graffiti removed** (owner, same day: "remove the rogue monkey graffiti from the game"). **Done**: the logo file, every
+  wall it was on (Clappy's North Shops 3, the hidden school's hall, Haunt's skate wall, Slackvegan's shutters), the graffiti rotation and
+  the credit on the main menu and in the README. **Decided by Claude**: ByTe_Me takes its fixed spots on Clappy and Haunt so the walls are
+  not left with a hole; with one logo fewer in the rotation, which logo lands on which rotating wall shifts on every map (drawn only).
 
