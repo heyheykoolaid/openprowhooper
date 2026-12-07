@@ -82,7 +82,7 @@
         size: 65,
         cells: 1,
         cap: [250, 380],
-        mass: 2.6,
+        mass: 2.67,
         propMax: 31,
         ductDrag: 1.0,
         ductThrust: 1.06,
@@ -104,7 +104,7 @@
         size: 65,
         cells: 1,
         cap: [250, 380],
-        mass: 3.4,
+        mass: 3.2,
         propMax: 31,
         ductDrag: 1.08,
         ductThrust: 1.08,
@@ -115,7 +115,7 @@
         size: 75,
         cells: 1,
         cap: [300, 550],
-        mass: 3.0,
+        mass: 4.45,
         propMax: 40,
         ductDrag: 1.0,
         ductThrust: 1.06,
@@ -126,7 +126,7 @@
         size: 75,
         cells: 1,
         cap: [300, 550],
-        mass: 3.9,
+        mass: 7.73,
         propMax: 40,
         ductDrag: 1.08,
         ductThrust: 1.08,
@@ -138,7 +138,7 @@
         size: 75,
         cells: 2,
         cap: [300, 450],
-        mass: 4.6,
+        mass: 5.4,
         propMax: 40,
         ductDrag: 1.08,
         ductThrust: 1.08,
@@ -189,30 +189,33 @@
         size: 85,
         cells: 2,
         cap: [450, 650],
-        mass: 6.8,
+        mass: 11.5,
         propMax: 51,
         ductDrag: 1.1,
         ductThrust: 1.08,
         restitution: 0.28
       }
     },
+    // Weights are the makers' published ones since 2026-12-07 (owner: "adjust part weights to real life counterparts"): frames, motors
+    // (with plug and lead), props and packs from their product pages; the electronics entry carries everything else on the quad
+    // (board, camera, canopy, antenna, battery lead, screws) and is set so the whole Air65 builds weigh what BETAFPV publishes.
     motors: {
       // Rm: phase resistance (ohm), I0: no-load current (A), bearing: friction scale
-      m0702se_23k: { name: '0702SE 23000KV', kv: 23000, mass: 1.9, rm: 0.236, i0: 0.12, bellJ: 2.6e-9, bearing: 1.15 },
-      m0702se_27k: { name: '0702SE 27000KV', kv: 27000, mass: 1.9, rm: 0.318, i0: 0.15, bellJ: 2.6e-9, bearing: 1.15 },
-      m0702ii_30k: { name: '0702 II 30000KV', kv: 30000, mass: 1.9, rm: 0.265, i0: 0.16, bellJ: 2.6e-9, bearing: 1.0 },
-      m0702ii_36k: { name: '0702 II 36000KV', kv: 36000, mass: 1.9, rm: 0.24, i0: 0.19, bellJ: 2.6e-9, bearing: 1.0 },
+      m0702se_23k: { name: '0702SE 23000KV', kv: 23000, mass: 1.42, rm: 0.236, i0: 0.12, bellJ: 2.6e-9, bearing: 1.15 },
+      m0702se_27k: { name: '0702SE 27000KV', kv: 27000, mass: 1.42, rm: 0.318, i0: 0.15, bellJ: 2.6e-9, bearing: 1.15 },
+      m0702ii_30k: { name: '0702 II 30000KV', kv: 30000, mass: 1.55, rm: 0.265, i0: 0.16, bellJ: 2.6e-9, bearing: 1.0 },
+      m0702ii_36k: { name: '0702 II 36000KV', kv: 36000, mass: 1.59, rm: 0.24, i0: 0.19, bellJ: 2.6e-9, bearing: 1.0 },
       // RCinPower EVO 0702 (pilot's build): 1.15 g without wires, dual NMB ball bearings, 9N12P 0.1 mm laminations; published
       // 41 g (31800KV) / 43 g (33800KV) at 4.2 V on HQ 1.2x1x3 at ~5.3-5.6 A, 135 mΩ (rotorama.com). Scaled like the other
       // motors here (the sim reads ~0.8× published static thrust), so it's spicier than the stock Air65 motors
-      evo_31k: { name: 'RCinPower EVO 0702 31800KV', kv: 31800, mass: 1.45, rm: 0.28, i0: 0.17, bellJ: 2.4e-9, bearing: 0.9 },
-      evo_33k: { name: 'RCinPower EVO 0702 33800KV', kv: 33800, mass: 1.45, rm: 0.27, i0: 0.18, bellJ: 2.4e-9, bearing: 0.9 },
-      m0802_19k: { name: '0802SE 19500KV', kv: 19500, mass: 2.3, rm: 0.52, i0: 0.12, bellJ: 3.6e-9, bearing: 1.15 },
-      m1002_19k: { name: '1002 19000KV', kv: 19000, mass: 2.9, rm: 0.4, i0: 0.15, bellJ: 5.0e-9, bearing: 1.0 },
+      evo_31k: { name: 'RCinPower EVO 0702 31800KV', kv: 31800, mass: 1.25, rm: 0.28, i0: 0.17, bellJ: 2.4e-9, bearing: 0.9 },
+      evo_33k: { name: 'RCinPower EVO 0702 33800KV', kv: 33800, mass: 1.25, rm: 0.27, i0: 0.18, bellJ: 2.4e-9, bearing: 0.9 },
+      m0802_19k: { name: '0802SE 19500KV', kv: 19500, mass: 1.83, rm: 0.52, i0: 0.12, bellJ: 3.6e-9, bearing: 1.15 },
+      m1002_19k: { name: '1002 19000KV', kv: 19000, mass: 2.5, rm: 0.4, i0: 0.15, bellJ: 5.0e-9, bearing: 1.0 },
       // 2S motors: about half the KV of their 1S cousins, more copper
       m0802_16k: { name: '0802 16000KV (2S)', kv: 16000, mass: 2.4, rm: 1.05, i0: 0.11, bellJ: 3.6e-9, bearing: 1.1 },
-      m1102_13k: { name: '1102 13500KV (2S)', kv: 13500, mass: 3.2, rm: 0.85, i0: 0.13, bellJ: 6.0e-9, bearing: 1.0 },
-      m1103_11k: { name: '1103 11000KV (2S)', kv: 11000, mass: 3.9, rm: 0.66, i0: 0.14, bellJ: 8.5e-9, bearing: 1.0 },
+      m1102_13k: { name: '1102 13500KV (2S)', kv: 13500, mass: 3.0, rm: 0.85, i0: 0.13, bellJ: 6.0e-9, bearing: 1.0 },
+      m1103_11k: { name: '1103 11000KV (2S)', kv: 11000, mass: 3.8, rm: 0.66, i0: 0.14, bellJ: 8.5e-9, bearing: 1.0 },
       // Flywoo ROBO 1003 14800KV (Metal Craft Fpv's toothpick, 2026-11-19): 1-2S, 10 x 3 mm stator, 9N12P, 13.5 mm bell, dual
       // bearings, 3.3 g with 4 cm of wire (flywoo.net). No published resistance or thrust: winding and idle current estimated
       // from the 1102 13500KV (copper scaled by KV² and stator volume); fit them from his Blackbox log when it arrives
@@ -220,15 +223,15 @@
     },
     props: {
       // Ct/Cq: static coefficients, jmax: advance ratio where thrust ~0, mass per prop (g)
-      gf1219s: { name: 'Gemfan 1219S 3-blade 31mm', d: 31, blades: 3, ct: 0.12, cq: 0.0125, jmax: 0.95, mass: 0.23 },
-      hq31ul: { name: 'HQ 31mm Ultralight 3-blade', d: 31, blades: 3, ct: 0.108, cq: 0.0108, jmax: 0.9, mass: 0.17 },
-      gf1207: { name: 'Gemfan 1207 3-blade 31mm', d: 31, blades: 3, ct: 0.097, cq: 0.009, jmax: 0.75, mass: 0.2 },
-      p40_2b: { name: '40mm 2-blade', d: 40, blades: 2, ct: 0.095, cq: 0.0085, jmax: 0.85, mass: 0.32 },
-      p40_3b: { name: '40mm 3-blade', d: 40, blades: 3, ct: 0.112, cq: 0.011, jmax: 0.85, mass: 0.4 },
+      gf1219s: { name: 'Gemfan 1219S 3-blade 31mm', d: 31, blades: 3, ct: 0.12, cq: 0.0125, jmax: 0.95, mass: 0.185 },
+      hq31ul: { name: 'HQ 31mm Ultralight 3-blade', d: 31, blades: 3, ct: 0.108, cq: 0.0108, jmax: 0.9, mass: 0.18 },
+      gf1207: { name: 'Gemfan 1207 3-blade 31mm', d: 31, blades: 3, ct: 0.097, cq: 0.009, jmax: 0.75, mass: 0.15 },
+      p40_2b: { name: '40mm 2-blade', d: 40, blades: 2, ct: 0.095, cq: 0.0085, jmax: 0.85, mass: 0.27 },
+      p40_3b: { name: '40mm 3-blade', d: 40, blades: 3, ct: 0.112, cq: 0.011, jmax: 0.85, mass: 0.45 },
       // 45 mm (1.8 inch): toothpick / 85 mm-class props (estimates between the 40 and 51 mm ones)
-      p45_2b: { name: '45mm (1.8 inch) 2-blade', d: 45, blades: 2, ct: 0.098, cq: 0.0088, jmax: 0.87, mass: 0.4 },
-      p45_3b: { name: '45mm (1.8 inch) 3-blade', d: 45, blades: 3, ct: 0.11, cq: 0.0106, jmax: 0.87, mass: 0.5 },
-      p51_3b: { name: '2 inch (51mm) 3-blade', d: 51, blades: 3, ct: 0.105, cq: 0.01, jmax: 0.9, mass: 0.62 },
+      p45_2b: { name: '45mm (1.8 inch) 2-blade', d: 45, blades: 2, ct: 0.098, cq: 0.0088, jmax: 0.87, mass: 0.33 },
+      p45_3b: { name: '45mm (1.8 inch) 3-blade', d: 45, blades: 3, ct: 0.11, cq: 0.0106, jmax: 0.87, mass: 0.42 },
+      p51_3b: { name: '2 inch (51mm) 3-blade', d: 51, blades: 3, ct: 0.105, cq: 0.01, jmax: 0.9, mass: 0.88 },
       p51_4b: { name: '2 inch (51mm) 4-blade', d: 51, blades: 4, ct: 0.118, cq: 0.0122, jmax: 0.88, mass: 0.75 },
       // 3D props: symmetrical blades push the same both ways (rev = share of normal thrust when spun backward; ordinary props ~0.55)
       p31_3d: { name: '31mm 3D (symmetrical) 3-blade', d: 31, blades: 3, ct: 0.092, cq: 0.0118, jmax: 0.8, mass: 0.22, rev: 0.95 },
@@ -237,22 +240,22 @@
     batteries: {
       // r: internal resistance incl. connector (ohm) when fresh
       b260: { name: '1S 260mAh LiHV', cap: 260, mass: 6.3, r: 0.075, hv: true },
-      b300: { name: '1S 300mAh LiHV', cap: 300, mass: 7.4, r: 0.065, hv: true },
-      b380: { name: '1S 380mAh LiHV', cap: 380, mass: 9.4, r: 0.058, hv: true },
+      b300: { name: '1S 300mAh LiHV', cap: 300, mass: 8.28, r: 0.065, hv: true },
+      b380: { name: '1S 380mAh LiHV', cap: 380, mass: 10.0, r: 0.058, hv: true },
       // BETAFPV LAVA II (95C): published weights; resistance from the owner's Blackbox log (2026-11-19: 0.074-0.089 ohm at the FC on a
       // cold day, connector and leads included), taken back to a mild day (cold raises a LiPo's resistance by about a third)
       lava280: { name: 'LAVA II 1S 280mAh LiHV', cap: 280, mass: 6.8, r: 0.062, hv: true },
       lava320: { name: 'LAVA II 1S 320mAh LiHV', cap: 320, mass: 8.2, r: 0.057, hv: true },
-      b450: { name: '1S 450mAh LiPo', cap: 450, mass: 11.6, r: 0.05, hv: false },
-      b550: { name: '1S 550mAh LiHV', cap: 550, mass: 13.8, r: 0.045, hv: true },
-      b2s300: { name: '2S 300mAh LiHV', cap: 300, mass: 16.5, r: 0.135, hv: true, cells: 2 },
-      b2s450: { name: '2S 450mAh LiHV', cap: 450, mass: 24.5, r: 0.105, hv: true, cells: 2 },
-      b2s550: { name: '2S 550mAh LiHV', cap: 550, mass: 30.0, r: 0.09, hv: true, cells: 2 }
+      b450: { name: '1S 450mAh LiPo', cap: 450, mass: 12.7, r: 0.05, hv: false },
+      b550: { name: '1S 550mAh LiHV', cap: 550, mass: 13.99, r: 0.045, hv: true },
+      b2s300: { name: '2S 300mAh LiHV', cap: 300, mass: 18.4, r: 0.135, hv: true, cells: 2 },
+      b2s450: { name: '2S 450mAh LiHV', cap: 450, mass: 26.1, r: 0.105, hv: true, cells: 2 },
+      b2s550: { name: '2S 550mAh LiHV', cap: 550, mass: 29.5, r: 0.09, hv: true, cells: 2 }
     },
     electronics: {
       // AIO + VTX + RX + canopy + camera
-      air: { name: 'Air AIO 5-in-1 + C03 cam + Air canopy', mass: 5.9, cells: 1 },
-      std: { name: 'Standard AIO + micro cam + canopy', mass: 6.9, cells: 1 },
+      air: { name: 'Air AIO 5-in-1 + C03 cam + Air canopy', mass: 7.8, cells: 1 },
+      std: { name: 'Standard AIO + micro cam + canopy', mass: 8.8, cells: 1 },
       aio2s: { name: '2S 12A AIO + micro cam + canopy', mass: 8.6, cells: 2 }
     }
   };

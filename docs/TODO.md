@@ -147,5 +147,5 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
   radio plugged in), My setups and a setup code sent to another pilot. Say whether the Freestyle / Race / Cinematic rates and the weight
   bands are right, whether builds and saved rates should fold into setups, and whether you still want the Test hover.
 - **Whoop models** (2026-12-07): look at the Champion, Air75 and Fractal in the Garage; send photos (Champion top / side / underside, your
-  Fractal's underside with a pack in) if a shape is still off. Decide whether part weights should move to the makers' figures (list in
-  CLAUDE.md "The whoop's look against published specs").
+  Fractal's underside with a pack in) if a shape is still off. Part weights are the makers' figures since 2026-12-07: fly the Air65 and a 2S build and say if
+  hover or punch feels off (a Feel Lab refit against the logs is the next step if so).

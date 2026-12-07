@@ -919,10 +919,17 @@ STL already in the game. Ask the owner for photos before another pass on shapes.
   **Fractal**: two purple printed TPU straps (front and rear; the maker lists "front and rear battery mounts"), the antenna in the rear one.
 - **Bell colours as sold**: 0702SE ice blue (both KVs), 0702 II 30000 and 0802SE black, EVO blue, EX1103 black, ROBO 1003 gold.
   Pack sizes: 1S 550 69.5 x 16.2 x 6.5, 2S 550 67 x 15.5 x 13.5 (the others already matched).
-- **Not changed: the parts' weights in `PARTS`** (they are physics; the builds' all-up weights were matched to published whole quads).
-  Published against ours: 0702SE 1.42 g with plug (ours 1.9), 0702 II 1.55 (1.9), 0802SE 1.83 (2.3); Air75 frame 4.45 (3.0), Meteor75 Pro
-  7.73 (3.9), Mobula7 V4 frame 5.4 (4.6), Mobula8 11.5 (6.8), Meteor65 Pro 3.2 (3.4); BT2.0 300 8.28 (7.4), 450 12.7 (11.6), 2S 300 18.4
-  (16.5), 2S 450 26.1 (24.5); Gemfan 1219S ~0.19 each (0.23), 1207 0.15 (0.2). The owner decides whether to move them (it changes flight).
+- **Part weights are the makers' published ones** (owner, same day: "adjust part weights to real life counterparts"; `PARTS` in sim.js, so
+  this IS physics): frames Air65 2.67, Meteor65 Pro 3.2, Air75 4.45, Meteor75 Pro 7.73, 75 mm 2S (Mobula7 V4) 5.4, 85 mm 2S (Mobula8) 11.5;
+  motors with plug 0702SE 1.42, 0702 II 30000 1.55, 36000 1.59, 0802SE 1.83, 1002 2.5, 1102 3.0, 1103 3.8, EVO 1.25 (1.15 published
+  bare, the lead estimated); props 1219S 0.185, HQ 31 0.18, 1207 0.15, 40 mm 0.27 / 0.45, 45 mm 0.33 / 0.42, 2 inch 3-blade 0.88; packs
+  BT2.0 300 8.28, 380 10.0, 450 12.7, 550 13.99, 2S 300 18.4, 450 26.1, 550 29.5. **`electronics` is the rest of the quad** (board,
+  camera, canopy, antenna, battery lead, screws), set so the whole Air65 builds weigh what BETAFPV publishes: `air` 7.8 (5.9), `std` 8.8
+  (6.9); Air65 Racing dry 16.9 (published 17.25), Champion 16.9 (16.6), Fractal 65 19.3 (under 19.5), Fractal 75 21.5 (~21). No source,
+  unchanged: the Fractal frames, the 0802 16000KV, the 3D props, the 4-blade 2 inch, the 260 mAh pack, `aio2s`. **What it did**: all-up
+  weights up 0.3-0.9 g on the Air65s (the heavier 300 mAh pack), 2.6 g on the 75 mm 1S, 5.9 g on the 85 mm 2S; thrust to weight down
+  ~3 % on the Air65s (Racing 4.73 -> 4.59), 9 % on the 85 mm; roll inertia 5 % lower on the Air65s (lighter motors out on the arms), 18 %
+  higher on the 85 mm. The Feel Lab fits (`WEIGHT_DEF`, `PROP_FIT`, `DRAIN_DEF`) were made with the old weights and were not refitted.
 - **Not verified** (no picture, nothing in the text): the Meteor / 2S full-duct frames' shape, the Fractal's Crown ducts and plate outline,
   prop colours, the 36000KV motor's colour, where exactly the Fractal's pack sits front to back.
 
