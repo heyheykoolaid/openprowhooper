@@ -1226,7 +1226,8 @@ function mats() {
       ['tcBlack', 0x232427, { roughness: 0.6 }],
       ['tcFloor', 0x9a9892, { roughness: 0.5 }],
       ['tcColumn', 0xe8dfc4, { roughness: 0.6 }],
-      ['tcPallet', 0xb89460]
+      ['tcPallet', 0xb89460],
+      ['tcHose', 0xd9c8a2, { roughness: 0.7 }]
     ])
       MAT[k] = g(c, o);
     MAT.tcLight = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
@@ -1873,6 +1874,154 @@ function mats() {
           x.fillRect(14 + i * 54, 14 + j * 61, 46, 8);
         }
     });
+    // ---- accuracy pass 2 (owner, 2026-12-07: "recheck O4 BetaFPV Air75 // FPV Freestyle … several times over"): taped drywall,
+    // the spray booth's filter pads, a slatted display wall, sectional dock doors, a porthole door, overspray (own number streams)
+    MAT.tcDrywall = TR(
+      1024,
+      1024,
+      (x, W, H) => {
+        // 8 x 8 m: painted off-white to 2.6 m (the stripes go over it), taped and mudded drywall above, sheets hung sideways
+        const r = lcg(131),
+          P = W / 8,
+          paint = H - 2.6 * P;
+        x.fillStyle = '#cfb68c';
+        x.fillRect(0, 0, W, paint);
+        for (let i = 0; i < 900; i++) {
+          x.fillStyle = r() < 0.5 ? 'rgba(160,130,85,0.10)' : 'rgba(236,222,192,0.10)';
+          x.fillRect(r() * W, r() * paint, 4 + r() * 30, 2 + r() * 10);
+        }
+        const mud = (x0, y0, w, h) => {
+          for (let k = 0; k < 4; k++) {
+            x.fillStyle = `rgba(232,220,194,${0.07 + 0.045 * k})`;
+            x.fillRect(x0 + k * w * 0.08, y0 + k * h * 0.08, w * (1 - 0.16 * k), h * (1 - 0.16 * k));
+          }
+        };
+        for (let row = 0; row < 5; row++) {
+          const y = paint - row * 1.22 * P; // horizontal seams every 1.22 m
+          mud(0, y - 0.09 * P, W, 0.18 * P);
+          for (let u = (row % 2) * 2.44 * P + 0.6 * P; u < W; u += 4.88 * P) mud(u - 0.09 * P, y - 1.22 * P, 0.18 * P, 1.22 * P); // butt joints
+          for (let u = 0.2 * P; u < W; u += 0.406 * P)
+            for (const f of [0.3, 0.62, 0.92]) {
+              x.fillStyle = 'rgba(238,228,206,0.45)';
+              x.fillRect(u - 3 + r() * 2, y - f * 1.22 * P, 7, 6);
+            }
+        }
+        x.fillStyle = '#e7e2d5';
+        x.fillRect(0, paint, W, H - paint);
+        for (let i = 0; i < 160; i++) {
+          x.fillStyle = `rgba(110,100,85,${0.04 + r() * 0.06})`;
+          x.fillRect(r() * W, paint + r() * (H - paint), 6 + r() * 40, 2 + r() * 8);
+        }
+        x.fillStyle = 'rgba(70,60,48,0.4)';
+        x.fillRect(0, H - 0.12 * P, W, 0.12 * P);
+      },
+      1,
+      1
+    );
+    MAT.tcFilter = TR(
+      256,
+      256,
+      (x, W, H) => {
+        // 2 m tile: blue filter pads 0.5 m square in a dark grid, dusted with overspray
+        const r = lcg(137),
+          q = W / 4;
+        x.fillStyle = '#16245a';
+        x.fillRect(0, 0, W, H);
+        for (let j = 0; j < 4; j++)
+          for (let i = 0; i < 4; i++) {
+            x.fillStyle = r() < 0.5 ? '#26408f' : '#2b479c';
+            x.fillRect(i * q + 3, j * q + 3, q - 6, q - 6);
+          }
+        for (let i = 0; i < 700; i++) {
+          x.fillStyle = r() < 0.6 ? 'rgba(60,95,190,0.35)' : 'rgba(210,215,230,0.18)';
+          x.fillRect(r() * W, r() * H, 1 + r() * 4, 1 + r() * 4);
+        }
+      },
+      1,
+      1,
+      { roughness: 1 }
+    );
+    MAT.tcSlat = TR(
+      256,
+      256,
+      (x, W, H) => {
+        // 2.4 m tile: horizontal wood slats 0.15 m with dark reveals (the exhibit booths' feature walls)
+        const r = lcg(139),
+          s = H / 16;
+        for (let j = 0; j < 16; j++) {
+          x.fillStyle = ['#7a4f30', '#6b4428', '#83573a', '#704a2e'][Math.floor(r() * 4)];
+          x.fillRect(0, j * s, W, s);
+          for (let k = 0; k < 18; k++) {
+            x.fillStyle = 'rgba(40,24,12,0.18)';
+            x.fillRect(r() * W, j * s + r() * s, 20 + r() * 60, 1);
+          }
+          x.fillStyle = '#24160d';
+          x.fillRect(0, j * s + s - 2, W, 2);
+        }
+      },
+      1,
+      1,
+      { roughness: 0.7 }
+    );
+    MAT.tcSectional = T2(256, 256, (x, W, H) => {
+      // a shut sectional dock door: four panels, a row of small windows, a handle
+      x.fillStyle = '#e7e6e1';
+      x.fillRect(0, 0, W, H);
+      for (let j = 1; j < 5; j++) {
+        x.fillStyle = 'rgba(90,90,90,0.45)';
+        x.fillRect(0, j * (H / 5) - 1, W, 2);
+        x.fillStyle = 'rgba(255,255,255,0.6)';
+        x.fillRect(0, j * (H / 5) + 1, W, 1);
+      }
+      x.fillStyle = '#3a4048';
+      for (let i = 0; i < 4; i++) x.fillRect(18 + i * 60, H / 5 + 16, 40, 18);
+      x.fillStyle = '#8a8c90';
+      x.fillRect(W / 2 - 14, H - 26, 28, 6);
+      x.fillStyle = '#2c2c2c';
+      x.fillRect(0, H - 6, W, 6);
+    });
+    MAT.tcPorthole = T2(192, 400, (x, W, H) => {
+      // a white man door with a round window and a kick plate (the saw room's door, v1 0:50, 3:06)
+      x.fillStyle = '#d9d6cd';
+      x.fillRect(0, 0, W, H);
+      x.fillStyle = '#f1efe9';
+      x.fillRect(10, 8, W - 20, H - 8);
+      x.fillStyle = '#9a9a96';
+      x.beginPath();
+      x.arc(W / 2, 110, 38, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = '#26323a';
+      x.beginPath();
+      x.arc(W / 2, 110, 32, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = 'rgba(200,220,235,0.35)';
+      x.fillRect(W / 2 - 18, 92, 10, 30);
+      x.fillStyle = '#6b6b68';
+      x.fillRect(W - 46, 210, 24, 8);
+      x.fillStyle = '#b9b9b3';
+      x.fillRect(10, H - 60, W - 20, 52);
+    });
+    MAT.tcOverspray = T2(512, 512, (x, W, H) => {
+      // blue overspray settled on the floor in front of the booth
+      const r = lcg(149);
+      for (let i = 0; i < 90; i++) {
+        const cx = W * (0.15 + r() * 0.7),
+          cy = H * (0.15 + r() * 0.7),
+          R = 20 + r() * 90,
+          g = x.createRadialGradient(cx, cy, 0, cx, cy, R);
+        g.addColorStop(0, `rgba(45,80,190,${0.18 + r() * 0.25})`);
+        g.addColorStop(1, 'rgba(45,80,190,0)');
+        x.fillStyle = g;
+        x.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+      }
+      for (let i = 0; i < 400; i++) {
+        x.fillStyle = 'rgba(235,238,245,0.25)';
+        x.fillRect(r() * W, r() * H, 2 + r() * 6, 1 + r() * 3);
+      }
+    });
+    MAT.tcOverspray.alphaTest = 0;
+    MAT.tcOverspray.depthWrite = false;
+    MAT.tcTV = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.22, metalness: 0.3 });
     MAT.tcPlaid = TR(
       128,
       128,
@@ -3093,6 +3242,9 @@ const NYC = { t: 0, flick: [] };
 const NYC_DENS = {
   tcWall: 1 / 8,
   tcOSB: 1 / 4.88,
+  tcDrywall: 1 / 8,
+  tcFilter: 1 / 2,
+  tcSlat: 1 / 2.4,
   subwayTile: 1 / 8,
   nycBrick: 1 / 7.2,
   nycBrickTan: 1 / 7.2,

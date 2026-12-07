@@ -1,7 +1,7 @@
 {
  "format": "pro-whooper-plan/1",
  "map": "tcwarehouse",
- "status": "draft 1, built 2026-12-07 as the owner-only map TC Warehouse (buildTCWarehouse in src/maps.js); the pallet rack (10) was built free-standing at z 12.5-13.6 and the crate rows (8, 9) at z 7-9.6 and 11.6-14.2",
+ "status": "draft 2, 2026-12-07: re-read from the O4 Air75 flight at 3 frames a second (5 on the key stretches) and built as accuracy pass 2; docs/tc-warehouse-plan.png draws the built map with the flight on it",
  "source": "three FPV videos of one real millwork / exhibit shop (reference only, not in the repo); no top-down view exists, so sizes are estimates",
  "scale": "roof deck ~7.5 m, joists ~6.6 m, office ceiling 2.7 m; from a forklift (2.1 m), man doors (2.03 m), 4x8 ft sheets, pallets 1.2 x 1.0 m",
  "shell": {
@@ -22,6 +22,12 @@
    18,
    30,
    34
+  ],
+  "sawroom": [
+   -30,
+   -18,
+   -2,
+   -4.75
   ]
  },
  "items": [
@@ -393,6 +399,122 @@
     "#e8e8e8"
    ],
    "low gaps"
+  ],
+  [
+   27,
+   "Saw room walls: taped drywall to the roof",
+   "wall",
+   [
+    -30,
+    -4.75,
+    -2,
+    -4.75,
+    "#cfb68c"
+   ],
+   "wide doorway in the east wall at its north end (4.6 x 4.2 m), a roll-up door (3.6 x 3.6) and a porthole man door in the south wall; v1 0:48-0:54, 1:51-2:04"
+  ],
+  [
+   28,
+   "CNC router: black vacuum bed, gantry",
+   "box",
+   [
+    -10.7,
+    -12.65,
+    -5.3,
+    -10.55,
+    "#232427"
+   ],
+   "fly under the gantry; v1 1:55-1:58, 4:39-4:42"
+  ],
+  [
+   29,
+   "Dust pipe arch over the CNC",
+   "line",
+   [
+    -10.9,
+    -13.3,
+    -5.5,
+    -13.3,
+    "#c9ccd0"
+   ],
+   "two uprights, a cross pipe 3.8 m up, Y hoses to the spindle; over/under and a gap; v1 1:58-2:01"
+  ],
+  [
+   30,
+   "Sonotube on the pallet rack's top",
+   "gap",
+   [
+    -18.55,
+    13.05,
+    0.5,
+    2.5
+   ],
+   "flown through on top of a rack, ~5.4 m up; v1 1:26, 2:36, 3:42"
+  ],
+  [
+   31,
+   "Kitchenette inside the green door",
+   "box",
+   [
+    14.6,
+    18.15,
+    18.9,
+    18.85,
+    "#6b4a32"
+   ],
+   "counters, coffee machine, fridge; v1 0:21, 3:11"
+  ],
+  [
+   32,
+   "Boardroom fittings",
+   "box",
+   [
+    3,
+    21.65,
+    13,
+    33.3,
+    "#5a1f3a"
+   ],
+   "wood column, credenza with a big screen, red display tower, high-tops with purple chairs; the table on a boat base with black arches to fly under; v1 0:27-0:35"
+  ],
+  [
+   33,
+   "Paint room: filter wall, pedestals, overspray, steel carts",
+   "box",
+   [
+    -28,
+    32,
+    -20,
+    39.4,
+    "#2f4fa0"
+   ],
+   "v1 4:08-4:13"
+  ],
+  [
+   34,
+   "Dock wall: stripes and a second sectional door",
+   "wall",
+   [
+    30,
+    -18,
+    30,
+    18,
+    "#e7e6e1"
+   ],
+   "v1 1:48, 3:48-3:52"
+  ],
+  [
+   35,
+   "Pilot in red plaid",
+   "box",
+   [
+    -4.3,
+    6.3,
+    -3.7,
+    6.7,
+    "#b3170d"
+   ],
+   "v1 2:09"
   ]
  ],
  "uncertain": [
@@ -400,5 +522,8 @@
   "the hall's length and width (60 x 36 m is a guess from light rows and flight times)",
   "where the dock is along its wall, and how many crate rows there are",
   "the office rooms' order off the corridor"
+ ],
+ "notes": [
+  "2026-12-07 pass 2: relations the flight shows that the build keeps differently: the saw room's wide doorway is at the end of the dock wall in the real shop (here the dock is the east wall and the saw room the north-west corner); the boardroom opens off the lobby; a narrow passage runs between the rack end and the office wall beside the bear cut-out"
  ]
 }

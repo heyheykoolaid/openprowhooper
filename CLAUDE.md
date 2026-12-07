@@ -2694,4 +2694,28 @@ canvas textures from `lcg`, never `rnd`; look only): `tcWall` painted block over
 `tcCarpet` carpet tiles, `tcCeil` acoustic tile grid. 153 hand-built objects; gapcheck 58/58, floatcheck 0, clipcheck 0. Check shots `tc-roof`,
 `-racks`, `-tube`, `-hole`, `-lobby2`. **Accuracy left open** (no top-down view still): which side the bay and offices are on, the hall's
 size, the real shop's density (far more stock and work tables than here), the truck mural, the hanging strip lights' wires.
+**Slippery ice and the goal horn** (owner, same day: "make the hockey surface a bit more slippery … if you slide disarm into a net, off goes a
+big horn"): **physics hook `world.iceZones`** [{ x0, x1, z0, z1, f }] (`iceSurf` in sim.js; absent on every other map, so the physics is
+unchanged): ground contacts inside use friction `ICE_F` 0.06 (concrete: the quad's 0.45); a 4 m/s slide carries ~8 m on the rink, ~1.6 m
+off it (test/ice.js). **`world.goals`** (the nets' insides, `TC_GOALS`): play.js `goalTick` / `goalHorn`: the quad on the floor with the
+motors off (or re-armed within 0.6 s of it) and moving, ends up inside a net: a 3 s brassy arena horn (a low sour chord of detuned
+sawtooths through a low-pass) and GOAL! At most every 5 s; no points, nothing judged. Not heard here.
+**Accuracy pass 2** (owner, same day: "recheck O4 BetaFPV Air75 // FPV Freestyle video several times over … create a map of the place as
+the drone is flying through … very high frequency of screenshots"; the O4 flight read at 3 frames a second end to end and its key stretches
+at 5; docs/warehouse-plan.json draft 2 and **docs/tc-warehouse-plan.png**, the built map from above with the flight drawn on it): the
+**saw room** walled off (`Saw Room Wall`, taped drywall to the roof, x -30..-2, z -18..-4.75) with a wide doorway at its north end
+(`Saw Room Doorway` gap, "Into the Saw Room"), a roll-up door (`Saw Room Roll-up Door`) and a closed porthole door; the stripes inside it and
+on the dock wall; the dust trunk now ends at the saw room wall; the **CNC** rebuilt as a flatbed router with a gantry to fly under
+(`CNC Gantry` gap) and the **`Dust Pipe Arch`** (two uprights, a cross pipe 3.8 m up, Y hoses: over/under and gap, the bot 3/3); a
+**`Rack Top Tube`** (a sonotube to fly through on top of the pallet rack's last bay, 5.5 m up); a second sectional door on the dock wall
+(`tcSectional`) and a tall pallet stack; the **kitchenette** inside the green door, a printer and water cooler; the boardroom table on a
+boat-shaped base with black arches under its ends, a wood column, a credenza with a big screen, a red display tower, high-tops with purple
+chairs; the paint room's **filter wall** (`tcFilter`), pedestals, overspray (`tcOverspray`), steel carts; an exhibit slat wall (`tcSlat`)
+and counter; **the pilot in red plaid** (kind 'pilot', at (-4, 6.5)). The hall's shell walls are **taped drywall** now (`tcDrywall`: painted
+off-white to 2.6 m, mudded seams above). The Christmas layer is untouched but for the north knit band, split round the new wall. Edited in
+place (this pass changes the shop itself): the trunk's length, the CNC, the boardroom table, the shell walls' material, the dock door's look.
+gapcheck 65/65, floatcheck 0, clipcheck 0. Check shots `tc-saw`, `-arch`, `-sawwall`, `-sawdoor`, `-racktop`, `-kitchen`, `-board2`,
+`-paint`, `-pilot`. **What the flight shows that the build keeps differently** (a re-layout would move the rink and the dock): the saw room's
+wide doorway is at the end of the dock wall in the real shop; the boardroom opens off the lobby; a narrow passage runs between a rack end
+and the office wall beside the bear cut-out to the green door. Not flown by hand.
 

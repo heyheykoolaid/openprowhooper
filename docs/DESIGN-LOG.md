@@ -2029,3 +2029,22 @@ now sits under the preview queue (other Review Hub sections keep it at the top).
 slim rails with a + across the middle and round pads under the motors, the AIO corner-forward on four dark grommets, each prop in a shallow
 clear ring with a flat rim on three arched legs. Redrawn to match (look only).
 
+
+### 2026-12-07 — TC Warehouse: slippery ice, a goal horn, and the O4 flight read again (owner)
+"can we make the hockey surface a bit more slippery? can we also add in a neat touch where if you slide disarm into a net, off goes a big
+horn/siren". The rink is ice now (friction 0.06 against 0.45: a slide carries about five times as far) through a hook only this map has,
+and a slide into a net with the motors off sounds a three-second arena horn with GOAL! on screen (no points). Then: "recheck O4 BetaFPV
+Air75 // FPV Freestyle video several times over for detail and accuracy, then update the current map accordingly, we still want to keep our
+christmas theme though. create a map of the place as the drone is flying through, and if you're uncertain, use the two other videos to fill
+the gaps. make sure you have a very high frequency of screenshots". Read end to end at 3 frames a second (about 1000 frames) and again at 5
+over the office loop, the saw room, the CNC, the rack-top tube, the paint room and the bear corner. **What it showed**: the saw room is a
+walled room (taped drywall to the roof) with a wide doorway, a roll-up door and a porthole door; the CNC is a flatbed router with a gantry,
+its dust pipes an arch the pilot flies under; the pilot threads a sonotube on top of a rack, high up; the walls are taped drywall, not
+block; the dock wall is striped too, with several sectional doors; inside the green door is a kitchenette, then a long corridor of cubicles
+and glass offices to a lobby and a boardroom whose table stands on a wooden boat-shaped base with black arches (the pilot flies under it);
+the paint room has a blue filter wall, pedestals and blue overspray. **Built** (accuracy pass 2): all of those, plus the pilot in plaid;
+the Christmas layer kept. **The map**: docs/tc-warehouse-plan.png draws the built map from above with three stretches of the flight on it.
+**Decided by Claude**: kept the overall layout (dock on the east wall, rink in the north-east) rather than move the rink and the dock to
+match where the real saw room's doorway is; the other two videos were not needed to settle anything this time. **Open**: whether to
+re-lay the hall so the saw room meets the dock wall and the boardroom opens off the lobby (it moves the rink); the narrow passage by the
+bear cut-out; the real shop's density.

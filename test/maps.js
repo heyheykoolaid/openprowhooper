@@ -64,4 +64,12 @@ for (const id of Object.keys(S.MAPS)) {
   check('TC Warehouse: a cardboard tube and a round window to fly through', ['Cardboard Tube', 'Round Window'].every(nm => w.objs.some(o => o.name === nm && o.gap)));
   check('TC Warehouse: two new rack runs', w.objs.filter(o => o.name === 'Rack Run').length === 2);
 }
+{ // TC Warehouse accuracy pass 2 (2026-12-07): the saw room's three ways in, the CNC's gantry and dust arch, the tube on the rack, the pilot
+  const w = S.MAPS.tcwarehouse.build(), MV2 = globalThis.Maneuvers;
+  for (const nm of ['Saw Room Doorway', 'Saw Room Roll-up Door', 'CNC Gantry', 'Dust Pipe Arch', 'Rack Top Tube'])
+    check(`TC Warehouse: the ${nm} is a gap`, w.objs.some(o => o.name === nm && o.gap), S.gapLabel(nm));
+  check('TC Warehouse: the saw room is walled, the pilot stands in the shop', w.objs.filter(o => o.name === 'Saw Room Wall').length === 2 && w.objs.some(o => o.kind === 'pilot'));
+  const k = [11, 12, 13].filter(sd => MV2.detect(MV2.make('Powerloop', w, sd, { object: 'Dust Pipe Arch' }), w, 30).some(e => e.name === 'Powerloop' && e.obstacle === 'Dust Pipe Arch')).length;
+  check(`TC Warehouse: bot Powerloop on the Dust Pipe Arch (${k}/3)`, k === 3);
+}
 console.log(`\n${ok}/${n} map checks`);

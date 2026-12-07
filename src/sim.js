@@ -442,6 +442,12 @@
   function ocv(soc, hv, cells = 1) {
     return cells === 1 ? ocv1(soc, hv) : ocv1(soc, hv) * cells;
   }
+  // world.iceZones [{ x0, x1, z0, z1, f }]: ground that is ice (TC Warehouse's rink): ground contacts there use friction f. Absent on every
+  // other map, so the physics is unchanged
+  function iceSurf(Z, x, z, e) {
+    for (const h of Z) if (x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) return h._s || (h._s = { e, f: h.f });
+    return null;
+  }
   // world.groundHoles [{ x0, x1, z0, z1 }]: places with no ground plane (an underground station's footprint; its floors are boxes)
   function inGroundHole(H, x, z) {
     for (const h of H) if (x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) return true;
@@ -2103,6 +2109,7 @@
     }
 
     collide(dt) {
+      const IZ = this.world.iceZones; // TC Warehouse's rink; absent elsewhere
       const GH = this.world.groundHoles; // Slackvegan's subway: no ground plane over these (the map has its own floors there); absent elsewhere
       const p = this.p;
       let hit = false;
@@ -2115,7 +2122,14 @@
           const cw = add(this.pos, qrot(this.q, c.c));
           const contacts = [];
           if (cw.y < c.r && !(GH && inGroundHole(GH, cw.x, cw.z)))
-            contacts.push({ n: v3(0, 1, 0), d: c.r - cw.y, pt: v3(cw.x, 0, cw.z), owner: -1, ground: true, surf: this.world.groundSurf });
+            contacts.push({
+              n: v3(0, 1, 0),
+              d: c.r - cw.y,
+              pt: v3(cw.x, 0, cw.z),
+              owner: -1,
+              ground: true,
+              surf: (IZ && iceSurf(IZ, cw.x, cw.z, p.restitution)) || this.world.groundSurf
+            });
           // Broad phase: the world has a few hundred shapes and this runs 1000 times a second, but the quad is only ever
           // near a handful. Keep the list of shapes within NEAR_M of where it was last built (same order as the world's
           // list, so results are identical) and rebuild it once the quad has moved far enough that one could be missed.
@@ -8917,6 +8931,11 @@
     'Office Door': 'Through the Office Door',
     'Lobby': 'Into the Lobby',
     'Duct Arch': 'Under the Dust Duct',
+    'Saw Room Roll-up Door': 'Through the Roll-up Door',
+    'Saw Room Doorway': 'Into the Saw Room',
+    'CNC Gantry': 'Under the CNC Gantry',
+    'Dust Pipe Arch': 'Under the Dust Pipe Arch',
+    'Rack Top Tube': 'Through the Rack Top Tube',
     'Crate Tunnel': 'Crate Tunnel',
     'Step Ladder': 'Through the Step Ladder',
     'Spray Booth': 'Into the Spray Booth',

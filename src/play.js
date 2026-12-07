@@ -340,6 +340,66 @@ function catHit() {
     );
   }
 }
+// The goal horn (TC Warehouse, owner, 2026-12-07: "if you slide disarm into a net, off goes a big horn"): world.goals are the nets'
+// insides; the quad sliding on the floor with the motors off (or re-armed within half a second of it) ends up in one: a long brassy
+// horn and GOAL! At most one every 5 s. Drawn and heard only: no points, nothing judged.
+const GOAL = { slideT: -9, last: -9 };
+function goalTick() {
+  const G = world.goals;
+  if (!G || !drone || drone.crashed) return;
+  const now = performance.now() / 1000,
+    P = drone.pos,
+    hs = Math.hypot(drone.vel.x, drone.vel.z);
+  if (!drone.armed && drone.contactThisStep && P.y < 0.4 && hs > 0.6) GOAL.slideT = now;
+  if (now - GOAL.slideT > 0.6 || now - GOAL.last < 5) return;
+  for (const g of G)
+    if (P.x > g.x0 && P.x < g.x1 && P.z > g.z0 && P.z < g.z1 && P.y < g.y1) {
+      GOAL.last = now;
+      try {
+        goalHorn();
+      } catch {}
+      flash('<b>GOAL!</b><small>he shoots, he scores</small>', 'gapPop');
+      return;
+    }
+}
+function goalHorn() {
+  if (!actx) return;
+  const t = actx.currentTime,
+    dur = 3.2,
+    out = actx.createGain(),
+    lp = actx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 1400;
+  lp.Q.value = 0.8;
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(0.55, t + 0.12);
+  out.gain.setValueAtTime(0.55, t + dur - 0.5);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  lp.connect(out);
+  out.connect(window._master);
+  // an arena horn: a low, slightly sour chord of reedy tones that sag a touch as the air runs out
+  for (const [f, v] of [
+    [116.5, 0.5],
+    [146.8, 0.42],
+    [174.6, 0.36],
+    [233, 0.22]
+  ]) {
+    for (const det of [-3, 3]) {
+      const o = actx.createOscillator(),
+        g = actx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f * 0.97, t);
+      o.frequency.linearRampToValueAtTime(f, t + 0.15);
+      o.frequency.linearRampToValueAtTime(f * 0.985, t + dur);
+      o.detune.value = det;
+      g.gain.value = v / 2;
+      o.connect(g);
+      g.connect(lp);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+  }
+}
 function meowTick(dt) {
   catIdsFor();
   for (let i = CAT.bursts.length - 1; i >= 0; i--) {
@@ -1347,6 +1407,7 @@ function frame(now) {
       if (bumpWait) betweenBumpTick();
       invTick(DT);
       if (drone.contactThisStep && CAT.ids.has(drone.contactOwner)) catHit(); // Slackvegan's bodega cat
+      if (world.goals) goalTick(); // TC Warehouse's nets
       acc -= DT;
       n++; // racing is about the track and the clock: no trick judging
       if (race.on) raceStep(p0, DT);
