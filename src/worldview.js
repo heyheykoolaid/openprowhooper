@@ -4833,6 +4833,19 @@ const WHOOP_LOOK = {
   // run down to the motor mount; slightly see-through plastic. Meteor and 2S frames keep a full duct wall.
   frames: {
     air65: { c: 0x7fd0f2, lip: 0.0008, ring: true, clear: 0.9, braces: 4, mesh: 'air65' },
+    // BirdyFPV's Killa 65, from his model file (assets/meshes/killa65.json): posts 17 mm out at the ring joins, motors on their hubs
+    // 15 mm under the top face, the pack in the cradle on the X base (its floor 15 mm down)
+    killa65: {
+      c: 0xe8e8ea,
+      lip: 0.0008,
+      ring: true,
+      clear: 0.9,
+      braces: 4,
+      mesh: 'killa65',
+      meshMotor: 0.015,
+      meshPost: 0.017,
+      meshPack: 0.015
+    },
     // Air65 Champion, to BETAFPV's page (82.6 x 82.6 x 13.2 mm, 33 mm ducts 3.8 mm tall, 25.5 mm holes) and the owner's photos of the
     // real frame (2026-12-07): each ring a thin band with a flat rim (36.6 mm outside); a small triangular motor mount on three thin
     // hoops that sweep down from the ring and in under the motor (the frame stands on them), one hoop pointing at the ring behind /
@@ -4993,8 +5006,8 @@ function makeWhoopMesh(p, sp, tn) {
     ringR = ring ? (FL.ringD ? FL.ringD / 2 : Math.min(p.rDuct, R + 0.0019)) : p.rDuct,
     ringY = 0.0044 - ringH / 2,
     hubT = FL.thin ? 0.0009 : 0.0014,
-    yM = FM ? FT - 0.0124 : ring ? ringY + ringH / 2 + 0.0006 - (FL.tall || 0.0145) + hubT + 0.0008 : 0,
-    post = FM ? 0.0178 : ((FL.fcSq || 0.026) * Math.SQRT2) / 2;
+    yM = FM ? FT - (FL.meshMotor || 0.0124) : ring ? ringY + ringH / 2 + 0.0006 - (FL.tall || 0.0145) + hubT + 0.0008 : 0,
+    post = FM ? FL.meshPost || 0.0178 : ((FL.fcSq || 0.026) * Math.SQRT2) / 2;
   // one blade: a swept, tapered outline, thin, twisted to its pitch
   const blade = (() => {
     const sh = new THREE.Shape(),
@@ -5487,7 +5500,7 @@ function makeWhoopMesh(p, sp, tn) {
   // under the middle of the frame, plug to the back (a 300 mAh pack is about as long as a 65 mm frame, so it shows a little at both ends);
   // on the drawn Air frames it lies in the slot between the motors, its underside just above their mounts
   const by = FM
-      ? FT - 0.0133 + bh / 2
+      ? FT - (FL.meshPack || 0.0133) + bh / 2
       : FL.ladder
         ? ringY + ringH / 2 - FL.tall + 0.0017 + bh / 2
         : ring

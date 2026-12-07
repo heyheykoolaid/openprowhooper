@@ -1,11 +1,13 @@
 # STL -> the game's compact mesh (assets/meshes/<key>.json), then src/meshes.js is rebuilt from every file there.
 #   python3 tools/stl_to_mesh.py canopy in.stl key "Name" lx ly rx ry fx fy     (STL x,y of the left, right and front holes; z up)
-#   python3 tools/stl_to_mesh.py frame  in.stl key "Name" [target_triangles]     (centred; STL lies ring-side down, so it is flipped)
+#   python3 tools/stl_to_mesh.py frame  in.stl key "Name" [target_triangles] [--asis]   (centred; STL lies ring-side down, so it is flipped;
+#       --asis: the STL lies ring-side up (printed on its motor mounts), so it is not)
 # Vertices are int16 hundredths of a millimetre in game axes (x right, y up, z back, front = -z).
 #   canopy: origin = middle of the side holes, y = 0 at the bottom of the tabs, scaled so the holes sit on the Air65 frame's posts (17.8 mm out; other frames scale it at run time)
 #   frame:  origin = centre, y = 0 at the TOP face (ring tops and post tops); everything else hangs below it
 import sys, struct, base64, json, glob, os
 import numpy as np
+ASIS = '--asis' in sys.argv; sys.argv = [a for a in sys.argv if a != '--asis']
 kind, f, key, name = sys.argv[1:5]; root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 b = open(f, 'rb').read(); n = struct.unpack('<I', b[80:84])[0]
 T = np.frombuffer(b[84:84 + n * 50], dtype=np.dtype([('n', '<3f4'), ('v', '<9f4'), ('a', '<u2')])); V = T['v'].reshape(-1, 3).astype(float)
@@ -17,6 +19,7 @@ if kind == 'canopy':
 else:
     cx, cy = (V[:, 0].min() + V[:, 0].max()) / 2, (V[:, 1].min() + V[:, 1].max()) / 2
     G = np.stack([V[:, 0] - cx, -(V[:, 2] - V[:, 2].min()), V[:, 1] - cy], axis=1); flip = False   # a rotation: winding stays
+    if ASIS: G = np.stack([V[:, 0] - cx, V[:, 2] - V[:, 2].max(), -(V[:, 1] - cy)], axis=1)   # turned about x: still a rotation
 u, inv = np.unique(np.round(G, 3), axis=0, return_inverse=True); tri = inv.reshape(-1, 3)
 target = int(sys.argv[5]) if kind == 'frame' and len(sys.argv) > 5 else 0
 if target and len(tri) > target:

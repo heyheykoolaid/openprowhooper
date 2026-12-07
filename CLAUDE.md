@@ -905,6 +905,15 @@ Checked in a headless browser (tabs, a part pick with compare and undo, dragging
 sliders, 3D switch, PID box, save / copy / reset / paste a setup, a hostile setup cleaned, search, a 700 px window); **not used by hand;
 the live stick dot was not seen with a real radio**. Not built: the Test hover.
 
+## BirdyFPV's Killa 65 frame (owner, 2026-12-07: "add this frame into the game, give credit to BirdyFPV, he says it weighs about 3.7g")
+His model file (the STL was printed on its motor mounts, so `tools/stl_to_mesh.py … --asis` keeps it that way up; simplified to 8824
+triangles) is `assets/meshes/killa65.json`. Measured from it: 83 x 82.5 x 16.5 mm, rings 5.7 mm tall at the top face, the motor hubs at
+about (±22, ±22) on hoops 15 mm under the top, an X base plate 15-16.5 mm down with a pack cradle on it (bars 7-8 mm down, 12 mm apart),
+the four board posts at the ring joins 17 mm out, corner-forward. `PARTS.frames.killa65` (3.7 g, BirdyFPV's figure; 1S, 250-380 mAh;
+ducts as the Air65's until a log), preset "Killa 65 (BirdyFPV)" (0702 II 30000KV, 1219S, 300 mAh, Air AIO), `WHOOP_LOOK.frames.killa65`
+with `meshMotor` 0.015 / `meshPost` 0.017 / `meshPack` 0.015 (the mesh frame's three numbers, which were the Air65's fixed ones). Credited
+on the main menu and in the README. Look checked in a headless render of the Garage; not flown by hand.
+
 ## The whoop's look against published specs (owner, 2026-12-07: "the champion is weird, it has strange spacers … the fractal has a battery jutting out … do a big scan for reference images … ensure all of our frames and parts are reviewed"; `WHOOP_LOOK`, `makeWhoopMesh` in worldview.js; look only)
 **No reference image could be opened from the cloud session** (image fetches fail, the shell is blocked), so this pass is from the makers'
 published TEXT (spec tables read on betafpv.com, store.fractalengineering.net, oscarliang.com and retailers) and from the Air65 frame's own
@@ -2634,7 +2643,12 @@ low gaps on its boxes like on anything else (a 2 m STL arch: 2 gaps, 2 over/unde
 (`ME_CODE` up to 1.5 M characters). Checked in a headless browser (import an STL arch, place, solid, picture, My maps, Import maps);
 glTF / OBJ only by code; not used by hand. **Redeploy the relay** (models, thumb, /mapmod).
 
-## TC Warehouse (`tcwarehouse`, `buildTCWarehouse` in maps.js, theme 'industrial'; owner, 2026-12-07; owner-only)
+## TC Warehouse (`tcwarehouse`, `buildTCWarehouse` in maps.js, theme 'industrial'; owner, 2026-12-07; in the rotation)
+**In the rotation in More Warehouse's place since the evening of 2026-12-07** (owner: "make the new warehouse map the live warehouse map
+instead of the old one"): public, in More Warehouse's slot in `S.MAPS`, on the daily board, with a K.W.A.D. set (`KWAD_SPOTS.tcwarehouse`:
+Dust Trunk, Dust Duct, Rack Beam, Scoreboard, Flag Line, Dust Pipe Arch; tools/kwadspots.js: every pool trick 3/3 on each; the Hanging
+Canoe none). `warehouse` is `hidden: true` like Slackvegan (it still builds; old flights and board runs re-fly on it; a pilot on it
+stays). The owner-only text below is how it started.
 "Use the same techniques we learned from koolaid haunt with tracing a level … recreate the more warehouse after this real life warehouse",
 then, shown the traced plan: "New map, make this one hidden. Make it, TC Warehouse. only visible for me." **More Warehouse is untouched.**
 `hidden: true` + `owner: true` in `S.MAPS` (the Maps carousel and the editor's base picker show an `owner` map only with `ghMenus()`; it

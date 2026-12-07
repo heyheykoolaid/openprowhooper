@@ -99,6 +99,19 @@
         ductThrust: 1.06,
         restitution: 0.42
       },
+      // BirdyFPV's Killa 65 (owner, 2026-12-07: his model file and his figure of about 3.7 g): tall rings (5.7 mm) over a low X
+      // base, the motors on hoops 15 mm under the ring tops, a cradle for the pack on the X. Duct numbers as the Air65's until a log.
+      killa65: {
+        name: 'Killa 65 frame (BirdyFPV)',
+        size: 65,
+        cells: 1,
+        cap: [250, 380],
+        mass: 3.7,
+        propMax: 31,
+        ductDrag: 1.0,
+        ductThrust: 1.06,
+        restitution: 0.36
+      },
       meteor65: {
         name: 'Meteor65 Pro frame',
         size: 65,
@@ -265,6 +278,7 @@
     'Air65 Freestyle': { frame: 'air65', motor: 'm0702se_23k', prop: 'hq31ul', battery: 'b300', electronics: 'air' },
     'Air65 Champion': { frame: 'air65champ', motor: 'm0702ii_30k', prop: 'gf1219s', battery: 'b260', electronics: 'air' },
     'Air65 II Champion': { frame: 'air65champ', motor: 'm0702ii_36k', prop: 'gf1207', battery: 'b260', electronics: 'air' },
+    'Killa 65 (BirdyFPV)': { frame: 'killa65', motor: 'm0702ii_30k', prop: 'gf1219s', battery: 'b300', electronics: 'air' },
     'Air65 + RCinPower EVO': { frame: 'air65', motor: 'evo_31k', prop: 'gf1219s', battery: 'b300', electronics: 'air' },
     '75mm build': { frame: 'air75', motor: 'm1002_19k', prop: 'p40_2b', battery: 'b450', electronics: 'air' },
     '75mm 2S (Mobula7 style)': { frame: 'whoop75_2s', motor: 'm1102_13k', prop: 'p40_3b', battery: 'b2s300', electronics: 'aio2s' },
@@ -8861,6 +8875,7 @@
     'playground': { 'Test Bar 1.6 m': [], 'Test Bar 2.2 m': [], 'Swing Set': [], 'Monkey Bars': [], 'Jungle Gym': [], 'Power Lines': [] },
     'moose': { 'Swing Set': [], 'Climbing Bars': [], 'Power Lines': [] },
     'clappy': { 'Footbridge': [], 'Alley Walkway': [], 'Overhead Wires': [], 'Test Bar 2.2 m': [] },
+    'tcwarehouse': { 'Dust Trunk': [], 'Dust Duct': [], 'Rack Beam': [], 'Scoreboard': [], 'Flag Line': [], 'Dust Pipe Arch': [] },
     'warehouse': { 'Rack Beam': [], 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
     'ship': { 'Sawhorse Barricade': [], 'Lifeboat': [], 'Crime Scene Tape': [] },
     'slackvegan': { 'Bakery Low Gate': [], 'Water Tower': [], 'Laundry Line': [] },

@@ -2048,3 +2048,11 @@ the Christmas layer kept. **The map**: docs/tc-warehouse-plan.png draws the buil
 match where the real saw room's doorway is; the other two videos were not needed to settle anything this time. **Open**: whether to
 re-lay the hall so the saw room meets the dock wall and the boardroom opens off the lobby (it moves the rink); the narrow passage by the
 bear cut-out; the real shop's density.
+
+## 2026-12-07 (evening): BirdyFPV's Killa 65, and TC Warehouse goes live
+**Asked**: "add this frame into the game, give credit to BirdyFPV, he says it weighs about 3.7g. can you make the new warehouse map the
+life warehouse map instead of the old one?" **Decided by Claude**: read "life" as "live": TC Warehouse takes More Warehouse's place in
+the rotation (public, on the board, a K.W.A.D. set of six objects the bot's flights are all called on), More Warehouse hidden the way
+Slackvegan was, so old flights still re-fly. The Killa's STL lies upside down compared with the Air65's, so the converter got an `--asis`
+switch; the motor, post and pack heights were measured from the model. Ducts take the Air65's numbers (no log yet). **Open**: whether the
+map's name should change now it is public (kept "TC Warehouse"); a Blackbox log of a Killa build.

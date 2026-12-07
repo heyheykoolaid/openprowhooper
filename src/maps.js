@@ -11136,8 +11136,17 @@
       blurb: 'A sunny city park: slides and climbing bars, cherry trees, rooftops and alleys to rip.',
       build: () => closeIn(S.surveyObstacles(edited('clappy', buildClappy())))
     },
+    tcwarehouse: {
+      // in the rotation in More Warehouse's place (owner, 2026-12-07: "make the new warehouse map the live warehouse map instead of the
+      // old one"); owner-only earlier that day
+      id: 'tcwarehouse',
+      title: 'TC Warehouse',
+      blurb: 'A millwork shop decked out for Christmas: saws under dust ducts, a shinny rink, crate aisles, racks and offices to thread.',
+      build: () => closeIn(S.surveyObstacles(edited('tcwarehouse', buildTCWarehouse())))
+    },
     warehouse: {
       id: 'warehouse',
+      hidden: true, // out of the rotation (owner, 2026-12-07): it still builds, old flights and board runs re-fly on it, a pilot on it stays
       title: 'More Warehouse',
       blurb: 'A huge warehouse: rack aisles, container stacks, catwalks and skylights to dive through.',
       build: () => closeIn(S.surveyObstacles(edited('warehouse', buildWarehouse())))
@@ -11168,15 +11177,6 @@
       blurb:
         'A sticky New York block at golden hour: taxis, the El, fire escapes, round voids and a full-building dive. The bodega cat judges.',
       build: () => closeIn(S.surveyObstacles(edited('slackvegan', buildSlackvegan())))
-    },
-    tcwarehouse: {
-      // owner-only (owner, 2026-12-07: "new map, make this one hidden … only visible for me"): in the Maps carousel with the owner key, on no board
-      id: 'tcwarehouse',
-      hidden: true,
-      owner: true,
-      title: 'TC Warehouse',
-      blurb: 'A real millwork shop: saws under dust ducts, crate aisles, racks, a spray booth and offices to thread.',
-      build: () => closeIn(S.surveyObstacles(edited('tcwarehouse', buildTCWarehouse())))
     },
     training: {
       id: 'training',
