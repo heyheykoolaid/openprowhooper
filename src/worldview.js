@@ -1196,6 +1196,41 @@ function mats() {
     MAT.labFrame = g(0x26282b, { roughness: 0.5 });
     MAT.labWindow = new THREE.MeshBasicMaterial({ color: 0xe9eef2 });
   }
+  // TC Warehouse (owner, 2026-12-07): plain colours, no textures and no random draws, so every other map looks as it did
+  {
+    const g = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0, ...o });
+    for (const [k, c, o] of [
+      ['tcWall', 0xd9d0bd],
+      ['tcOSB', 0xc8ab7c],
+      ['tcGreen', 0x2f8a4a],
+      ['tcRed', 0xa5282c],
+      ['tcWhite', 0xecebe6, { roughness: 0.6 }],
+      ['tcJoist', 0x5a2326, { roughness: 0.6, metalness: 0.3 }],
+      ['tcDeck', 0x8d8f92, { roughness: 0.55, metalness: 0.5 }],
+      ['tcCrate', 0xd2ad72],
+      ['tcCrate2', 0xbf9a5e],
+      ['tcCard', 0xa9824f],
+      ['tcTeal', 0x2f7f86, { roughness: 0.6, metalness: 0.3 }],
+      ['tcRackRed', 0xb3312c, { roughness: 0.6, metalness: 0.3 }],
+      ['tcCarpet', 0x8c8275, { roughness: 1 }],
+      ['tcCeil', 0xe9e6dc],
+      ['tcOffice', 0xcfc5b0],
+      ['tcWalnut', 0x6b4a32, { roughness: 0.55 }],
+      ['tcChair', 0x5a1f3a],
+      ['tcSteel', 0xb4b8bc, { roughness: 0.45, metalness: 0.5 }],
+      ['tcDuct', 0xc9ccd0, { roughness: 0.35, metalness: 0.75 }],
+      ['tcBlue', 0x2f4fa0],
+      ['tcDoorGreen', 0x3f7a55],
+      ['tcDoorWhite', 0xe6e6e2, { roughness: 0.5 }],
+      ['tcForkRed', 0xc8452c, { roughness: 0.5, metalness: 0.2 }],
+      ['tcBlack', 0x232427, { roughness: 0.6 }],
+      ['tcFloor', 0x9a9892, { roughness: 0.5 }],
+      ['tcColumn', 0xe8dfc4, { roughness: 0.6 }],
+      ['tcPallet', 0xb89460]
+    ])
+      MAT[k] = g(c, o);
+    MAT.tcLight = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
+  }
   MAT.metal = MAT.galv;
   MAT.chain = new THREE.MeshStandardMaterial({ color: 0x8b8f92, metalness: 0.8, roughness: 0.4 });
   MAT.wood = std(TX.wood);

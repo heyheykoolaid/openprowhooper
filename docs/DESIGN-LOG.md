@@ -1976,3 +1976,11 @@ by eye; Fractal 65 / 75 photos are still to come; if "the air frame" meant somet
   dock's place, the office rooms' order. **Open, the owner's**: marks on the plan; whether this replaces `warehouse` in place (old
   flights, labels and board runs re-fly on today's geometry; K.W.A.D. spots change) or is a new map with the old one hidden; whether
   the conveyor stays.
+- **Built as a new owner-only map, TC Warehouse** (owner, same day, shown the plan: "New map, make this one hidden. Make it, TC
+  Warehouse. only visible for me."). **Done**: `tcwarehouse`, built to draft 1 of the plan; More Warehouse untouched (so its old
+  flights, labels and K.W.A.D. spots stand). Visible only with the owner key; on no board; no K.W.A.D. set. **Decided by Claude**: built
+  without waiting for marks on the plan (he said build); the pallet rack stands free in the hall so its bays can be flown through (in the
+  footage racks line walls); one dock door open so there is a way outside; the roof joists are solid but never count as over/unders; the
+  offices' rooms are joined by doors into a loop; plain flat colours for a first build; the conveyor question does not arise (it stays
+  in More Warehouse). **Open, the owner's**: fly it and mark what is in the wrong place or the wrong size (above all which side the
+  second bay and offices are on, and the hall's size); how dense the clutter should be; textures and signs; whether it ever goes public.

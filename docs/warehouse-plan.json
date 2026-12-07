@@ -1,7 +1,7 @@
 {
  "format": "pro-whooper-plan/1",
- "map": "warehouse",
- "status": "draft 1, not built: for the owner's marks",
+ "map": "tcwarehouse",
+ "status": "draft 1, built 2026-12-07 as the owner-only map TC Warehouse (buildTCWarehouse in src/maps.js); the pallet rack (10) was built free-standing at z 12.5-13.6 and the crate rows (8, 9) at z 7-9.6 and 11.6-14.2",
  "source": "three FPV videos of one real millwork / exhibit shop (reference only, not in the repo); no top-down view exists, so sizes are estimates",
  "scale": "roof deck ~7.5 m, joists ~6.6 m, office ceiling 2.7 m; from a forklift (2.1 m), man doors (2.03 m), 4x8 ft sheets, pallets 1.2 x 1.0 m",
  "shell": {

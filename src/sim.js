@@ -8910,6 +8910,15 @@
   // dropped. The Trick Park keeps its sizes (its names read like a lab sheet). The call-out shows it as "<NAME> GAP" unless it already
   // reads as a place ("Under the …", "Tunnel", "Door", …).
   const GAP_NAMES = {
+    'Dock Door': 'Through the Dock Door',
+    'Shop Doorway': 'Through the Shop Doorway',
+    'Green Door': 'Through the Green Door',
+    'Office Door': 'Through the Office Door',
+    'Lobby': 'Into the Lobby',
+    'Duct Arch': 'Under the Dust Duct',
+    'Crate Tunnel': 'Crate Tunnel',
+    'Step Ladder': 'Through the Step Ladder',
+    'Spray Booth': 'Into the Spray Booth',
     'Split Birch': 'Split Birch',
     'Swing Set': 'Through the Swing Set',
     'Tire': 'Tire Tunnel',

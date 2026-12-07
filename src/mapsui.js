@@ -423,7 +423,7 @@ function meBasePick() {
   const old = $('#meBaseModal');
   if (old) old.remove();
   const thumbs = window.PW_MAPTHUMBS || {},
-    ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden || k === MAP_ID);
+    ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden || k === MAP_ID || (S.MAPS[k].owner && ghMenus()));
   const cards = ids
     .map(
       k =>

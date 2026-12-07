@@ -5208,7 +5208,7 @@
             }
           );
       };
-      for (let i = 0; i < N;) {
+      for (let i = 0; i < N; ) {
         const sp = special(i);
         let j = i + 1;
         while (j < N && special(j) === sp && j - i < 3 && angd(hd(j), hd(i)) < (j - i === 1 ? 0.6 : 0.3)) j++;
@@ -9228,7 +9228,7 @@
         let k = 0;
         for (let sh = 0; sh < 3; sh++) {
           const top = 0.44 + sh * 0.7;
-          for (let x = 14.75; ;) {
+          for (let x = 14.75; ; ) {
             const hw = 0.07 + r2() * 0.08,
               hh = 0.07 + r2() * 0.09;
             if (x + 2 * hw > 19.25) break;
@@ -9984,6 +9984,453 @@
       bounds: { x: [-X, X], z: [-Z, Z] }
     });
   }
+  // =============================================================== TC Warehouse (owner, 2026-12-07; owner-only)
+  // After a real millwork / exhibit shop seen in three FPV videos (reference only, not in the repo), built to the traced plan
+  // docs/warehouse-plan.json (draft 1: no top-down view exists, so sizes and which side things are on are estimates). x east, z south.
+  // A tall main hall (x -30..30, z -18..18, roof 7.5 m) with a machine shop along the striped north wall, assembly benches,
+  // crate aisles, racks and a dock; a second bay through a 4 m doorway (sheet stacks, spray booth); offices with a 2.7 m ceiling
+  // through the green door. No real company names or logos.
+  function buildTCWarehouse() {
+    const K = kit(),
+      { O, box, pipe, neon } = K,
+      { bar, slabOU } = parts(K);
+    let seed = 7711;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const H = 7.5,
+      T = 0.3,
+      OH = 2.7, // the office ceiling
+      trim = { noSurvey: true },
+      seen = { noCollide: true };
+    // a straight wall along x (at z = at) or along z (at x = at) with door openings: holes [[centre, width, height, gap name]]
+    const wallRun = (name, axis, at, a, b, h, mat, n, holes = []) => {
+      const o = O(name, 'wall', { wallNormal: n }),
+        ax = axis === 'x';
+      const seg = (u0, u1, ya, yb, opt) => {
+        if (u1 - u0 < 0.01 || yb - ya < 0.01) return;
+        box(
+          o,
+          ax ? v3((u0 + u1) / 2, (ya + yb) / 2, at) : v3(at, (ya + yb) / 2, (u0 + u1) / 2),
+          ax ? v3((u1 - u0) / 2, (yb - ya) / 2, T / 2) : v3(T / 2, (yb - ya) / 2, (u1 - u0) / 2),
+          mat,
+          0,
+          0,
+          0,
+          opt
+        );
+      };
+      let u = a;
+      for (const [c, w, hh, gname] of holes.slice().sort((p, q) => p[0] - q[0])) {
+        seg(u, c - w / 2, 0, h);
+        seg(c - w / 2, c + w / 2, hh, h, trim); // the lintel: never an over/under of its own
+        u = c + w / 2;
+        if (gname)
+          O(gname, 'gap', {
+            gap: {
+              c: ax ? v3(c, hh / 2, at) : v3(at, hh / 2, c),
+              n: ax ? v3(0, 0, 1) : v3(1, 0, 0),
+              hu: w / 2 - 0.07,
+              hv: hh / 2 - 0.07,
+              u: ax ? v3(1, 0, 0) : v3(0, 0, 1)
+            }
+          });
+      }
+      seg(u, b, 0, h);
+      return o;
+    };
+    // ---- the shell
+    wallRun('North Wall', 'x', -18 - T / 2, -30 - T, 30 + T, H, 'tcWall', v3(0, 0, 1));
+    wallRun('West Wall', 'z', -30 - T / 2, -18, 40 + T, H, 'tcWall', v3(1, 0, 0));
+    wallRun('East Wall', 'z', 30 + T / 2, -18, 18, H, 'tcWall', v3(-1, 0, 0), [[7.5, 3, 3.2, 'Dock Door']]);
+    wallRun('Shop Partition', 'x', 18, -30, 30 + T, H, 'tcOSB', v3(0, 0, -1), [
+      [-12, 4, 4, 'Shop Doorway'],
+      [17.5, 0.9, 2.03, 'Green Door']
+    ]);
+    wallRun('Bay South Wall', 'x', 40 + T / 2, -30 - T, 2 + T, H, 'tcOSB', v3(0, 0, -1));
+    wallRun('Bay East Wall', 'z', 2, 18 + T / 2, 40, H, 'tcOSB', v3(-1, 0, 0));
+    wallRun('Office South Wall', 'x', 34 + T / 2, 2, 30 + T, OH + 0.3, 'tcWall', v3(0, 0, -1));
+    wallRun('Office East Wall', 'z', 30 + T / 2, 18 + T / 2, 34, OH + 0.3, 'tcWall', v3(-1, 0, 0));
+    {
+      const r = O('Shop Roof', 'deco');
+      box(r, v3(0, H + 0.15, 0), v3(30 + T, 0.15, 18 + T), 'tcDeck');
+      box(r, v3(-14, H + 0.15, 29 + T / 2), v3(16 + T, 0.15, 11 + T / 2), 'tcDeck');
+      const f = O('Office Roof', 'deco');
+      box(f, v3(16 + T / 2, OH + 0.15, 26 + T / 2), v3(14 + T / 2, 0.15, 8), 'tcCeil');
+      // open-web joists and girders under the deck (solid, never over/unders: flying under them all day must log nothing)
+      const j = O('Roof Joist', 'deco');
+      for (let x = -27; x <= 27; x += 3) box(j, v3(x, 7.05, 0), v3(0.05, 0.3, 18), 'tcJoist', 0, 0, 0, trim);
+      for (const z of [-6, 6]) box(j, v3(0, 6.55, z), v3(30, 0.22, 0.09), 'tcJoist', 0, 0, 0, trim);
+      for (let x = -26; x <= -2; x += 4) box(j, v3(x, 7.05, 29), v3(0.05, 0.3, 11), 'tcJoist', 0, 0, 0, trim);
+      box(j, v3(-14, 6.55, 29), v3(16, 0.22, 0.09), 'tcJoist', 0, 0, 0, trim);
+    }
+    // the striped north wall: red, white and green bands with a conduit run over them (drawn on the wall)
+    {
+      const s = O('Wall Stripes', 'deco'),
+        z = -18 + 0.012;
+      for (const [y0, y1, m] of [
+        [1.2, 1.7, 'tcRed'],
+        [1.7, 2.1, 'tcWhite'],
+        [2.1, 2.6, 'tcGreen']
+      ])
+        box(s, v3(0, (y0 + y1) / 2, z), v3(30, (y1 - y0) / 2, 0.006), m, 0, 0, 0, { noCollide: true, decal: 1 });
+      pipe(s, v3(-29, 3.1, -17.97), v3(8, 3.1, -17.97), 0.03, 'galv', trim);
+      // the same bands a little way down the west wall of the shop
+      for (const [y0, y1, m] of [
+        [1.2, 1.7, 'tcRed'],
+        [1.7, 2.1, 'tcWhite'],
+        [2.1, 2.6, 'tcGreen']
+      ])
+        box(s, v3(-30 + 0.012, (y0 + y1) / 2, -9), v3(0.006, (y1 - y0) / 2, 9), m, 0, 0, 0, { noCollide: true, decal: 1 });
+    }
+    // ---- columns (poles) and lights
+    {
+      const col = O('Steel Column', 'pole');
+      for (const x of [-18, -6, 6, 18]) for (const z of [-6, 6]) pipe(col, v3(x, 0, z), v3(x, H, z), 0.09, 'tcColumn');
+      for (const x of [-18, -6]) pipe(col, v3(x, 0, 29), v3(x, H, 29), 0.09, 'tcColumn');
+      const lt = O('Strip Light', 'deco');
+      for (let x = -27; x <= 27; x += 6) for (const z of [-12, -4, 4, 12]) neon(lt, v3(x, 6.72, z), v3(0.1, 0.03, 1.2), 'tcLight');
+      for (const x of [-26, -18, -10, -2]) for (const z of [24, 34]) neon(lt, v3(x, 6.72, z), v3(0.1, 0.03, 1.2), 'tcLight');
+      for (const [x, z] of [
+        [-20, -9],
+        [0, -9],
+        [20, -9],
+        [-20, 9],
+        [0, 9],
+        [20, 9],
+        [-21, 29],
+        [-7, 29]
+      ])
+        O('Shop Light', 'deco', { light: v3(x, 6.2, z), lightColor: 0xfff4e2, lightPower: 55, lightRange: 28, float: true });
+    }
+    // small builders ----------------------------------------------------------------------------------------------
+    // a table: a thin top on four legs (the Surveyor makes its over/under and the gap under it)
+    const table = (name, x, z, lx, lz, h, top, leg, th = 0.03) => {
+      const o = O(name, 'deco');
+      box(o, v3(x, h - th, z), v3(lx / 2, th, lz / 2), top);
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1])
+          box(
+            o,
+            v3(x + sx * (lx / 2 - 0.12), (h - 2 * th) / 2, z + sz * (lz / 2 - 0.12)),
+            v3(0.05, (h - 2 * th) / 2, 0.05),
+            leg,
+            0,
+            0,
+            0,
+            trim
+          );
+      return o;
+    };
+    const chair = (o, x, z, ry, mat) => {
+      const c = Math.cos(ry),
+        s = Math.sin(ry);
+      box(o, v3(x, 0.46, z), v3(0.23, 0.03, 0.23), mat, ry, 0, 0, trim);
+      pipe(o, v3(x, 0.03, z), v3(x, 0.44, z), 0.03, 'tcBlack', trim);
+      box(o, v3(x, 0.02, z), v3(0.26, 0.02, 0.26), 'tcBlack', ry, 0, 0, trim);
+      box(o, v3(x + s * 0.22, 0.82, z + c * 0.22), v3(0.22, 0.3, 0.03), mat, ry, 0, 0, trim);
+    };
+    // a red step ladder standing open: fly through the A
+    const ladder = (x, z, alongX) => {
+      const o = O('Step Ladder', 'deco'),
+        P = (du, y, dw) => (alongX ? v3(x + du, y, z + dw) : v3(x + dw, y, z + du));
+      for (const w of [-0.25, 0.25]) {
+        pipe(o, P(-0.7, 0, w), P(0, 2.4, w), 0.025, 'tcRed', trim);
+        pipe(o, P(0.7, 0, w), P(0, 2.4, w), 0.025, 'tcRed', trim);
+      }
+      for (let i = 1; i <= 6; i++)
+        pipe(o, P(-0.7 + 0.1 * i, 0.343 * i, -0.25), P(-0.7 + 0.1 * i, 0.343 * i, 0.25), 0.012, 'galv', { ...trim });
+      box(o, P(0, 2.42, 0), alongX ? v3(0.1, 0.03, 0.3) : v3(0.3, 0.03, 0.1), 'tcBlack', 0, 0, 0, trim);
+      O('Step Ladder opening', 'gap', {
+        gap: { c: P(0.1, 1.2, 0), n: alongX ? v3(0, 0, 1) : v3(1, 0, 0), hu: 0.16, hv: 0.5, u: alongX ? v3(1, 0, 0) : v3(0, 0, 1) }
+      });
+    };
+    // a stack of plywood crates
+    const crates = (o, x, z, w, d, n) => {
+      for (let i = 0; i < n; i++) {
+        box(o, v3(x, 0.6 + 1.2 * i, z), v3(w / 2, 0.6, d / 2), i % 2 ? 'tcCrate2' : 'tcCrate');
+        for (const s of [-1, 1])
+          box(o, v3(x + s * (w / 2 - 0.08), 0.6 + 1.2 * i, z - d / 2 - 0.012), v3(0.05, 0.56, 0.012), 'tcCard', 0, 0, 0, {
+            noCollide: true
+          });
+      }
+    };
+    // ---- 2 the sliding table saws, 3 the CNC, 4 the dust trunk and its drops
+    const trunk = bar('Dust Trunk', v3(-26, 4.5, -16), v3(6, 4.5, -16), 0.2, 'tcDuct');
+    for (const x of [-26, -10, 6]) pipe(trunk, v3(x, 4.5, -16), v3(x, 4.5, -17.85), 0.05, 'galv', trim);
+    const duct = (x, zm, top, zEdge) => {
+      const o = bar('Dust Duct', v3(x, 4.5, -15.75), v3(x, 4.5, zm), 0.15, 'tcDuct');
+      for (const s of [-1, 1]) pipe(o, v3(x, 4.5, zm), v3(x + s * 0.45, top, zm), 0.09, 'tcDuct', trim);
+      const z0 = -15.5,
+        z1 = zEdge - 0.25;
+      O('Duct Arch', 'gap', { gap: { c: v3(x, 2.15, (z0 + z1) / 2), n: v3(1, 0, 0), hu: (z1 - z0) / 2, hv: 1.95, u: v3(0, 0, 1) } });
+    };
+    for (const [x, z] of [
+      [-21.5, -10],
+      [-16.5, -10]
+    ]) {
+      const o = O('Table Saw', 'deco');
+      box(o, v3(x, 0.45, z), v3(0.6, 0.45, 0.5), 'tcSteel');
+      box(o, v3(x, 0.87, z + 0.85), v3(1.6, 0.03, 0.22), 'galv'); // the sliding table on its outrigger: air under it
+      box(o, v3(x + 1.45, 0.42, z + 0.85), v3(0.04, 0.42, 0.04), 'tcSteel', 0, 0, 0, trim);
+      box(o, v3(x - 0.2, 0.42, z + 0.6), v3(0.3, 0.42, 0.05), 'tcSteel', 0, 0, 0, trim);
+      duct(x, z, 0.9, z - 0.5);
+    }
+    {
+      const o = O('CNC Machine', 'deco');
+      box(o, v3(-8, 0.7, -11.1), v3(4, 0.7, 0.9), 'tcSteel');
+      box(o, v3(-8, 1.75, -11.1), v3(0.5, 0.35, 0.95), 'tcBlack', 0, 0, 0, trim);
+      duct(-8, -11.1, 2.1, -12);
+    }
+    // ---- 5 the big assembly benches
+    for (const [x, z] of [
+      [-6.5, -2.5],
+      [0.5, -2.5],
+      [-6.5, 1.5],
+      [0.5, 1.5]
+    ])
+      table('Assembly Bench', x, z, 3.6, 1.6, 0.9, 'tcCrate', 'tcCrate2', 0.04);
+    // ---- 6 lumber and offcuts on cantilever arms on the north wall
+    {
+      const o = O('Lumber Rack', 'deco');
+      for (let x = 10; x <= 26; x += 2) {
+        box(o, v3(x, 2, -17.75), v3(0.06, 2, 0.1), 'tcTeal', 0, 0, 0, trim);
+        for (const y of [1.0, 2.0, 3.0]) box(o, v3(x, y, -17.2), v3(0.04, 0.05, 0.55), 'tcTeal', 0, 0, 0, trim);
+      }
+      for (const [y, m] of [
+        [1.2, 'tcCrate'],
+        [2.17, 'tcCrate2'],
+        [3.15, 'tcCrate']
+      ])
+        box(o, v3(18, y, -17.2), v3(8.2 - rnd(), 0.13 + 0.05 * rnd(), 0.45), m, 0, 0, 0, trim);
+    }
+    // ---- 8, 9 the crate aisles: two rows of plywood crates, a tunnel through the first
+    {
+      const row = (zc, x0, n, tunnel) => {
+        const o = O('Crate Stack', 'building', { wallNormal: v3(0, 0, -1) });
+        for (let i = 0; i < n; i++) {
+          const x = x0 + 1.25 + 2.5 * i;
+          if (i === tunnel) {
+            box(o, v3(x, 3.0, zc), v3(1.6, 0.6, 1.3), 'tcCrate2'); // a crate bridging the gap
+            O('Crate Tunnel', 'gap', { gap: { c: v3(x, 1.2, zc), n: v3(0, 0, 1), hu: 1.28, hv: 1.12, u: v3(1, 0, 0) } });
+            continue;
+          }
+          const near = Math.abs(i - tunnel) === 1;
+          crates(o, x, zc, 2.3, 2.6, near ? 2 : 1 + Math.floor(rnd() * 2.99));
+        }
+      };
+      row(8.3, 4, 8, 3);
+      row(12.9, 4, 7, -9);
+    }
+    // ---- 10 the pallet rack (teal uprights, red beams), free-standing: shelves to go over and under, empty bays to thread
+    {
+      const x0 = -28,
+        zc = 13.05,
+        dz = 0.55,
+        o = O('Pallet Rack', 'deco'),
+        goods = { '0,0': 1, '3,0': 1, '1,1': 1, '2,2': 1 }; // bay,level: something stands there
+      for (let i = 0; i <= 4; i++)
+        for (const s of [-1, 1]) box(o, v3(x0 + 2.7 * i, 2.7, zc + s * dz), v3(0.05, 2.7, 0.05), 'tcTeal', 0, 0, 0, trim);
+      for (let b = 0; b < 4; b++) {
+        const xc = x0 + 1.35 + 2.7 * b;
+        for (const [L, y] of [
+          [1, 1.6],
+          [2, 3.2],
+          [3, 4.8]
+        ]) {
+          const sh = slabOU('Rack Beam', v3(xc, y, zc), v3(1.3, 0.05, dz), 'tcRackRed');
+          void sh;
+          if (goods[b + ',' + L]) box(o, v3(xc, y + 0.05 + 0.5, zc), v3(1.0, 0.5, 0.45), b % 2 ? 'tcCard' : 'tcCrate', 0, 0, 0, trim);
+          if (L === 3 && b < 2)
+            for (let k = 0; k < 4; k++)
+              pipe(o, v3(xc - 1.1, y + 0.2, zc - 0.36 + 0.24 * k), v3(xc + 1.1, y + 0.2, zc - 0.36 + 0.24 * k), 0.11, 'tcCard', trim);
+        }
+        if (goods[b + ',0']) box(o, v3(xc, 0.55, zc), v3(1.05, 0.55, 0.5), 'tcCrate2', 0, 0, 0, trim);
+        for (const [L, ya, yb] of [
+          [0, 0.06, 1.5],
+          [1, 1.7, 3.1],
+          [2, 3.3, 4.7]
+        ])
+          if (!goods[b + ',' + L])
+            O('Rack Bay', 'gap', {
+              gap: { c: v3(xc, (ya + yb) / 2, zc), n: v3(0, 0, 1), hu: 1.2, hv: (yb - ya) / 2 - 0.02, u: v3(1, 0, 0) }
+            });
+      }
+    }
+    // ---- 11 the rack corner by the office door: tubes on top, pigeon holes, against the partition
+    {
+      const o = O('Rack Corner', 'deco');
+      for (let i = 0; i <= 3; i++)
+        for (const z of [16.6, 17.6]) box(o, v3(8 + 2.6 * i, 2.2, z), v3(0.05, 2.2, 0.05), 'tcTeal', 0, 0, 0, trim);
+      for (const y of [1.5, 3.0, 4.3]) box(o, v3(11.9, y, 17.1), v3(3.95, 0.05, 0.55), 'tcRackRed', 0, 0, 0, trim);
+      box(o, v3(11.9, 0.7, 17.15), v3(3.8, 0.7, 0.45), 'tcCard', 0, 0, 0, trim); // pigeon holes
+      for (let k = 0; k < 9; k++) {
+        const x = 8.6 + 0.8 * k;
+        const r = 0.18 + 0.04 * (k % 3);
+        pipe(o, v3(x, 4.34 + r, 16.7), v3(x, 4.34 + r, 17.6), r, 'tcCard', trim);
+      }
+      for (const [x, y] of [
+        [9.5, 1.97],
+        [12, 1.97],
+        [14.4, 1.97],
+        [10.5, 3.47],
+        [13.4, 3.47]
+      ])
+        box(o, v3(x, y, 17.1), v3(0.9, 0.42, 0.4), 'tcCrate', 0, 0, 0, trim);
+      // the green door's frame
+      const d = O('Green Door Frame', 'deco');
+      for (const s of [-1, 1]) box(d, v3(17.5 + s * 0.5, 1.04, 18), v3(0.05, 1.04, 0.17), 'tcDoorGreen', 0, 0, 0, seen);
+      box(d, v3(17.5, 2.08, 18), v3(0.55, 0.05, 0.17), 'tcDoorGreen', 0, 0, 0, seen);
+    }
+    // ---- 13 the dock: one door open, one shut; 14 the forklift; 15 empty pallets
+    {
+      const o = O('Dock Doors', 'deco');
+      box(o, v3(30 - 0.02, 1.6, 12.5), v3(0.015, 1.6, 1.5), 'tcDoorWhite', 0, 0, 0, { noCollide: true, decal: 1 });
+      box(o, v3(29.8, 3.45, 7.5), v3(0.18, 0.2, 1.55), 'tcDoorWhite', 0, 0, 0, trim); // the open one, rolled up over its opening
+      for (const z of [5.9, 9.1, 10.9, 14.1]) box(o, v3(29.93, 1.7, z), v3(0.04, 1.7, 0.05), 'galv', 0, 0, 0, seen);
+      const f = O('Forklift', 'deco'),
+        fx = 26.6,
+        fz = 15.6;
+      box(f, v3(fx, 0.55, fz), v3(0.95, 0.4, 0.55), 'tcForkRed');
+      for (const sx of [-0.6, 0.6])
+        for (const sz of [-0.5, 0.5]) box(f, v3(fx + sx, 0.16, fz + sz), v3(0.16, 0.16, 0.07), 'tcBlack', 0, 0, 0, trim);
+      box(f, v3(fx + 0.6, 1.05, fz), v3(0.35, 0.22, 0.5), 'tcWhite', 0, 0, 0, trim);
+      for (const sx of [-0.55, 0.45])
+        for (const sz of [-0.48, 0.48]) pipe(f, v3(fx + sx, 0.9, fz + sz), v3(fx + sx, 2.1, fz + sz), 0.025, 'tcBlack', trim);
+      box(f, v3(fx - 0.05, 2.12, fz), v3(0.6, 0.025, 0.52), 'tcBlack', 0, 0, 0, trim);
+      for (const sz of [-0.3, 0.3]) {
+        box(f, v3(fx - 1.05, 1.1, fz + sz), v3(0.05, 1.1, 0.04), 'tcBlack', 0, 0, 0, trim);
+        box(f, v3(fx - 1.6, 0.06, fz + sz), v3(0.55, 0.025, 0.05), 'tcBlack', 0, 0, 0, trim);
+      }
+      box(f, v3(fx - 1.05, 2.2, fz), v3(0.05, 0.04, 0.34), 'tcBlack', 0, 0, 0, trim);
+      const p = O('Pallet Stack', 'deco');
+      for (const [x, z, h] of [
+        [27.6, 1.6, 3.0],
+        [27.6, 3.1, 2.4],
+        [26.2, 2.3, 1.2]
+      ])
+        box(p, v3(x, h / 2, z), v3(0.6, h / 2, 0.5), 'tcPallet');
+    }
+    // ---- 25 step ladders, 26 carts and a display counter
+    ladder(-2, 8.5, true);
+    ladder(14, -8, false);
+    ladder(-21, 3, true);
+    table('Rolling Cart', -21, 8.6, 1.8, 0.9, 0.85, 'tcWhite', 'tcBlack');
+    table('Rolling Cart', -16.5, 9.6, 1.8, 0.9, 0.85, 'tcWhite', 'tcBlack');
+    {
+      const o = O('Display Counter', 'deco');
+      box(o, v3(-12.5, 0.55, 5.5), v3(1.5, 0.55, 0.45), 'tcWhite');
+      box(o, v3(22, 0.55, -3), v3(0.45, 0.55, 1.6), 'tcBlack');
+    }
+    // ---- the second bay: 17 sheet stacks, 18 the spray booth, 19 drying racks, 20 finishing benches
+    {
+      const s = O('Sheet Stack', 'building', { wallNormal: v3(0, 0, 1) });
+      for (const [x, h] of [
+        [-26.6, 2.4],
+        [-23.6, 1.5],
+        [-20.6, 2.1],
+        [-17.6, 0.9]
+      ])
+        for (let y = 0; y < h - 0.01; y += 0.3)
+          box(s, v3(x, y + 0.15, 22.2), v3(1.3, 0.15, 1.9), Math.round(y / 0.3) % 2 ? 'tcCrate2' : 'tcCrate');
+      const b = O('Spray Booth', 'wall', { wallNormal: v3(0, 0, -1) });
+      box(b, v3(-24, 1.6, 39.3), v3(4, 1.6, 0.08), 'tcWhite');
+      for (const x of [-28.1, -19.9]) box(b, v3(x, 1.6, 35.7), v3(0.08, 1.6, 3.7), 'tcWhite');
+      box(b, v3(-24, 3.28, 35.7), v3(4.18, 0.08, 3.7), 'tcWhite', 0, 0, 0, trim);
+      box(b, v3(-24, 0.008, 35.7), v3(3.95, 0.004, 3.6), 'tcBlue', 0, 0, 0, { noCollide: true, decal: 1 });
+      pipe(b, v3(-24, 3.36, 37.5), v3(-24, H, 37.5), 0.3, 'tcDuct', trim);
+      O('Spray Booth', 'gap', { gap: { c: v3(-24, 1.6, 32), n: v3(0, 0, 1), hu: 3.9, hv: 1.5, u: v3(1, 0, 0) } });
+      const d = O('Drying Rack', 'deco');
+      for (const x of [-14.5, -11.5]) {
+        for (const sx of [-0.9, 0.9])
+          for (const sz of [-0.35, 0.35]) pipe(d, v3(x + sx, 0, 36 + sz), v3(x + sx, 2.0, 36 + sz), 0.02, 'galv', trim);
+        for (let y = 0.4; y < 2.01; y += 0.4) box(d, v3(x, y, 36), v3(0.92, 0.015, 0.37), 'tcWhite', 0, 0, 0, trim);
+      }
+      table('Finishing Bench', -5, 27, 3.6, 1.6, 0.9, 'tcCrate', 'tcCrate2', 0.04);
+      table('Finishing Bench', -5, 31.6, 3.6, 1.6, 0.9, 'tcCrate', 'tcCrate2', 0.04);
+      ladder(-12, 24.5, false);
+    }
+    // ---- the offices: 21 corridor, 22 boardroom, 23 lunch room, 24 lobby
+    {
+      wallRun('Office Wall', 'x', 21.5, 2 + T / 2, 30, OH, 'tcOffice', v3(0, 0, -1), [
+        [9, 0.9, 2.03, 'Office Door'],
+        [17, 0.9, 2.03, 'Office Door'],
+        [25, 2.4, 2.2, 'Lobby opening']
+      ]);
+      wallRun('Office Wall', 'z', 14, 21.5 + T / 2, 34, OH, 'tcOffice', v3(1, 0, 0), [[24.5, 0.9, 2.03, 'Office Door']]);
+      wallRun('Office Wall', 'z', 20, 21.5 + T / 2, 34, OH, 'tcOffice', v3(1, 0, 0), [[24.5, 0.9, 2.03, 'Office Door']]);
+      const lt = O('Ceiling Panel', 'deco');
+      for (const [x, z] of [
+        [6, 19.8],
+        [12, 19.8],
+        [18, 19.8],
+        [24, 19.8],
+        [6, 26],
+        [10, 26],
+        [6, 30.5],
+        [10, 30.5],
+        [17, 27],
+        [17, 31],
+        [23.5, 26],
+        [27, 30]
+      ])
+        box(lt, v3(x, OH - 0.012, z), v3(0.3, 0.01, 0.6), 'tcLight', 0, 0, 0, { noCollide: true, glow: true });
+      for (const [x, z] of [
+        [15, 19.8],
+        [8, 28],
+        [17, 28],
+        [25, 28]
+      ])
+        O('Office Light', 'deco', { light: v3(x, OH - 0.35, z), lightColor: 0xfff0d8, lightPower: 14, lightRange: 10, float: true });
+      // 22 the boardroom: a long table on two pedestals, ten chairs
+      const t = O('Boardroom Table', 'deco');
+      box(t, v3(8, 0.72, 28), v3(3, 0.03, 0.75), 'tcWalnut');
+      for (const x of [5.9, 10.1]) box(t, v3(x, 0.345, 28), v3(0.12, 0.345, 0.45), 'tcWalnut', 0, 0, 0, trim);
+      const ch = O('Office Chair', 'deco');
+      for (const x of [5.6, 7.2, 8.8, 10.4]) {
+        chair(ch, x, 26.75, Math.PI, 'tcWhite');
+        chair(ch, x, 29.25, 0, 'tcWhite');
+      }
+      chair(ch, 4.5, 28, -Math.PI / 2, 'tcWhite');
+      chair(ch, 11.5, 28, Math.PI / 2, 'tcWhite');
+      for (const z of [23, 24.2]) chair(ch, 3.2, z, -Math.PI / 2, 'tcChair'); // the maroon visitor chairs
+      const pin = O('Project Board', 'deco');
+      box(pin, v3(8, 1.5, 34 - 0.02), v3(3.6, 0.6, 0.015), 'tcWhite', 0, 0, 0, { noCollide: true, decal: 1 });
+      // 23 the lunch room
+      const k = O('Lunch Counter', 'deco');
+      box(k, v3(17, 0.45, 33.5), v3(2.6, 0.45, 0.32), 'tcWalnut');
+      box(k, v3(15.2, 0.9, 33.45), v3(0.4, 0.9, 0.35), 'tcSteel', 0, 0, 0, trim);
+      table('Lunch Table', 17, 29.3, 1.1, 1.1, 0.75, 'tcWhite', 'tcBlack');
+      for (const [dx, dz, ry] of [
+        [0, -0.95, Math.PI],
+        [0, 0.95, 0],
+        [-0.95, 0, -Math.PI / 2],
+        [0.95, 0, Math.PI / 2]
+      ])
+        chair(ch, 17 + dx, 29.3 + dz, ry, 'tcChair');
+      // 24 the lobby: a reception desk in front of a wood wall with slits of light
+      const r = O('Reception Desk', 'deco');
+      box(r, v3(25.5, 0.55, 29.5), v3(1.5, 0.55, 0.38), 'tcWalnut');
+      box(r, v3(25.5, 1.13, 29.5), v3(1.6, 0.03, 0.45), 'tcWhite', 0, 0, 0, trim);
+      const sw = O('Lobby Wall', 'deco');
+      box(sw, v3(25, 1.35, 34 - 0.02), v3(4.6, 1.35, 0.015), 'tcWalnut', 0, 0, 0, { noCollide: true, decal: 1 });
+      for (let i = 0; i < 5; i++)
+        box(sw, v3(27 + 0.45 * i, 1.4, 34 - 0.04), v3(0.02, 0.9, 0.006), 'tcLight', 0, 0, -0.35, { noCollide: true, glow: true });
+      for (const z of [24, 26]) chair(ch, 29, z, Math.PI / 2, 'tcChair');
+    }
+    const zones = [
+      { shape: 'zone', mat: 'asphalt', c: v3(36, 0.004, 0), h: v3(12, 0, 30) },
+      { shape: 'zone', mat: 'tcFloor', c: v3(0, 0.005, 0), h: v3(30, 0, 18) },
+      { shape: 'zone', mat: 'tcFloor', c: v3(-14, 0.005, 29), h: v3(16, 0, 11) },
+      { shape: 'zone', mat: 'tcCarpet', c: v3(16, 0.006, 26), h: v3(14, 0, 8) }
+    ];
+    return K.done({
+      id: 'tcwarehouse',
+      title: 'TC Warehouse',
+      theme: 'industrial',
+      zones,
+      spawn: { pos: v3(13, 0.03, 1.5), yaw: Math.PI / 2 },
+      bounds: { x: [-30, 40], z: [-18, 40] }
+    });
+  }
   S.MAPS = {
     moose: {
       id: 'moose',
@@ -10037,6 +10484,15 @@
         'A sticky New York block at golden hour: taxis, the El, fire escapes, round voids and a full-building dive. The bodega cat judges.',
       build: () => closeIn(S.surveyObstacles(edited('slackvegan', buildSlackvegan())))
     },
+    tcwarehouse: {
+      // owner-only (owner, 2026-12-07: "new map, make this one hidden … only visible for me"): in the Maps carousel with the owner key, on no board
+      id: 'tcwarehouse',
+      hidden: true,
+      owner: true,
+      title: 'TC Warehouse',
+      blurb: 'A real millwork shop: saws under dust ducts, crate aisles, racks, a spray booth and offices to thread.',
+      build: () => closeIn(S.surveyObstacles(edited('tcwarehouse', buildTCWarehouse())))
+    },
     training: {
       id: 'training',
       hidden: true,
@@ -10063,6 +10519,7 @@
   S.buildSchool = buildSchool;
   S.buildClappy = buildClappy;
   S.buildWarehouse = buildWarehouse;
+  S.buildTCWarehouse = buildTCWarehouse;
   S.buildMoose = buildMoose;
   S.buildMurderdome = buildMurderdome;
   S.buildSlackvegan = buildSlackvegan;

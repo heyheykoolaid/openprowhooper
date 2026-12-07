@@ -2633,3 +2633,30 @@ asset; drawn by `visMesh` shape 'model', one geometry per model; a model asset w
 low gaps on its boxes like on anything else (a 2 m STL arch: 2 gaps, 2 over/unders), the helper overlay adds more. Map codes carry models
 (`ME_CODE` up to 1.5 M characters). Checked in a headless browser (import an STL arch, place, solid, picture, My maps, Import maps);
 glTF / OBJ only by code; not used by hand. **Redeploy the relay** (models, thumb, /mapmod).
+
+## TC Warehouse (`tcwarehouse`, `buildTCWarehouse` in maps.js, theme 'industrial'; owner, 2026-12-07; owner-only)
+"Use the same techniques we learned from koolaid haunt with tracing a level … recreate the more warehouse after this real life warehouse",
+then, shown the traced plan: "New map, make this one hidden. Make it, TC Warehouse. only visible for me." **More Warehouse is untouched.**
+`hidden: true` + `owner: true` in `S.MAPS` (the Maps carousel and the editor's base picker show an `owner` map only with `ghMenus()`; it
+is on no board, has no K.W.A.D. set, and is not in the review lists). Source: three FPV videos of one real millwork / exhibit shop
+(reference only, not in the repo; no real company names or logos are drawn), traced into **docs/warehouse-plan.json** (26 numbered parts,
+game metres) and built to it. **There is no top-down view of the place**: the hall's size (60 x 36 m), which side the second bay and
+the offices are on, the dock's place and the office rooms' order are estimates, and the owner has not marked the plan yet.
+x east, z south. **Main hall** x -30..30, z -18..18, roof deck 7.5 m on dark red joists and two girders (solid, `noSurvey`: flying under
+them logs nothing), `Steel Column` poles on a 12 m grid, strip lights, 8 real lights. Along the north wall (red / white / green bands,
+decals) the machine shop: two `Table Saw`s (the sliding table an over/under with a low gap), the `CNC Machine`, the **`Dust Trunk`**
+(over/under, 4.5 m) with three **`Dust Duct`** branches (over/unders) dropping in a Y onto each machine, and a **`Duct Arch`** gap under
+each branch between the wall and the machine ("Under the Dust Duct"); four `Assembly Bench`es; a `Lumber Rack` on the wall; two rows of
+`Crate Stack`s (kind 'building') with a **`Crate Tunnel`** through the first; a free-standing **`Pallet Rack`** (teal uprights; 12 red
+`Rack Beam` shelves as over/unders, 8 empty `Rack Bay` gaps); the `Rack Corner` with tubes on top beside the **`Green Door`**; the dock
+(one **`Dock Door`** open to the apron, one shut), a `Forklift`, `Pallet Stack`s; three red `Step Ladder`s (a gap through each A),
+`Rolling Cart`s, a `Display Counter`. **Second bay** (x -30..2, z 18..40) through the 4 x 4 m **`Shop Doorway`**: `Sheet Stack`s, the
+**`Spray Booth`** (open front, a gap), `Drying Rack`s, `Finishing Bench`es, a ladder. **Offices** (x 2..30, z 18..34, ceiling 2.7 m)
+through the Green Door: a corridor, the boardroom (`Boardroom Table`, an over/under, ten chairs), the lunch room, the lobby (reception
+desk), joined by five `Office Door` gaps and the `Lobby opening`, so they fly as a loop. Helpers `wallRun` (a wall with door openings,
+each a gap 7 cm inside its frame; lintels `noSurvey`), `table`, `chair`, `ladder`, `crates`. Materials `tc*` in worldview.js: plain colours, no
+textures and no random draws (every other map looks as it did). Checks: gapcheck 52/52, floatcheck 0, clipcheck 0 / 0 / 0; the bot's
+Powerloop / Matty Flip / Split S 3/3 on the Dust Trunk, Dust Duct, Rack Beam, Table Saw, benches, carts, crates and the Boardroom Table;
+test/maps.js. Check shots `tools/map_thumbs.py --extra --only=tc --map=tcwarehouse` (`tc-hall`, `-shop`, `-ducts`, `-crates`, `-rack`,
+`-dock`, `-bay`, `-corr`, `-board`, `-lobby`, `-top`). **A plain first build**: flat colours, sparse clutter (the real shop is dense with
+stock, carts and exhibit pieces), no cantilever sheet racks in the bay, the lobby's light slits do not show. **Not flown by hand.**

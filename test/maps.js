@@ -3,7 +3,7 @@
 require('../src/tricks.js'); require('../src/sim.js'); require('../src/maps.js'); require('../src/maneuvers.js');
 const S = globalThis.Sim, MV = globalThis.Maneuvers;
 let ok = 0, n = 0; const check = (name, pass, extra = '') => { n++; if (pass) ok++; console.log(`${pass ? '✓' : '✗'} ${name}${extra ? '  ' + extra : ''}`); };
-const OBJS = { school: ['Test Bar 2.2 m', 'Hall Beam'], playground: ['Test Bar 1.6 m', 'Swing Set', 'Power Lines'], clappy: ['Clappy Bars', 'Footbridge', 'Alley Walkway', 'Overhead Wires'], moose: ['Swing Set', 'Climbing Bars', 'Power Lines'], warehouse: ['Rack Beam', 'Catwalk', 'Crane Bridge'], ship: ['Sawhorse Barricade', 'Lifeboat', 'Crime Scene Tape'], slackvegan: ['Bakery Low Gate', 'Water Tower', 'Laundry Line'], murderdome: ['Blood Oath Gantry', 'Witness Me Finish', 'Chain Gate 1', 'Ring Truss', 'Dome Rib'] };
+const OBJS = { school: ['Test Bar 2.2 m', 'Hall Beam'], playground: ['Test Bar 1.6 m', 'Swing Set', 'Power Lines'], clappy: ['Clappy Bars', 'Footbridge', 'Alley Walkway', 'Overhead Wires'], moose: ['Swing Set', 'Climbing Bars', 'Power Lines'], warehouse: ['Rack Beam', 'Catwalk', 'Crane Bridge'], tcwarehouse: ['Dust Trunk', 'Dust Duct', 'Rack Beam', 'Assembly Bench', 'Boardroom Table'], ship: ['Sawhorse Barricade', 'Lifeboat', 'Crime Scene Tape'], slackvegan: ['Bakery Low Gate', 'Water Tower', 'Laundry Line'], murderdome: ['Blood Oath Gantry', 'Witness Me Finish', 'Chain Gate 1', 'Ring Truss', 'Dome Rib'] };
 for (const id of Object.keys(S.MAPS)) {
   const w = S.MAPS[id].build(), sv = w.survey || {};
   check(`${id}: builds with things to trick on`, w.objs.length > 50 && sv.overUnders > 20 && sv.poles > 5 && sv.gaps > 5, JSON.stringify(sv));
@@ -42,4 +42,10 @@ for (const id of Object.keys(S.MAPS)) {
   for (const obj of ['Red Double Slide', 'Red Slide', 'Blue Slide', 'Orange Slide', 'Orange Double Slide']) { for (const t of ['Powerloop', 'Matty Flip', 'Split S']) { const ev = MV.detect(MV.make(t, w, 11, { object: obj }), w, 30); check(`haunt: a ${t} on the ${obj}`, ev.some(e => e.name === t && e.obstacle === obj), ev.map(e => e.name + ' on ' + e.obstacle).join(', ')); }
     const g = w.objs.find(o => o.name === 'Under the ' + obj && o.gap); check(`haunt: flown under the ${obj}: a gap pass`, !!g && flyThrough(g), g ? S.gapLabel(g.name, g.low) : 'no gap'); }
   check('haunt: the map reaches Hauntland and the skate park (edges past x 110 and z 105)', w.edges.x[1] > 110 && w.edges.z[1] > 105, `${w.edges.x[1].toFixed(1)}, ${w.edges.z[1].toFixed(1)}`); }
+
+// TC Warehouse (owner-only, 2026-12-07): hidden from every list but the owner's carousel, and its doors and ducts are gaps
+{ const M = S.MAPS.tcwarehouse, w = M.build();
+  check('tcwarehouse: hidden and owner-only', M.hidden === true && M.owner === true, '');
+  for (const [nm, label] of [['Dock Door', 'Through the Dock Door'], ['Shop Doorway', 'Through the Shop Doorway'], ['Green Door', 'Through the Green Door'], ['Office Door', 'Through the Office Door'], ['Duct Arch', 'Under the Dust Duct'], ['Crate Tunnel', 'Crate Tunnel'], ['Step Ladder opening', 'Through the Step Ladder']]) { const g = w.objs.find(o => o.name === nm && o.gap); check(`tcwarehouse: the ${nm} is a gap called "${label}"`, !!g && S.gapLabel(g.name, g.low).startsWith(label), g ? S.gapLabel(g.name, g.low) : 'no gap'); }
+  check('tcwarehouse: the roof joists are never over/unders', !w.objs.some(o => o.obstacle && /Joist/.test(o.name)), ''); }
 console.log(`\n${ok}/${n} map checks`);
