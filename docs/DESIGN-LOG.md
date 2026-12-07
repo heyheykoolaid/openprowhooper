@@ -1793,3 +1793,27 @@ Matty labels and the two Loop to Matty labels are worth a look with the owner (w
 - **Agreeing with a pilot's own trick name** (owner, 2026-12-06, a queue row: "toasty.fpv labelled it Dolphin Dive 360 … i have no way
   of agreeing"): custom names lived only in the browser of whoever typed them. Now the names pilots gave the moment are in that
   review's list. Open: a one-click "Agree with toasty.fpv" button; whether Dolphin Dive 360 should become a trick challenge.
+
+## 2026-12-07: the weekly run is local only; a review queue with no map loads (owner's question, nothing built)
+- **Weekly run** (owner: "no more future runs. will just be run locally"): the cloud scheduled task is switched off (not deleted); the
+  run happens on the owner's PC with weekly-run.cmd until further notice. CLAUDE.md says so. **Open**: tools/boardverify.js is in
+  neither run now; adding it to weekly-run.cmd was offered.
+- **Review queue in one screen** (owner: "it had to load each map. what if … a preview window where you could just view each trick on
+  the same screen to go through them all and review them right there. is that possible?"). **Answer given: yes.** What makes the queue
+  reload today is only the picture: the page has one drawn scene, built for one map at start-up (`buildScene`, `buildObjects`), and the
+  review player draws into it. Everything else already works for any map without loading it: `S.MAPS[id].build()` makes another map's
+  world in the page (`jgWorld` does this to re-fly board runs), the trace carries position and attitude, and small second renderers
+  already exist (the Garage preview, asset thumbnails, RaceGOW's track pictures).
+  **Proposed shape**: the queue as a list on the left and a preview window on the right. Picking a row builds that map's pieces into a
+  separate preview scene (plain light, no sky, weather or glow), plays the few seconds round the moment on a loop from the pilot's FPV
+  camera (chase / orbit as options) with the sticks and the call's name, and the answer buttons sit under it (✓ Yes, ✗ No it was…,
+  Skip; Y / N / K), then the next row. Rows sorted so the same map's moments come together; the last two or three maps' preview scenes
+  kept in memory.
+  **Costs named**: the first moment on a big map (Clappy, Haunt) takes a second or two to build, with a progress note, not a page
+  reload; the preview looks plainer than the game; adding a trick the game missed, moving or stretching a call and combos stay in the
+  full player ("Open in the full player" keeps today's path).
+  **The other route, not recommended first**: swapping the whole game to another map in place with no reload (as the Map Editor's
+  `meRebuild` does for one map). It would fix every "reloads into it" in the game, but it touches the themes, backdrops, lights and
+  every per-map tick: a much bigger and riskier change.
+  **Open, the owner's**: build it; whether it replaces the queue's rows opening in the full player or sits beside them; whether the
+  same preview should serve My answers, Disagreements and Per trick.
