@@ -4060,8 +4060,30 @@
             lastC = seq[seq.length - 1];
           // the roll of a Double Dutch: about a full turn, centred on the pass over, begun after the first part of the climb and
           // done before the last part of the descent, out of upright flight
+          const ddSide = (t0, tO) => {
+            const pre = this.fbIn(t0 - 0.25, t0 - 0.02),
+              at = this.fbIn(tO - 0.05, tO + 0.05);
+            const q = pre[pre.length - 1],
+              v = at.length ? at[0].v : q && q.v;
+            if (!q || !v || !(q.up.y > 0.2)) return 0;
+            const r = cross(q.f, q.up),
+              rh = Math.hypot(r.x, r.z),
+              vh = Math.hypot(v.x, v.z);
+            if (rh < 0.2 || vh < 0.8) return 0;
+            const l = (r.x * v.x + r.z * v.z) / (rh * vh);
+            return Math.abs(l) < 0.3 ? 0 : Math.sign(l); // +1 = travelling toward the quad's right
+          };
           const flickAt = (x, ov) => {
             if (x.raw < DD_ROLL_MIN || x.raw > 520) return null;
+            // (owner, 2026-12-08: "it should be an opposite roll while moving in that same direction") the site: "a Jump Rope with a
+            // 360 roll in the opposite direction": the roll goes AGAINST the way the quad travels sideways over the object (as a
+            // Burrito's does; a roll WITH the travel, dir === -latS, is a Side Loop's)
+            // the side of travel is read with the quad as it was before the roll began (the over pass itself falls mid-roll, so its
+            // own latS can be the wrong way round)
+            {
+              const s = this.fbIn ? ddSide(x.t0, ov.t) : ov.latS;
+              if (s && Math.sign(x.dir) !== s) return null;
+            }
             if (Math.abs((x.t0 + x.t1) / 2 - ov.t) > DD_PEAK) return null;
             {
               const fr = (ov.t - x.t0) / Math.max(0.05, x.t1 - x.t0); // where in the roll the pass over falls: a roll all but done by then came before the object

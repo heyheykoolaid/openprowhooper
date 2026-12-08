@@ -2056,3 +2056,16 @@ the rotation (public, on the board, a K.W.A.D. set of six objects the bot's flig
 Slackvegan was, so old flights still re-fly. The Killa's STL lies upside down compared with the Air65's, so the converter got an `--asis`
 switch; the motor, post and pack heights were measured from the model. Ducts take the Air65's numbers (no log yet). **Open**: whether the
 map's name should change now it is public (kept "TC Warehouse"); a Blackbox log of a Killa build.
+
+## 2026-12-08: Double Dutch rolls the opposite way (owner)
+"the double dutch trick, right now it's triggering with a roll in the same direction over an over/under object, it should be an
+opposite roll while moving in that same direction. Our rule even states this." The site's text (and the Tricktionary's): "a Jump
+Rope with a 360 roll in the opposite direction at the peak". **Done**: `flickAt` (the Double Dutch's roll) now also needs the roll
+to go AGAINST the way the quad travels sideways over the object, the same test Burrito Roll already used (a roll WITH the travel is
+a Side Loop's way round). The side of travel is read from the quad's heading just before the roll began and its velocity at the
+pass over (`ddSide`): the over pass's own `latS` falls mid-roll and came out the wrong way round in the synthetic flight. When the
+side cannot be read (flying mostly forward, or not upright before the roll), the check is skipped. A same-way flick now reads as a
+plain Roll. The synthetic Double Dutch flights in test/jumprope.js and test/phase2.js rolled with the travel and were flipped; a
+same-way case was added. Bench 96.5 % before and after (no Double Dutch labels in it). **Not done**: re-flying the pilots' real
+Double Dutch labels (the data repo is not in the cloud session); the 3 confirmed ones from 2026-12-05 should be checked, since
+RodFPV's late-flick shape may be either way round.
