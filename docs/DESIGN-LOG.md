@@ -2133,3 +2133,20 @@ the back corner. **Done**: the rack, passage, post, tubes and bump-out kept as t
 and window between; the grey mat runs north-south down the bay; the paddles and the poutine cart moved out of the rack's way. K.W.A.D.
 no longer asks for a Matty Flip, Split S, Matty 360 or Immelmann on the Rack Doorway Shelf (the bot's are now called on the rack's own
 shelves beside it). **Still guessed**: how far the bay runs south, the bump-out's depth.
+
+## 2026-12-08 (evening): TC Warehouse: the goal bonus, the lobby's cubes, the office rooms (bob)
+bob, after flying PR 9: "you should get the 'he shoots, he scores' bonus from just disarm sliding into the net … can you fix this sign and
+room? there's a bunch of stancheons … let's just put double stacked cube for igow tricks in this room. the plaid is also off and floating.
+can you make the sign say, TC MORE INDUSTRIES. there's an odd gap in the glass along the ceilings at the edge/corner … there's a few office
+rooms with nothing in them, what can we fill them with to make them super ultra canadian?" **Done**: a slide disarm into a net now scores
+**He Shoots, He Scores**, 500 on the gap line (`ScoreKeeper.goal`, `GOAL_PTS`; halved when the same net scores again in one combo; it
+joins the combo). The lobby: the tub chairs (the "stanchions") are gone; a stack of two 4 ft PVC cubes (white pipe, red joints) stands
+south of the desk, every side of each a gap and the square between them a flat gap (the top lid is 0.26 m under the 2.7 m ceiling, so no
+gap); the sign reads TC MORE INDUSTRIES (bob's own words for his shop) and sits on the wall (it hung past the corridor's corner) with the
+flag beside it, not over it; the plaid stockings, one of them hanging in the air past the wall's end, are gone. The glass offices' strip
+over the glass now runs the whole front (it stopped 4.6 m short of the south end and 0.6 m short of the north). The four glass offices
+are rooms: **The Penalty Box** (stick rack, a net, a framed jersey, the bench, pucks, a silver cup), **The Cabin · Le Chalet** (wood
+stove, plaid armchair and rug, log pile, antlers, crossed snowshoes), **Cabane à Sucre** (syrup jugs, a tapped maple log, an evaporator
+pan, pancakes, a maple leaf rug) and **Curling Club** (a strip of sheet with stones, brooms, toque pegs, a coffee bar with the
+double-doubles and a loonie jar), a name board over each door. **Open**: whether bob wants the lobby ceiling raised so the cubes can be
+flown over.

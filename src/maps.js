@@ -10114,13 +10114,12 @@
       let u = -16;
       for (const [c, w] of holes) {
         box(g, v3(-46, 1.0 + 1.03 / 2, (u + c - w / 2) / 2), v3(0.03, 1.03 / 2, (c - w / 2 - u) / 2), 'tcGlassF', 0, 0, 0, trim);
-        box(g, v3(-46, (2.03 + OH) / 2, c), v3(0.03, (OH - 2.03) / 2, w / 2), 'tcOffice', 0, 0, 0, trim);
         frame(g, 'z', -46, c, w, 2.03, 'tcWalnut', 0.07);
         O('Office Door', 'gap', { gap: { c: v3(-46, 1.0, c), n: v3(1, 0, 0), hu: w / 2 - 0.07, hv: 0.94, u: v3(0, 0, 1) } });
         u = c + w / 2;
       }
       box(g, v3(-46, 1.0 + 1.03 / 2, (u + 8) / 2), v3(0.03, 1.03 / 2, (8 - u) / 2), 'tcGlassF', 0, 0, 0, trim);
-      box(g, v3(-46, (2.03 + OH) / 2, -6), v3(0.03, (OH - 2.03) / 2, 9.4), 'tcOffice', 0, 0, 0, trim);
+      box(g, v3(-46, (2.03 + OH) / 2, -4), v3(0.03, (OH - 2.03) / 2, 12), 'tcOffice', 0, 0, 0, trim); // the whole run, -16..8
       for (const z of [-10, -4, 2]) wallRun('Office Partition', 'x', z, -60, -46.15, OW, 'tcOffice', v3(0, 0, 1));
       wallRun('Office Partition', 'x', 8, -60, -46.15, OW, 'tcOffice', v3(0, 0, -1));
       // the corridor's east wall below z 12 is the lateral files (built later); the showroom and lobby walls
@@ -10870,17 +10869,44 @@
         box(rd, v3(rcx + Math.sin(a) * r, 0.55, rcz + 1.4 - Math.cos(a) * r + 2.2), v3(0.28, 0.55, 0.14), 'tcWoodgrain', a, 0, 0, trim);
         box(rd, v3(rcx + Math.sin(a) * r, 1.13, rcz + 1.4 - Math.cos(a) * r + 2.2), v3(0.3, 0.03, 0.2), 'tcWhite', a, 0, 0, trim);
       }
-      sign(rd, v3(rcx, 1.75, 12 + T / 2 + 0.02), 2.8, 0.9, 's', 'tcSignLobby');
+      sign(rd, v3(-40.2, 1.75, 12 + T / 2 + 0.02), 2.6, 0.84, 's', 'tcSignLobby'); // on the wall (it hung past the corridor's corner)
       const pb = O('Photo Board', 'deco');
       sign(pb, v3(-38.17, 1.6, 17.2), 3.2, 1.4, 'w', 'tcPhoto');
       sign(pb, v3(-45.83, 1.6, 19.6), 3.0, 1.2, 'e', 'tcPhoto');
-      for (const [x, z] of [
-        [-44.6, 20.4],
-        [-43.2, 20.8]
-      ]) {
-        K.disc(pb, v3(x, 0.02, z), 0.3, 0.02, 'tcBlack');
-        pipe(pb, v3(x, 0.02, z), v3(x, 0.4, z), 0.03, 'tcSteel', trim);
-        K.ball(pb, v3(x, 0.62, z), 0.36, 'tcWhite');
+      // the lobby's cube stack (owner, 2026-12-08: "let's just put double stacked cube for igow tricks in this room"; the tub chairs
+      // read as stanchions and are gone): two 4 ft PVC cubes one on the other, every side of each a gap, and the square between them
+      // lying flat (a Cube Eject / Loop to Matty hole); the top one's lid is 0.26 m under the ceiling, so it is no gap
+      {
+        const cs = O('Lobby Cube Stack', 'deco'),
+          cx = -42,
+          cz = 19,
+          h = 0.61,
+          r = 0.021,
+          g = h - 0.09,
+          P = (x, y, z) => v3(cx + x * h, y, cz + z * h);
+        for (const sx of [-1, 1])
+          for (const sz of [-1, 1]) {
+            pipe(cs, P(sx, 0, sz), P(sx, 4 * h, sz), r, 'tcWhite');
+            for (const y of [0, 2 * h, 4 * h]) K.ball(cs, P(sx, y || r, sz), r * 1.9, 'tcRed');
+          }
+        for (const y of [r, 2 * h, 4 * h])
+          for (const s of [-1, 1]) {
+            pipe(cs, P(s, y, -1), P(s, y, 1), r, 'tcWhite');
+            pipe(cs, P(-1, y, s), P(1, y, s), r, 'tcWhite');
+          }
+        for (const [lv, yc, gv] of [
+          ['Low', h + 0.025, g - 0.025], // clear of the floor rail's joints
+          ['High', 3 * h, g]
+        ])
+          for (const s of [-1, 1]) {
+            O(`Lobby Cube ${lv} ${s < 0 ? 'West' : 'East'}`, 'gap', {
+              gap: { c: P(s, yc, 0), n: v3(1, 0, 0), hu: g, hv: gv, u: v3(0, 0, 1) }
+            });
+            O(`Lobby Cube ${lv} ${s < 0 ? 'North' : 'South'}`, 'gap', {
+              gap: { c: P(0, yc, s), n: v3(0, 0, 1), hu: g, hv: gv, u: v3(1, 0, 0) }
+            });
+          }
+        O('Lobby Cube Middle', 'gap', { gap: { c: P(0, 2 * h, 0), n: v3(0, 1, 0), hu: g, hv: g, u: v3(1, 0, 0) } });
       }
       box(pb, v3(-42, 0.01, 21), v3(1.2, 0.01, 0.8), 'tcMatGrey', 0, 0, 0, trim);
       box(pb, v3(-42, 1.2, HZ1 + 0.02), v3(1.2, 1.1, 0.02), 'tcGlass', 0, 0, 0, seen);
@@ -11099,7 +11125,7 @@
       }
       const bf = O('Big Flag', 'deco');
       sign(bf, v3(HX0 + 0.012, 4.6, 4), 5.2, 2.6, 'e', 'tcFlagCA');
-      sign(bf, v3(-42, 2.1, 12 + T / 2 + 0.03), 1.2, 0.6, 's', 'tcFlagCA');
+      sign(bf, v3(-42.25, 1.75, 12 + T / 2 + 0.02), 1.0, 0.5, 's', 'tcFlagCA'); // beside the lobby sign, not over it
     }
     // the tree by the back passage, presents under it
     {
@@ -11290,12 +11316,122 @@
       for (let x = -30; x < 14; x += 6) sign(pa, v3(x + 3, 5.2, HZ1 - 0.014), 6, 0.6, 'n', 'tcKnit');
       sign(pa, v3(19.98, 5.2, HZ1 - 0.014), 3.96, 0.6, 'n', 'tcKnit');
       for (let x = -12; x < 0; x += 6) sign(pa, v3(x + 3, 3.55, HZ0 + 0.016), 6, 0.6, 's', 'tcKnit');
+      // the glass offices, each made a room of its own (owner, 2026-12-08: "a few office rooms with nothing in them, what can we fill
+      // them with to make them super ultra canadian?"): the Penalty Box, the Cabin, the Sugar Shack, the Curling Club; a name board over
+      // each door on the corridor side. Low and against the walls, so the rooms stay flyable
+      {
+        const W0 = -60, // the west wall's inner face
+          FX = -46; // the glass front
+        const ns = O('Office Name Boards', 'deco', { float: true });
+        [
+          [-13, 'tcSignPenalty'],
+          [-7, 'tcSignCabin'],
+          [-1, 'tcSignSugar'],
+          [5, 'tcSignCurlClub']
+        ].forEach(([z, m]) => sign(ns, v3(FX + 0.035, 2.37, z), 1.5, 0.34, 'e', m));
+        // the Penalty Box (z -16..-10): a stick rack, a net, a framed jersey, the bench, a bucket of pucks, a silver cup on the desk
+        const pb = O('Penalty Box Office', 'deco');
+        box(pb, v3(-51, 1.2, -15.97), v3(1.3, 0.04, 0.03), 'tcWalnut', 0, 0, 0, trim);
+        for (let k = 0; k < 7; k++) {
+          const x = -52.1 + 0.36 * k;
+          box(pb, v3(x, 0.66, -15.88), v3(0.012, 0.64, 0.016), k % 3 ? 'tcBlack' : 'tcCrate2', 0, -0.1, 0, seen);
+          box(pb, v3(x + 0.1, 0.04, -15.83), v3(0.13, 0.04, 0.008), k % 3 ? 'tcBlack' : 'tcCrate2', 0, 0, 0, seen);
+        }
+        const nz = -13;
+        for (const s2 of [-1, 1]) {
+          pipe(pb, v3(W0 + 0.02, 0, nz + s2 * 0.6), v3(W0 + 0.02, 0.9, nz + s2 * 0.6), 0.025, 'tcRed', trim);
+          pipe(pb, v3(W0 + 0.02, 0.9, nz + s2 * 0.6), v3(W0 + 0.5, 0.02, nz + s2 * 0.6), 0.015, 'tcWhite', seen);
+        }
+        pipe(pb, v3(W0 + 0.02, 0.9, nz - 0.6), v3(W0 + 0.02, 0.9, nz + 0.6), 0.025, 'tcRed', trim);
+        box(pb, v3(W0 + 0.27, 0.45, nz), v3(0.25, 0.44, 0.58), 'tcWhite', 0, 0, 0, seen);
+        sign(pb, v3(W0 + 0.02, 1.75, -11.2), 0.8, 0.8, 'e', 'tcJersey');
+        box(pb, v3(W0 + 0.012, 1.75, -11.2), v3(0.01, 0.46, 0.46), 'tcBlack', 0, 0, 0, seen);
+        box(pb, v3(-50, 0.24, -10.38), v3(1.6, 0.24, 0.23), 'tcBlue');
+        box(pb, v3(-50, 0.49, -10.38), v3(1.6, 0.02, 0.23), 'tcWalnut', 0, 0, 0, trim);
+        pipe(pb, v3(-47.2, 0, -11.2), v3(-47.2, 0.36, -11.2), 0.17, 'tcSteel', trim);
+        for (let k = 0; k < 6; k++) K.disc(pb, v3(-47.8 + 0.23 * (k % 3), 0.0125, -11.9 + 0.25 * ((k / 3) | 0)), 0.038, 0.0125, 'tcBlack');
+        K.disc(pb, v3(-56.0, 0.79, -13.25), 0.07, 0.02, 'tcBlack');
+        pipe(pb, v3(-56.0, 0.79, -13.25), v3(-56.0, 0.92, -13.25), 0.03, 'tcSteel', seen);
+        K.ball(pb, v3(-56.0, 1.0, -13.25), 0.1, 'tcSteel');
+        sign(pb, v3(-53.5, 1.9, -15.98), 1.2, 0.6, 's', 'tcFlagCA');
+        // the Cabin (z -10..-4): a wood stove and its pipe, a plaid armchair, a log pile, antlers and crossed snowshoes, a plaid rug
+        const cb = O('Cabin Office', 'deco'),
+          sx = W0 + 0.45,
+          sz = -5.0;
+        box(cb, v3(sx, 0.42, sz), v3(0.32, 0.34, 0.28), 'tcBlack');
+        for (const s2 of [-1, 1]) box(cb, v3(sx + s2 * 0.24, 0.04, sz), v3(0.04, 0.04, 0.24), 'tcBlack', 0, 0, 0, trim);
+        box(cb, v3(sx + 0.322, 0.42, sz), v3(0.01, 0.12, 0.16), 'tcBulbY', 0, 0, 0, lit);
+        pipe(cb, v3(sx, 0.76, sz), v3(sx, OH, sz), 0.07, 'tcBlack', trim);
+        for (let k = 0; k < 6; k++)
+          pipe(
+            cb,
+            v3(W0 + 0.25, 0.07 + 0.13 * ((k / 3) | 0), -6.0 + 0.15 * (k % 3) + 0.07 * ((k / 3) | 0)),
+            v3(W0 + 0.95, 0.07 + 0.13 * ((k / 3) | 0), -6.0 + 0.15 * (k % 3) + 0.07 * ((k / 3) | 0)),
+            0.065,
+            'tcCrate',
+            trim
+          );
+        const ax = -51.8,
+          az = -5.0;
+        box(cb, v3(ax, 0.25, az), v3(0.42, 0.25, 0.4), 'tcPlaid');
+        box(cb, v3(ax, 0.75, az + 0.33), v3(0.42, 0.3, 0.08), 'tcPlaid', 0, 0, 0, trim);
+        for (const s2 of [-1, 1]) box(cb, v3(ax + s2 * 0.38, 0.6, az), v3(0.06, 0.12, 0.38), 'tcPlaid', 0, 0, 0, trim);
+        floorSign(cb, v3(-53.4, 0.009, -6.6), 2.6, 1.7, 'tcPlaid', 1);
+        box(cb, v3(W0 + 0.03, 1.85, -7.4), v3(0.03, 0.2, 0.16), 'tcWalnut', 0, 0, 0, trim);
+        for (const s2 of [-1, 1]) {
+          box(cb, v3(W0 + 0.12, 2.05, -7.4 + s2 * 0.3), v3(0.03, 0.06, 0.3), 'tcCrate', 0, s2 * 0.6, 0, seen);
+          box(cb, v3(W0 + 0.12, 2.2, -7.4 + s2 * 0.42), v3(0.025, 0.14, 0.05), 'tcCrate', 0, 0, 0, seen);
+        }
+        for (const s2 of [-1, 1]) {
+          box(cb, v3(-55.2, 1.55, -9.835), v3(0.17, 0.42, 0.015), 'tcCrate2', 0, 0, s2 * 0.42, seen);
+          box(cb, v3(-55.2, 1.55, -9.82), v3(0.13, 0.33, 0.008), 'tcSlat', 0, 0, s2 * 0.42, seen);
+        }
+        // the Sugar Shack (z -4..2): a shelf of syrup jugs, a tapped maple log with its bucket, an evaporator pan, pancakes on the
+        // desk, a maple leaf rug
+        const ss = O('Sugar Shack Office', 'deco');
+        box(ss, v3(-52, 1.3, -3.7), v3(1.4, 0.025, 0.15), 'tcWalnut', 0, 0, 0, trim);
+        for (let k = 0; k < 8; k++) {
+          const x = -53.2 + 0.34 * k;
+          box(ss, v3(x, 1.44, -3.72), v3(0.08, 0.12, 0.05), 'tcSyrup', 0, 0, 0, seen);
+          box(ss, v3(x, 1.59, -3.72), v3(0.02, 0.03, 0.02), 'tcRed', 0, 0, 0, seen);
+          box(ss, v3(x, 1.44, -3.67), v3(0.06, 0.05, 0.005), 'tcWhite', 0, 0, 0, seen);
+        }
+        pipe(ss, v3(W0 + 0.4, 0, 1.3), v3(W0 + 0.4, 1.7, 1.3), 0.2, 'tcBeaver');
+        pipe(ss, v3(W0 + 0.58, 0.95, 1.3), v3(W0 + 0.7, 0.93, 1.3), 0.01, 'tcSteel', seen);
+        pipe(ss, v3(W0 + 0.72, 0.62, 1.3), v3(W0 + 0.72, 0.9, 1.3), 0.11, 'tcSteel', seen);
+        box(ss, v3(-50.3, 0.72, 0.8), v3(0.8, 0.1, 0.42), 'tcSteel');
+        for (const s2 of [-1, 1])
+          for (const t2 of [-1, 1]) box(ss, v3(-50.3 + s2 * 0.7, 0.31, 0.8 + t2 * 0.34), v3(0.04, 0.31, 0.04), 'tcBlack', 0, 0, 0, trim);
+        box(ss, v3(-50.3, 0.83, 0.8), v3(0.76, 0.01, 0.38), 'tcSyrup', 0, 0, 0, seen);
+        for (let k = 0; k < 5; k++) K.disc(ss, v3(-55.8, 0.785 + 0.022 * k, -1.25), 0.11, 0.011, k === 4 ? 'tcSyrup' : 'tcCrate');
+        floorSign(ss, v3(-52.6, 0.009, -0.8), 2.2, 1.1, 'tcFlagCA', 1);
+        // the Curling Club (z 2..8, round the drafting table): a strip of sheet with its house, stones, brooms on the wall, the toque
+        // pegs, a coffee bar with the double-doubles and the loonie jar
+        const cc = O('Curling Club Office', 'deco');
+        floorSign(cc, v3(-51.3, 0.009, 7.1), 6, 1.2, 'tcCurl', 1);
+        for (const [x, m] of [
+          [-53.4, 'tcRed'],
+          [-52.9, 'tcBulbY'],
+          [-49.4, 'tcRed']
+        ]) {
+          K.disc(cc, v3(x, 0.07, 7.15), 0.14, 0.07, 'tcStone');
+          box(cc, v3(x, 0.16, 7.15), v3(0.08, 0.02, 0.02), m, 0, 0, 0, trim);
+        }
+        for (const z of [2.6, 2.95]) box(cc, v3(W0 + 0.03, 0.85, z), v3(0.015, 0.8, 0.015), 'tcBlack', 0.25, 0, 0, seen);
+        for (let k = 0; k < 4; k++) {
+          pipe(cc, v3(-58.6 + 0.45 * k, 1.7, 2.15), v3(-58.6 + 0.45 * k, 1.7, 2.3), 0.012, 'tcSteel', seen);
+          K.ball(cc, v3(-58.6 + 0.45 * k, 1.6, 2.32), 0.11, k % 2 ? 'tcKnit' : 'tcRed');
+        }
+        const bar2 = table('Coffee Bar', -47.5, 3.0, 1.2, 0.5, 0.95, 'tcWalnut', 'tcBlack');
+        for (let k = 0; k < 5; k++)
+          pipe(bar2, v3(-47.95 + 0.2 * k, 0.95, 3.0), v3(-47.95 + 0.2 * k, 1.07, 3.0), 0.035, k % 2 ? 'tcWhite' : 'tcRed', seen);
+        pipe(bar2, v3(-47.6, 0.95, 3.18), v3(-47.6, 1.12, 3.18), 0.06, 'tcGlass', seen);
+        for (let k = 0; k < 4; k++) K.disc(bar2, v3(-47.6, 0.96 + 0.012 * k, 3.18), 0.035, 0.006, 'tcGold');
+        sign(bar2, v3(-47.5, 1.55, 2.17), 1.2, 0.3, 's', 'tcSignDouble');
+      }
       // table hockey in the kitchenette
       const th = table('Table Hockey', -35, -11.3, 1.2, 0.7, 0.8, 'tcIce', 'tcBlack', 0.05);
       box(th, v3(-35, 0.86, -11.3), v3(0.6, 0.03, 0.01), 'tcRed', 0, 0, 0, seen);
-      const sk = O('Stockings', 'deco', { float: true });
-      for (let i = 0; i < 5; i++)
-        box(sk, v3(-43.6 + 0.75 * i, 0.72, 12 + T / 2 + 0.02), v3(0.07, 0.14, 0.012), i % 2 ? 'tcPlaid' : 'tcRed', 0, 0, 0, seen);
     }
     // the pilot, watching from the shop in a red plaid shirt: goggles, radio, a toque
     {

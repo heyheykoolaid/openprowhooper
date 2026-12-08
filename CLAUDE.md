@@ -2703,6 +2703,10 @@ Christmas tree, the `Canada Goose` (`cat`, `goose`: it honks), plywood moose, `S
 paddles, toque knit bands, bilingual signs. Materials `tc*` in worldview.js: plain colours and canvas textures with their own `lcg`
 streams (never `rnd`), so other maps look the same; `tcTaped` and `tcDrywall` are laid in world space (`NYC_DENS`). Gap names in
 `GAP_NAMES`. K.W.A.D. spots: Dust Trunk, Dust Duct, Rack Beam, Scoreboard, Flag Line, Dust Pipe Arch, Roof Beam, Rack Doorway Shelf.
-Checks: gapcheck 91/91, floatcheck 0, clipcheck 0; test/maps.js (gaps by name, the beams and shelf, the bot's Powerloops). Check shots
+**bob's evening round (2026-12-08)**: a slide disarm into a net scores **He Shoots, He Scores** 500 on the gap line (`ScoreKeeper.goal`,
+`GOAL_PTS` in sim.js, from `goalTick`); the lobby sign reads TC MORE INDUSTRIES (bob's words), the tub chairs are gone and the
+`Lobby Cube Stack` stands there (two 1.22 m PVC cubes, gaps `Lobby Cube Low / High …` and the flat `Lobby Cube Middle`); the glass
+offices are the Penalty Box, the Cabin, Cabane à Sucre and the Curling Club (props only, name boards over the doors). Checks: gapcheck
+106/106, floatcheck 0, clipcheck 0; test/maps.js (gaps by name, the beams and shelf, the bot's Powerloops). Check shots
 `tools/map_thumbs.py --extra --only=tc --map=tcwarehouse` (`tc-hall`, `-doorway`, `-doorway2`, `-beams`, `-forklift`, `-wooden`, `-saw`,
 `-rink`, `-lobby`, `-office`, `-paint`, `-snow`, `-top`). **Not flown by hand.**
