@@ -51,15 +51,15 @@ for (const id of Object.keys(S.MAPS)) {
   check('tcwarehouse: no door at the back of the rack corner passage (bob, 2026-12-08)', !w.objs.some(o => o.name === 'Teal Door'), '');
   check('tcwarehouse: the curved desks are drawn as arcs', ['Reception Desk', 'Showroom Walls'].every(n => w.objs.some(o => o.name === n && o.vis.some(v => v.shape === 'arcwall'))), '');
   check('tcwarehouse: the roof joists are never over/unders', !w.objs.some(o => o.obstacle && /Joist/.test(o.name)), '');
-  check('tcwarehouse: six roof beams are over/unders, the rack corner shelf too', w.objs.filter(o => o.name === 'Roof Beam' && o.obstacle).length === 6 && w.objs.some(o => o.name === 'Rack Doorway Shelf' && o.obstacle), '');
+  check('tcwarehouse: six roof beams are over/unders, the rack corner shelf too', w.objs.filter(o => o.name === 'Roof Beam' && o.obstacle).length === 6 && w.objs.some(o => o.name === 'Corner Rack Shelf Doorway' && o.obstacle), '');
   check('tcwarehouse: a forklift, a taped saw room wall, the pilot', w.objs.some(o => o.name === 'Forklift') && w.objs.some(o => o.name === 'Saw Room Wall') && w.objs.some(o => o.kind === 'pilot'), '');
   const has = (k, nm) => w.objs.some(o => o.name === nm && (k === 'gap' ? o.gap : k === 'ou' ? o.obstacle : true));
   check('TC Warehouse: two hockey nets to score in, ice and goals', w.objs.filter(o => o.name === 'Hockey Net' && o.gap).length === 2 && S.gapLabel('Hockey Net').indexOf('Scores') > 0 && w.iceZones.length === 2 && w.goals.length === 2);
   check('TC Warehouse: canoe, flag line and scoreboard are over/unders', has('ou', 'Hanging Canoe') && has('ou', 'Flag Line') && has('ou', 'Scoreboard'));
   check('TC Warehouse: the goose reacts, the tree is a pole, the beaver and the inukshuk are in', w.objs.some(o => o.goose && o.cat) && has('', 'Christmas Tree') && has('', 'Shop Beaver') && has('gap', 'Inukshuk'));
-  for (const obj of ['Scoreboard', 'Flag Line', 'Dust Pipe Arch', 'Roof Beam', 'Rack Doorway Shelf']) {
+  for (const obj of ['Scoreboard', 'Flag Line', 'Dust Pipe Arch', 'Roof Beam', 'Corner Rack Shelf Doorway']) {
     const k = [11, 12, 13].filter(sd => MV.detect(MV.make('Powerloop', w, sd, { object: obj }), w, 30).some(e => e.name === 'Powerloop' && e.obstacle === obj)).length;
-    check(`TC Warehouse: bot Powerloop on the ${obj} (${k}/3)`, k >= (obj === 'Rack Doorway Shelf' ? 2 : 3));
+    check(`TC Warehouse: bot Powerloop on the ${obj} (${k}/3)`, k >= (obj === 'Corner Rack Shelf Doorway' ? 2 : 3));
   }
 }
 console.log(`\n${ok}/${n} map checks`);

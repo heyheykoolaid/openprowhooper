@@ -8897,15 +8897,9 @@
     'playground': { 'Test Bar 1.6 m': [], 'Test Bar 2.2 m': [], 'Swing Set': [], 'Monkey Bars': [], 'Jungle Gym': [], 'Power Lines': [] },
     'moose': { 'Swing Set': [], 'Climbing Bars': [], 'Power Lines': [] },
     'clappy': { 'Footbridge': [], 'Alley Walkway': [], 'Overhead Wires': [], 'Test Bar 2.2 m': [] },
-    'tcwarehouse': {
-      'Dust Trunk': [],
-      'Dust Duct': [],
-      'Rack Beam': [],
-      'Scoreboard': [],
-      'Flag Line': [],
-      'Dust Pipe Arch': [],
-      'Roof Beam': []
-    },
+    // bob, 2026-12-08: "fix the kwad objectives": only spots a pilot can loop round. Gone: the Dust Trunk and Dust Duct (along the
+    // saw room's east wall), the Roof Beams (1.2 m under the joists) and the pallet rack's beams (against the west wall)
+    'tcwarehouse': { 'Scoreboard': [], 'Flag Line': [], 'Dust Pipe Arch': [], 'Corner Rack Shelf': [] },
     'warehouse': { 'Rack Beam': [], 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
     'ship': { 'Sawhorse Barricade': [], 'Lifeboat': [], 'Crime Scene Tape': [] },
     'slackvegan': { 'Bakery Low Gate': [], 'Water Tower': [], 'Laundry Line': [] },

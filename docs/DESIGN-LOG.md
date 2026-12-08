@@ -2211,3 +2211,10 @@ hangs over the kitchen's green door.
 bob sent an AI picture of himself as a hockey player and asked for it as a standee near centre ice, solid, with room to fly between the legs.
 Built as a cardboard cut-out 2.3 m tall (the picture's own alpha cuts the outline; a plain cardboard back), solid where the picture is
 (hidden boxes for the body, the glove and stick, each leg), open between the skates with a gap ("Through bob's Legs") that pays gap points.
+
+## 2026-12-08: TC Warehouse K.W.A.D. spots (bob: "can you fix the kwad objectives for the map?")
+Today's set sent pilots to a Split S on the Dust Trunk (it runs along the saw room's east wall) and a Power Flip on a Roof Beam (1.2 m
+under the joists). The bot flies all of them, so tools/kwadspots.js never flagged them; the cut is by what a pilot can loop round. Kept:
+Scoreboard, Flag Line, Dust Pipe Arch; added the Corner Rack Shelf (bob's rack corner; every pool trick 3/3). Out: Dust Trunk, Dust Duct,
+Roof Beam, Rack Beam. The passage shelf was renamed `Corner Rack Shelf Doorway` so a loop through the arch lights the rack's letter.
+The Hanging Canoe was tried: the bot's loops round it read as open air (open question: its line is short).

@@ -10518,7 +10518,7 @@
         // the rack's end panel: the passage's left wall
         box(rk, v3(PX0 + 0.06, 0.94, (FZ + BZ) / 2), v3(0.012, 0.94, (BZ - FZ) / 2 - 0.06), 'tcOSB', 0, 0, 0, trim);
         const sh = slabOU(
-          'Rack Doorway Shelf',
+          'Corner Rack Shelf Doorway',
           v3((PX0 - 0.1 + PX1) / 2, TOP - 0.04, (FZ + BZ) / 2),
           v3((PX1 - PX0 + 0.1) / 2, 0.04, (BZ - FZ) / 2 + 0.02),
           'tcSteel'

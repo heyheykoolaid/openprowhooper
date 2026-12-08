@@ -2687,7 +2687,7 @@ his screenshot of 4:20-4:28 of the flight; the `RD` block, placed again the same
 shut `Teal Door` with a small window at z -7.4 in the west wall (its own door: the kitchen's green `Kitchen Door` is 5 m north at z -12.5,
 past the AED, a white cabinet and a dark window) sits at the back of a 2.4 m passage; the `Rack Corner` runs SOUTH from it along the west
 wall (z -6.85..-0.45; built in the first frame and turned round the passage by `M`, DZ -7.4; teal uprights, `Corner Rack Shelf` over/unders, boards leaning in the bottom level, tubes and boxes), and
-its top shelf carries on over the passage (`Rack Doorway Shelf`, an over/under, 2.12 m) to a plywood `Doorway Post` against the `Block
+its top shelf carries on over the passage (`Corner Rack Shelf Doorway`, was `Rack Doorway Shelf`, an over/under, 2.12 m) to a plywood `Doorway Post` against the `Block
 Bump-out`; gaps `Rack Corner Doorway` and two open `Doorway Tube`s lying on the shelf (vis shape `tube`; four hidden flat sides collide);
 fire sign, extinguisher, the exit light and a wreath on the bump-out. **Middle and south of the hall**: crate rows with the `Crate
 Tunnel`, assembly benches, the free-standing **`Wooden Doorway`** (8.2, 6.4: MDF frame, white door swung open, a transom panel; gaps
@@ -2702,7 +2702,7 @@ goal horn sounds, play.js `goalTick`), the `Scoreboard`, `Hanging Canoe` and `Fl
 Christmas tree, the `Canada Goose` (`cat`, `goose`: it honks), plywood moose, `Shop Beaver`, poutine cart, jerseys, syrup buckets,
 paddles, toque knit bands, bilingual signs. Materials `tc*` in worldview.js: plain colours and canvas textures with their own `lcg`
 streams (never `rnd`), so other maps look the same; `tcTaped` and `tcDrywall` are laid in world space (`NYC_DENS`). Gap names in
-`GAP_NAMES`. K.W.A.D. spots: Dust Trunk, Dust Duct, Rack Beam, Scoreboard, Flag Line, Dust Pipe Arch, Roof Beam (the Rack Doorway Shelf left the table when the rack moved across the bay: the bot's loops there hit the bump-out).
+`GAP_NAMES`. K.W.A.D. spots (bob, 2026-12-08: "fix the kwad objectives"): Scoreboard, Flag Line, Dust Pipe Arch, Corner Rack Shelf; the Dust Trunk and Dust Duct (on the saw room's east wall), the Roof Beams (1.2 m under the joists) and the pallet rack's Rack Beams (against the west wall) are out: the bot flies them, a pilot cannot loop there. The passage shelf is now `Corner Rack Shelf Doorway`, so a call there counts for the rack.
 **bob's evening round (2026-12-08)**: a slide disarm into a net scores **He Shoots, He Scores** 500 on the gap line (`ScoreKeeper.goal`,
 `GOAL_PTS` in sim.js, from `goalTick`); the lobby sign reads TC MORE INDUSTRIES (bob's words), the tub chairs are gone and the
 `Lobby Cube Stack` stands there (two 1.22 m PVC cubes, gaps `Lobby Cube Low / High …` and the flat `Lobby Cube Middle`); the glass
