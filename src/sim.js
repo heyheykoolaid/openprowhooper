@@ -3286,7 +3286,13 @@
   const STICK_ON = 0.08,
     TRIPPY_FLAT = 0.8,
     LOCK_ANG = 50; // a stick counts as pushed; how upright a sticks-opposed trippy may be flown; 'locked in' = the pole within this of the camera's line, in the top half
-  const SPLIT_DROP = 1.0; // m an open-air Split-S comes out below where its half roll began
+  const SPLIT_DROP = 0.6; // m an open-air Split-S comes out below where its half roll began (was 1.0: birdy's tight ones on a 47 deg camera drop 0.7-0.9 m)
+  // high camera angles (owner, 2026-12-08, birdy's 47 deg camera): such a pilot cruises with the nose 50-60 deg down, so the body reads up.y
+  // ~0.5 while the picture is level, and after a Split S's pull the quad drifts on backward the old way for up to a second before the thrust
+  // (mostly forward on that camera) turns it round: the open Split S waits SPLIT_WAIT for the travel to come round
+  const SPLIT_WAIT = 1.8; // s after the pull ends
+  const SPLIT_LEVEL = 140; // deg of nose-down pitch after an open Split S's pull that is only levelling out to fly away
+  const CAM_ROLL_TILT = 25; // deg of camera tilt from which a yaw riding inside a roll is read as part of it
   const POWER_ROLL_SPAN = 4.5,
     POWER_ROLL_OVER = new Set(['Immelmann', 'Split S', "Rubik's Cube", 'Roll']); // s from the first pass under to the last; what a Power Roll replaces
   const SPLIT_LOOK = 4; // s from the half roll's start to the pass under (the attitude Split-S)
@@ -6575,16 +6581,18 @@
         R = big.filter(x => x.ax === 'R');
       if (R.length !== 1) return null;
       const r = R[0],
-        P = toks.filter(x => x.ax === 'P' && x.dir > 0 && x.raw >= 45 && x.t0 >= r.t0 - 0.1);
+        P = toks.filter(x => x.ax === 'P' && x.dir > 0 && x.raw >= 45 && x.t0 >= r.t0 - 0.1),
+        pEnd = P.length ? Math.max(...P.map(x => x.t1)) : 0,
+        levelOut = x => x.ax === 'P' && x.dir < 0 && x.raw <= SPLIT_LEVEL && x.t0 >= pEnd - 0.1; // nose down to fly away after the pull
       if (
         r.raw < 120 ||
         r.raw > 250 ||
         !P.length ||
-        big.some(x => x !== r && (x.ax !== 'P' || x.dir < 0 || x.raw > 275 || x.t0 < r.t0 - 0.1))
+        big.some(x => x !== r && !levelOut(x) && (x.ax !== 'P' || x.dir < 0 || x.raw > 275 || x.t0 < r.t0 - 0.1))
       )
         return null;
       const t1 = Math.max(r.t1, ...P.map(x => x.t1));
-      if (t1 - r.t0 > SPLIT_LOOK || this.time - t1 > 1.2) return null;
+      if (t1 - r.t0 > SPLIT_LOOK || this.time - t1 > SPLIT_WAIT) return null;
       const near = this.crossLog.filter(c => (c.kind === 'U' || c.kind === 'O') && c.t > r.t0 - 0.6 && c.t < this.time + 0.1);
       if (near.some(o => o.kind === 'O' && near.some(u => u.kind === 'U' && u.obj === o.obj && u.t > o.t))) return null;
       if (near.some(o => o.kind === 'O' && !(o.hOver > 2.5)) && this.time - t1 < 0.6) return null;
@@ -6592,7 +6600,13 @@
       if (W.length < 6) return null;
       const a = W[0],
         b = W[W.length - 1];
-      if (Math.min(...W.map(x => x.up.y)) > UP_INV || b.up.y < UP_UPRIGHT || a.up.y < UP_UPRIGHT || a.p.y - b.p.y < SPLIT_DROP) return null;
+      if (
+        Math.min(...W.map(x => x.up.y)) > UP_INV ||
+        this.viewUp(b) < UP_UPRIGHT ||
+        this.viewUp(a) < UP_UPRIGHT ||
+        a.p.y - Math.min(b.p.y, ...W.filter(x => x.t >= t1 - 0.3).map(x => x.p.y)) < SPLIT_DROP
+      )
+        return null;
       const h0 = Math.hypot(a.f.x, a.f.z),
         h1 = Math.hypot(b.f.x, b.f.z),
         sp = Math.hypot(b.v.x, b.v.z);
@@ -6607,6 +6621,14 @@
         obstacle: 'open air',
         openAir: true
       };
+    }
+    splitWaiting(t) {
+      const T = this.toks.slice(-4),
+        k = T.filter(x => x.ax === 'P' && x.dir > 0 && x.raw >= 45).pop();
+      if (!k || k.usedUntil >= k.t1 || t - k.t1 < 0.55 || t - k.t1 > SPLIT_WAIT) return false;
+      const levelOut = x => x.ax === 'P' && x.dir < 0 && x.raw <= SPLIT_LEVEL; // the nose put down to fly away (a high camera's cruise)
+      if (this.cur.some(c => c && c.raw > 45 && !levelOut(c)) || T.some(x => x.t0 > k.t1 && x.raw >= 90 && !levelOut(x))) return false;
+      return T.some(x => x.ax === 'R' && x.raw >= 120 && x.raw <= 250 && x.usedUntil < x.t1 && x.t1 <= k.t1 + 0.1);
     }
     keptInView(pt, a, b, frac) {
       if (!pt) return true;
@@ -6721,6 +6743,12 @@
     }
     // the same, judged by the camera (what the pilot sees): with a 30° camera, a maverick's nose-down descent has the body
     // ~110° nose down while the view is still forward-looking
+    // upright by the body or by the picture (the camera's own up): the better of the two, for a fb sample
+    viewUp(x) {
+      const c = Math.cos(this.camTilt * D2R),
+        s = Math.sin(this.camTilt * D2R);
+      return Math.max(x.up.y, x.up.y * c - x.f.y * s);
+    }
     minCamUpBetween(a, b) {
       const W = this.fbIn(a, b);
       if (!W.length) return 1;
@@ -7345,6 +7373,11 @@
         this.lastRetrig = t;
         this.trigger(t, false);
       }
+      // an open Split S's pull just ended with the quad still drifting the old way: keep looking until the travel comes round
+      else if (t - this.lastRetrig > 0.1 && this.splitWaiting(t)) {
+        this.lastRetrig = t;
+        this.trigger(t, false);
+      }
       // an upside-down yaw spin just ended: keep looking for a little while to see the quad come back upright
       else if (t - this.lastRetrig > 0.1 && up.y > UP_UPRIGHT && this.toks.length) {
         const k = this.toks[this.toks.length - 1];
@@ -7552,6 +7585,30 @@
             )
           )
       );
+      // A roll flown round the camera's line of sight (owner, 2026-12-08, birdy on a 47 deg camera): with the camera tilted up, a roll the
+      // pilot makes round what he sees reads on the gyro as roll plus a yaw the other way at the same time (his labelled Rolls: R 330-405
+      // with Y 125-135 riding along). Such a yaw, inside the roll and no bigger than the camera tilt can explain, is part of the roll.
+      {
+        const tilt = this.camTilt || 0,
+          cap = Math.min(0.75, 0.15 + 0.6 * Math.tan(Math.abs(tilt) * D2R)),
+          sg = tilt < 0 ? -1 : 1;
+        if (Math.abs(tilt) >= CAM_ROLL_TILT)
+          L = L.filter(
+            a =>
+              !(
+                a.ax === 'Y' &&
+                L.some(
+                  b =>
+                    b.ax === 'R' &&
+                    b.raw >= 150 &&
+                    a.dir === -b.dir * sg &&
+                    a.raw <= b.raw * cap &&
+                    Math.min(a.t1, b.t1) - Math.max(a.t0, b.t0) >= 0.7 * (a.t1 - a.t0) &&
+                    Math.abs((a.t0 + a.t1) / 2 - (b.t0 + b.t1) / 2) <= 0.35 * (b.t1 - b.t0) // its middle in the roll's middle (a Vanny Roll's yaws are at its ends)
+                )
+              )
+          );
+      }
       if (opts.splitAt) {
         // cut at loop boundaries (upright pass under an obstacle mid-rotation)
         for (const tc of opts.splitAt) {

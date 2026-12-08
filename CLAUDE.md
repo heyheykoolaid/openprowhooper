@@ -390,6 +390,13 @@ Dutch 6 -> 2 of 15 with the 3 confirmed kept; Burrito Roll 2 of 4 and 1 of 9 unc
 pass of anything); Double Dutch calls in those flights 26 -> 14, Cinnamon 4 -> 0, Jump Rope 1 -> 6 (new, unlabelled: watch them). The 3
 "Jump Rope, yes" labels are upside-down over the top and read Side Loop, as the site's text has it. Bench 96.7 %.
 
+## High camera angles (owner, 2026-12-08, birdy's 47 deg camera; `CAM_ROLL_TILT`, `viewUp`, `splitWaiting`, `SPLIT_WAIT`, `SPLIT_LEVEL` in sim.js; test/camtilt.js)
+From 25 deg of camera tilt up, a yaw token inside a roll token, the other way, centred in it and at most `min(0.75, 0.15 + 0.6 tan tilt)`
+of it, is part of the roll (`normalized`): a roll flown round what the camera sees. The open Split S judges upright by the body or the
+picture (`viewUp`), needs 0.6 m of drop (`SPLIT_DROP`, was 1.0), waits up to `SPLIT_WAIT` 1.8 s after the pull for the travel to come
+round (the quad drifts on backward first), and allows a nose-down level-out after the pull. birdy's labelled flight 3 -> 15 of 20; all
+labelled flights 657 -> 670 found, rejected calls 219 -> 218 (docs/DESIGN-LOG.md 2026-12-08).
+
 ## Six more rules moved to the site's text (owner, 2026-12-05, answering docs/TRICKTIONARY-AUDIT-2026-12-05.md: "1 segmented, change. 2. Matty change. 3. No open air change. Leave rest. Do 1 through 3"; test/t3.js, feedback.js, phase2.js, maverick.js)
 **This replaces three earlier decisions written further down**: "Segmented keeps its 0.18 s pause", "Beginner Matty: the climb back over is not
 required" and "an open-air dive counts". The rest of the audit's section A stays as it was (open-air Powerloop / Matty Flip / Split S, Cradle,

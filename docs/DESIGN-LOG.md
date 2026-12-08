@@ -2224,3 +2224,19 @@ bob: "make him look a bit more like mr more … he's in the beginning of the o4 
 flight. He is at 2:09-2:12, where the whoop flies under and past him. The figure now matches that: tall and slim, a loose red and black
 buffalo-check flannel, black work pants, tan boots, short blond hair and no toque, black goggles on a strap, the radio held in both
 hands. The colliders, over/under and place are unchanged. Only his back and side were seen, so the face is a guess.
+
+## 2026-12-08: tricks flown on a high camera (bob: "the game is having a hard time detecting his tricks due to the camera angle he uses")
+bob labelled 25 moments of birdy's Haunt flight (camera 47 deg); the game had found 3 of 20 confirmed tricks. Two things broke, both from the
+camera angle, not the pilot. (1) **Rolls leak into yaw**: he rolls partly round what the camera sees, so a 360 roll reads as roll 330-405
+plus a yaw of 125-135 the other way at the same time, which matched nothing. From a 25 deg camera up, a yaw inside a roll, the other way,
+centred in it and no bigger than the tilt explains (`min(0.75, 0.15 + 0.6 tan tilt)` of the roll), is folded into the roll
+(`CAM_ROLL_TILT`). (2) **Open Split S came out drifting backward**: on that camera the cruise has the nose 50-60 deg down, so the body reads
+up.y ~0.5 with a level picture, the drop was 0.6-0.9 m, and after the pull the quad drifts the old way for up to a second (often pitching
+the nose down ~100 deg to fly away) before it travels forward. The open Split S now judges upright by the body or the picture (`viewUp`),
+needs `SPLIT_DROP` 0.6 m (was 1.0), waits `SPLIT_WAIT` 1.8 s for the travel to turn (re-checked a few times a second: `splitWaiting`), and
+lets a nose-down level-out of up to `SPLIT_LEVEL` 140 deg follow. birdy: 3 -> 15 of 20 (Split S 11 of 12, Roll 4 of 4). Every labelled
+flight re-flown (321, every pilot): confirmed found 657 -> 670, rejected calls still made 219 -> 218; RodFPV (35 deg) gains two Rubik's
+Cubes, a Power Roll, a Vanny Roll and loses two Vanny Rolls in a chain of them (the roll the fold now reads first moves), one Segmented and a
+toasty Stall 540 Half Matty Rewind. Bench 96.6 % unchanged. Still missed on birdy's flight: a Split S that yawed back after the pull, one
+with a hit (bump), a Trippy Spin that ended in a crash, a messy Juicy Flick (called Stellar Eject Roll), a Trippy Switch (called Trippy Spin).
+Not done: the other rules that read the body's up.y as "upright" (most of them) do not use the picture yet.
