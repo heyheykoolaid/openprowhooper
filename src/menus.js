@@ -296,6 +296,9 @@ function ownerMenus() {
     if (b) b.classList.toggle('hide', !own);
     const r = $('#mainMenu [data-act="race"]');
     if (r) r.classList.toggle('hide', !raceOk());
+    /* Flight School: under Training, the owner's only for now (owner, 2026-12-08) */
+    const f = $('#fsTrainBtn');
+    if (f) f.classList.toggle('hide', !own);
   }
 }
 // a shared flight is packed and sent BEFORE the next one starts (no stutter in the air)
@@ -389,12 +392,13 @@ document.addEventListener('click', e => {
     const sub = a === 'settings' ? '#menuSettings' : a === 'training' ? '#menuTraining' : null;
     $('#mainMenu .menuBtns:not(.menuSub)').classList.toggle('hide', !!sub);
     for (const id of ['#menuSettings', '#menuTraining']) $(id).classList.toggle('hide', id !== sub);
+    if (sub) ownerMenus();
   }
   if (a === 'garage') openGarage();
   if (a === 'controls') openControls();
   if (a === 'tricks') openTricks();
   if (a === 'rules') show('#rulesScreen');
-  if (a === 'school') fsOpen();
+  if (a === 'school' && ghMenus()) fsOpen();
   if (a === 'resume') resume();
   if (a === 'menu') {
     procFlight(telCapture('menu'));

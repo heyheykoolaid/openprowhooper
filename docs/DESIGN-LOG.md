@@ -2106,3 +2106,8 @@ so the doorway is the rack's own frame (teal upright, orange beam and steel deck
 tubes lying open to the hall on the shelf. Read "the gap over top" as those tubes (gaps you fly through) plus the shelf as an
 over/under; **open**: whether he meant something else over it. The owner confirmed the lobby is at the far end from the dock.
 **Still guessed** (no top-down view): the hall's exact size, the south rooms' order, the office rooms' sizes, how dense the real stock is.
+
+## 2026-12-08: Flight School moves under Training, owner only (owner)
+"nest flight school in training. hide it for anyone but me." The main-menu button and its NEW tag are gone; the one way in is
+Training ▸ → 🎓 Flight School, shown only when `ghMenus()` (the owner's name and key), like Tools & labs. Other pilots never see
+it; the lessons themselves are unchanged. Open: when to open it to everyone.
