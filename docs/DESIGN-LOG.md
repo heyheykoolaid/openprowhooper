@@ -2218,3 +2218,9 @@ under the joists). The bot flies all of them, so tools/kwadspots.js never flagge
 Scoreboard, Flag Line, Dust Pipe Arch; added the Corner Rack Shelf (bob's rack corner; every pool trick 3/3). Out: Dust Trunk, Dust Duct,
 Roof Beam, Rack Beam. The passage shelf was renamed `Corner Rack Shelf Doorway` so a loop through the arch lights the rack's letter.
 The Hanging Canoe was tried: the bot's loops round it read as open air (open question: its line is short).
+
+## 2026-12-08: TC Warehouse's pilot looks like Mr More
+bob: "make him look a bit more like mr more … he's in the beginning of the o4 video". He is not in the first minute and a half of the O4
+flight. He is at 2:09-2:12, where the whoop flies under and past him. The figure now matches that: tall and slim, a loose red and black
+buffalo-check flannel, black work pants, tan boots, short blond hair and no toque, black goggles on a strap, the radio held in both
+hands. The colliders, over/under and place are unchanged. Only his back and side were seen, so the face is a guess.

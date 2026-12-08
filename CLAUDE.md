@@ -2721,7 +2721,7 @@ at z 15.5). The dock door is at x -20 in the north wall, the pallet rack along t
 z -13.5) at x -26, the rink x -4..12, z -34.4..-20.4, columns `TC_COLS`, girders at x -23, -11, 1, 13 (and 21.5, 27 over the saw room).
 Blocks built in draft 3's frame are carried whole by **`place(T, ry, fn)`** (every object `fn` makes: prims, looks, over/unders, rounds,
 gaps, lights, wall normals; `rigid(from, to, ry)` makes T; the glass offices use the non-rigid `squeeze`), so draft-3 numbers inside those
-blocks are in the old frame. Spawn (-8, -1.5), the pilot at (-1, -19) behind the rink's north boards (moved 2026-12-08, bob); the curling sheet's picture is drawn along it (`tcCurl` 2048 x 154). docs/tc-warehouse-plan.png is drawn from the built map's colliders
+blocks are in the old frame. Spawn (-8, -1.5), the pilot at (-1, -19) behind the rink's north boards (moved 2026-12-08, bob), drawn as Mr More in the O4 flight at 2:09-2:12 (buffalo-check flannel, black pants, tan boots, short blond hair, goggles; `tcHairBlond`, `tcBootTan`); the curling sheet's picture is drawn along it (`tcCurl` 2048 x 154). docs/tc-warehouse-plan.png is drawn from the built map's colliders
 (/tmp script, not in the repo: every prim's box from above). Check shots also `tc-booth`, `tc-bay`, `tc-showroom`, `tc-print`. **The rack corner is open behind** (bob, 2026-12-08 afternoon, after Warehouse Whooping 5:20-5:23 / 6:00-6:03: "not a door … no
 door, no wall"): the rack and passage stand 1.4 m (`G`) off the bay's east wall, no teal door, a 1.4 m aisle behind open to the roof (gap
 `Behind the Rack`). **Curved desks** (reception, showroom counter) are drawn as smooth arcs: vis shape `arcwall` { c, r0, r1, t0, t1, y0,

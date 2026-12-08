@@ -11617,22 +11617,33 @@
         sign(bar2, v3(-47.5, 1.55, 2.17), 1.2, 0.3, 's', 'tcSignDouble');
       });
     }
-    // the pilot in a red plaid shirt: goggles, radio, a toque; behind the rink's north boards, facing the ice (bob, 2026-12-08: "move
-    // the man in flannel"; he stood at (-12.5, -1.5) by the curling sheet)
+    // the pilot: Mr More as he stands in the O4 flight (2:09-2:12; bob, 2026-12-08: "make him look a bit more like mr more"): tall and
+    // slim, a red and black buffalo-check flannel worn loose over black work pants, tan boots, short blond hair, black goggles on a
+    // strap, the radio in both hands; behind the rink's north boards, facing the ice (moved there the same day from the curling sheet)
     {
       const PX = -1,
         PZ = -19.0,
         pl = O('Pilot', 'pilot');
-      pipe(pl, v3(PX - 0.36, 0, PZ), v3(PX - 0.1, 0.88, PZ), 0.07, 'tcBlack');
-      pipe(pl, v3(PX + 0.36, 0, PZ), v3(PX + 0.1, 0.88, PZ), 0.07, 'tcBlack');
-      pl.obstacle = { a: v3(PX - 0.26, 0, PZ), b: v3(PX + 0.26, 0, PZ), under: 0.55, over: 1.95 };
-      pipe(pl, v3(PX, 0.9, PZ), v3(PX, 1.42, PZ), 0.19, 'tcPlaid');
-      pipe(pl, v3(PX - 0.24, 1.38, PZ), v3(PX - 0.14, 1.12, PZ - 0.28), 0.05, 'tcPlaid');
-      pipe(pl, v3(PX + 0.24, 1.38, PZ), v3(PX + 0.14, 1.12, PZ - 0.28), 0.05, 'tcPlaid');
-      box(pl, v3(PX, 1.13, PZ - 0.33), v3(0.13, 0.08, 0.05), 'radio');
-      K.ball(pl, v3(PX, 1.66, PZ), 0.12, 'skin');
-      box(pl, v3(PX, 1.69, PZ - 0.1), v3(0.11, 0.045, 0.05), 'goggles', 0, 0, 0, { noCollide: true });
-      pipe(pl, v3(PX, 1.74, PZ + 0.02), v3(PX, 1.8, PZ + 0.02), 0.115, 'tcRed', { noCollide: true });
+      pipe(pl, v3(PX - 0.34, 0.1, PZ), v3(PX - 0.11, 0.92, PZ), 0.075, 'tcBlack');
+      pipe(pl, v3(PX + 0.34, 0.1, PZ), v3(PX + 0.11, 0.92, PZ), 0.075, 'tcBlack');
+      box(pl, v3(PX - 0.36, 0.05, PZ - 0.05), v3(0.06, 0.05, 0.13), 'tcBootTan', 0, 0, 0, { noCollide: true });
+      box(pl, v3(PX + 0.36, 0.05, PZ - 0.05), v3(0.06, 0.05, 0.13), 'tcBootTan', 0, 0, 0, { noCollide: true });
+      pl.obstacle = { a: v3(PX - 0.26, 0, PZ), b: v3(PX + 0.26, 0, PZ), under: 0.6, over: 2.0 };
+      pipe(pl, v3(PX, 0.86, PZ), v3(PX, 1.0, PZ), 0.2, 'tcPlaid', { noCollide: true }); // the shirt hangs out
+      pipe(pl, v3(PX, 0.95, PZ), v3(PX, 1.48, PZ), 0.185, 'tcPlaid');
+      pipe(pl, v3(PX - 0.2, 1.47, PZ), v3(PX + 0.2, 1.47, PZ), 0.07, 'tcPlaid', { noCollide: true }); // shoulders
+      pipe(pl, v3(PX - 0.25, 1.44, PZ), v3(PX - 0.24, 1.18, PZ - 0.06), 0.055, 'tcPlaid', { noCollide: true });
+      pipe(pl, v3(PX + 0.25, 1.44, PZ), v3(PX + 0.24, 1.18, PZ - 0.06), 0.055, 'tcPlaid', { noCollide: true });
+      pipe(pl, v3(PX - 0.24, 1.18, PZ - 0.06), v3(PX - 0.12, 1.16, PZ - 0.3), 0.05, 'tcPlaid', { noCollide: true });
+      pipe(pl, v3(PX + 0.24, 1.18, PZ - 0.06), v3(PX + 0.12, 1.16, PZ - 0.3), 0.05, 'tcPlaid', { noCollide: true });
+      box(pl, v3(PX, 1.16, PZ - 0.36), v3(0.13, 0.08, 0.05), 'radio');
+      K.ball(pl, v3(PX - 0.12, 1.16, PZ - 0.32), 0.045, 'skin', { noCollide: true });
+      K.ball(pl, v3(PX + 0.12, 1.16, PZ - 0.32), 0.045, 'skin', { noCollide: true });
+      pipe(pl, v3(PX, 1.5, PZ), v3(PX, 1.6, PZ), 0.06, 'skin', { noCollide: true }); // neck
+      K.ball(pl, v3(PX, 1.71, PZ), 0.115, 'skin');
+      K.ball(pl, v3(PX, 1.75, PZ + 0.025), 0.112, 'tcHairBlond', { noCollide: true }); // short blond hair
+      box(pl, v3(PX, 1.72, PZ - 0.1), v3(0.105, 0.04, 0.035), 'goggles', 0, 0, 0, { noCollide: true });
+      pipe(pl, v3(PX, 1.705, PZ), v3(PX, 1.735, PZ), 0.12, 'tcBlack', { noCollide: true }); // the goggle strap
     }
     const zones = [
       { shape: 'zone', mat: 'tcSnow', c: v3(-19, 0.004, -48), h: v3(26, 0, 8) },

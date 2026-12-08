@@ -2058,18 +2058,23 @@ function mats() {
       (x, W, H) => {
         x.fillStyle = '#b3170d';
         x.fillRect(0, 0, W, H);
-        x.fillStyle = 'rgba(0,0,0,0.55)';
+        // buffalo check, as Mr More's shirt in the O4 flight (2:09-2:12): red and black squares, black where the bands cross
+        x.fillStyle = 'rgba(8,4,4,0.62)';
         for (let i = 0; i < 4; i++) {
           x.fillRect(i * 32, 0, 16, H);
           x.fillRect(0, i * 32, W, 16);
         }
+        x.fillStyle = 'rgba(0,0,0,0.12)';
+        for (let i = 0; i < W; i += 4) x.fillRect(i, 0, 1, H);
       },
-      2,
-      2
+      1.5,
+      1.5
     );
     // ---- the HD rebuild (owner, 2026-12-08): the saw room's taped wall, dark red girders, office glass and fittings, more Canadiana
     for (const [k, c, o] of [
       ['tcGirder', 0x5b1e20, { roughness: 0.55, metalness: 0.35 }],
+      ['tcHairBlond', 0xc9ae7c, { roughness: 0.9 }],
+      ['tcBootTan', 0x9a7550, { roughness: 0.85 }],
       ['tcMatGrey', 0x5d6064, { roughness: 1 }],
       ['tcVinyl', 0x8fb7c9, { roughness: 0.4 }],
       ['tcSticker', 0xf2c41c, { roughness: 0.6 }],
