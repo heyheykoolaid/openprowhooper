@@ -394,6 +394,7 @@ document.addEventListener('click', e => {
   if (a === 'controls') openControls();
   if (a === 'tricks') openTricks();
   if (a === 'rules') show('#rulesScreen');
+  if (a === 'school') fsOpen();
   if (a === 'resume') resume();
   if (a === 'menu') {
     procFlight(telCapture('menu'));

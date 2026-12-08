@@ -8,7 +8,7 @@ const C = new Function('S', 'window', 'env', 'esc', `const detector = new Proxy(
 const W = S.buildPlayground(), orig = S.TrickDetector.prototype.update;
 S.TrickDetector.prototype.update = function (...a) { const r = orig.apply(this, a); env.detector = this; C.coachCollect(); return r; };
 let ok = 0, n = 0; const bad = [];
-const names = MV.tricks.filter(t => C.coachPlan(t));
+const names = MV.tricks.filter(t => C.coachPlan(t) && !C.coachPlan(t).steps.some(st => st.lap)); // a lap (Orbits) is only ever the game's own call
 for (const name of names) for (let seed = 1; seed <= 3; seed++) {
   Object.assign(C.coach, { toks: [], passes: [], seenTok: new Map(), seenPass: new Map() });
   const m = MV.make(name, W, seed * 7919, { wobble: 0 }); if (!m) continue; MV.detect(m, W, 0);
