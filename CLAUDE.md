@@ -2722,4 +2722,8 @@ z -13.5) at x -26, the rink x -4..12, z -34.4..-20.4, columns `TC_COLS`, girders
 Blocks built in draft 3's frame are carried whole by **`place(T, ry, fn)`** (every object `fn` makes: prims, looks, over/unders, rounds,
 gaps, lights, wall normals; `rigid(from, to, ry)` makes T; the glass offices use the non-rigid `squeeze`), so draft-3 numbers inside those
 blocks are in the old frame. Spawn (-8, -1.5), the pilot at (-12.5, -1.5). docs/tc-warehouse-plan.png is drawn from the built map's colliders
-(/tmp script, not in the repo: every prim's box from above). Check shots also `tc-booth`, `tc-bay`, `tc-showroom`, `tc-print`.
+(/tmp script, not in the repo: every prim's box from above). Check shots also `tc-booth`, `tc-bay`, `tc-showroom`, `tc-print`. **The rack corner is open behind** (bob, 2026-12-08 afternoon, after Warehouse Whooping 5:20-5:23 / 6:00-6:03: "not a door … no
+door, no wall"): the rack and passage stand 1.4 m (`G`) off the bay's east wall, no teal door, a 1.4 m aisle behind open to the roof (gap
+`Behind the Rack`). **Curved desks** (reception, showroom counter) are drawn as smooth arcs: vis shape `arcwall` { c, r0, r1, t0, t1, y0,
+y1, ry } (worldview.js; `place` and `moveObject` turn its `ry`), made by `arcDesk`, colliding as hidden boxes. Shots `tc-aisle`,
+`tc-rackcorner`, `tc-desk`.

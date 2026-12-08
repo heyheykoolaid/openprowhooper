@@ -2178,3 +2178,15 @@ docs/tc-warehouse-plan.png is now drawn from the BUILT map's colliders, not by h
 Rack Doorway Shelf now takes every pool trick). **Not flown by hand.**
 **Open**: sizes of rooms the flight never fully saw (the showroom's south edge, the print room) are within a metre or two; bob or TC More
 can mark up the plan; the lobby ceiling raise is still open.
+
+## 2026-12-08 (afternoon): TC Warehouse: the rack corner is open behind, the curved desks are smooth (bob)
+bob, with a screenshot of the rack corner passage: "the shelfing looks like it forms a door, and i referred it to a door, but it's not a
+door, and has an open space on the other side of it … he has a whole line that goes over and through that spot. there's no door, no wall"
+(Warehouse Whooping, 5:20-5:23 and 6:00-6:03: over the tubes on the rack's top shelf, down behind it between the rack's back and a white
+block wall, and back out through the wooden opening into the hall). **Built**: the rack and the passage stand 1.4 m off the bay's east
+wall; the teal door is gone; behind them a 1.4 m aisle open to the roof runs the rack's length and opens at its south end (gap `Behind the
+Rack`, "Through the Aisle Behind the Rack"); the block bump-out comes forward to stay in line with the rack's front; a fire sign on the
+aisle's wall. Then: "the game has issues with curved desks and has made tons of squares": the lobby's reception desk and the showroom's
+curved counter are drawn as smooth arcs (vis shape `arcwall`: a ring sector extruded up, turned by `ry`; `arcDesk` in buildTCWarehouse);
+hidden boxes still do the colliding. **Open**: the teal-framed doorway seen from inside the aisle at 5:22.4 (into a lit room) is not
+built; ask bob whether it is a real opening.
