@@ -8996,6 +8996,7 @@
     'Dark Room Door': 'Into the Dark Room',
     'Grey Hall Door': 'Into the Grey Hall',
     'Rack Corner Doorway': 'Through the Rack Corner Doorway',
+    'Behind the Rack': 'Through the Aisle Behind the Rack',
     'Lobby Cube Low': 'Through the Lobby Cube',
     'Lobby Cube High': 'Through the Upper Lobby Cube',
     'Lobby Cube Middle': 'Up Through the Lobby Cubes',

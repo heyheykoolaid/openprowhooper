@@ -6019,6 +6019,13 @@
         n.ry = (v.ry || 0) + ry;
         n.s = (v.s || 1) * s;
       }
+      if (v.shape === 'arcwall') {
+        n.ry = (v.ry || 0) + ry;
+        n.r0 = v.r0 * s;
+        n.r1 = v.r1 * s;
+        n.y0 = Y(v.y0);
+        n.y1 = Y(v.y1);
+      }
       return n;
     });
     if (o.obstacle)
@@ -10337,6 +10344,26 @@
     };
     // move everything a block builds: T maps a point of draft 3's frame to its draft-4 place (sizes kept), ry turns it about the
     // vertical. Signs and tubes turn with it. Most blocks are rigid; the glass offices are squeezed front to back (see `squeeze`).
+    // a curved desk round (cx, cz) at radius r, from angle a0 to a1 (a point is (cx + sin a r, cz - cos a r)), d deep and h high,
+    // with an optional top of its own material and depth: drawn as smooth arcs (vis 'arcwall'), colliding as hidden boxes
+    const arcDesk = (o, cx, cz, r, a0, a1, d, h, mat, topMat, topD) => {
+      const ext = 0.3 / r,
+        A0 = a0 - ext / 2,
+        A1 = a1 + ext / 2,
+        t0 = Math.PI / 2 - A1,
+        t1 = Math.PI / 2 - A0,
+        hide = { noSurvey: true, noDraw: true },
+        n = Math.max(3, Math.ceil(((A1 - A0) * r) / 0.4));
+      o.vis.push({ shape: 'arcwall', c: v3(cx, 0, cz), r0: r - d / 2, r1: r + d / 2, t0, t1, y0: 0, y1: h, mat });
+      if (topMat)
+        o.vis.push({ shape: 'arcwall', c: v3(cx, 0, cz), r0: r - topD / 2, r1: r + topD / 2, t0, t1, y0: h, y1: h + 0.06, mat: topMat });
+      const w = ((A1 - A0) * r) / n / 2 + 0.02;
+      for (let k = 0; k < n; k++) {
+        const a = A0 + ((k + 0.5) / n) * (A1 - A0);
+        const H = topMat ? h + 0.06 : h;
+        box(o, v3(cx + Math.sin(a) * r, H / 2, cz - Math.cos(a) * r), v3(w, H / 2, d / 2), mat, a, 0, 0, hide);
+      }
+    };
     const place = (T, ry, fn) => {
       const n0 = K.objs.length;
       fn();
@@ -10363,7 +10390,7 @@
           if (v.a) n.a = T(v.a);
           if (v.b) n.b = T(v.b);
           if (v.euler) n.euler = [v.euler[0], v.euler[1] + ry, v.euler[2]];
-          if (v.shape === 'sign') n.ry = (v.ry || 0) + ry;
+          if (v.shape === 'sign' || v.shape === 'arcwall') n.ry = (v.ry || 0) + ry;
           if (v.shape === 'tube' && quarter) n.axis = v.axis === 'x' ? 'z' : 'x';
           if (v.shape === 'holeplate' && quarter) n.axis = v.axis === 'x' ? 'z' : 'x';
           return n;
@@ -10447,13 +10474,17 @@
       // a fire sign and an extinguisher on the block to the right. Draft 4: the wall it stands on is the grey-mat bay's east wall
       // (the kitchen and first aid behind it), so the whole corner is turned half round onto it (`RDT`).
       place(RDT, Math.PI, () => {
-        const RD = { x0: HX0, x1: -29.6, z0: -13.15, z1: -11.95, top: 2.12, rx0: -31.85, rx1: -29.65 },
+        // bob, 2026-12-08, after Warehouse Whooping (5:20-5:23, 6:00-6:03): "it's not a door, and has an open space on the other
+        // side of it … there's no door, no wall". The rack stands G off the wall with an aisle behind it, open to the roof: a line
+        // goes over the tubes, drops into the aisle and back out through the passage (or out the aisle's far end).
+        const G = 1.4,
+          RD = { x0: HX0 + G, x1: -29.6 + G, z0: -13.15, z1: -11.95, top: 2.12, rx0: -31.85 + G, rx1: -29.65 + G },
           DZ = -7.4,
           M = z => DZ - 12.55 - z,
           rk = O('Rack Corner', 'deco'),
           bump = O('Block Bump-out', 'wall', { wallNormal: v3(1, 0, 0) });
         // the block bump-out the doorway is set into (right of it), full height
-        box(bump, v3((RD.x0 + RD.x1) / 2, H / 2, M((RD.z1 - 8.9) / 2)), v3((RD.x1 - RD.x0) / 2, H / 2, (-8.9 - RD.z1) / 2), 'tcDrywall');
+        box(bump, v3((HX0 + RD.x1) / 2, H / 2, M((RD.z1 - 8.9) / 2)), v3((RD.x1 - HX0) / 2, H / 2, (-8.9 - RD.z1) / 2), 'tcDrywall');
         // the rack run: three bays along the west wall, then the doorway bay
         const RZ = [-19.5, -17.4, -15.3, RD.z0 - 0.05];
         for (const z of RZ) for (const x of [RD.rx0, RD.rx1]) box(rk, v3(x, 1.7, M(z)), v3(0.045, 1.7, 0.045), 'tcTeal', 0, 0, 0, trim);
@@ -10573,13 +10604,11 @@
         sign(tb, v3(RD.x1 + 0.012, 1.85, M(RD.z1 + 1.25)), 0.3, 0.3, 'e', 'tcSignFire');
         pipe(tb, v3(RD.x1 + 0.1, 0.55, M(RD.z1 + 1.65)), v3(RD.x1 + 0.1, 1.05, M(RD.z1 + 1.65)), 0.07, 'tcForkRed', seen);
         box(tb, v3(RD.x1 + 0.02, 1.0, M(RD.z1 + 1.65)), v3(0.02, 0.06, 0.04), 'tcBlack', 0, 0, 0, seen);
-        // the teal door itself, shut, at the back of the passage; then along the bump-out toward the kitchen: the AED, a white glass cabinet and a dark window
-        const td = O('Teal Door', 'deco');
-        box(td, v3(HX0 + 0.03, 1.02, DZ), v3(0.03, 1.02, 0.45), 'tcTeal', 0, 0, 0, seen);
-        box(td, v3(HX0 + 0.065, 1.5, DZ), v3(0.005, 0.16, 0.12), 'tcGlassF', 0, 0, 0, dec);
-        box(td, v3(HX0 + 0.08, 1.0, DZ - 0.33), v3(0.03, 0.02, 0.06), 'tcSteel', 0, 0, 0, seen);
-        for (const s of [-1, 1]) box(td, v3(HX0 + 0.04, 1.06, DZ + s * 0.5), v3(0.04, 1.06, 0.04), 'tcTeal', 0, 0, 0, seen);
-        box(td, v3(HX0 + 0.04, 2.1, DZ), v3(0.04, 0.04, 0.54), 'tcTeal', 0, 0, 0, seen);
+        // behind the rack: the aisle along the wall, open at its far end and to the roof (no door at the back of the passage)
+        O('Behind the Rack', 'gap', {
+          gap: { c: v3((HX0 + RD.rx0) / 2, 1.7, M(RZ[0] + 0.1)), n: v3(0, 0, 1), hu: (RD.rx0 - HX0) / 2 - 0.12, hv: 1.6, u: v3(1, 0, 0) }
+        });
+        sign(tb, v3(HX0 + 0.012, 1.7, M(-15.2)), 0.3, 0.3, 'e', 'tcSignFire');
         const ew = O('Eye Wash Corner', 'deco');
         box(ew, v3(RD.x1 + 0.05, 1.75, -10.7), v3(0.05, 0.12, 0.1), 'tcForkRed', 0, 0, 0, seen);
         box(ew, v3(HX0 + 0.2, 0.75, -11.5), v3(0.2, 0.75, 0.33), 'tcWhite');
@@ -10927,7 +10956,7 @@
       });
       const gf = O('Green Door Frame', 'deco');
       frame(gf, 'z', XK + T / 2, 15.5, 0.9, 2.03, 'tcDoorGreen');
-      // first aid, behind the teal door: a counter, the AED, a cot
+      // first aid, behind the bay's east wall: a counter, the AED, a cot
       const fa = O('First Aid Room', 'deco');
       box(fa, v3(-18, 0.45, 11.45), v3(1.6, 0.45, 0.35), 'tcWhite');
       box(fa, v3(-15.36, 1.5, 9), v3(0.06, 0.25, 0.2), 'tcBulbG', 0, 0, 0, trim);
@@ -11006,12 +11035,9 @@
         const rd = O('Reception Desk', 'deco'),
           rcx = -42,
           rcz = 13.6;
-        for (let k = 0; k < 9; k++) {
-          const a = -0.9 + (k / 8) * 1.8,
-            r = 2.2;
-          box(rd, v3(rcx + Math.sin(a) * r, 0.55, rcz + 1.4 - Math.cos(a) * r + 2.2), v3(0.28, 0.55, 0.14), 'tcWoodgrain', a, 0, 0, trim);
-          box(rd, v3(rcx + Math.sin(a) * r, 1.13, rcz + 1.4 - Math.cos(a) * r + 2.2), v3(0.3, 0.03, 0.2), 'tcWhite', a, 0, 0, trim);
-        }
+        // bob, 2026-12-08: "the game has issues with curved desks and has made tons of squares": drawn as one smooth arc
+        // (`arcDesk`); the boxes underneath only collide
+        arcDesk(rd, rcx, rcz + 3.6, 2.2, -0.9, 0.9, 0.28, 1.1, 'tcWoodgrain', 'tcWhite', 0.4);
         sign(rd, v3(-40.2, 1.75, 12 + T / 2 + 0.02), 2.6, 0.84, 's', 'tcSignLobby');
         sign(rd, v3(-42.25, 1.75, 12 + T / 2 + 0.02), 1.0, 0.5, 's', 'tcFlagCA'); // beside the lobby sign, not over it
         const pb = O('Photo Board', 'deco');
@@ -11063,10 +11089,7 @@
       sign(sr, v3(XE - 0.03, 1.75, 15), 8, 1.3, 'w', 'tcPhoto');
       box(sr, v3(XE - 0.02, 0.5, 15), v3(0.02, 0.5, 4.3), 'tcWoodgrain', 0, 0, 0, trim);
       pipe(sr, v3(23, 0, 12.5), v3(23, OH, 12.5), 0.25, 'tcOffice');
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 5) * 1.4;
-        box(sr, v3(21.8 + Math.sin(a) * 1.4, 0.5, 18.4 - Math.cos(a) * 1.4), v3(0.3, 0.5, 0.12), 'tcWoodgrain', a, 0, 0, trim);
-      }
+      arcDesk(sr, 21.8, 18.4, 1.4, 0, 1.4, 0.24, 1.0, 'tcWoodgrain');
       box(sr, v3(22.6, 1.4, 10 + T + 0.04), v3(1.0, 0.58, 0.03), 'tcTV', 0, 0, 0, trim);
       sign(sr, v3(XR - 0.02, 2.4, 15), 1.6, 0.35, 'w', 'tcSignExhib');
       for (const z of [12, 18]) pipe(sr, v3(20.5, OH - 0.02, z), v3(31.5, OH - 0.02, z), 0.02, 'tcBlack', seen);
@@ -11344,7 +11367,7 @@
       place(RDT, Math.PI, () => {
         const wr = O('Wreath', 'deco', { float: true });
         for (let i = 0; i < 12; i++)
-          K.ball(wr, v3(-29.4, 2.85 + Math.sin(i * 0.5236) * 0.24, -10.6 + Math.cos(i * 0.5236) * 0.24), 0.07, 'tcPine', seen);
+          K.ball(wr, v3(-28.0, 2.85 + Math.sin(i * 0.5236) * 0.24, -10.6 + Math.cos(i * 0.5236) * 0.24), 0.07, 'tcPine', seen);
       });
     }
     // winter at the open dock door: a drift blown in, snowbanks, a snowman and an inukshuk on the apron (built at draft 3's door)

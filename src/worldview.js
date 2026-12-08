@@ -2680,7 +2680,19 @@ function visMesh(v, art) {
     m = new THREE.Mesh(new THREE.CylinderGeometry(v.r, v.r, v.h, 24, 1, true, v.ang - v.span / 2, v.span), MAT[v.mat]);
     m.position.set(v.c.x, v.c.y, v.c.z);
   } // a decal on a round trunk: a patch of its curve, the picture once across it
-  else if (v.shape === 'tube') {
+  else if (v.shape === 'arcwall') {
+    // a curved wall or desk: a ring sector r0..r1 from angle t0 to t1 (x = r cos t, z = -r sin t), y0..y1, turned by ry
+    const sh = new THREE.Shape(),
+      seg = Math.max(12, Math.ceil(((v.t1 - v.t0) * v.r1) / 0.05));
+    sh.absarc(0, 0, v.r1, v.t0, v.t1, false);
+    sh.absarc(0, 0, v.r0, v.t1, v.t0, true);
+    sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: v.y1 - v.y0, bevelEnabled: false, curveSegments: seg });
+    g.rotateX(-Math.PI / 2);
+    m = new THREE.Mesh(g, MAT[v.mat] || MAT.concrete);
+    m.position.set(v.c.x, v.y0, v.c.z);
+    m.rotation.y = v.ry || 0;
+  } else if (v.shape === 'tube') {
     // an open tube lying along x or z, both faces drawn (TC Warehouse's sonotube)
     m = new THREE.Mesh(new THREE.CylinderGeometry(v.r, v.r, v.l, 40, 1, true), MAT[v.mat] || MAT.concrete);
     m.rotation.set(v.axis === 'x' ? 0 : Math.PI / 2, 0, v.axis === 'x' ? Math.PI / 2 : 0);
