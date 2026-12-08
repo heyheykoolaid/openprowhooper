@@ -2710,3 +2710,16 @@ offices are the Penalty Box, the Cabin, Cabane à Sucre and the Curling Club (pr
 106/106, floatcheck 0, clipcheck 0; test/maps.js (gaps by name, the beams and shelf, the bot's Powerloops). Check shots
 `tools/map_thumbs.py --extra --only=tc --map=tcwarehouse` (`tc-hall`, `-doorway`, `-doorway2`, `-beams`, `-forklift`, `-wooden`, `-saw`,
 `-rink`, `-lobby`, `-office`, `-paint`, `-snow`, `-top`). **Not flown by hand.**
+**Draft 4, the same night: this supersedes every position above** (bob: "recheck everything … new mapping techniques"; docs/warehouse-plan.json
+draft 4, docs/DESIGN-LOG.md). The layout comes from a structure-from-motion reconstruction (pycolmap) of the HD flight, scaled by the office
+ceiling's 0.61 m tiles (6.5 m a model unit), checked against the older flights and TC More's photos. Consts at the top of `buildTCWarehouse`:
+hall x `XW` -31..`XT` 15, z `ZN` -40..`ZS` 7 (roof 7.6 m), the taped Saw Room Wall at x 15 with the saw room (z -40..`ZP` -14) and the paint room
+(z -14..`ZL` 0) east of it to `XE` 32; print room x 15..`XL` 22, z 0..7; lobby x 22..32, z 0..10 and showroom (z 10..20, from `XR` 20); offices
+x `XK` -21..20, z 7..`ZO` 23 (cubicles and back office to `ZC0` 13.5, the corridor to `ZC1` 16.5, the glass offices and dark room south of it);
+the bay x -31..-21, z 7..`ZB` 20.5 (grey mat, cubby shelving on its west wall, the rack corner doorway on its east wall, the green kitchen door
+at z 15.5). The dock door is at x -20 in the north wall, the pallet rack along the west wall, the black booth (orange LED base, doorway at
+z -13.5) at x -26, the rink x -4..12, z -34.4..-20.4, columns `TC_COLS`, girders at x -23, -11, 1, 13 (and 21.5, 27 over the saw room).
+Blocks built in draft 3's frame are carried whole by **`place(T, ry, fn)`** (every object `fn` makes: prims, looks, over/unders, rounds,
+gaps, lights, wall normals; `rigid(from, to, ry)` makes T; the glass offices use the non-rigid `squeeze`), so draft-3 numbers inside those
+blocks are in the old frame. Spawn (-8, -1.5), the pilot at (-12.5, -1.5). docs/tc-warehouse-plan.png is drawn from the built map's colliders
+(/tmp script, not in the repo: every prim's box from above). Check shots also `tc-booth`, `tc-bay`, `tc-showroom`, `tc-print`.

@@ -8905,7 +8905,7 @@
       'Flag Line': [],
       'Dust Pipe Arch': [],
       'Roof Beam': [],
-      'Rack Doorway Shelf': ['Matty Flip', 'Split S', 'Matty 360', 'Immelmann']
+      'Rack Doorway Shelf': []
     },
     'warehouse': { 'Rack Beam': [], 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
     'ship': { 'Sawhorse Barricade': [], 'Lifeboat': [], 'Crime Scene Tape': [] },

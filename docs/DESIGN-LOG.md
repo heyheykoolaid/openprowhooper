@@ -2150,3 +2150,31 @@ stove, plaid armchair and rug, log pile, antlers, crossed snowshoes), **Cabane Ã
 pan, pancakes, a maple leaf rug) and **Curling Club** (a strip of sheet with stones, brooms, toque pegs, a coffee bar with the
 double-doubles and a loonie jar), a name board over each door. **Open**: whether bob wants the lobby ceiling raised so the cubes can be
 flown over.
+
+## 2026-12-08 (night): TC Warehouse, draft 4: the whole shop re-placed from a 3D reconstruction (bob)
+**Asked** (bob, relayed): "compiling all of the videos i've provided, can you recheck everything, and even consider new mapping techniques,
+research the web for other methods that have been used, use all the math, do the magic"; the goal: "We want TC more to look at this map and
+be like, 'wow! it's my flying spot!'". Then TC More sent photos of the shop.
+**Method chosen**: structure from motion (COLMAP, through pycolmap) on frames of the HD walk-through, which gives the camera's path through
+the shop and a sparse 3D point cloud in one frame, so rooms are placed against each other rather than guessed from the flying order (draft
+3's weakness: no top-down view existed). Scale from the office ceiling's 2 ft (0.61 m) tiles, measured by an FFT: 6.5 m per model unit.
+Walls, doors and rooms were read off the point cloud from above and the camera path, then checked against the three older flights and
+TC More's photos. The plan drawing was posted to bob before the rebuild (plan-draft4-from-3d.png in the project files).
+**What moved** (draft 3 -> draft 4): the hall is x -31..15, z -40..7 with the dock at its north-west (x -20); the saw room and paint room
+are one block east of the taped wall (x 15..32, z -40..0, the paint room the south part); the print room, lobby and showroom are along the
+south-east (x 15..32, z 0..20), the lobby at the far end from the dock as bob said; the offices run along the south (x -21..20, z 7..23):
+cubicles, back office, the corridor with the lateral files and the glass offices (Penalty Box, Cabin, Cabane Ã  Sucre, Curling Club) off it;
+a **bay** at the south-west (x -31..-21, z 7..20.5) with the grey floor mat and a **cubby shelving aisle** on its west wall (both from TC
+More's photos); **the rack corner doorway** now stands on the bay's east wall, the teal door at its back and the kitchenette's green door
+5 m along (the place bob said was off); a **black booth** with an orange LED base on the hall's west side (from the photos); the pallet
+rack along the west wall by the dock; the rink, crates, benches, Wooden Doorway, beams and columns re-spaced to the new hall (six roof
+girders now, columns on the reconstructed grid). Everything kept its name, helpers and gaps; a few gaps with rooms that no longer exist
+were removed (First Aid Door, Back Passage Door, Back Hall Door, Kitchen Doorway, Grey Hall Door) and new ones added (Black Booth Door,
+Showroom Side Doors, Back Office Door, Dark Room Door, Print Room Door).
+**How it was built**: a `place(T, ry, fn)` helper moves every object a block makes (colliders, looks, over/unders, gaps, lights, wall
+normals) by a rigid move, so the rooms were carried over whole; the glass offices are squeezed in depth to fit the corridor.
+docs/tc-warehouse-plan.png is now drawn from the BUILT map's colliders, not by hand.
+**Checks**: gapcheck 106/106, floatcheck 0, clipcheck 0 / 0 / 0, test/maps.js, ice and every suite pass; K.W.A.D. spots re-checked (the
+Rack Doorway Shelf now takes every pool trick). **Not flown by hand.**
+**Open**: sizes of rooms the flight never fully saw (the showroom's south edge, the print room) are within a metre or two; bob or TC More
+can mark up the plan; the lobby ceiling raise is still open.
