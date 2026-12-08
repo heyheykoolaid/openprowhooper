@@ -1274,6 +1274,10 @@ First read (2026-12-07): only 6 tiles from 3 people in all label history (the pr
 pauses, 3 rough; in none of the 6 did the game call the whole labelled sequence (540 Half Matty after a Half Matty missed 3 times, one
 person). Not done: tools/witness-data.js still takes whole label spans where the game made no call.
 
+**Custom tricks** (owner, 2026-12-08; `hubCustomMoments`, `hubIsCustom` in hub.js, owner only): a Review Hub section listing every labelled
+moment (loaded shared flights, own kept runs) whose name is not a book trick (through `canonTrick`; variants and "not a trick" are not custom);
+opens like a Disagreements row, the pilots' names offered in the lists (`recapOfferSet`). Checked in a headless browser; not used by hand.
+
 **Review badges** (owner, 2026-11-20; `BADGE_TIERS` / `badgeHtml` / `badgesLoad` in hub.js, `badgeAdd` / `reviewMoments` in
 tools/dropoff-worker.mjs, tools/badges.js, test/badges.js): a pixel Skittle next to a pilot's name by reviews made: 25 Red, 50 Orange,
 100 Yellow, 250 Green, 500 Purple, 1000 Taste the Rainbow (a striped Skittle that shimmers). One review per decided moment sent (✓,

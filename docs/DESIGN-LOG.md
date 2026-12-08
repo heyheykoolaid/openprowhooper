@@ -2240,3 +2240,11 @@ Cubes, a Power Roll, a Vanny Roll and loses two Vanny Rolls in a chain of them (
 toasty Stall 540 Half Matty Rewind. Bench 96.6 % unchanged. Still missed on birdy's flight: a Split S that yawed back after the pull, one
 with a hit (bump), a Trippy Spin that ended in a crash, a messy Juicy Flick (called Stellar Eject Roll), a Trippy Switch (called Trippy Spin).
 Not done: the other rules that read the body's up.y as "upright" (most of them) do not use the picture yet.
+
+## 2026-12-08: a Review Hub section for custom tricks (bob: "a mode just for me in the review section to review custom labelled tricks")
+Read as: tricks someone named that the book does not have (the `custom` labels, e.g. toasty's "Dolphin Dive 360"). The hub's new
+**Custom tricks** section (owner only, the same `ghMenus()` gate as Flight School) lists every moment in the loaded shared flights' labels
+(the last few days the desk reads) and in his own kept runs where a label names such a trick, newest first, with who named it and whether
+others said something else (disputed). A row opens like a Disagreements row: the names pilots gave are on the timeline and in the "it was…"
+lists, so he can ✓ the name, pick the book trick it really was, or say not a trick; his answer is an ordinary reviewer label. Open: whether
+he also wanted every hand-added label of book tricks (Per trick and Disagreements already cover those), and older flights than the desk loads.

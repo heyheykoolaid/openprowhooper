@@ -40,6 +40,12 @@ const HUB_SECS = [
     hint: "Moments where pilots' labels do not agree. Each answer is shown; yours is pooled with theirs (the hub never picks a winner)."
   },
   {
+    id: 'custom',
+    name: 'Custom tricks',
+    who: 'owner',
+    hint: "Every moment in the shared flights' labels (and your own runs) where someone named a trick the book does not have. Open one to confirm the name, pick the book trick it really was, or say it was not a trick."
+  },
+  {
     id: 'trick',
     name: 'Per trick',
     who: 'owner',
@@ -502,6 +508,7 @@ function hubItems(sec) {
   if (sec === 'answers') out.push(...answersItems());
   if (sec === 'disagree') for (const d of hubDisagreements()) out.push(d);
   if (sec === 'trick' && HUB.trick) for (const d of hubTrickMoments(HUB.trick)) out.push(d);
+  if (sec === 'custom') for (const d of hubCustomMoments()) out.push(d);
   return out;
 }
 // moments in the shared flights' labels: { flight, a, b, says: Map(by → actual) }
@@ -598,6 +605,48 @@ function hubTrickMoments(name) {
   }
   return out;
 }
+// Custom tricks (owner, 2026-12-08: "a mode just for me in the review section to review custom labelled tricks"): every moment where a
+// label names a trick the book does not have (a pilot's own name: `custom` labels, or old names that are not book tricks any more).
+// Opened like a Disagreements row: the names pilots gave are offered in the player's lists, so the owner can ✓ a name, pick the book
+// trick it really was, or say not a trick. Read through `canonTrick`, so a renamed book trick is never "custom".
+function hubBookSet() {
+  return new Set(
+    [...ALL_TRICKS().map(t => nameOf(t)), ...RECAP_VARIANTS, 'not a trick', 'unknown', 'unlabelled'].map(n => String(n).toLowerCase())
+  );
+}
+const hubIsCustom = (n, book) => !!n && !book.has(String(S.canonTrick(String(n))).toLowerCase());
+function hubCustomMoments() {
+  const book = hubBookSet(),
+    out = [];
+  for (const m of hubMoments()) {
+    const vals = [...m.says.values()],
+      cus = [...new Set(vals.filter(v => hubIsCustom(v, book)))];
+    if (!cus.length) continue;
+    const named = [...m.says].filter(([, a]) => cus.includes(a)).map(([w]) => w);
+    const others = vals.filter(v => !cus.includes(v)).length,
+      st = others ? 'disputed' : m.says.size >= 3 ? 'agreed' : `named by ${named.join(', ')}`;
+    const d = hubMomentItem(m, `custom:${m.flight}@${m.b.toFixed(1)}`, `${cus.join(' / ')} · ${st}`);
+    if (d) out.push(d);
+  }
+  for (const r of HUB.mine || []) {
+    const ev = r.mine ? r.events || [] : hubFromLabels(r).events;
+    for (const e of ev) {
+      const n = e.verdict === 'no' ? e.actual : e.verdict === 'yes' ? e.name : null;
+      if (!hubIsCustom(n, book) || !Number.isFinite(e.t)) continue;
+      out.push({
+        key: `custom:mine:${r.run || r.id}@${e.t.toFixed(1)}`,
+        title: `${n} · your own run`,
+        sub: `${hubMapT(r.map)} · ${hubAgo(r.at || Date.parse(r.started))}`,
+        map: r.map,
+        pilot: (pilotName() || '').toLowerCase(),
+        tricks: [n],
+        at: r.at,
+        open: () => hubOpenMine(r, e.t)
+      });
+    }
+  }
+  return out.sort((a, b) => (b.at || 0) - (a.at || 0));
+}
 
 // ---- filters (the same bar on every list)
 function hubFilter(items) {
@@ -644,7 +693,7 @@ async function hubLoad(sec) {
   HUB.busy[sec] = true;
   HUB.msg[sec] = '';
   try {
-    if (sec === 'mine' || sec === 'trick') {
+    if (sec === 'mine' || sec === 'trick' || sec === 'custom') {
       await hubKeepRun();
       await hubLoadMine();
     }
@@ -652,7 +701,7 @@ async function hubLoad(sec) {
       await lbLoad(lbToday());
       if (!LB.runs) HUB.msg.board = LB.msg || 'The board could not be reached.';
     }
-    if (sec === 'queue' || (['flights', 'disagree', 'trick', 'viewer'].includes(sec) && hubOwner())) {
+    if (sec === 'queue' || (['flights', 'disagree', 'trick', 'custom', 'viewer'].includes(sec) && hubOwner())) {
       if (!deskVia())
         HUB.msg[sec] = hubOwner()
           ? 'Save your owner key in Options → Owner.'
@@ -693,7 +742,7 @@ function hubOpen(sec) {
 function hubCount(id) {
   if (id === 'answers') return null;
   if (id === 'bot' || id === 'feedback' || id === 'trick' || id === 'viewer') return id === 'feedback' && desk.fb ? desk.fb.length : null;
-  if ((id === 'queue' || id === 'flights' || id === 'disagree') && !desk.list) return null;
+  if ((id === 'queue' || id === 'flights' || id === 'disagree' || id === 'custom') && !desk.list) return null;
   if (id === 'mine' && !HUB.mine) return null;
   if (id === 'board' && !LB.runs) return null;
   if (id === 'community' && !Object.keys(JG.byMap).length) return null;
@@ -793,8 +842,9 @@ async function hubOpenItem(list, k) {
     return;
   }
   const guestSec =
-    (['board', 'queue', 'flights', 'community', 'disagree', 'trick', 'viewer'].includes(HUB.sec) &&
-      !String(it.key).startsWith('trick:mine:')) ||
+    (['board', 'queue', 'flights', 'community', 'disagree', 'trick', 'custom', 'viewer'].includes(HUB.sec) &&
+      !String(it.key).startsWith('trick:mine:') &&
+      !String(it.key).startsWith('custom:mine:')) ||
     !!it.guest;
   if (it.map && S.MAPS[it.map] && (it.map !== MAP_ID || (guestSec && MAP_EDITS))) {
     hubReloadTo(it.map, HUB.sec, it.key);
@@ -1095,7 +1145,7 @@ setTimeout(async () => {
   if (!hubSecs().some(s => s.id === P.sec)) return;
   hubOpen(P.sec);
   await hubLoad(P.sec);
-  if (P.sec === 'queue' || P.sec === 'flights' || P.sec === 'disagree' || P.sec === 'viewer')
+  if (P.sec === 'queue' || P.sec === 'flights' || P.sec === 'disagree' || P.sec === 'custom' || P.sec === 'viewer')
     await deskDetails(P.sec === 'viewer' ? 120 : 60);
   const L = P.sec === 'answers' ? hubItems(P.sec) : hubFilter(hubItems(P.sec)),
     k = L.findIndex(it => it.key === P.key);
