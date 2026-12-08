@@ -4,7 +4,7 @@
 Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's Pro Whooper (TPW) trick library.
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
-`menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
+`menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
 `mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
@@ -1158,6 +1158,21 @@ re-checked 7 times a second and only rewritten when it changed (`box.__h`; rewri
 menu's device note (`updateMenuDevice`, every 2 s).
 **Worker fix** (same day): the detector's `reset()` gave the page copy fresh `crossLog` / `passes` arrays, so with the worker on
 the "what counted" list and the combo timer's pass resets went quiet after the first reset; they are re-pointed at the mirror.
+
+## Flight School (owner, 2026-12-08: "refocus training into its own mode, to teach the basic tricks", "a friendly and fun experience for beginners"; src/flightschool.js after coach.js, `FS_LESSONS`, `fsOpen`, `fsStart`, `window.__pw.fs`; test/flightschool.js)
+Main menu → **🎓 Flight School** (also Training ▸), for every pilot: nine lessons in order (Yaw Spin, Flip, Roll, Powerloop, Split S,
+Matty Flip, Orbits, Inverted Yaw Spin, Barani), each opened by passing the one before (`fsOpenAt`; "Already a pilot? Open every
+lesson" sets `all`), progress in `store 'fsProg'` { passed: { name: time }, all } (this browser only; nothing sent). A lesson is Train's
+drill (coachStart in the Training Room, the game's own call decides, ghost / slow motion after misses) with `coach.school` set
+(`fsLessonOf`, from `store 'fsLesson'`, used up once read), which swaps in Flight School's panel (`fsPanel`: lesson n of 9, stars for the
+streak, the lesson's line, 2-4 steps and a tip, all hand-written in `FS_LESSONS`), its verdict words (`fsVerdict`: varied cheers, "THAT
+WAS A ROLL!", crashes "how everyone learns") and, at 3 landed in a row, a card with confetti and the next lesson (`fsCard`, `fsPass`; a
+graduation card after the last). The spins start from a hover and the open-air lessons at 3 m/s at most (`start: 'hover'`, `coachEntry`);
+Orbits starts hovering 2.4 m from the Big Pole, facing it. "All lessons" opens the screen in the room; Back / Esc there goes home.
+The HUD title reads FLIGHT SCHOOL. **Orbits** got a bot flight (`orbit` in maneuvers.js: circling a pole facing it, roll and yaw the same
+way, then flying off; 20/20 in stress at every tilt) and a coach plan with one `lap` step (the step judge never passes it: only the call
+counts). `poleOf` takes a thick pole asked for by name (the Big Pole, r 0.3). Checked in a headless browser (menu, path, start, a miss, a
+pass with its card, next lesson, Orbits with its ghost, graduation, back home); **not flown by hand**. Train (Tricktionary 🎓) is unchanged.
 
 ## The Review Hub (src/hub.js; owner, 2026-11-20, from the draft he approved)
 Main menu → **Review Hub** (`#hubBtn`, a yellow dot when your last run has undecided calls or the board has runs you have not

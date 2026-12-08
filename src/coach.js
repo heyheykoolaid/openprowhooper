@@ -10,6 +10,12 @@
 // whether it really was one (Y / N); "I did it, the game missed it" (Q) adds it. Those are ordinary decided review labels
 // (recap events / flags), saved with the run. A failed try sends nothing (nothing undecided is a "no").
 const COACH_HAND = {
+  // a lap round a pole (Flight School, 2026-12-08): no step the judge can check, so only the game's own call of it counts
+  'Orbits': {
+    cross: '',
+    pole: true,
+    steps: [{ lap: true, text: 'Circle the pole while facing it: roll and yaw the same way, and keep it in the middle of the screen' }]
+  },
   'Maverick Loop': {
     cross: 'UOU',
     steps: [
@@ -290,6 +296,7 @@ function coachJudge(steps, t0, strictObj) {
     });
   for (; i < steps.length; i++) {
     const s = steps[i];
+    if (s.lap) break; // a lap is only ever the game's own call
     if (s.pass) {
       const c = coach.passes.find(c => c.kind === s.pass && c.t >= since - 0.3 && (obj == null || !strictObj || c.obj === obj));
       if (!c) {
@@ -602,7 +609,10 @@ function coachGoRoom(name) {
 function coachLeave(toTricks) {
   // back to the pilot's own map (the room is only for training)
   if (world.id !== ROOM) {
-    if (toTricks) {
+    if (toTricks === 'school') {
+      pause();
+      if (typeof fsOpen === 'function') fsOpen();
+    } else if (toTricks) {
       pause();
       openTricks();
     }
@@ -611,7 +621,8 @@ function coachLeave(toTricks) {
   const back = store.get('trainBack', 'moose');
   store.set('map', S.MAPS[back] && back !== ROOM ? back : 'moose');
   store.set('coachPending', null);
-  if (toTricks) store.set('tricksPending', true);
+  if (toTricks === 'school') store.set('fsPending', true);
+  else if (toTricks) store.set('tricksPending', true);
   mapGoLoad(S.MAPS[store.get('map', 'moose')].title);
 }
 setTimeout(() => {
@@ -625,6 +636,10 @@ setTimeout(() => {
   if (store.get('tricksPending', false)) {
     store.set('tricksPending', false);
     openTricks();
+  }
+  if (store.get('fsPending', false)) {
+    store.set('fsPending', false);
+    if (typeof fsOpen === 'function') fsOpen();
   }
 }, 1200);
 // owner, 2026-11-20: "you should always start in the air armed, and moving the sticks takes control". In the Training Room
@@ -680,6 +695,22 @@ function coachEntry(stn, bot) {
   else if (stn === 'gap' && gap) {
     y = gap.gap.c.y;
     v = cl(bv ?? 3, 2, 4);
+  } else if (stn === 'pole' && coach.name === 'Orbits') {
+    // Flight School's orbit: a hover 2.4 m from the pole, facing it (no run-up to manage)
+    const P = o && o.prims && o.prims.find(p => p.type === 'capsule');
+    if (P) {
+      const c = { x: (P.a.x + P.b.x) / 2, z: (P.a.z + P.b.z) / 2 };
+      return {
+        pos: { x: c.x - fw.x * 2.4, y: 1.6, z: c.z - fw.z * 2.4 },
+        q: S.qaxis(S.v3(0, 1, 0), yaw),
+        vel: { x: 0, y: 0, z: 0 },
+        w: { x: 0, y: 0, z: 0 },
+        thr: bot ? bot.thr : 0,
+        obj: name
+      };
+    }
+    y = 1.5;
+    v = 0;
   } else if (stn === 'pole') {
     y = 1.5;
     v = cl(bv ?? 3, 2, 5);
@@ -688,6 +719,11 @@ function coachEntry(stn, bot) {
     v = cl(bv ?? 4, 0, 6);
     back = 4;
     obj = 'open air';
+    // Flight School: a beginner starts slower (a hover for the spins, 3 m/s at most for the rest)
+    if (coach.school) {
+      v = coach.school.start === 'hover' ? 0 : Math.min(v, 3);
+      y = Math.max(y, 3);
+    }
   } else return null;
   return {
     pos: { x: sp.pos.x - fw.x * back, y, z: sp.pos.z - fw.z * back },
@@ -757,7 +793,7 @@ setInterval(() => {
     H.ck && st
       ? `<small>BACK BEFORE STEP ${n + 1} OF ${coach.steps.length}</small><b>${coachStepText(st, new Set())}</b><div class="cfBar"><em>move a stick to go · R: back to the start</em></div>`
       : E
-        ? `<small>READY · ROLLING START</small><b>${Math.hypot(E.vel.x, E.vel.z) < 0.5 ? `You start hovering ${E.pos.y.toFixed(1)} m up` : `You start at ${Math.hypot(E.vel.x, E.vel.z).toFixed(1)} m/s${E.obj !== 'open air' ? `, lined up on the ${esc(E.obj)}` : `, ${E.pos.y.toFixed(1)} m up`}`}</b>
+        ? `<small>READY · ${Math.hypot(E.vel.x, E.vel.z) < 0.5 ? 'HOVER START' : 'ROLLING START'}</small><b>${Math.hypot(E.vel.x, E.vel.z) < 0.5 ? `You start hovering ${E.pos.y.toFixed(1)} m up` : `You start at ${Math.hypot(E.vel.x, E.vel.z).toFixed(1)} m/s${E.obj !== 'open air' ? `, lined up on the ${esc(E.obj)}` : `, ${E.pos.y.toFixed(1)} m up`}`}</b>
       ${E.thr > 0.15 && !kb ? `<div class="cfSticks"><i class="${H.thrOk ? 'ok' : ''}">${H.thrOk ? '✓' : '○'} throttle ~${Math.round(E.thr * 100)}%</i></div>` : ''}<div class="cfBar"><i style="width:${pctN}%"></i><em>${E.thr > 0.15 && !kb ? 'set the throttle, or move a stick, to go' : 'move a stick to go'}</em></div>`
         : `<small>READY</small><b>Move a stick to take control</b>`;
   if (el.__h !== html) {
@@ -829,6 +865,7 @@ function coachStart(name) {
     done: false
   });
   coach.spots = [COACH_SPOTS[stn][0]];
+  coach.school = typeof fsLessonOf === 'function' ? fsLessonOf(name) : null; // a Flight School lesson (src/flightschool.js)
   coachNewTry();
   drone.reset(world.spawn);
   coach.sticks = coachStepSticks();
@@ -836,7 +873,8 @@ function coachStart(name) {
   coachGhostSetup();
   coachHoldStart();
   renderCoach();
-  flash(`<b>TRAIN: ${esc(name).toUpperCase()}</b><small>fly it · ${DRILL_STREAK} landed in a row and it is learned</small>`);
+  if (coach.school) fsHello();
+  else flash(`<b>TRAIN: ${esc(name).toUpperCase()}</b><small>fly it · ${DRILL_STREAK} landed in a row and it is learned</small>`);
   if (store.get('coachIntro', true) && coach.fly && coachIntroSeen !== name) {
     coachIntroSeen = name;
     coachDemo('short');
@@ -942,7 +980,8 @@ function coachVerdict(v, how) {
     ghostOn: cgh.at ? 'next: a ghost flies it ahead of you' : 'next: the steps are in the panel',
     slowOn: 'next: slow motion, with the sticks as arrows'
   }[d.note];
-  if (v === 'land')
+  if (coach.school) fsVerdict(d, v, how, next);
+  else if (v === 'land')
     flash(
       d.learned
         ? `<b>★ ${esc(coach.name).toUpperCase()} LEARNED</b><small>${DRILL_STREAK} in a row</small>`
@@ -1038,7 +1077,7 @@ function coachGhostSetup() {
     spot = COACH_SPOTS[coach.stn];
   if (!f || !f.m || !spot) return;
   const open = coach.stn === 'open', // whatever the flight was laid on: it is moved in front of the rolling start
-    onObj = (coach.stn === 'bar' || coach.stn === 'big') && f.object === spot[0];
+    onObj = (coach.stn === 'bar' || coach.stn === 'big' || coach.stn === 'pole') && f.object === spot[0];
   if (!E || (!open && !onObj)) return;
   const out = (f.j && f.j.out) || [],
     t0s = out.map(o => (o ? o.t0 : null)).filter(x => x != null),
@@ -1464,6 +1503,10 @@ function renderCoach() {
   } // it is checked 7 times a second: rewriting it each time ate clicks (a click needs the same button under the press and the release)
 }
 function renderDrill(box) {
+  if (coach.school) {
+    fsPanel(box);
+    return;
+  }
   const d = coach.d,
     V = coach.lastV,
     vars = new Set(),
@@ -1761,7 +1804,7 @@ function demoTry(name, T, seed) {
 // the objects a shown flight may use here: the station's own first (the Big Square for the loops), then the bars near it
 function demoSpots(name) {
   const open = !coach.cross && !COACH_HAND[name],
-    objs = open ? [] : demoObjects().map(o => o.name);
+    objs = open ? [] : COACH_HAND[name] && COACH_HAND[name].pole ? [COACH_SPOTS.pole[0]] : demoObjects().map(o => o.name);
   if (world.id === ROOM && coach.on && coach.spots) {
     if (!open && coach.stn === 'big' && !objs.includes(coach.spots[0]) && world.objs.some(o => o.name === coach.spots[0] && o.obstacle))
       objs.unshift(coach.spots[0]); // the Big Square: where the pilot will fly it (owner: loops on large objects)

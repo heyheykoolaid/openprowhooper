@@ -1045,7 +1045,13 @@ function hud() {
       el.classList.toggle('alt', m !== 'acro');
     }
   }
-  $('#sessionT').textContent = train.on ? 'TRAINING' : session ? fmtT(Math.max(0, session.timeLeft)) : 'FREE FLY';
+  $('#sessionT').textContent = train.on
+    ? 'TRAINING'
+    : session
+      ? fmtT(Math.max(0, session.timeLeft))
+      : typeof coach !== 'undefined' && coach.on && coach.school
+        ? 'FLIGHT SCHOOL'
+        : 'FREE FLY';
   $('#washMeter').style.opacity = Math.min(1, drone.washLevel * 2);
 }
 const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -1382,7 +1388,7 @@ function frame(now) {
   let tPh = 0,
     tDe = 0,
     tR = 0;
-  if (pf) (renderer.info.autoReset = false), renderer.info.reset();
+  if (pf) ((renderer.info.autoReset = false), renderer.info.reset());
   if (mode === 'fly') {
     const rc = getRC(dt);
     lastRC = rc;

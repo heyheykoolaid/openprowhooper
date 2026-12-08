@@ -614,6 +614,14 @@
         cands.push({ x: (p.a.x + p.b.x) / 2, z: (p.a.z + p.b.z) / 2, y1: Math.max(p.a.y, p.b.y), name });
       }
     }
+    // a thick pole asked for by name (the Training Room's Big Pole, r 0.3): the detector takes poles and trunks up to 0.6 m
+    if (!cands.length)
+      for (const o of world.objs) {
+        if (o.name !== name || (o.kind !== 'pole' && o.kind !== 'tree')) continue;
+        for (const p of o.prims)
+          if (p.type === 'capsule' && p.r <= 0.6 && Math.abs(p.b.y - p.a.y) > 1.2)
+            cands.push({ x: (p.a.x + p.b.x) / 2, z: (p.a.z + p.b.z) / 2, y1: Math.max(p.a.y, p.b.y), name });
+      }
     return cands.length ? pick(r, cands) : null;
   }
   const POLES = ['Lamp Post', 'Flagpole', 'Tree', 'Pilot'];
@@ -771,6 +779,54 @@
       at: t => ({ pos: add(g.C, mul(g.h, x(t))), q: qmul(att(t), wob(t)) })
     };
   }
+  // Orbits (Flight School, 2026-12-08): circle a pole while facing it, sliding sideways round it with roll and yaw the SAME way
+  // (a trippy pushes them opposite ways), upright, the pole in the middle of the picture, about 1.2-1.6 laps
+  function orbit(world, r, o = {}) {
+    const Pl = poleOf(world, o.object || pick(r, ['Lamp Post', 'Flagpole', 'Tree']), r),
+      wob = wobble(r, o.wobble ?? range(r, 0, 8));
+    const R = range(r, 1.6, 2.6),
+      y = Math.min(range(r, 1.2, 2.0), Pl.y1 - 0.4),
+      dir = r() < 0.5 ? 1 : -1,
+      wv = range(r, 70, 120) * D, // rad/s round the pole
+      laps = range(r, 1.2, 1.6),
+      a0 = range(r, 0, 2 * P_),
+      Tin = 1.0,
+      To = (laps * 2 * P_) / wv,
+      Tout = 3.6;
+    const C = v3(Pl.x, y, Pl.z),
+      onC = A => v3(Pl.x + R * Math.cos(A), y, Pl.z + R * Math.sin(A)),
+      look = A => v3(-Math.cos(A), 0, -Math.sin(A)), // toward the pole
+      tang = A => v3(-Math.sin(A) * dir, 0, Math.cos(A) * dir),
+      bank = Math.atan((wv * wv * R) / 9.81); // the lean that holds the circle, toward the pole (pitch forward when facing it)
+    const p0 = onC(a0),
+      in0 = sub(p0, mul(tang(a0), 1.6)); // slide in sideways along the circle's tangent
+    const at = t => {
+      if (t < Tin) {
+        const k = t / Tin;
+        return { pos: add(in0, mul(sub(p0, in0), k)), q: qmul(faceQ(look(a0)), pitchQ((-bank * ease(k)) / 2)) };
+      }
+      const u = Math.min(t - Tin, To),
+        A = a0 + dir * wv * u,
+        q = qmul(faceQ(look(A)), qmul(pitchQ(-bank), rollQ(-dir * 0.15)));
+      if (t - Tin <= To) return { pos: onC(A), q };
+      const k = (t - Tin - To) / Tout;
+      // fly off straight along the circle's tangent (the orbit is called once the pole is left behind)
+      return {
+        pos: add(onC(A), add(add(mul(tang(A), 1.2 * k * Tout), mul(look(A), -2.4 * k * Tout)), v3(0, 0.6 * k * Tout, 0))),
+        q: qmul(faceQ(look(A)), pitchQ(-bank * (1 - ease(k))))
+      };
+    };
+    return {
+      T: Tin + To + Tout,
+      object: Pl.name,
+      params: { radius: +R.toFixed(1), laps: +laps.toFixed(1) },
+      at: t => {
+        const s = at(t);
+        return { pos: s.pos, q: qmul(s.q, wob(t)) };
+      },
+      _c: C
+    };
+  }
   const pk = (axis, deg, a, b) => r => ({ axis, deg, rate: range(r, a, b) });
   const R1 = r => (r() < 0.5 ? 1 : -1);
   // trick name -> generator. Rates/pauses span the demo envelopes with margin.
@@ -854,7 +910,8 @@
     'Whiplash': whiplash,
     'Pole Dance': poleDance,
     'Side-Lock Rewind': sideLock,
-    'Juicy Tornado': (w, r, o = {}) => juicyFlick(w, r, { ...o, extraRoll: 720 }) // last, so the other tricks keep their stress seeds
+    'Juicy Tornado': (w, r, o = {}) => juicyFlick(w, r, { ...o, extraRoll: 720 }), // after the others, so they keep their stress seeds
+    'Orbits': orbit // Flight School (2026-12-08), after Juicy Tornado for the same reason
   };
   // near-miss flights: only the listed reading (or nothing) is acceptable
   const CONFUSERS = {

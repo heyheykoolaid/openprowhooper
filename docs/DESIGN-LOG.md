@@ -2056,3 +2056,21 @@ the rotation (public, on the board, a K.W.A.D. set of six objects the bot's flig
 Slackvegan was, so old flights still re-fly. The Killa's STL lies upside down compared with the Air65's, so the converter got an `--asis`
 switch; the motor, post and pack heights were measured from the model. Ducts take the Air65's numbers (no log yet). **Open**: whether the
 map's name should change now it is public (kept "TC Warehouse"); a Blackbox log of a Killa build.
+
+## 2026-12-08: Flight School, training refocused on the basic tricks (owner)
+"We may be trying to reinvent the hoverboard, when all we really need to do is walk … refocus training into its own mode, to teach the
+basic tricks, such as an orbit, or a yaw spin, or a powerloop, or even the fated barani." Then, to the proposal: "Sounds good. Can we
+ensure it feels like a friendly and fun experience for beginners?" **The reasoning**: Train tried to cover every trick (steps generated
+from every rule, pauses, checkpoints, examples, a 90-trick ladder) and is still hidden behind three pilot names. The detector is solid
+on the basics: on real labels (the last community report) Matty Flip 88 %, Inverted Yaw Spin 85 %, Flip and Power Flip 83 %, Split S,
+Roll and Trippy Spin 81 %, Powerloop 80 %, Yaw Spin 79 %; Orbits 56 % and Barani 57 % are weaker (few labels; the Barani misses are
+one-offs read as their parts). In the Training Room the bot's flight of each of the nine is called every time. **Decided (proposal
+accepted as is)**: a main-menu mode, open to everyone, nine lessons in a fixed order (Yaw Spin, Flip, Roll, Powerloop, Split S, Matty
+Flip, Orbits, Inverted Yaw Spin, Barani as the final exam), each unlocked by the one before (or all at once: "Already a pilot?"), each
+Train's drill loop (watch it once, fly, the game's own call decides, back at the start; ghost after 2 misses, slow motion after 4)
+with hand-written words, 3 landed in a row to pass. **Friendly**: no points, cheerful verdicts that change ("NICE!", "SO CLOSE!",
+"THAT WAS A ROLL! cool, but this lesson is the Flip"), crashes are "how everyone learns", stars for the streak, confetti and a card
+on a pass, a graduation card after the Barani, the spins start from a hover and the open-air lessons at 3 m/s at most. **Built
+alongside**: the bot's Orbits flight (it had none). **Kept**: Train as it was, still hidden. **Open**: re-fly the real Orbits and
+Barani labels once the weekly run has them (the data repo was not reachable from the cloud session); whether the old Train should go;
+the owner's edit of the lesson words (`FS_LESSONS` in src/flightschool.js); not flown by hand yet.

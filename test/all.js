@@ -79,6 +79,7 @@ const checks = [
   ['half matty pendulum (three chained half mattys = one trick)', () => { const o = run('pendulum.js'); const m = o.match(/(\d+)\/(\d+) pendulum checks/); return m && m[1] === m[2] ? null : o; }],
   ['INFINITY LOOPS and BIG BEN: every 5 Powerloops / Matty Flips in a row is a 2000 × n bonus', () => { const o = run('chains.js'); const m = o.match(/(\d+)\/(\d+) chain bonus checks/); return m && m[1] === m[2] ? null : o; }],
   ['Train a trick: the bot\'s flights pass every step of their own trick, other tricks do not', () => { const o = run('coach.js'); return / pass every training step/.test(o) && !/✗ a /.test(o) ? null : o; }],
+  ['Flight School: nine trainable lessons, each called in the Training Room, opened one by one', () => { const o = run('flightschool.js'); const m = o.match(/FLIGHT SCHOOL (\d+)\/(\d+)/); return m && m[1] === m[2] ? null : o; }],
   ['side loop vs jump rope vs double dutch (upside-down over the top, upright, a flick at the peak)', () => { const o = run('jumprope.js'); const m = o.match(/(\d+)\/(\d+) jump-rope checks/); return m && m[1] === m[2] ? null : o; }],
   ['no false tricks near obstacles', () => { const o = run('fpsweep.js'); return /tricks: \{\}/.test(o) ? null : o; }],
   ...['session-flips-rolls.json', 'upload-roll-x5.json', 'training-v1-flip.json'].map(f => [`replay fixture ${f}`, () => { const o = run('replay.js', [path.join(__dirname, 'fixtures', f)]); const m = o.match(/(\d+)\/(\d+) labels agree/); return m && m[1] === m[2] ? null : o; }]),
