@@ -10475,7 +10475,7 @@
         const FZ = 3.0, // the rack's front (hall side)
           BZ = 4.4, // its back (bay side)
           PX0 = -23.2, // the passage, between the rack's end and the bump-out
-          PX1 = -22.0,
+          PX1 = -21.7, // wider (bob: "make the opening wider"); the bump-out is 0.7 m
           TOP = 2.12,
           UX = [PX0, -25.3, -27.4, -29.5], // the rack's uprights, three bays west from the passage
           rk = O('Rack Corner', 'deco'),
@@ -10512,24 +10512,25 @@
           box(rk, v3(xc, 3.35 + 0.35, (FZ + BZ) / 2), v3(0.6, 0.35, 0.45), b % 2 ? 'tcCard' : 'tcCrate', 0, 0, 0, trim);
         }
         // the doorway: the shelf goes on over the passage, front beam to the wooden post
+        // a plywood facing flush on the bump-out's side (bob: "the wood panel block flush with the wall"; a post jutted out here)
         const post = O('Doorway Post', 'deco');
-        box(post, v3(PX1 - 0.12, TOP / 2, FZ + 0.17), v3(0.12, TOP / 2, 0.17), 'tcOSB');
+        box(post, v3(PX1 - 0.006, TOP / 2, (FZ + BZ) / 2), v3(0.006, TOP / 2, (BZ - FZ) / 2), 'tcOSB', 0, 0, 0, dec);
         // the rack's end panel: the passage's left wall
         box(rk, v3(PX0 + 0.06, 0.94, (FZ + BZ) / 2), v3(0.012, 0.94, (BZ - FZ) / 2 - 0.06), 'tcOSB', 0, 0, 0, trim);
         const sh = slabOU(
           'Rack Doorway Shelf',
-          v3((PX0 + PX1) / 2, TOP - 0.04, (FZ + BZ) / 2),
-          v3((PX1 - PX0) / 2 + 0.1, 0.04, (BZ - FZ) / 2 + 0.02),
+          v3((PX0 - 0.1 + PX1) / 2, TOP - 0.04, (FZ + BZ) / 2),
+          v3((PX1 - PX0 + 0.1) / 2, 0.04, (BZ - FZ) / 2 + 0.02),
           'tcSteel'
         );
         sh.obstacle.floor = 0;
         for (const z of [FZ + 0.04, BZ - 0.06])
-          box(rk, v3((PX0 + PX1) / 2, TOP - 0.09, z), v3((PX1 - PX0) / 2 + 0.1, 0.07, 0.04), 'tcRackRed', 0, 0, 0, trim);
+          box(rk, v3((PX0 - 0.1 + PX1) / 2, TOP - 0.09, z), v3((PX1 - PX0 + 0.1) / 2, 0.07, 0.04), 'tcRackRed', 0, 0, 0, trim);
         O('Rack Corner Doorway', 'gap', {
           gap: {
-            c: v3((PX0 + PX1 - 0.16) / 2, (TOP - 0.14) / 2, FZ + 0.05),
+            c: v3((PX0 + 0.08 + PX1) / 2, (TOP - 0.14) / 2, FZ + 0.05),
             n: v3(0, 0, -1),
-            hu: (PX1 - PX0 - 0.32) / 2 - 0.06,
+            hu: (PX1 - PX0 - 0.08) / 2 - 0.08,
             hv: (TOP - 0.14) / 2 - 0.08,
             u: v3(1, 0, 0)
           }
@@ -10558,18 +10559,18 @@
           } else pipe(tb, v3(x, y, FZ - 0.02), v3(x, y, BZ), r, m, { noCollide: true });
         });
         for (const [x, y, z, w, h, d, m] of [
-          [PX1 - 0.05, TOP + 1.12, FZ + 0.45, 0.21, 0.28, 0.4, 'tcCard'],
-          [PX1 - 0.15, TOP + 1.6, FZ + 0.5, 0.3, 0.2, 0.35, 'tcCrate'],
+          [PX1 - 0.25, TOP + 1.12, FZ + 0.45, 0.21, 0.28, 0.4, 'tcCard'],
+          [PX1 - 0.35, TOP + 1.6, FZ + 0.5, 0.3, 0.2, 0.35, 'tcCrate'],
           [PX0 + 0.14, TOP + 1.12, FZ + 0.4, 0.14, 0.3, 0.36, 'tcCard']
         ])
           box(tb, v3(x, y, z), v3(w, h, d), m, 0, 0, 0, trim);
         // on the bump-out's hall face: the bear poster, the fire sign, an extinguisher, the wreath
-        sign(tb, v3(-21.5, 2.7, FZ - 0.012), 0.75, 1.5, 'n', 'tcBear', false);
+        sign(tb, v3((PX1 + XK) / 2, 2.6, FZ - 0.012), 0.6, 1.2, 'n', 'tcBear', false);
         sign(tb, v3(PX1 + 0.3, 1.85, FZ - 0.012), 0.3, 0.3, 'n', 'tcSignFire', false);
         pipe(tb, v3(PX1 + 0.55, 0.55, FZ - 0.1), v3(PX1 + 0.55, 1.05, FZ - 0.1), 0.07, 'tcForkRed', seen);
         const wr = O('Wreath', 'deco', { float: true });
         for (let i = 0; i < 12; i++)
-          K.ball(wr, v3(-21.5 + Math.cos(i * 0.5236) * 0.24, 4.2 + Math.sin(i * 0.5236) * 0.24, FZ - 0.08), 0.07, 'tcPine', seen);
+          K.ball(wr, v3((PX1 + XK) / 2 + Math.cos(i * 0.5236) * 0.24, 4.2 + Math.sin(i * 0.5236) * 0.24, FZ - 0.08), 0.07, 'tcPine', seen);
         // the rack's far end: open between it and the west wall, into the bay
         O('Rack Corner End', 'gap', {
           gap: { c: v3((XW + UX[3]) / 2, 1.7, (FZ + BZ) / 2), n: v3(0, 0, 1), hu: (UX[3] - XW) / 2 - 0.12, hv: 1.6, u: v3(1, 0, 0) }
@@ -11430,7 +11431,7 @@
     {
       const sg = O('Shop Signs', 'deco', { float: true });
       sign(sg, v3(-20, 3.95, ZN + 0.05), 1.3, 0.36, 's', 'tcSignExit', true);
-      sign(sg, v3(-21 - 2.415, 2.5, 13.4), 0.9, 0.25, 'w', 'tcSignExit', true); // on the bump-out by the rack corner doorway
+      sign(sg, v3(XK - 0.012, 2.35, 15.5), 0.9, 0.25, 'w', 'tcSignExit', false); // over the kitchen's green door (it floated where the old bump-out was)
       sign(sg, v3(XT - 0.05, 3.35, -33), 1.3, 0.36, 'w', 'tcSignExit', true);
       sign(sg, v3(-15, 1.6, -12 - 0.05), 0.7, 0.7, 'n', 'tcSignSlow');
       sign(sg, v3(XE - 0.02, 2.5, 4), 2.2, 0.4, 'w', 'tcSignBienv');

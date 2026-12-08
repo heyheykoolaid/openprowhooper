@@ -2200,3 +2200,9 @@ along that wall and through a tube on the shelf into the hall. So the rack is a 
 a wall with an aisle behind it. Decided: the rack now stands across the bay's mouth, front to the hall (z 3), the passage at its east
 end against a white bump-out at the end of the bay's east wall (the bear poster on it); the 1.4 m aisle and its gap are gone, a gap at
 the rack's far end takes its place. Open: the rack's depth (1.4 m, a guess), the number of bays, how far the green door is from it.
+
+## 2026-12-08 (evening): TC Warehouse rack corner tidy (bob)
+bob, after the rack moved across the bay's mouth: "you did it … the only thing i see off for now is this floating sign … the right side juts
+out a bit … make the opening wider / the wood panel block flush with the wall." The passage is 1.5 m wide (was 1.2), the bump-out 0.7 m, the
+plywood post that jutted into the passage is now a facing flush on the bump-out, and the floating exit sign (left where the old bump-out was)
+hangs over the kitchen's green door.
