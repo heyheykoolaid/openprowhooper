@@ -2037,6 +2037,157 @@ function mats() {
       2,
       2
     );
+    // ---- the HD rebuild (owner, 2026-12-08): the saw room's taped wall, dark red girders, office glass and fittings, more Canadiana
+    for (const [k, c, o] of [
+      ['tcGirder', 0x5b1e20, { roughness: 0.55, metalness: 0.35 }],
+      ['tcMatGrey', 0x5d6064, { roughness: 1 }],
+      ['tcVinyl', 0x8fb7c9, { roughness: 0.4 }],
+      ['tcSticker', 0xf2c41c, { roughness: 0.6 }],
+      ['tcMDF', 0xb58a5a, { roughness: 0.8 }],
+      ['tcWoodgrain', 0x8a5a34, { roughness: 0.45 }],
+      ['tcLatFile', 0xd8d6cf, { roughness: 0.45, metalness: 0.3 }],
+      ['tcCubicle', 0x7d8590, { roughness: 1 }],
+      ['tcStone', 0x8d8a84, { roughness: 1 }],
+      ['tcBeaver', 0x6a4325, { roughness: 1 }],
+      ['tcRedFloor', 0x8e2a24, { roughness: 0.55 }]
+    ])
+      MAT[k] = g(c, o);
+    MAT.tcGlass = new THREE.MeshStandardMaterial({
+      color: 0xbfd8e2,
+      roughness: 0.08,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false
+    });
+    MAT.tcGlassF = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.5, transparent: true, opacity: 0.55, depthWrite: false });
+    {
+      // the real joists are near black (the girders stay dark red)
+      const x = MAT.tcJoist.map.image.getContext('2d'),
+        W = MAT.tcJoist.map.image.width,
+        H = MAT.tcJoist.map.image.height;
+      x.globalCompositeOperation = 'source-atop';
+      x.fillStyle = '#1c1c1f';
+      x.fillRect(0, 0, W, H);
+      x.globalCompositeOperation = 'source-over';
+      MAT.tcJoist.map.needsUpdate = true;
+    }
+    MAT.tcTaped = TR(
+      512,
+      512,
+      (x, W, H) => {
+        // 4.88 x 4.88 m: four sheets of tan drywall, white mud on the seams and screws (laid in world space: NYC_DENS)
+        const r = lcg(171);
+        x.fillStyle = '#c9b48f';
+        x.fillRect(0, 0, W, H);
+        for (let i = 0; i < 500; i++) {
+          x.fillStyle = r() < 0.5 ? 'rgba(150,125,90,0.10)' : 'rgba(225,212,186,0.10)';
+          x.fillRect(r() * W, r() * H, 4 + r() * 20, 2 + r() * 8);
+        }
+        x.fillStyle = 'rgba(244,240,230,0.85)';
+        x.fillRect(W / 2 - 7, 0, 14, H);
+        x.fillRect(0, 0, 7, H);
+        x.fillRect(W - 7, 0, 7, H);
+        x.fillRect(0, H / 2 - 6, W, 12);
+        for (let u = 16; u < W; u += 42)
+          for (let v = 14; v < H; v += 40) {
+            x.fillStyle = 'rgba(244,240,230,0.9)';
+            x.fillRect(u, v, 6, 6);
+          }
+      },
+      1,
+      1
+    );
+    MAT.tcPhoto = T2(512, 224, (x, W, H) => {
+      // a board of project photos: soft blocks of colour in white mats (no people, no names)
+      const r = lcg(181),
+        P = ['#7d97a8', '#b98d62', '#5f7f5a', '#c7c0b0', '#8d4b3c', '#3f5568', '#d6b37a'];
+      x.fillStyle = '#1d1d20';
+      x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 2; j++) {
+          const u = 12 + i * 125,
+            v = 12 + j * 106;
+          x.fillStyle = '#f4f2ec';
+          x.fillRect(u, v, 113, 94);
+          x.fillStyle = P[Math.floor(r() * P.length)];
+          x.fillRect(u + 6, v + 6, 101, 82);
+          x.fillStyle = P[Math.floor(r() * P.length)];
+          x.fillRect(u + 6 + r() * 40, v + 40 + r() * 20, 30 + r() * 40, 20 + r() * 20);
+        }
+    });
+    MAT.tcCurl = T2(512, 1024, (x, W, H) => {
+      // a curling sheet seen from above: pebbled ice, a house at each end, hog and tee lines
+      x.fillStyle = '#e6f0f6';
+      x.fillRect(0, 0, W, H);
+      for (const cy of [140, H - 140]) {
+        for (const [rr, col] of [
+          [190, '#2f5fb8'],
+          [130, '#f4f8fb'],
+          [70, '#c8261c'],
+          [24, '#f4f8fb']
+        ]) {
+          x.fillStyle = col;
+          x.beginPath();
+          x.arc(W / 2, cy, rr, 0, Math.PI * 2);
+          x.fill();
+        }
+      }
+      x.fillStyle = '#c8261c';
+      x.fillRect(0, 330, W, 8);
+      x.fillRect(0, H - 338, W, 8);
+      x.fillStyle = '#20232a';
+      x.fillRect(W / 2 - 2, 0, 4, H);
+      x.fillRect(0, 138, W, 4);
+      x.fillRect(0, H - 142, W, 4);
+    });
+    MAT.tcCurl.transparent = false;
+    MAT.tcJersey = T2(256, 256, (x, W, H) => {
+      // a red hockey jersey with a white leaf and stripes
+      x.fillStyle = '#b3170d';
+      x.beginPath();
+      x.moveTo(70, 10);
+      x.lineTo(186, 10);
+      x.lineTo(250, 60);
+      x.lineTo(222, 110);
+      x.lineTo(196, 92);
+      x.lineTo(196, 250);
+      x.lineTo(60, 250);
+      x.lineTo(60, 92);
+      x.lineTo(34, 110);
+      x.lineTo(6, 60);
+      x.closePath();
+      x.fill();
+      x.fillStyle = '#fff';
+      x.fillRect(60, 200, 136, 14);
+      x.fillRect(60, 222, 136, 8);
+      x.save();
+      x.translate(128, 120);
+      x.scale(0.55, 0.55);
+      x.beginPath();
+      LEAF.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b));
+      x.closePath();
+      x.fill();
+      x.restore();
+    });
+    MAT.tcGreyDoor = T2(128, 256, (x, W, H) => {
+      // a plain grey steel door with a push bar and a small window
+      x.fillStyle = '#7d8187';
+      x.fillRect(0, 0, W, H);
+      x.strokeStyle = '#5d6066';
+      x.lineWidth = 4;
+      x.strokeRect(4, 4, W - 8, H - 8);
+      x.fillStyle = '#c9d6dc';
+      x.fillRect(46, 40, 36, 52);
+      x.fillStyle = '#3a3c40';
+      x.fillRect(16, 128, W - 32, 10);
+    });
+    MAT.tcSignLobby = board('#1d1d20', '#e8dcc4', ['TC · MILLWORK & EXHIBITS'], 1024, 128);
+    MAT.tcSignExhib = board('#f4f2ec', '#1d1d20', ['EXHIBITS · EXPOSITIONS'], 768, 128);
+    MAT.tcSignBeaver = diamond(['BEAVER', 'AT WORK', 'CASTOR']);
+    MAT.tcSignHoser = board('#2f7f86', '#ffffff', ['TAKE OFF, EH', 'PRENDS TON VOL'], 512, 192);
+    MAT.tcSignFire = board('#c8261c', '#ffffff', ['FIRE', 'FEU'], 256, 256);
+    MAT.tcSignPoutine = board('#f2c41c', '#6b2a12', ['POUTINE', 'FRITES · SAUCE · FROMAGE'], 512, 192);
   }
   MAT.metal = MAT.galv;
   MAT.chain = new THREE.MeshStandardMaterial({ color: 0x8b8f92, metalness: 0.8, roughness: 0.4 });
@@ -3243,6 +3394,7 @@ const NYC_DENS = {
   tcWall: 1 / 8,
   tcOSB: 1 / 4.88,
   tcDrywall: 1 / 8,
+  tcTaped: 1 / 4.88,
   tcFilter: 1 / 2,
   tcSlat: 1 / 2.4,
   subwayTile: 1 / 8,
