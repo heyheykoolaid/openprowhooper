@@ -55,7 +55,7 @@ run('burrito roll (jump rope, roll 270, rewind, under)', t=>{ const f=v3(1,0,0),
 run('double dutch (360 roll over the bar)', t=>{ const f=jyaw(t); const lean=a=>basisQ(f,norm(v3(0,1,a)));
   const pos= t<1.6? v3(0,jclimb(t),-3.5-Math.min(t,1.2)*4) : v3(0,1.4,-8.3+(t-1.6)*4);
   const r = t<0.4?0: t<0.9? (t-0.4)/0.5*2*Math.PI : 2*Math.PI;
-  return {pos, q:qmul(lean(t<1.6?-0.3:0.3), qaxis(v3(0,0,-1), r))}; }, 3.5, ['Double Dutch']);
+  return {pos, q:qmul(lean(t<1.6?-0.3:0.3), qaxis(v3(0,0,-1), -r))}; }, 3.5, ['Double Dutch']);   // the roll AGAINST the way it travels (owner, 2026-12-08)
 // 360 stall rewind beside the pilot (demo: climbs up past the pilot, stalls with a 360 roll, rewinds back down)
 run('360 stall rewind (beside the pilot)', t=>{ const x=2.6, z=15.4; const f=v3(0,0,-1);
   if(t<1.0) return {pos:v3(x,0.6,z+3-3*t), q:basisQ(f,Y)};                                     // fly in toward the pilot
