@@ -11617,10 +11617,11 @@
         sign(bar2, v3(-47.5, 1.55, 2.17), 1.2, 0.3, 's', 'tcSignDouble');
       });
     }
-    // the pilot, watching from the shop in a red plaid shirt: goggles, radio, a toque
+    // the pilot in a red plaid shirt: goggles, radio, a toque; behind the rink's north boards, facing the ice (bob, 2026-12-08: "move
+    // the man in flannel"; he stood at (-12.5, -1.5) by the curling sheet)
     {
-      const PX = -12.5,
-        PZ = -1.5,
+      const PX = -1,
+        PZ = -19.0,
         pl = O('Pilot', 'pilot');
       pipe(pl, v3(PX - 0.36, 0, PZ), v3(PX - 0.1, 0.88, PZ), 0.07, 'tcBlack');
       pipe(pl, v3(PX + 0.36, 0, PZ), v3(PX + 0.1, 0.88, PZ), 0.07, 'tcBlack');

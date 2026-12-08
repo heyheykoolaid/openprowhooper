@@ -2147,30 +2147,38 @@ function mats() {
           x.fillRect(u + 6 + r() * 40, v + 40 + r() * 20, 30 + r() * 40, 20 + r() * 20);
         }
     });
-    MAT.tcCurl = T2(512, 1024, (x, W, H) => {
-      // a curling sheet seen from above: pebbled ice, a house at each end, hog and tee lines
+    // a curling sheet seen from above, drawn along its length (bob, 2026-12-08: "quite stretched": the old 512 x 1024 picture lay
+    // across a 24 x 1.8 m sheet). 2048 x 154 is the sheet's own shape, ~85 px a metre; a real sheet's markings scaled to 1.8 m wide
+    MAT.tcCurl = T2(2048, 154, (x, W, H) => {
       x.fillStyle = '#e6f0f6';
       x.fillRect(0, 0, W, H);
-      for (const cy of [140, H - 140]) {
+      const tee = 222,
+        hog = 512;
+      x.fillStyle = '#20232a';
+      x.fillRect(0, H / 2 - 1, W, 2); // centre line
+      for (const cx of [tee, W - tee]) {
         for (const [rr, col] of [
-          [190, '#2f5fb8'],
-          [130, '#f4f8fb'],
-          [70, '#c8261c'],
-          [24, '#f4f8fb']
+          [59, '#2f5fb8'],
+          [39, '#f4f8fb'],
+          [20, '#c8261c'],
+          [6, '#f4f8fb']
         ]) {
           x.fillStyle = col;
           x.beginPath();
-          x.arc(W / 2, cy, rr, 0, Math.PI * 2);
+          x.arc(cx, H / 2, rr, 0, Math.PI * 2);
           x.fill();
         }
+        x.fillStyle = '#20232a';
+        x.fillRect(cx - 1, 0, 2, H); // tee line
       }
-      x.fillStyle = '#c8261c';
-      x.fillRect(0, 330, W, 8);
-      x.fillRect(0, H - 338, W, 8);
       x.fillStyle = '#20232a';
-      x.fillRect(W / 2 - 2, 0, 4, H);
-      x.fillRect(0, 138, W, 4);
-      x.fillRect(0, H - 142, W, 4);
+      x.fillRect(tee - 60, 0, 2, H); // back lines
+      x.fillRect(W - tee + 58, 0, 2, H);
+      x.fillStyle = '#c8261c';
+      x.fillRect(hog - 3, 0, 6, H); // hog lines
+      x.fillRect(W - hog - 3, 0, 6, H);
+      x.fillStyle = 'rgba(255,255,255,0.35)';
+      for (let i = 0; i < 1400; i++) x.fillRect((i * 733) % W, (i * 97) % H, 2, 2); // pebble
     });
     MAT.tcCurl.transparent = false;
     MAT.tcJersey = T2(256, 256, (x, W, H) => {
