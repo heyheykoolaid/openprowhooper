@@ -1,14 +1,25 @@
 // ---- Flight School (owner, 2026-12-08: "refocus training into its own mode, to teach the basic tricks … ensure it feels like a
 // friendly and fun experience for beginners"). Nine lessons in a fixed order, each a trick the game already reads well. A lesson is
-// Train's drill loop (coach.js: the Training Room, a rolling start, the game's own call decides, a ghost and slow motion after misses)
-// with its own panel, words and path: land it 3 times in a row to pass and open the next. Nothing is kept but this browser's
+// Train's drill loop (coach.js: on Clappy Park's Trick Park since 2026-12-08, a rolling start, the game's own call decides, a ghost and slow motion after misses)
+// with its own panel, words and path: land it 3 times to pass and open the next (a miss keeps the stars already earned). Nothing is kept but this browser's
 // progress (`store 'fsProg'`); nothing is sent (the Training Room keeps no data).
 const FS_LESSONS = [
   {
+    name: 'Orbits',
+    icon: '🎡',
+    blurb: 'Circle the thick test pole and keep it in the middle of the screen the whole way round. Your first lesson.',
+    how: [
+      'You start hovering beside the pole, looking at it.',
+      'Push roll and yaw the SAME way, gently, and slide round it.',
+      'Keep the pole in the middle of the screen for a lap or two.',
+      'Then fly away from it to finish.'
+    ],
+    tip: 'Small stick movements. If the pole drifts off centre, a touch of yaw brings it back.'
+  },
+  {
     name: 'Yaw Spin',
     icon: '🌀',
-    title: 'The Spin',
-    blurb: 'Spin round on the spot like a top. The easiest trick there is, and a nice way to warm up.',
+    blurb: 'Spin round on the spot like a top. A nice easy one to warm up with.',
     start: 'hover',
     how: [
       'Hover with a little throttle.',
@@ -20,7 +31,6 @@ const FS_LESSONS = [
   {
     name: 'Flip',
     icon: '🔄',
-    title: 'Your First Flip',
     blurb: 'One full flip, front or back. It is over quicker than you think.',
     how: [
       'Climb a little first: height is your friend.',
@@ -32,7 +42,6 @@ const FS_LESSONS = [
   {
     name: 'Roll',
     icon: '↪️',
-    title: 'The Roll',
     blurb: 'The same idea as the flip, sideways this time.',
     how: [
       'A little height, then push roll all the way left or right.',
@@ -44,10 +53,9 @@ const FS_LESSONS = [
   {
     name: 'Powerloop',
     icon: '🎢',
-    title: 'Loop the Loop',
-    blurb: 'Your first trick around something: a big loop over the top of the Big Square.',
+    blurb: 'A big loop around the tall test bar: under it, up and over the top, and back under.',
     how: [
-      'Fly at the Big Square and go under its top bar.',
+      'Fly at the tall test bar and go under it.',
       'As you pass under, pull pitch back and add throttle: you climb the far side.',
       'Upside down over the top, ease off the throttle and keep pulling round.',
       'Swoop back down under the bar and level out.'
@@ -57,7 +65,6 @@ const FS_LESSONS = [
   {
     name: 'Split S',
     icon: '↩️',
-    title: 'The Split S',
     blurb: 'Over the bar, half a roll, and swoop back under it the other way.',
     how: [
       'Fly over the test bar.',
@@ -69,7 +76,6 @@ const FS_LESSONS = [
   {
     name: 'Matty Flip',
     icon: '🤸',
-    title: 'The Matty Flip',
     blurb: 'Over the bar, flip forward down the other side, and drift back under it flying backward.',
     how: [
       'Fly over the test bar and cut the throttle.',
@@ -79,24 +85,10 @@ const FS_LESSONS = [
     tip: 'Keep your eyes on the bar the whole way: the flip follows your eyes.'
   },
   {
-    name: 'Orbits',
-    icon: '🎡',
-    title: 'Orbit the Pole',
-    blurb: 'Circle the Big Pole and keep it in the middle of the screen the whole way round.',
-    how: [
-      'You start hovering beside the pole, looking at it.',
-      'Push roll and yaw the SAME way, gently, and slide round it.',
-      'Keep the pole in the middle of the screen for a lap or two.',
-      'Then fly away from it to finish.'
-    ],
-    tip: 'Small stick movements. If the pole drifts off centre, a touch of yaw brings it back.'
-  },
-  {
     name: 'Inverted Yaw Spin',
     icon: '🙃',
     start: 'hover',
-    title: 'Spin Upside Down',
-    blurb: 'The spin from lesson one, while you are upside down.',
+    blurb: 'The Yaw Spin, while you are upside down.',
     how: [
       'Half a flip or half a roll, so you are upside down.',
       'Push yaw hard and spin all the way round.',
@@ -107,10 +99,9 @@ const FS_LESSONS = [
   {
     name: 'Barani',
     icon: '👑',
-    title: 'The Final Exam: Barani',
-    blurb: 'Everything you have learned in one trick: a loop, a half spin at the top, and a Matty out.',
+    blurb: 'The final exam. Everything you have learned in one trick: a loop, a half spin at the top, and a Matty out.',
     how: [
-      'Start a Powerloop under the Big Square.',
+      'Start a Powerloop under the tall test bar.',
       'At the top, upside down, spin half a turn on yaw.',
       'Then flip forward down the far side, like a Matty, and come back under it flying backward.'
     ],
@@ -154,7 +145,7 @@ function fsStart(name) {
 }
 function fsHello() {
   const L = coach.school;
-  flash(`<b>${L.icon} ${esc(L.title).toUpperCase()}</b><small>land it 3 times in a row to pass · take your time</small>`);
+  flash(`<b>${L.icon} ${esc(L.name).toUpperCase()}</b><small>land it 3 times to pass · misses keep your stars</small>`);
 }
 // the drill's verdict, in Flight School's words (coachVerdict has already moved the streak and the help)
 function fsVerdict(d, v, how, next) {
@@ -165,7 +156,7 @@ function fsVerdict(d, v, how, next) {
     else if (d.counted && d.streak === DRILL_STREAK) fsPass(L);
     else
       flash(
-        `<b>✓ ${fsPick(FS_CHEERS)}</b><small>${'★'.repeat(Math.min(d.streak, DRILL_STREAK))}${'☆'.repeat(Math.max(0, DRILL_STREAK - d.streak))} · ${d.streak > DRILL_STREAK ? d.streak + ' in a row!' : d.streak + ' of ' + DRILL_STREAK}</small>`
+        `<b>✓ ${fsPick(FS_CHEERS)}</b><small>${'★'.repeat(Math.min(d.streak, DRILL_STREAK))}${'☆'.repeat(Math.max(0, DRILL_STREAK - d.streak))} · ${d.streak > DRILL_STREAK ? d.streak + ' landed!' : d.streak + ' of ' + DRILL_STREAK}</small>`
       );
     return;
   }
@@ -193,7 +184,7 @@ function fsPass(L) {
     first = !P.passed[L.name];
   P.passed[L.name] = P.passed[L.name] || Date.now();
   store.set('fsProg', P);
-  flash(`<b>🎉 ${esc(L.title).toUpperCase()} PASSED!</b><small>three in a row</small>`);
+  flash(`<b>🎉 ${esc(L.name).toUpperCase()} PASSED!</b><small>three landed</small>`);
   fsCard(L, first);
 }
 // the card over the game when a lesson is passed: what is next, or the graduation
@@ -220,10 +211,10 @@ function fsCard(L, first) {
   el.innerHTML = `<div class="fsConf">${conf}</div><div class="fsCardIn">
     ${
       grad && first
-        ? `<div class="fsBig">🎓</div><h2>You graduated Flight School!</h2><p>Every basic trick, landed three in a row. That is a real pilot right there. Now go and chain them together in a 2:00 Session.</p>`
-        : `<div class="fsBig">${L.icon}</div><h2>${esc(L.title)}: passed!</h2><p>${first ? 'Three in a row. ' : ''}${n} of ${FS_LESSONS.length} lessons done.${nx ? ` Next up: <b>${esc(nx.title)}</b>.` : ''}</p>`
+        ? `<div class="fsBig">🎓</div><h2>You graduated Flight School!</h2><p>Every basic trick, landed three times. That is a real pilot right there. Now go and chain them together in a 2:00 Session.</p>`
+        : `<div class="fsBig">${L.icon}</div><h2>${esc(L.name)}: passed!</h2><p>${first ? 'Three landed. ' : ''}${n} of ${FS_LESSONS.length} lessons done.${nx ? ` Next up: <b>${esc(nx.name)}</b>.` : ''}</p>`
     }
-    <div class="fsBtns">${nx ? `<button class="primary" data-fs="go" data-n="${esc(nx.name)}">Next lesson: ${esc(nx.title)} ▸</button>` : ''}<button data-fs="stay">Keep practising</button><button data-fs="list" class="ghost">All lessons</button></div></div>`;
+    <div class="fsBtns">${nx ? `<button class="primary" data-fs="go" data-n="${esc(nx.name)}">Next lesson: ${esc(nx.name)} ▸</button>` : ''}<button data-fs="stay">Keep practising</button><button data-fs="list" class="ghost">All lessons</button></div></div>`;
   el.classList.remove('hide');
 }
 // the lesson panel (in coach.js's #coachBox, in place of the drill's own)
@@ -251,8 +242,8 @@ function fsPanel(box) {
           : '👀 Watch Show me for how it is flown.'
         : '';
   const html = `<div class="trHead"><small>🎓 FLIGHT SCHOOL · LESSON ${i + 1} OF ${FS_LESSONS.length}</small></div>
-    <div class="trTarget">${L.icon} ${esc(L.title)}${passed ? ' <small class="coRung r3">✓ passed</small>' : ''}</div>
-    <div class="fsStars" title="land it ${DRILL_STREAK} times in a row to pass">${stars}</div>
+    <div class="trTarget">${L.icon} ${esc(L.name)}${passed ? ' <small class="coRung r3">✓ passed</small>' : ''}</div>
+    <div class="fsStars" title="land it ${DRILL_STREAK} times to pass: a miss keeps your stars">${stars}</div>
     <div class="fsBlurb">${esc(L.blurb)}</div>
     <ol class="fsHow">${L.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>
     <div class="fsTip">💡 ${esc(L.tip)}</div>
@@ -284,15 +275,15 @@ function fsRender() {
       cur = open && !done && FS_LESSONS.slice(0, i).every(x => P.passed[x.name]);
     return `<div class="fsRow ${done ? 'done' : open ? 'open' : 'locked'}${cur ? ' cur' : ''}${i === FS_LESSONS.length - 1 ? ' final' : ''}">
       <span class="fsNum">${done ? '✓' : i + 1}</span><span class="fsIco">${L.icon}</span>
-      <span class="fsTxt"><b>${esc(L.title)}</b><small>${esc(L.blurb)}</small></span>
+      <span class="fsTxt"><b>${esc(L.name)}</b><small>${esc(L.blurb)}</small></span>
       ${
         open
           ? `<button data-fs="go" data-n="${esc(L.name)}" class="${cur ? 'primary' : done ? 'ghost' : ''}">${here === L.name ? 'Back to it' : done ? 'Fly again' : cur ? 'Start ▸' : 'Start'}</button>`
-          : `<span class="fsLock" title="Pass ${esc(FS_LESSONS[i - 1].title)} to open it">🔒</span>`
+          : `<span class="fsLock" title="Pass ${esc(FS_LESSONS[i - 1].name)} to open it">🔒</span>`
       }</div>`;
   }).join('');
   box.innerHTML = `<h2>🎓 Flight School</h2>
-    <p class="fsIntro">${n ? `${n === FS_LESSONS.length ? 'You graduated! Fly any lesson again whenever you like.' : `Nice going: ${n} of ${FS_LESSONS.length} lessons passed.`}` : 'Welcome, pilot! Nine tricks, one at a time, from a simple spin to the Barani.'} Land a trick <b>3 times in a row</b> to pass its lesson. There are no points and nobody is watching, so crash as much as you like: you are put straight back at the start.</p>
+    <p class="fsIntro">${n ? `${n === FS_LESSONS.length ? 'You graduated! Fly any lesson again whenever you like.' : `Nice going: ${n} of ${FS_LESSONS.length} lessons passed.`}` : 'Welcome, pilot! Nine tricks, one at a time, from an orbit to the Barani.'} Land a trick <b>3 times</b> to pass its lesson; a miss never takes a star away. There are no points and nobody is watching, so crash as much as you like: you are put straight back at the start.</p>
     <div class="fsProg"><i style="width:${Math.round((100 * n) / FS_LESSONS.length)}%"></i><span>${n} / ${FS_LESSONS.length}</span></div>
     <div class="fsPath">${rows}</div>
     <div class="fsFoot"><button data-fs="back" class="ghost">◂ Back</button>${P.all || FS_LESSONS.every((_, i) => fsOpenAt(P, i)) ? '' : '<button data-fs="all" class="ghost" title="Every lesson open now, in any order">Already a pilot? Open every lesson</button>'}${n ? '<button data-fs="reset" class="ghost" title="Start Flight School again from lesson 1">Start over</button>' : ''}</div>`;
@@ -329,6 +320,16 @@ document.addEventListener('click', e => {
       // the Training Room is only for lessons: home, to the main menu
       if (coach.on) coachStop(false);
       coachLeave(false);
+    } else if (world.id === SCHOOL_MAP && store.get('fsBack', null)) {
+      // lessons brought the pilot to Clappy Park: home to their own map again
+      const back = store.get('fsBack', null);
+      store.set('fsBack', null);
+      if (coach.on) coachStop(false);
+      if (back === SCHOOL_MAP || !S.MAPS[back] || back === ROOM) show('#mainMenu');
+      else {
+        store.set('map', back);
+        mapGoLoad(S.MAPS[back].title);
+      }
     } else show('#mainMenu');
   }
 });

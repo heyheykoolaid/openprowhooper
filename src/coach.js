@@ -515,8 +515,9 @@ const DRILL_STREAK = 3,
   DRILL_CALL_WAIT = 1.2, // s another trick's call waits for the trick's own call beside it
   DRILL_CLOSE_WAIT = 2.5, // s every part done waits for the game's call (a roll is called ~1.4 s after it ends)
   DRILL_IDLE = 14; // s of flying with no verdict: back to the start (not a miss)
-// pure: the state after a verdict ('land' | 'close' | 'miss')
-function drillStep(d, v) {
+// pure: the state after a verdict ('land' | 'close' | 'miss'). keep: a miss leaves the streak as it is (Flight School, owner,
+// 2026-12-08: "if you fail a trick or a diff trick is detected … it should keep the stars"): landings count up to the pass.
+function drillStep(d, v, keep) {
   const n = { streak: d.streak || 0, miss: d.miss || 0, help: d.help || 0, rung: d.rung || 0, counted: false, learned: false, note: '' };
   if (v === 'land') {
     n.miss = 0;
@@ -533,7 +534,7 @@ function drillStep(d, v) {
     }
     return n;
   }
-  if (v === 'miss') n.streak = 0;
+  if (v === 'miss' && !keep) n.streak = 0;
   else n.rung = Math.max(n.rung, 1);
   n.miss++;
   const want = n.miss >= DRILL_SLOW ? 2 : n.miss >= DRILL_GHOST ? 1 : 0;
@@ -600,11 +601,27 @@ const COACH_SPOTS = {
   pilot: ['Pilot', -18, 13, Math.PI],
   open: ['Open Air Box', -36, 2, Math.PI / 2]
 };
-function coachGoRoom(name) {
-  store.set('coachPending', { name, at: Date.now() });
-  if (world.id !== ROOM) store.set('trainBack', MAP_ID);
-  store.set('map', ROOM);
-  mapGoLoad('The Training Room');
+// Flight School flies in Clappy Park's Trick Park, not the gray room (owner, 2026-12-08: "the training environment is really hard
+// to see detail on. can we just use clappy park or something instead?"). Its spots are the same places as the room's, read from
+// Clappy's Trick Park (trickPark at x -46, built westward: lx -> x = -46 - lx, so "toward the park's start" faces east). The loops
+// use the 3 m test bar (no Big Square there) and Orbits the thick test pole (no Big Pole). A pilot already on Clappy needs no reload.
+const SCHOOL_MAP = 'clappy';
+const SCHOOL_SPOTS = {
+  big: ['Test Bar 3.0 m', -72.5, -12, -Math.PI / 2],
+  bar: ['Test Bar 2.2 m', -66.5, -12, -Math.PI / 2],
+  pole: ['Test Pole thick', -51, 11.6, Math.PI],
+  open: ['Open Air Box', -57, 2, -Math.PI / 2]
+};
+const coachSpotTab = () => (coach.school && world.id === SCHOOL_MAP ? SCHOOL_SPOTS : COACH_SPOTS);
+// is the quad where this drill is flown (the Training Room, or Clappy Park for a Flight School lesson)?
+const coachInRoom = () => world.id === ROOM || (!!coach.school && world.id === SCHOOL_MAP);
+function coachGoRoom(name, room) {
+  room = room || ROOM;
+  store.set('coachPending', { name, at: Date.now(), room });
+  if (world.id !== ROOM && world.id !== room) store.set('trainBack', MAP_ID);
+  if (room === SCHOOL_MAP) store.set('fsBack', MAP_ID); // Flight School's Back takes the pilot home again
+  store.set('map', room);
+  mapGoLoad(room === ROOM ? 'The Training Room' : S.MAPS[room].title);
 }
 function coachLeave(toTricks) {
   // back to the pilot's own map (the room is only for training)
@@ -628,7 +645,7 @@ function coachLeave(toTricks) {
 setTimeout(() => {
   // arriving: start the trick that brought us here, or reopen the Tricktionary after leaving
   const P = store.get('coachPending', null);
-  if (P && world.id === ROOM) {
+  if (P && world.id === (P.room || ROOM)) {
     store.set('coachPending', null);
     coachStart(P.name);
     return;
@@ -674,7 +691,7 @@ function coachEntry(stn, bot) {
   const sp = world.spawn,
     yaw = sp.yaw || 0,
     fw = S.qrot(S.qaxis(S.v3(0, 1, 0), yaw), S.v3(0, 0, -1)),
-    name = COACH_SPOTS[stn][0],
+    name = (coachSpotTab()[stn] || coachSpotTab().open)[0],
     cl = (x, a, b) => Math.max(a, Math.min(b, x));
   const o = world.objs.find(x => x.name === name),
     gap = world.objs.find(x => x.name === name + ' opening' && x.gap),
@@ -691,6 +708,7 @@ function coachEntry(stn, bot) {
     }
     y = first === 'O' ? o.obstacle.over + 0.7 : Math.max(0.6, Math.min(3, o.obstacle.under * 0.55));
     v = stn === 'big' ? cl((bv ?? 4) * 1.6, 4, 7) : cl(bv ?? 3.5, 2, 4.5);
+    if (coach.school) v = Math.min(v, 5); // a beginner's run-up
   } // a big loop needs more speed in
   else if (stn === 'gap' && gap) {
     y = gap.gap.c.y;
@@ -735,7 +753,7 @@ function coachEntry(stn, bot) {
   };
 }
 function coachHoldStart(ck) {
-  if (!coach.on || world.id !== ROOM) return;
+  if (!coach.on || !coachInRoom()) return;
   const sp = activeWorld.spawn,
     E = coach.entry || null;
   if (ck) coachPut(ck.st, true);
@@ -750,7 +768,7 @@ function coachHoldStart(ck) {
 // the Training Room starts armed whatever the radio's arm switch says (owner, 2026-11-20); with the switch off, input.js used to
 // disarm it again on the next frame and the start never let go (owner, 2026-11-21). There the switch only disarms on its flick off.
 function coachArmed() {
-  return coach.on && world.id === ROOM && mode === 'fly';
+  return coach.on && coachInRoom() && mode === 'fly';
 }
 function coachHeld(rc) {
   const H = coach.hold;
@@ -758,7 +776,7 @@ function coachHeld(rc) {
   if (H.thr0 == null) H.thr0 = rc.thr;
   const now = performance.now(),
     E = H.roll,
-    thrSet = E && E.thr > 0.15 && inputCfg.mode !== 'keyboard';
+    thrSet = E && E.thr > 0.15 && inputCfg.mode !== 'keyboard' && !coach.school; // Flight School: any hover throttle will do (owner, 2026-12-08)
   let moved = Math.max(Math.abs(rc.roll || 0), Math.abs(rc.pitch || 0), Math.abs(rc.yaw || 0)) > 0.2;
   if (thrSet) {
     H.thrOk = Math.abs((rc.thr || 0) - E.thr) <= 0.12;
@@ -787,7 +805,7 @@ setInterval(() => {
   const E = H.roll,
     n = H.ck ? H.ck.bank.n : 0,
     st = H.ck ? coach.steps[n] : null,
-    kb = inputCfg.mode === 'keyboard';
+    kb = inputCfg.mode === 'keyboard' || !!coach.school; // Flight School asks for no particular throttle
   const pctN = H.near != null ? Math.min(100, Math.round((performance.now() - H.near) / 6)) : 0;
   const html =
     H.ck && st
@@ -810,13 +828,16 @@ function coachStart(name) {
   } // lap tricks have their own ladder (the Trippy Spin)
   const plan = coachPlan(name);
   if (!plan) return;
-  const t = window.TPW_TRICKS.find(x => x.name.trim() === name) || { name, cat: '', desc: '' };
-  if (world.id !== ROOM) {
-    coachGoRoom(name);
+  const t = window.TPW_TRICKS.find(x => x.name.trim() === name) || { name, cat: '', desc: '' },
+    school = store.get('fsLesson', null) === name && typeof fsLessonOf === 'function',
+    room = school ? SCHOOL_MAP : ROOM;
+  if (world.id !== room) {
+    coachGoRoom(name, room);
     return;
   }
+  coach.school = school ? fsLessonOf(name) : null; // a Flight School lesson (src/flightschool.js)
   const stn = coachStation(name, t.cat, plan),
-    sp = COACH_SPOTS[stn];
+    sp = coachSpotTab()[stn] || coachSpotTab().open;
   world.spawn = { pos: S.v3(sp[1], 0.03, sp[2]), yaw: sp[3] };
   coach.room = true;
   coach.ck = null;
@@ -864,8 +885,8 @@ function coachStart(name) {
     obj: null,
     done: false
   });
-  coach.spots = [COACH_SPOTS[stn][0]];
-  coach.school = typeof fsLessonOf === 'function' ? fsLessonOf(name) : null; // a Flight School lesson (src/flightschool.js)
+  coach.spots = [sp[0]];
+  if (coach.school && typeof recap !== 'undefined') recap.fsRun = recap.id; // nothing from a lesson is kept or sent (as in the room)
   coachNewTry();
   drone.reset(world.spawn);
   coach.sticks = coachStepSticks();
@@ -873,8 +894,11 @@ function coachStart(name) {
   coachGhostSetup();
   coachHoldStart();
   renderCoach();
-  if (coach.school) fsHello();
-  else flash(`<b>TRAIN: ${esc(name).toUpperCase()}</b><small>fly it · ${DRILL_STREAK} landed in a row and it is learned</small>`);
+  if (coach.school) {
+    fsHello();
+    const kl = $('#kwadList');
+    if (kl) kl.classList.add('hide'); // one trick at a time: no K.W.A.D. list over a lesson
+  } else flash(`<b>TRAIN: ${esc(name).toUpperCase()}</b><small>fly it · ${DRILL_STREAK} landed in a row and it is learned</small>`);
   if (store.get('coachIntro', true) && coach.fly && coachIntroSeen !== name) {
     coachIntroSeen = name;
     coachDemo('short');
@@ -963,7 +987,7 @@ function coachAgain() {
 // Rungs (this browser only, as before): 1 close, 2 landed, 3 learned.
 function coachVerdict(v, how) {
   if (coach.result || !coach.d) return;
-  const d = drillStep(coach.d, v);
+  const d = drillStep(coach.d, v, !!coach.school);
   coach.d = d;
   coach.result = { v, how };
   coach.msg = '';
@@ -1074,7 +1098,7 @@ function coachGhostSetup() {
   Object.assign(cgh, { at: null, live: false, t: 0, cues: [] });
   const f = coach.fly,
     E = coach.entry,
-    spot = COACH_SPOTS[coach.stn];
+    spot = coachSpotTab()[coach.stn] || coachSpotTab().open;
   if (!f || !f.m || !spot) return;
   const open = coach.stn === 'open', // whatever the flight was laid on: it is moved in front of the rolling start
     onObj = (coach.stn === 'bar' || coach.stn === 'big' || coach.stn === 'pole') && f.object === spot[0];
@@ -1804,8 +1828,8 @@ function demoTry(name, T, seed) {
 // the objects a shown flight may use here: the station's own first (the Big Square for the loops), then the bars near it
 function demoSpots(name) {
   const open = !coach.cross && !COACH_HAND[name],
-    objs = open ? [] : COACH_HAND[name] && COACH_HAND[name].pole ? [COACH_SPOTS.pole[0]] : demoObjects().map(o => o.name);
-  if (world.id === ROOM && coach.on && coach.spots) {
+    objs = open ? [] : COACH_HAND[name] && COACH_HAND[name].pole ? [coachSpotTab().pole[0]] : demoObjects().map(o => o.name);
+  if (coachInRoom() && coach.on && coach.spots) {
     if (!open && coach.stn === 'big' && !objs.includes(coach.spots[0]) && world.objs.some(o => o.name === coach.spots[0] && o.obstacle))
       objs.unshift(coach.spots[0]); // the Big Square: where the pilot will fly it (owner: loops on large objects)
     objs.sort((a, b) => (b === coach.spots[0]) - (a === coach.spots[0]));

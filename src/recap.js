@@ -1145,7 +1145,7 @@ function recapSave(force) {
     }
     return;
   } // someone else's run: nothing is kept as yours; your verdicts go out as reviewer labels (from the Review Hub after a 10 s undo window)
-  if (MAP_ID === 'training') {
+  if (noKeepRun()) {
     recap.dirty = false;
     return;
   } // owner, 2026-11-21: nothing from the Training Room is saved, sent or learned from

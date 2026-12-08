@@ -275,7 +275,7 @@ async function chHit(h) {
     `<b>CHALLENGE PASSED!</b><small>${esc(name)}${c ? ' by ' + esc(c.by) : ''} · ${Math.round((1 - (h.dist / S.CH_PASS) * 0.5) * 100)}% match</small>`,
     'metal chainBonus'
   );
-  if (anonOn() || !lbNameOk(nm) || S.badName(nm) || !chBase() || MAP_ID === 'training') return; // no name, nothing to count it under
+  if (anonOn() || !lbNameOk(nm) || S.badName(nm) || !chBase() || noKeepRun()) return; // no name, nothing to count it under
   try {
     const off = drone.time - detector.time,
       rows = chClip(h.t0 + off, h.t1 + off);

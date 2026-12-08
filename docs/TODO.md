@@ -133,8 +133,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Haunt's Hauntland and skate park** (built 2026-11-30): fly them. Say if the coaster's size, the creepiness and the skate park's
   pieces are right; whether to put them in the daily K.W.A.D. pools (tools/kwadspots.js; it reshuffles the day's sets); whether
   Hauntland should get real lights, fog or sounds; a ghost train on the coaster is possible but moving things need new physics.
-- **Fly Flight School** (2026-12-08, main menu): the nine lessons, the words (`FS_LESSONS` in src/flightschool.js), the pass rule (3 in
-  a row), the hover / 3 m/s starts, the Barani at 7 m/s on the Big Square. Say whether the old Train (Tricktionary 🎓) should go.
+- **Fly Flight School again** (2026-12-08, Training ▸, owner only): now on Clappy Park's Trick Park, Orbits first, 3 landings in all
+  (misses keep the stars), any throttle at the start, loops on the 3 m test bar at 5 m/s at most. Say whether the old Train
+  (Tricktionary 🎓) should go.
 - **Fly Train's new drill loop** (2026-11-28): the verdicts, the ghost after 2 misses, slow motion after 4, three in a row, Next trick.
   Say whether the numbers feel right, whether CLOSE should end a streak, and whether the old step-by-step code can be deleted.
 - Fly the Feel Lab test card on the Fractal 65 / 75 and send the logs.
