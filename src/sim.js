@@ -8904,8 +8904,7 @@
       'Scoreboard': [],
       'Flag Line': [],
       'Dust Pipe Arch': [],
-      'Roof Beam': [],
-      'Rack Doorway Shelf': []
+      'Roof Beam': []
     },
     'warehouse': { 'Rack Beam': [], 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
     'ship': { 'Sawhorse Barricade': [], 'Lifeboat': [], 'Crime Scene Tape': [] },
@@ -8996,7 +8995,7 @@
     'Dark Room Door': 'Into the Dark Room',
     'Grey Hall Door': 'Into the Grey Hall',
     'Rack Corner Doorway': 'Through the Rack Corner Doorway',
-    'Behind the Rack': 'Through the Aisle Behind the Rack',
+    'Rack Corner End': 'Round the End of the Rack',
     'Lobby Cube Low': 'Through the Lobby Cube',
     'Lobby Cube High': 'Through the Upper Lobby Cube',
     'Lobby Cube Middle': 'Up Through the Lobby Cubes',

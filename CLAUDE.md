@@ -2702,7 +2702,7 @@ goal horn sounds, play.js `goalTick`), the `Scoreboard`, `Hanging Canoe` and `Fl
 Christmas tree, the `Canada Goose` (`cat`, `goose`: it honks), plywood moose, `Shop Beaver`, poutine cart, jerseys, syrup buckets,
 paddles, toque knit bands, bilingual signs. Materials `tc*` in worldview.js: plain colours and canvas textures with their own `lcg`
 streams (never `rnd`), so other maps look the same; `tcTaped` and `tcDrywall` are laid in world space (`NYC_DENS`). Gap names in
-`GAP_NAMES`. K.W.A.D. spots: Dust Trunk, Dust Duct, Rack Beam, Scoreboard, Flag Line, Dust Pipe Arch, Roof Beam, Rack Doorway Shelf.
+`GAP_NAMES`. K.W.A.D. spots: Dust Trunk, Dust Duct, Rack Beam, Scoreboard, Flag Line, Dust Pipe Arch, Roof Beam (the Rack Doorway Shelf left the table when the rack moved across the bay: the bot's loops there hit the bump-out).
 **bob's evening round (2026-12-08)**: a slide disarm into a net scores **He Shoots, He Scores** 500 on the gap line (`ScoreKeeper.goal`,
 `GOAL_PTS` in sim.js, from `goalTick`); the lobby sign reads TC MORE INDUSTRIES (bob's words), the tub chairs are gone and the
 `Lobby Cube Stack` stands there (two 1.22 m PVC cubes, gaps `Lobby Cube Low / High …` and the flat `Lobby Cube Middle`); the glass
@@ -2727,3 +2727,10 @@ door, no wall"): the rack and passage stand 1.4 m (`G`) off the bay's east wall,
 `Behind the Rack`). **Curved desks** (reception, showroom counter) are drawn as smooth arcs: vis shape `arcwall` { c, r0, r1, t0, t1, y0,
 y1, ry } (worldview.js; `place` and `moveObject` turn its `ry`), made by `arcDesk`, colliding as hidden boxes. Shots `tc-aisle`,
 `tc-rackcorner`, `tc-desk`.
+**The rack corner, placed a third time** (bob, 2026-12-08 afternoon, after the Air75 flight fPXL 1:12-1:18 and 3:37-3:43: "see how it comes
+out into a large open area from underneath that arch?"; **this supersedes the aisle above**): the rack stands ACROSS the bay's mouth in world
+coordinates (no longer through `RDT`): front at z 3 facing the hall, back z 4.4, uprights x -23.2 / -25.3 / -27.4 / -29.5, the passage x -23.2..-22
+under the `Rack Doorway Shelf` to the `Doorway Post` and a white `Block Bump-out` (x -22..-21, z 3..6, the bear poster `tcBear` on its hall face)
+at the end of the bay's east wall. Behind it is the bay itself, open to the roof, with the AED, a window and the eye wash on the east wall before
+the green kitchen door. Tubes lie front to back (`tube` vis `axis: 'z'`), gap `Rack Corner End` (x -31..-29.5) replaces `Behind the Rack`; the
+Christmas tree moved to z -0.6.

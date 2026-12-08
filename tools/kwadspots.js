@@ -5,7 +5,7 @@
 require('../src/tricks.js'); require('../src/sim.js'); require('../src/maps.js'); require('../src/maneuvers.js');
 const S = globalThis.Sim, MV = globalThis.Maneuvers;
 const CAND = { haunt: ['Swing Set', 'Pink Bridge', 'Overhead Beam', 'Track Beam', 'Pink Ring', 'Tower Roof'], playground: ['Test Bar 1.6 m', 'Test Bar 2.2 m', 'Swing Set', 'Monkey Bars', 'Jungle Gym', 'Power Lines'], moose: ['Swing Set', 'Climbing Bars', 'Power Lines'], clappy: ['Clappy Bars', 'Footbridge', 'Alley Walkway', 'Overhead Wires', 'Test Bar 2.2 m'],
-  tcwarehouse: ['Dust Trunk', 'Dust Duct', 'Rack Beam', 'Scoreboard', 'Flag Line', 'Hanging Canoe', 'Dust Pipe Arch', 'Assembly Bench', 'Roof Beam', 'Rack Doorway Shelf'],
+  tcwarehouse: ['Dust Trunk', 'Dust Duct', 'Rack Beam', 'Scoreboard', 'Flag Line', 'Hanging Canoe', 'Dust Pipe Arch', 'Assembly Bench', 'Roof Beam'],
   warehouse: ['Rack Beam', 'Catwalk', 'Crane Bridge', 'Hanging Sign', 'Cable Tray', 'Yard Gate'], ship: ['Sawhorse Barricade', 'Lifeboat', 'Crime Scene Tape'], slackvegan: ['Bakery Low Gate', 'Water Tower', 'Laundry Line'], murderdome: ['Blood Oath Gantry', 'Witness Me Finish', 'Chain Gate 1', 'Ring Truss'] };
 const TRICKS = S.KWAD_OBJ_TRICKS, out = {};
 for (const id of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CAND)) {

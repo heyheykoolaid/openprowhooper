@@ -10464,50 +10464,39 @@
               });
         }
       });
-      // ---- the rack corner doorway (owner, 2026-12-08: "the doorway that i want extra detail paid attention to"; the HD flight at
-      // 4:20-4:28; placed again the same day from the older flights: "the placement is off"). A teal door with a small window, its
-      // own door and not the kitchen's, sits at the back of a short passage in the west wall, at the side of the grey-mat bay; the
-      // rack runs SOUTH from it along the wall, and the kitchen's green door is 5 m north past the eye-wash sign and the AED. The
-      // rack (drawn below in the first build's frame and turned round the passage by M) and its top shelf carries on over the passage to a plywood post against a block bump-out, so the doorway is the
-      // rack's own frame: teal upright on the left, the orange beam and steel deck over the top, the wooden post on the right. On the
-      // shelf, big cardboard tubes lie with their open ends to the hall (fly through them: the gap over the top) and boxes are stacked;
-      // a fire sign and an extinguisher on the block to the right. Draft 4: the wall it stands on is the grey-mat bay's east wall
-      // (the kitchen and first aid behind it), so the whole corner is turned half round onto it (`RDT`).
-      place(RDT, Math.PI, () => {
-        // bob, 2026-12-08, after Warehouse Whooping (5:20-5:23, 6:00-6:03): "it's not a door, and has an open space on the other
-        // side of it … there's no door, no wall". The rack stands G off the wall with an aisle behind it, open to the roof: a line
-        // goes over the tubes, drops into the aisle and back out through the passage (or out the aisle's far end).
-        const G = 1.4,
-          RD = { x0: HX0 + G, x1: -29.6 + G, z0: -13.15, z1: -11.95, top: 2.12, rx0: -31.85 + G, rx1: -29.65 + G },
-          DZ = -7.4,
-          M = z => DZ - 12.55 - z,
+      // ---- the rack corner doorway (owner, 2026-12-08: "the doorway that i want extra detail paid attention to"). Placed a third
+      // time the same day from the Air75 flight (fPXL 1:12-1:18 and 3:37-3:43; bob: "see how it comes out into a large open area from
+      // underneath that arch?"): the rack stands ACROSS the mouth of the grey-mat bay, its front to the hall, its back to the bay.
+      // At the east end its top shelf carries on over a short passage to a plywood post against a block bump-out (the end of the
+      // bay's east wall, the bear poster on it), so the doorway is the rack's own frame. Behind it is the bay itself, open to the roof:
+      // the kitchen's green door, a window and the AED on its east wall. A line goes over the tubes, drops into the bay, turns and comes
+      // back out under the arch into the open hall; or along the bay's east wall and through a tube on the shelf.
+      {
+        const FZ = 3.0, // the rack's front (hall side)
+          BZ = 4.4, // its back (bay side)
+          PX0 = -23.2, // the passage, between the rack's end and the bump-out
+          PX1 = -22.0,
+          TOP = 2.12,
+          UX = [PX0, -25.3, -27.4, -29.5], // the rack's uprights, three bays west from the passage
           rk = O('Rack Corner', 'deco'),
-          bump = O('Block Bump-out', 'wall', { wallNormal: v3(1, 0, 0) });
-        // the block bump-out the doorway is set into (right of it), full height
-        box(bump, v3((HX0 + RD.x1) / 2, H / 2, M((RD.z1 - 8.9) / 2)), v3((RD.x1 - HX0) / 2, H / 2, (-8.9 - RD.z1) / 2), 'tcDrywall');
-        // the rack run: three bays along the west wall, then the doorway bay
-        const RZ = [-19.5, -17.4, -15.3, RD.z0 - 0.05];
-        for (const z of RZ) for (const x of [RD.rx0, RD.rx1]) box(rk, v3(x, 1.7, M(z)), v3(0.045, 1.7, 0.045), 'tcTeal', 0, 0, 0, trim);
+          bump = O('Block Bump-out', 'wall', { wallNormal: v3(0, 0, -1) });
+        // the block bump-out the doorway is set into (right of it from the hall), full height, against the bay's east wall
+        box(bump, v3((PX1 + XK) / 2, H / 2, FZ + 1.5), v3((XK - PX1) / 2, H / 2, 1.5), 'tcWall');
+        for (const x of UX) for (const z of [FZ + 0.05, BZ - 0.05]) box(rk, v3(x, 1.7, z), v3(0.045, 1.7, 0.045), 'tcTeal', 0, 0, 0, trim);
         for (let b = 0; b < 3; b++) {
-          const za = RZ[b],
-            zb = RZ[b + 1],
-            zc = (za + zb) / 2;
-          for (const y of [RD.top, 3.35]) {
-            slabOU(
-              'Corner Rack Shelf',
-              v3((RD.rx0 + RD.rx1) / 2, y - 0.05, M(zc)),
-              v3((RD.rx1 - RD.rx0) / 2 + 0.04, 0.05, (zb - za) / 2 - 0.05),
-              'tcRackRed'
-            );
-          }
-          // upright sheets, frames and boards leaning in the bottom level (the white frames of the footage)
+          const xa = UX[b + 1],
+            xb = UX[b],
+            xc = (xa + xb) / 2;
+          for (const y of [TOP, 3.35])
+            slabOU('Corner Rack Shelf', v3(xc, y - 0.05, (FZ + BZ) / 2), v3((xb - xa) / 2 - 0.05, 0.05, (BZ - FZ) / 2 + 0.04), 'tcRackRed');
+          // upright sheets, frames and boards standing in the bottom level, faces to the hall (the white frames of the footage)
           for (let k = 0; k < 7; k++) {
-            const z = za + 0.2 + k * ((zb - za - 0.4) / 6),
+            const x = xa + 0.2 + k * ((xb - xa - 0.4) / 6),
               tall = 1.55 + 0.08 * ((k * 3 + b) % 5);
             box(
               rk,
-              v3(RD.rx1 - 0.45 - 0.05 * (k % 3), tall / 2, M(z)),
-              v3(0.012, tall / 2, 0.3 + 0.08 * (k % 2)),
+              v3(x, tall / 2, FZ + 0.45 + 0.05 * (k % 3)),
+              v3(0.3 + 0.08 * (k % 2), tall / 2, 0.012),
               ['tcWhite', 'tcMDF', 'tcBlack', 'tcCrate'][(k + b) % 4],
               0,
               0.06 + 0.03 * (k % 3),
@@ -10515,106 +10504,84 @@
               trim
             );
           }
-          // tubes and boxes on the shelves
+          // tubes lying front to back on the top shelf, boxes on the one above
           for (let k = 0; k < 3; k++) {
             const r = 0.2 + 0.05 * ((k + b) % 3);
-            pipe(
-              rk,
-              v3(RD.rx0 + 0.05, RD.top + r, M(za + 0.35 + k * 0.6)),
-              v3(RD.rx1 - 0.02, RD.top + r, M(za + 0.35 + k * 0.6)),
-              r,
-              'tcTube',
-              trim
-            );
+            pipe(rk, v3(xa + 0.35 + k * 0.6, TOP + r, FZ + 0.02), v3(xa + 0.35 + k * 0.6, TOP + r, BZ - 0.05), r, 'tcTube', trim);
           }
-          box(rk, v3((RD.rx0 + RD.rx1) / 2, 3.35 + 0.35, M(zc)), v3(0.45, 0.35, 0.6), b % 2 ? 'tcCard' : 'tcCrate', 0, 0, 0, trim);
+          box(rk, v3(xc, 3.35 + 0.35, (FZ + BZ) / 2), v3(0.6, 0.35, 0.45), b % 2 ? 'tcCard' : 'tcCrate', 0, 0, 0, trim);
         }
         // the doorway: the shelf goes on over the passage, front beam to the wooden post
-        const post = O('Doorway Post', 'deco'),
-          pz = RD.z1 + 0.05;
-        box(post, v3(RD.x1 + 0.17, RD.top / 2, M(pz + 0.07)), v3(0.17, RD.top / 2, 0.12), 'tcOSB');
+        const post = O('Doorway Post', 'deco');
+        box(post, v3(PX1 - 0.12, TOP / 2, FZ + 0.17), v3(0.12, TOP / 2, 0.17), 'tcOSB');
         // the rack's end panel: the passage's left wall
-        box(rk, v3((RD.rx0 + RD.rx1) / 2, 1.01, M(RD.z0 + 0.015)), v3((RD.rx1 - RD.rx0) / 2, 1.01, 0.012), 'tcOSB', 0, 0, 0, trim);
+        box(rk, v3(PX0 + 0.06, 0.94, (FZ + BZ) / 2), v3(0.012, 0.94, (BZ - FZ) / 2 - 0.06), 'tcOSB', 0, 0, 0, trim);
         const sh = slabOU(
           'Rack Doorway Shelf',
-          v3((RD.x0 + RD.x1) / 2 + 0.02, RD.top - 0.04, M((RD.z0 + RD.z1) / 2)),
-          v3((RD.x1 - RD.x0) / 2 + 0.02, 0.04, (RD.z1 - RD.z0) / 2 + 0.1),
+          v3((PX0 + PX1) / 2, TOP - 0.04, (FZ + BZ) / 2),
+          v3((PX1 - PX0) / 2 + 0.1, 0.04, (BZ - FZ) / 2 + 0.02),
           'tcSteel'
         );
         sh.obstacle.floor = 0;
-        box(
-          rk,
-          v3(RD.x1 + 0.04, RD.top - 0.09, M((RD.z0 + RD.z1) / 2 + 0.05)),
-          v3(0.04, 0.07, (RD.z1 - RD.z0) / 2 + 0.1),
-          'tcRackRed',
-          0,
-          0,
-          0,
-          trim
-        );
-        box(
-          rk,
-          v3(RD.x0 + 0.06, RD.top - 0.09, M((RD.z0 + RD.z1) / 2)),
-          v3(0.04, 0.07, (RD.z1 - RD.z0) / 2 + 0.12),
-          'tcRackRed',
-          0,
-          0,
-          0,
-          trim
-        );
+        for (const z of [FZ + 0.04, BZ - 0.06])
+          box(rk, v3((PX0 + PX1) / 2, TOP - 0.09, z), v3((PX1 - PX0) / 2 + 0.1, 0.07, 0.04), 'tcRackRed', 0, 0, 0, trim);
         O('Rack Corner Doorway', 'gap', {
           gap: {
-            c: v3(RD.x1 - 0.05, (RD.top - 0.14) / 2, M((RD.z0 + RD.z1) / 2)),
-            n: v3(1, 0, 0),
-            hu: (RD.z1 - RD.z0) / 2 - 0.14,
-            hv: (RD.top - 0.14) / 2 - 0.08,
-            u: v3(0, 0, 1)
+            c: v3((PX0 + PX1 - 0.16) / 2, (TOP - 0.14) / 2, FZ + 0.05),
+            n: v3(0, 0, -1),
+            hu: (PX1 - PX0 - 0.32) / 2 - 0.06,
+            hv: (TOP - 0.14) / 2 - 0.08,
+            u: v3(1, 0, 0)
           }
         });
         // on top of the doorway: two big tubes lying open to the hall, a black-wrapped roll, boxes stacked to ~3.6 m
         const tb = O('Doorway Tubes', 'deco');
         const tubes = [
-          [M(RD.z0 + 0.33), 0.3, 'tcTube', true],
-          [M(RD.z1 - 0.3), 0.27, 'tcTube', true],
-          [M((RD.z0 + RD.z1) / 2), 0.24, 'tcBlack', false]
+          [PX0 + 0.33, 0.3, 'tcTube', true],
+          [PX1 - 0.3, 0.27, 'tcTube', true],
+          [(PX0 + PX1) / 2, 0.24, 'tcBlack', false]
         ];
-        tubes.forEach(([z, r, m, fly], i) => {
-          const y = i < 2 ? RD.top + r + 0.01 : RD.top + 0.6 + r;
+        const TL = BZ - FZ,
+          tz = (FZ + BZ) / 2;
+        tubes.forEach(([x, r, m, fly], i) => {
+          const y = i < 2 ? TOP + r + 0.01 : TOP + 0.6 + r;
           // a hollow tube: four flat sides inside its wall collide, the round tube is drawn
           const q = r * 0.72,
-            xc = RD.x1 - 0.6,
             hide = { noSurvey: true, noDraw: true };
           for (const sgn of [-1, 1]) {
-            box(tb, v3(xc, y + sgn * q, z), v3(0.6, 0.012, q), m, 0, 0, 0, hide);
-            box(tb, v3(xc, y, z + sgn * q), v3(0.6, q, 0.012), m, 0, 0, 0, hide);
+            box(tb, v3(x, y + sgn * q, tz), v3(q, 0.012, TL / 2), m, 0, 0, 0, hide);
+            box(tb, v3(x + sgn * q, y, tz), v3(0.012, q, TL / 2), m, 0, 0, 0, hide);
           }
-          if (fly) tb.vis.push({ shape: 'tube', c: v3(RD.x1 - 0.59, y, z), r, l: 1.22, axis: 'x', mat: m });
-          else pipe(tb, v3(RD.x1 - 1.2, y, z), v3(RD.x1 + 0.02, y, z), r, m, { noCollide: true });
-          if (fly)
-            O('Doorway Tube', 'gap', { gap: { c: v3(RD.x1 - 0.6, y, z), n: v3(1, 0, 0), hu: r * 0.45, hv: r * 0.45, u: v3(0, 0, 1) } });
+          if (fly) {
+            tb.vis.push({ shape: 'tube', c: v3(x, y, tz), r, l: TL, axis: 'z', mat: m });
+            O('Doorway Tube', 'gap', { gap: { c: v3(x, y, tz), n: v3(0, 0, -1), hu: r * 0.45, hv: r * 0.45, u: v3(1, 0, 0) } });
+          } else pipe(tb, v3(x, y, FZ - 0.02), v3(x, y, BZ), r, m, { noCollide: true });
         });
         for (const [x, y, z, w, h, d, m] of [
-          [RD.x1 - 0.45, RD.top + 1.12, M(RD.z1 - 0.05), 0.4, 0.28, 0.21, 'tcCard'],
-          [RD.x1 - 0.5, RD.top + 1.6, M(RD.z1 - 0.15), 0.35, 0.2, 0.3, 'tcCrate'],
-          [RD.x0 + 0.6, RD.top + 0.4, M(RD.z1 - 0.3), 0.5, 0.4, 0.28, 'tcCrate2'],
-          [RD.x1 - 0.4, RD.top + 1.12, M(RD.z0 + 0.14), 0.36, 0.3, 0.14, 'tcCard']
+          [PX1 - 0.05, TOP + 1.12, FZ + 0.45, 0.21, 0.28, 0.4, 'tcCard'],
+          [PX1 - 0.15, TOP + 1.6, FZ + 0.5, 0.3, 0.2, 0.35, 'tcCrate'],
+          [PX0 + 0.14, TOP + 1.12, FZ + 0.4, 0.14, 0.3, 0.36, 'tcCard']
         ])
           box(tb, v3(x, y, z), v3(w, h, d), m, 0, 0, 0, trim);
-        // the fire sign and the extinguisher on the bump-out beside the doorway; the wreath and the exit light move here
-        sign(tb, v3(RD.x1 + 0.012, 1.85, M(RD.z1 + 1.25)), 0.3, 0.3, 'e', 'tcSignFire');
-        pipe(tb, v3(RD.x1 + 0.1, 0.55, M(RD.z1 + 1.65)), v3(RD.x1 + 0.1, 1.05, M(RD.z1 + 1.65)), 0.07, 'tcForkRed', seen);
-        box(tb, v3(RD.x1 + 0.02, 1.0, M(RD.z1 + 1.65)), v3(0.02, 0.06, 0.04), 'tcBlack', 0, 0, 0, seen);
-        // behind the rack: the aisle along the wall, open at its far end and to the roof (no door at the back of the passage)
-        O('Behind the Rack', 'gap', {
-          gap: { c: v3((HX0 + RD.rx0) / 2, 1.7, M(RZ[0] + 0.1)), n: v3(0, 0, 1), hu: (RD.rx0 - HX0) / 2 - 0.12, hv: 1.6, u: v3(1, 0, 0) }
+        // on the bump-out's hall face: the bear poster, the fire sign, an extinguisher, the wreath
+        sign(tb, v3(-21.5, 2.7, FZ - 0.012), 0.75, 1.5, 'n', 'tcBear', false);
+        sign(tb, v3(PX1 + 0.3, 1.85, FZ - 0.012), 0.3, 0.3, 'n', 'tcSignFire', false);
+        pipe(tb, v3(PX1 + 0.55, 0.55, FZ - 0.1), v3(PX1 + 0.55, 1.05, FZ - 0.1), 0.07, 'tcForkRed', seen);
+        const wr = O('Wreath', 'deco', { float: true });
+        for (let i = 0; i < 12; i++)
+          K.ball(wr, v3(-21.5 + Math.cos(i * 0.5236) * 0.24, 4.2 + Math.sin(i * 0.5236) * 0.24, FZ - 0.08), 0.07, 'tcPine', seen);
+        // the rack's far end: open between it and the west wall, into the bay
+        O('Rack Corner End', 'gap', {
+          gap: { c: v3((XW + UX[3]) / 2, 1.7, (FZ + BZ) / 2), n: v3(0, 0, 1), hu: (UX[3] - XW) / 2 - 0.12, hv: 1.6, u: v3(1, 0, 0) }
         });
-        sign(tb, v3(HX0 + 0.012, 1.7, M(-15.2)), 0.3, 0.3, 'e', 'tcSignFire');
+        // inside the bay on its east wall, between the bump-out and the kitchen's green door: the AED, a window, the eye wash
         const ew = O('Eye Wash Corner', 'deco');
-        box(ew, v3(RD.x1 + 0.05, 1.75, -10.7), v3(0.05, 0.12, 0.1), 'tcForkRed', 0, 0, 0, seen);
-        box(ew, v3(HX0 + 0.2, 0.75, -11.5), v3(0.2, 0.75, 0.33), 'tcWhite');
-        box(ew, v3(HX0 + 0.402, 0.85, -11.5), v3(0.004, 0.55, 0.28), 'tcGlassF', 0, 0, 0, dec);
-        box(ew, v3(HX0 + 0.03, 2.05, -11.5), v3(0.03, 0.4, 0.33), 'tcBlack', 0, 0, 0, seen);
-      });
+        box(ew, v3(XK - 0.05, 1.75, 7.2), v3(0.05, 0.12, 0.1), 'tcForkRed', 0, 0, 0, seen);
+        box(ew, v3(XK - 0.04, 1.5, 7.8), v3(0.04, 0.2, 0.16), 'tcWhite', 0, 0, 0, seen);
+        box(ew, v3(XK - 0.02, 1.55, 10.4), v3(0.02, 0.6, 0.9), 'tcBlack', 0, 0, 0, seen);
+        box(ew, v3(XK - 0.035, 1.55, 10.4), v3(0.004, 0.52, 0.82), 'tcGlassF', 0, 0, 0, dec);
+        box(ew, v3(XK - 0.2, 0.75, 12.6), v3(0.2, 0.75, 0.33), 'tcWhite');
+      }
       // the little white booth office, now in the hall's north-east corner by the taped wall, windows on two sides
       place(rigid(v3(-16.5, 0, -22), v3(10.5, 0, ZN), 0), 0, () => {
         const bo = O('Corner Booth', 'building', { wallNormal: v3(0, 0, 1) }),
@@ -11320,7 +11287,7 @@
     // the tree at the mouth of the grey-mat bay, presents under it
     {
       const tx = -28,
-        tz = 2.5,
+        tz = -0.6, // clear of the rack corner's front (z 3)
         tr = O('Christmas Tree', 'tree');
       pipe(tr, v3(tx, 0, tz), v3(tx, 4.9, tz), 0.09, 'tcWalnut');
       for (const [y0, y1, R] of [
@@ -11364,11 +11331,6 @@
       lights(sl, v3(-21.8, 3.75, ZN + 0.3), v3(-18.2, 3.75, ZN + 0.3), 9, 0.05);
       for (const x of [-21.8, -18.2]) lights(sl, v3(x, 0.2, ZN + 0.3), v3(x, 3.75, ZN + 0.3), 9, 0);
       lights(sl, v3(-14, 2.45, ZC1 - 0.2), v3(19, 2.45, ZC1 - 0.2), 60, 0.1);
-      place(RDT, Math.PI, () => {
-        const wr = O('Wreath', 'deco', { float: true });
-        for (let i = 0; i < 12; i++)
-          K.ball(wr, v3(-28.0, 2.85 + Math.sin(i * 0.5236) * 0.24, -10.6 + Math.cos(i * 0.5236) * 0.24), 0.07, 'tcPine', seen);
-      });
     }
     // winter at the open dock door: a drift blown in, snowbanks, a snowman and an inukshuk on the apron (built at draft 3's door)
     place(rigid(v3(0, 0, 0), v3(-25, 0, -18), 0), 0, () => {

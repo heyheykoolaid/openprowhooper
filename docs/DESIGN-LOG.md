@@ -2190,3 +2190,13 @@ aisle's wall. Then: "the game has issues with curved desks and has made tons of 
 curved counter are drawn as smooth arcs (vis shape `arcwall`: a ring sector extruded up, turned by `ry`; `arcDesk` in buildTCWarehouse);
 hidden boxes still do the colliding. **Open**: the teal-framed doorway seen from inside the aisle at 5:22.4 (into a lit room) is not
 built; ask bob whether it is a real opening.
+
+## 2026-12-08 (afternoon, later): TC Warehouse: the rack corner stands across the bay's mouth (bob)
+bob: "that spot is still quite off. review the footage from O4 BetaFPV Meteor75 Pro Update, see how it comes out into a large open area
+from underneath that arch?" (the file in the project is the Air75 flight, fPXL). Read at 1:12-1:18 and 3:35-3:43: in front of the rack
+is the main hall (the booths, the red pallet racks); the pilot goes over the tubes, drops behind the rack into a big open room with a
+window, a green door and the AED on its wall, turns, and comes back out under the shelf (the arch) into the hall. At 3:40-3:43 he flies
+along that wall and through a tube on the shelf into the hall. So the rack is a divider between the hall and the bay, not a rack along
+a wall with an aisle behind it. Decided: the rack now stands across the bay's mouth, front to the hall (z 3), the passage at its east
+end against a white bump-out at the end of the bay's east wall (the bear poster on it); the 1.4 m aisle and its gap are gone, a gap at
+the rack's far end takes its place. Open: the rack's depth (1.4 m, a guess), the number of bays, how far the green door is from it.
