@@ -2733,4 +2733,4 @@ coordinates (no longer through `RDT`): front at z 3 facing the hall, back z 4.4,
 under the `Rack Doorway Shelf` to the `Doorway Post` and a white `Block Bump-out` (x -22..-21, z 3..6, the bear poster `tcBear` on its hall face)
 at the end of the bay's east wall. Behind it is the bay itself, open to the roof, with the AED, a window and the eye wash on the east wall before
 the green kitchen door. Tubes lie front to back (`tube` vis `axis: 'z'`), gap `Rack Corner End` (x -31..-29.5) replaces `Behind the Rack`; the
-Christmas tree moved to z -0.6.
+Christmas tree moved to z -0.6. **Cleaned up** (bob, same day): the passage runs to x -21.7 (bump-out 0.7 m), the plywood post is a flush facing on the bump-out, the bear and wreath sit centred on it, and the SORTIE · EXIT sign that floated where the old bump-out stood is over the green kitchen door.
