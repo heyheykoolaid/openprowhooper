@@ -396,6 +396,12 @@ of it, is part of the roll (`normalized`): a roll flown round what the camera se
 picture (`viewUp`), needs 0.6 m of drop (`SPLIT_DROP`, was 1.0), waits up to `SPLIT_WAIT` 1.8 s after the pull for the travel to come
 round (the quad drifts on backward first), and allows a nose-down level-out after the pull. birdy's labelled flight 3 -> 15 of 20; all
 labelled flights 657 -> 670 found, rejected calls 219 -> 218 (docs/DESIGN-LOG.md 2026-12-08).
+**Blended Rubik's Cubes, same day** (bob's relabels of birdy's cubes): the yaw fold runs before the nesting cut, takes a yaw up to
+`0.15 + 1.1 tan² tilt` of the roll and makes one roll of `max(R, R cos tilt + Y sin tilt)` over both spans (so the first paragraph's cap is
+gone); a flip starting inside a roll and ending with it is not cut out of it; `extendable` waits for a rotation already under way in the
+last token's second half; Rubik's Cube `Pa180 R*~360 Pa~270`; Stellar Eject Roll needs 0.7 s of flying backward after it (`backSpan`, else
+Rubik's Cube); an R / P of 410-480 upright at both ends and inverted between is one turn (over-read witness). birdy 3 -> 9 of 14; every
+labelled flight 675 -> 694 found, rejected calls 226 -> 224.
 
 ## Six more rules moved to the site's text (owner, 2026-12-05, answering docs/TRICKTIONARY-AUDIT-2026-12-05.md: "1 segmented, change. 2. Matty change. 3. No open air change. Leave rest. Do 1 through 3"; test/t3.js, feedback.js, phase2.js, maverick.js)
 **This replaces three earlier decisions written further down**: "Segmented keeps its 0.18 s pause", "Beginner Matty: the climb back over is not

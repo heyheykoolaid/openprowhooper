@@ -11,7 +11,20 @@ ok('47 deg: the yaw riding along a roll is folded in', norm(47, roll()).map(x =>
 ok('47 deg: a 400 deg roll with a 133 deg yaw is still one roll', norm(47, [tok('R', 1, 404, 0.6, 1.5), tok('Y', -1, 133, 0.7, 1.4)]).map(x => x.ax).join('') === 'R');
 ok('20 deg camera: kept apart (as before)', norm(20, roll()).map(x => x.ax).join('') !== 'R');
 ok('yaw the same way as the roll: kept apart', norm(47, [tok('R', -1, 360, 0.6, 1.55), tok('Y', -1, 133, 0.75, 1.5)]).length === 2);
-ok('a yaw bigger than the tilt explains: kept apart', norm(47, [tok('R', -1, 300, 0.6, 1.55), tok('Y', 1, 280, 0.75, 1.5)]).length === 2);
+ok('a yaw bigger than the tilt explains: kept apart', norm(47, [tok('R', -1, 160, 0.6, 1.55), tok('Y', 1, 300, 0.75, 1.5)]).length === 2);
+// birdy's Rubik's Cubes (owner's labels, same day): the roll leaks into a yaw as big as itself, the flip out blends into the roll's end
+{ const n = norm(47, [tok('R', -1, 210, 0.01, 0.69), tok('Y', 1, 271, -0.06, 1.0)]);
+  ok('47 deg: a roll read mostly as yaw is one roll round the camera', n.length === 1 && n[0].ax === 'R' && n[0].raw >= 330 && n[0].raw <= 410); }
+{ const n = norm(47, [tok('P', -1, 200, 0.2, 0.56), tok('R', -1, 388, 0.32, 1.69), tok('Y', 1, 149, 0.39, 1.52), tok('P', -1, 260, 0.92, 1.62)]);
+  ok('blended Rubik\'s Cube: half flip, roll, flip out (not cut into the roll)', n.map(x => x.ax).join('') === 'PRP' && n[1].raw >= 380); }
+// a roll that comes round past level and carries on a little (birdy's back-and-forth rolls) reads 410-480: one full roll
+function over(raw, uEnd) { const d = new S.TrickDetector(S.buildPlayground()); d.camTilt = 0; d.toks = [tok('R', 1, raw, 0.5, 1.5)]; d.cur = [null, null, null]; d.time = 3;
+  d.attLog = []; for (let i = 0; i <= 250; i++) { const t = i * 0.01, k = Math.min(1, Math.max(0, (t - 0.5)));
+    d.attLog.push([t, k < 0.5 ? 0.95 - 3.9 * k : t > 1.5 ? uEnd : -1 + (k - 0.5) * 2 * (uEnd + 1), 0, 0, 0, 0, 0, 0]); }
+  return d.normalized()[0]; }
+ok('a 430 deg roll, upright at both ends: one roll', over(430, 0.5).raw === 405);
+ok('a 430 deg roll that ends upside down: as measured', over(430, -0.8).raw === 430);
+ok('a 500 deg roll: as measured', over(500, 0.5).raw === 500);
 ok('a yaw after the roll: kept apart', norm(47, [tok('R', -1, 360, 0.2, 1.0), tok('Y', 1, 133, 1.1, 1.8)]).length === 2);
 // open Split S that drifts backward after the pull, then flies forward the new way
 function split(fwdAt, levelOut) {

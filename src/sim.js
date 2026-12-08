@@ -3409,7 +3409,8 @@
   const OPEN_TRICKS = [
     // prowhooper.com (text + demo GIFs) has these the other way round from the spreadsheet; the site wins. Same points.
     // pilots' corrections (2026-11-22, 3 pilots): the roll runs long (~420-440°) and the flip out comes up short (~105-140°)
-    { name: "Rubik's Cube", pats: ['Pa180 R*360 Pa180', 'Pa180 R*~360 Pa~180'] },
+    // birdy on a 47 deg camera (owner's labels, 2026-12-08): the flip out blends into the roll's end and reads 200-300
+    { name: "Rubik's Cube", pats: ['Pa180 R*360 Pa180', 'Pa180 R*~360 Pa~180', 'Pa180 R*~360 Pa~270'] },
     { name: "Cubik's Rube", pats: ['Ra180 P*360 Ra180'] },
     // pilot feedback: sloppy reps (~300-330 of spin) are normal and should count; the grade reflects the error
     // (the half flip in/out is loose: with the camera tilted the nose ends up short of, or past, a clean 180)
@@ -3459,7 +3460,9 @@
     {
       name: 'Stellar Eject Roll',
       pats: ['P-~180 R*~360 P-~180', 'P-~180 R*~360 P-~270'],
-      req: { climbBefore: true, endBack: true },
+      // the site: "fly away backward": 0.7 s of it after the flip out, else it is a Rubik's Cube (birdy's drift backward for a moment as
+      // the flip out ends and then fly on forward; owner's labels, 2026-12-08)
+      req: { climbBefore: true, endBack: true, backAway: "Rubik's Cube", backSpan: 0.7 },
       draft: true
     },
     // demos (Tricktionary): stall rewinds done next to the pilot (~1.8 m) and an indoor staircase; only plain Stall Rewind asks for 10 ft
@@ -6925,7 +6928,7 @@
           out.needAfter = { fn: c => c.t > g.t && side(c) && c.fwdDot < -0.2, t: g.t, by: g.t + CUBE_OUT };
         }
       }
-      if (req.backAway) out.needBack = { t: t1, by: t1 + STALL_BACK, else: req.backAway };
+      if (req.backAway) out.needBack = { t: t1, by: t1 + STALL_BACK, else: req.backAway, span: req.backSpan || 0.3 };
       if (req.nearTall) {
         const s0 = this.fbIn(t0 - 0.05, t0 + 0.05)[0];
         const nm = s0 && this.nearTall({ pos: s0.p }, req.nearTall === true ? 3 : req.nearTall);
@@ -7439,9 +7442,10 @@
             // Stall Flip / Stall 360 Rewind (owner, 2026-12-05, the site's text): after the flip or roll at the stall the quad flies
             // BACKWARD away. Waited for up to STALL_BACK; flying on forward, or nothing by then, makes it the plain Flip / Roll
             const nb = p.needBack,
-              a = Math.max(nb.t, t - 0.4),
+              sp = nb.span || 0.3,
+              a = Math.max(nb.t, t - Math.max(0.4, sp)),
               W = this.fbIn(a, t).filter(x => Math.hypot(x.v.x, x.v.z) > 0.8),
-              bf = t - a >= 0.3 && W.length >= 20 ? this.backFrac(a, t) : null;
+              bf = t - a >= sp && W.length >= 20 ? this.backFrac(a, t) : null;
             if (!(bf != null && bf >= 0.6)) {
               if (t < nb.by && !(bf != null && bf < 0.15 && W.every(x => Math.hypot(x.v.x, x.v.z) > 1.5))) continue;
               p.name = nb.else;
@@ -7549,14 +7553,63 @@
       for (const k of this.toks) if (now - k.t1 < 4 && k.t1 - k.usedUntil > 0.03) add(k, k.t1);
       if (opts.partial) for (const c of this.cur) if (c && c.raw >= 45) add(c, now);
       L.sort((a, b) => a.t0 - b.t0);
+      // A roll flown round the camera's line of sight (owner, 2026-12-08, birdy on a 47 deg camera): with the camera tilted up, a roll the
+      // pilot makes round what he sees reads on the gyro as roll plus a yaw the other way at the same time (his labelled Rolls: R 330-405
+      // with Y 125-135 riding along; a pure roll round a 47 deg camera's line is R 0.68 and Y 0.73 of it). Such a yaw, overlapping the
+      // roll, centred with it and no bigger than the camera tilt can explain, is part of the roll: one roll of R cos tilt + Y sin tilt (the
+      // turn round the camera's line of sight; never less than R alone),
+      // over both spans (so both are used up together). Done before the nesting cut below (his blended Rubik's Cubes, same day).
+      {
+        const tilt = this.camTilt || 0,
+          tn = Math.tan(Math.abs(tilt) * D2R),
+          cap = 0.15 + 1.1 * tn * tn,
+          sg = tilt < 0 ? -1 : 1;
+        if (Math.abs(tilt) >= CAM_ROLL_TILT)
+          for (const a of L.filter(x => x.ax === 'Y')) {
+            const b = L.find(
+              b =>
+                b.ax === 'R' &&
+                !b.camFold &&
+                b.raw >= 150 &&
+                a.dir === -b.dir * sg &&
+                a.raw <= b.raw * cap &&
+                Math.min(a.t1, b.t1) - Math.max(a.t0, b.t0) >= 0.7 * Math.min(a.t1 - a.t0, b.t1 - b.t0) &&
+                Math.abs((a.t0 + a.t1) / 2 - (b.t0 + b.t1) / 2) <= 0.35 * Math.max(a.t1 - a.t0, b.t1 - b.t0) // its middle in the roll's middle (a Vanny Roll's yaws are at its ends)
+            );
+            if (!b) continue;
+            const m = {
+              ...b,
+              raw: Math.max(b.raw, b.raw * Math.cos(tilt * D2R) + a.raw * Math.sin(Math.abs(tilt) * D2R)), // the turn round the camera's line
+              t0: Math.min(a.t0, b.t0),
+              t1: Math.max(a.t1, b.t1),
+              n: Math.max(a.n, b.n),
+              inv: Math.max(a.inv, b.inv),
+              off: b.off + a.off,
+              rateSum: b.rateSum,
+              rateSq: b.rateSq,
+              base: null,
+              camFold: true,
+              spans: [...b.spans, ...a.spans]
+            };
+            L = L.filter(x => x !== a && x !== b).concat([m]);
+          }
+        L.sort((a, b) => a.t0 - b.t0);
+      }
       L = L.filter(
         a => !(a.raw < 120 && L.some(b => b !== a && b.raw > 2 * a.raw && b.ax !== a.ax && a.t0 >= b.t0 - 0.03 && a.t1 <= b.t1 + 0.03))
       );
       for (let guard = 0; guard < 4; guard++) {
         // nested: e.g. the roll inside a Power Roll's loop
-        const A = L.find(a => L.some(b => b !== a && b.ax !== a.ax && b.raw >= 150 && b.t0 > a.t0 + 0.04 && b.t1 < a.t1 - 0.04));
+        const nest = (a, b) =>
+          b !== a &&
+          b.ax !== a.ax &&
+          b.raw >= 150 &&
+          b.t0 > a.t0 + 0.04 &&
+          b.t1 < a.t1 - 0.04 &&
+          !(a.ax === 'R' && b.ax === 'P' && a.t1 - b.t1 < 0.15 && b.t0 - a.t0 > 0.3); // a flip out blended into a roll's last moments is the next move, not inside it (birdy's Rubik's Cubes)
+        const A = L.find(a => L.some(b => nest(a, b)));
         if (!A) break;
-        const B = L.find(b => b !== A && b.ax !== A.ax && b.raw >= 150 && b.t0 > A.t0 + 0.04 && b.t1 < A.t1 - 0.04);
+        const B = L.find(b => nest(A, b));
         const p1 = sliceTok(A, A.t0, B.t0),
           p2 = sliceTok(A, B.t1, A.t1);
         const during = A.raw - p1.raw - p2.raw;
@@ -7585,30 +7638,6 @@
             )
           )
       );
-      // A roll flown round the camera's line of sight (owner, 2026-12-08, birdy on a 47 deg camera): with the camera tilted up, a roll the
-      // pilot makes round what he sees reads on the gyro as roll plus a yaw the other way at the same time (his labelled Rolls: R 330-405
-      // with Y 125-135 riding along). Such a yaw, inside the roll and no bigger than the camera tilt can explain, is part of the roll.
-      {
-        const tilt = this.camTilt || 0,
-          cap = Math.min(0.75, 0.15 + 0.6 * Math.tan(Math.abs(tilt) * D2R)),
-          sg = tilt < 0 ? -1 : 1;
-        if (Math.abs(tilt) >= CAM_ROLL_TILT)
-          L = L.filter(
-            a =>
-              !(
-                a.ax === 'Y' &&
-                L.some(
-                  b =>
-                    b.ax === 'R' &&
-                    b.raw >= 150 &&
-                    a.dir === -b.dir * sg &&
-                    a.raw <= b.raw * cap &&
-                    Math.min(a.t1, b.t1) - Math.max(a.t0, b.t0) >= 0.7 * (a.t1 - a.t0) &&
-                    Math.abs((a.t0 + a.t1) / 2 - (b.t0 + b.t1) / 2) <= 0.35 * (b.t1 - b.t0) // its middle in the roll's middle (a Vanny Roll's yaws are at its ends)
-                )
-              )
-          );
-      }
       if (opts.splitAt) {
         // cut at loop boundaries (upright pass under an obstacle mid-rotation)
         for (const tc of opts.splitAt) {
@@ -7786,6 +7815,27 @@
         t.t1 = Math.max(t.t1, te);
         fused = fused.filter(o => o === t || o.ax !== t.ax || o.t0 < ts - 0.05 || o.t1 > te + 0.05);
       }
+      // Over-read witness (owner, 2026-12-08, birdy's back-and-forth rolls on a 47 deg camera): a roll or flip that comes round past
+      // level and keeps going a little (the next one starts from that bank) reads 410-480. Upright (within ~70 deg) at both ends and
+      // upside-down in the middle, it is one full turn (sloppy), not nothing.
+      if (this.attLog)
+        for (const t of fused) {
+          if ((t.ax !== 'R' && t.ax !== 'P') || t.raw <= 410 || t.raw > 480 || t.rev) continue;
+          let u0 = -1,
+            u1 = -1,
+            uMin = 1;
+          for (const h of this.attLog) {
+            if (h[0] < t.t0 - 0.05) continue;
+            if (h[0] > t.t1 + 0.05) break;
+            if (h[0] <= t.t0 + 0.05) u0 = Math.max(u0, h[1]);
+            if (h[0] >= t.t1 - 0.05) u1 = Math.max(u1, h[1]);
+            uMin = Math.min(uMin, h[1]);
+          }
+          if (u0 < 0.3 || u1 < 0.3 || uMin > UP_INV) continue;
+          t.off += t.raw - 405;
+          t.raw = 405;
+          t.over = true;
+        }
       if (fused !== out) {
         const keep = fused.slice();
         out.length = 0;
@@ -8120,7 +8170,13 @@
       if (p.toks.length && this.cur.some(c => c && c.raw >= 90 && c.t0 < p.t0 - 0.03 && !p.toks.some(tk => tk.ax === c.ax))) return true;
       const pLast = p.toks[p.toks.length - 1];
       if (!pLast) return false;
-      const live = this.cur.filter(c => c && c.raw >= 20 && c.t0 >= pLast.t1 - 0.05 && c.t0 - p.tDone < this.airOpen);
+      const live = this.cur.filter(
+        c =>
+          c &&
+          c.raw >= 20 &&
+          (c.t0 >= pLast.t1 - 0.05 || (c.ax !== pLast.ax && c.raw >= 90 && c.t0 > pLast.t0 + 0.3 * (pLast.t1 - pLast.t0))) && // or already under way before it ended (a blended flip out)
+          c.t0 - p.tDone < this.airOpen
+      );
       if (!live.length) return this.awaitingSegment(p);
       const near = this.crossWindow(p.t0).some(c => c.kind !== 'G'); // obstacle tricks only once a pass has happened
       const N0 = this.normalized(),

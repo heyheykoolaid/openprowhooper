@@ -2248,3 +2248,26 @@ Read as: tricks someone named that the book does not have (the `custom` labels, 
 others said something else (disputed). A row opens like a Disagreements row: the names pilots gave are on the timeline and in the "it was…"
 lists, so he can ✓ the name, pick the book trick it really was, or say not a trick; his answer is an ordinary reviewer label. Open: whether
 he also wanted every hand-added label of book tricks (Per trick and Disagreements already cover those), and older flights than the desk loads.
+
+## 2026-12-08: birdy's blended Rubik's Cubes (bob: "he does a lot of blending, and i think his high camera angle makes it difficult")
+bob relabelled birdy's Haunt flight (47 deg camera): 9 Rubik's Cubes (4 of them corrections of Eject Roll / Roll / Flip / Juicy Flick
+calls), 3 Rolls and a Double Roll; the game found 3 of 14. Measured: the half flip in is clean (170-210), but (1) the roll leaks into yaw
+up to as much as itself (R 210 with Y 271 is a 340 deg turn round the camera's line), (2) the flip out starts while the roll is still
+going (blended) and the detector cut the roll at the flip ("a roll inside a loop", meant for Power Rolls), keeping only 165 of it, (3) the
+flip out reads 200-300 (the total pitch of his cubes is 380-510), (4) a Roll called on the half flip and the roll committed before the
+flip out could extend it (the flip out had started before the roll ended, so it did not count as "the next segment"), (5) a blended cube
+that drifts backward for a moment at its end met Stellar Eject Roll's "ends backward" and won, and (6) his back-and-forth rolls overshoot
+level by ~60 deg and read 420-430, over the Roll's 410. Changes: the yaw fold now runs before the nesting cut, takes a yaw up to
+`0.15 + 1.1 tan^2 tilt` of the roll (0.43 at 25 deg as before, 1.41 at 47), overlapping 70 % of the shorter one, and makes ONE roll of
+`max(R, R cos tilt + Y sin tilt)` over both spans (the turn round the camera's line; both tokens used up together); a flip that starts
+inside a roll and ends within 0.15 s of the roll's end is not cut out of it; a pending trick waits for a 90 deg+ rotation on another axis
+that started in its last token's second half (`extendable`); Rubik's Cube has a third pattern `Pa180 R*~360 Pa~270`; Stellar Eject Roll
+needs 0.7 s of flying backward after it (`backAway` with `backSpan`, else it is a Rubik's Cube: the site's "fly away backward"; its one
+confirmed example flies away backward at 6 m/s); and an R / P token of 410-480 upright (within 70 deg) at both ends and upside down in the
+middle is one full turn (sloppy, the over-read witness). birdy's flight: Rubik's Cube 1 -> 6 of 9 by the one-to-one count, Rolls 1 -> 3
+of 3, the rejected Eject Roll, Roll, Flip and Juicy Flick calls gone. Every labelled flight re-flown (326): confirmed found 675 -> 694,
+rejected calls still made 226 -> 224; gains across RodFPV (Rolls, three Mavvy Rolls, three 540 Half Mattys, a Power Roll, a Segmented),
+bob, MoPenguinz; lost a Juicy Flick of birdy's and a Powerloop of toasty's; new wrong calls: a Roll of Rod's, a Matty Flip of toasty's.
+Still missed on birdy's: a cube flown as roll and flip at the same instant (one 460 roll inside a 500 flip), one whose flip in and out are
+one 580 pitch token with the roll in its middle, one that ended in a crash, one still read as Stellar Eject Roll, and the "Double Roll"
+(two full rolls in opposite directions: not a Double Roll by the book).
