@@ -8905,7 +8905,7 @@
       'Flag Line': [],
       'Dust Pipe Arch': [],
       'Roof Beam': [],
-      'Rack Doorway Shelf': []
+      'Rack Doorway Shelf': ['Matty Flip', 'Split S', 'Matty 360', 'Immelmann']
     },
     'warehouse': { 'Rack Beam': [], 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
     'ship': { 'Sawhorse Barricade': [], 'Lifeboat': [], 'Crime Scene Tape': [] },
@@ -8996,6 +8996,9 @@
     'Dark Room Door': 'Into the Dark Room',
     'Grey Hall Door': 'Into the Grey Hall',
     'Rack Corner Doorway': 'Through the Rack Corner Doorway',
+    'Lobby Cube Low': 'Through the Lobby Cube',
+    'Lobby Cube High': 'Through the Upper Lobby Cube',
+    'Lobby Cube Middle': 'Up Through the Lobby Cubes',
     'Doorway Tube': 'Through the Tube Over the Doorway',
     'Forklift Mast': 'Through the Forklift Mast',
     'Forklift Cab': 'Through the Forklift Cab',
@@ -9069,6 +9072,7 @@
   };
   const GAP_PLACE =
     /^(under|through|into|out of|down)\b|\b(gap|tunnel|door|doors|doorway|window|arch|squeeze|run|hoop|tube|slot|grid|skylight|bay|alley|spine|pit|witness me|blood oath|top|side|gate|frame|ring)$/i;
+  const GOAL_PTS = 500;
   function gapName(name, low) {
     let n = String(name || 'Gap')
       .replace(/\s+(opening|mouth)$/i, '')
@@ -9309,6 +9313,21 @@
         this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
       );
       return r;
+    }
+    // a slide disarm into a hockey net (TC Warehouse; owner, 2026-12-08: "you should get the 'he shoots, he scores' bonus from just
+    // disarm sliding into the net"): GOAL_PTS on the gap line, halved each time the same net scores again in one combo
+    goal(k) {
+      const key = 'goal:' + k,
+        rep = this.gapSeen[key] || 0,
+        pts = Math.round(GOAL_PTS * Math.pow(0.5, rep));
+      this.gapSeen[key] = rep + 1;
+      this.gapBonus += pts;
+      this.gapN++;
+      this.goalN = (this.goalN || 0) + 1;
+      this.total = Math.round(
+        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
+      );
+      return { label: 'He Shoots, He Scores', pts, base: GOAL_PTS, repeat: rep };
     }
     // The last trick scored clean or sloppy, and the quad knocked into something on the way out (owner, 2026-11-21: pilots graded
     // such calls "bump"): it is a BUMP after all. Its points drop to a bump's and the streak is what a bump leaves it at.

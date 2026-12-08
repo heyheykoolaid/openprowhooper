@@ -342,7 +342,7 @@ function catHit() {
 }
 // The goal horn (TC Warehouse, owner, 2026-12-07: "if you slide disarm into a net, off goes a big horn"): world.goals are the nets'
 // insides; the quad sliding on the floor with the motors off (or re-armed within half a second of it) ends up in one: a long brassy
-// horn and GOAL! At most one every 5 s. Drawn and heard only: no points, nothing judged.
+// horn and GOAL! At most one every 5 s. Scores "He Shoots, He Scores" (ScoreKeeper.goal, on the gap line; owner, 2026-12-08).
 const GOAL = { slideT: -9, last: -9 };
 function goalTick() {
   const G = world.goals;
@@ -358,7 +358,15 @@ function goalTick() {
       try {
         goalHorn();
       } catch {}
-      flash('<b>GOAL!</b><small>he shoots, he scores</small>', 'gapPop');
+      if (mode === 'fly' && !race.on && score) {
+        const r = score.goal(G.indexOf(g));
+        combo.names.push(`${r.label}${r.repeat ? ' ×' + (r.repeat + 1) : ''}`);
+        combo.pts += r.pts;
+        combo.lastT = now;
+        combo.active = true;
+        renderCombo();
+        flash(`<b>GOAL!</b><small>he shoots, he scores</small><div class="pRow"><em>+${r.pts}</em></div>`, 'gapPop');
+      } else flash('<b>GOAL!</b><small>he shoots, he scores</small>', 'gapPop');
       return;
     }
 }

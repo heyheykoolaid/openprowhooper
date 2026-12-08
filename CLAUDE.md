@@ -2682,9 +2682,11 @@ five dark red girders `Roof Beam` at x -20, -8, 4, 16, 27 (slabOU at 6.6 m, `obs
 Column` poles, red / white / green stripes. **North wall**: the open `Dock Door` (x 5) and a shut sectional door, the `Forklift` (7.8,
 -16.2; gaps `Forklift Mast`, `Forklift Cab`), pallet jack and stacks; outside, the snowy apron (drift, snowman, `Inukshuk`). **North-west
 storage corner**: the `Pallet Rack` (`Rack Beam` over/unders, `Rack Bay` gaps), the white `Corner Booth`, grey `Floor Mat`, black
-partition, ladders, tool chest, cut table. **The rack corner doorway** (the owner's pick, from his screenshot of 4:20-4:28 of the flight;
-the `RD` block): the green `Kitchen Door` in the west wall at z -12.5 sits at the back of a 2.4 m passage; the `Rack Corner` runs along
-the west wall (z -19.5..-13.2, teal uprights, `Corner Rack Shelf` over/unders, boards leaning in the bottom level, tubes and boxes), and
+partition, ladders, tool chest, cut table; the grey mat runs north-south down the bay. **The rack corner doorway** (the owner's pick, from
+his screenshot of 4:20-4:28 of the flight; the `RD` block, placed again the same day from the older flights: "the placement is off"): a
+shut `Teal Door` with a small window at z -7.4 in the west wall (its own door: the kitchen's green `Kitchen Door` is 5 m north at z -12.5,
+past the AED, a white cabinet and a dark window) sits at the back of a 2.4 m passage; the `Rack Corner` runs SOUTH from it along the west
+wall (z -6.85..-0.45; built in the first frame and turned round the passage by `M`, DZ -7.4; teal uprights, `Corner Rack Shelf` over/unders, boards leaning in the bottom level, tubes and boxes), and
 its top shelf carries on over the passage (`Rack Doorway Shelf`, an over/under, 2.12 m) to a plywood `Doorway Post` against the `Block
 Bump-out`; gaps `Rack Corner Doorway` and two open `Doorway Tube`s lying on the shelf (vis shape `tube`; four hidden flat sides collide);
 fire sign, extinguisher, the exit light and a wreath on the bump-out. **Middle and south of the hall**: crate rows with the `Crate
@@ -2701,6 +2703,10 @@ Christmas tree, the `Canada Goose` (`cat`, `goose`: it honks), plywood moose, `S
 paddles, toque knit bands, bilingual signs. Materials `tc*` in worldview.js: plain colours and canvas textures with their own `lcg`
 streams (never `rnd`), so other maps look the same; `tcTaped` and `tcDrywall` are laid in world space (`NYC_DENS`). Gap names in
 `GAP_NAMES`. K.W.A.D. spots: Dust Trunk, Dust Duct, Rack Beam, Scoreboard, Flag Line, Dust Pipe Arch, Roof Beam, Rack Doorway Shelf.
-Checks: gapcheck 91/91, floatcheck 0, clipcheck 0; test/maps.js (gaps by name, the beams and shelf, the bot's Powerloops). Check shots
+**bob's evening round (2026-12-08)**: a slide disarm into a net scores **He Shoots, He Scores** 500 on the gap line (`ScoreKeeper.goal`,
+`GOAL_PTS` in sim.js, from `goalTick`); the lobby sign reads TC MORE INDUSTRIES (bob's words), the tub chairs are gone and the
+`Lobby Cube Stack` stands there (two 1.22 m PVC cubes, gaps `Lobby Cube Low / High …` and the flat `Lobby Cube Middle`); the glass
+offices are the Penalty Box, the Cabin, Cabane à Sucre and the Curling Club (props only, name boards over the doors). Checks: gapcheck
+106/106, floatcheck 0, clipcheck 0; test/maps.js (gaps by name, the beams and shelf, the bot's Powerloops). Check shots
 `tools/map_thumbs.py --extra --only=tc --map=tcwarehouse` (`tc-hall`, `-doorway`, `-doorway2`, `-beams`, `-forklift`, `-wooden`, `-saw`,
 `-rink`, `-lobby`, `-office`, `-paint`, `-snow`, `-top`). **Not flown by hand.**

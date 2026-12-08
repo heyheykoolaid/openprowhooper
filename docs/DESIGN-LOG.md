@@ -2121,3 +2121,32 @@ the stars; Train still wants 3 in a row); lessons fly on Clappy Park's Trick Par
 thick test pole for the Big Pole); the start lets go on any stick or throttle move instead of waiting for the bot's hover throttle.
 Read as "the hover requirement" = the start waiting for the throttle to sit near the bot's: open if he meant something else.
 
+## 2026-12-08 (later): the rack corner doorway placed again (owner)
+"the door looks right with the structure and the tubes, but the placement is off", with the three older flights attached again. Read
+together with the HD flight: in O4-BetaFPV-Air75 at 3:35-3:42 the pilot leaves the kitchenette by its green-framed door (a black mat
+outside, wooden cubby shelving, a red rack with black rolls over it), turns round and flies along the office block's shop wall: a teal
+door with a small window, the eye-wash and AED signs, a white glass cabinet, a dark window, then the kitchen door. The rack doorway is
+in front of the TEAL door, not the kitchen's, and the rack stands on the side away from the kitchen. The HD flight at 4:20-4:25 looks up
+the grey-mat bay with that wall on the left: rack nearest, then the doorway, then plain wall with the fire sign, then the white booth in
+the back corner. **Done**: the rack, passage, post, tubes and bump-out kept as they were, turned round the passage and moved to z -7.4
+(rack south of it, bump-out north), a shut teal door of its own at the back; the kitchen door stays at z -12.5 with the AED, cabinet
+and window between; the grey mat runs north-south down the bay; the paddles and the poutine cart moved out of the rack's way. K.W.A.D.
+no longer asks for a Matty Flip, Split S, Matty 360 or Immelmann on the Rack Doorway Shelf (the bot's are now called on the rack's own
+shelves beside it). **Still guessed**: how far the bay runs south, the bump-out's depth.
+
+## 2026-12-08 (evening): TC Warehouse: the goal bonus, the lobby's cubes, the office rooms (bob)
+bob, after flying PR 9: "you should get the 'he shoots, he scores' bonus from just disarm sliding into the net … can you fix this sign and
+room? there's a bunch of stancheons … let's just put double stacked cube for igow tricks in this room. the plaid is also off and floating.
+can you make the sign say, TC MORE INDUSTRIES. there's an odd gap in the glass along the ceilings at the edge/corner … there's a few office
+rooms with nothing in them, what can we fill them with to make them super ultra canadian?" **Done**: a slide disarm into a net now scores
+**He Shoots, He Scores**, 500 on the gap line (`ScoreKeeper.goal`, `GOAL_PTS`; halved when the same net scores again in one combo; it
+joins the combo). The lobby: the tub chairs (the "stanchions") are gone; a stack of two 4 ft PVC cubes (white pipe, red joints) stands
+south of the desk, every side of each a gap and the square between them a flat gap (the top lid is 0.26 m under the 2.7 m ceiling, so no
+gap); the sign reads TC MORE INDUSTRIES (bob's own words for his shop) and sits on the wall (it hung past the corridor's corner) with the
+flag beside it, not over it; the plaid stockings, one of them hanging in the air past the wall's end, are gone. The glass offices' strip
+over the glass now runs the whole front (it stopped 4.6 m short of the south end and 0.6 m short of the north). The four glass offices
+are rooms: **The Penalty Box** (stick rack, a net, a framed jersey, the bench, pucks, a silver cup), **The Cabin · Le Chalet** (wood
+stove, plaid armchair and rug, log pile, antlers, crossed snowshoes), **Cabane à Sucre** (syrup jugs, a tapped maple log, an evaporator
+pan, pancakes, a maple leaf rug) and **Curling Club** (a strip of sheet with stones, brooms, toque pegs, a coffee bar with the
+double-doubles and a loonie jar), a name board over each door. **Open**: whether bob wants the lobby ceiling raised so the cubes can be
+flown over.

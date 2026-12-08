@@ -2049,7 +2049,8 @@ function mats() {
       ['tcCubicle', 0x7d8590, { roughness: 1 }],
       ['tcStone', 0x8d8a84, { roughness: 1 }],
       ['tcBeaver', 0x6a4325, { roughness: 1 }],
-      ['tcRedFloor', 0x8e2a24, { roughness: 0.55 }]
+      ['tcRedFloor', 0x8e2a24, { roughness: 0.55 }],
+      ['tcSyrup', 0xa8561a, { roughness: 0.3 }]
     ])
       MAT[k] = g(c, o);
     MAT.tcGlass = new THREE.MeshStandardMaterial({
@@ -2182,7 +2183,12 @@ function mats() {
       x.fillStyle = '#3a3c40';
       x.fillRect(16, 128, W - 32, 10);
     });
-    MAT.tcSignLobby = board('#1d1d20', '#e8dcc4', ['TC · MILLWORK & EXHIBITS'], 1024, 128);
+    MAT.tcSignLobby = board('#1d1d20', '#e8dcc4', ['TC MORE INDUSTRIES'], 1024, 128);
+    MAT.tcSignPenalty = board('#b3170d', '#ffffff', ['THE PENALTY BOX'], 768, 160);
+    MAT.tcSignCabin = board('#3b2a1e', '#f6e9d0', ['THE CABIN · LE CHALET'], 768, 160);
+    MAT.tcSignSugar = board('#7a3d12', '#ffe9b8', ['CABANE À SUCRE'], 768, 160);
+    MAT.tcSignCurlClub = board('#f4f2ec', '#b3170d', ['CURLING CLUB'], 768, 160);
+    MAT.tcSignDouble = board('#5b1a12', '#f6e9d0', ['DOUBLE-DOUBLE'], 512, 128);
     MAT.tcSignExhib = board('#f4f2ec', '#1d1d20', ['EXHIBITS · EXPOSITIONS'], 768, 128);
     MAT.tcSignBeaver = diamond(['BEAVER', 'AT WORK', 'CASTOR']);
     MAT.tcSignHoser = board('#2f7f86', '#ffffff', ['TAKE OFF, EH', 'PRENDS TON VOL'], 512, 192);
