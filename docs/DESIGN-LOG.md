@@ -2087,3 +2087,8 @@ plain Roll. The synthetic Double Dutch flights in test/jumprope.js and test/phas
 same-way case was added. Bench 96.5 % before and after (no Double Dutch labels in it). **Not done**: re-flying the pilots' real
 Double Dutch labels (the data repo is not in the cloud session); the 3 confirmed ones from 2026-12-05 should be checked, since
 RodFPV's late-flick shape may be either way round.
+
+## 2026-12-08: Flight School moves under Training, owner only (owner)
+"nest flight school in training. hide it for anyone but me." The main-menu button and its NEW tag are gone; the one way in is
+Training ▸ → 🎓 Flight School, shown only when `ghMenus()` (the owner's name and key), like Tools & labs. Other pilots never see
+it; the lessons themselves are unchanged. Open: when to open it to everyone.

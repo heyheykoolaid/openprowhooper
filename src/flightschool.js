@@ -271,9 +271,6 @@ function fsOpen() {
   if (mode === 'fly') pause();
   fsRender();
   show('#fsScreen');
-  store.set('fsSeen', true);
-  const nb = $('#fsNew');
-  if (nb) nb.classList.add('hide');
 }
 function fsRender() {
   const box = $('#fsPanel');
@@ -345,10 +342,6 @@ addEventListener(
   },
   true
 );
-setTimeout(() => {
-  const nb = $('#fsNew');
-  if (nb) nb.classList.toggle('hide', !!store.get('fsSeen', false));
-}, 0);
 window.__pw = window.__pw || {};
 window.__pw.fs = {
   LESSONS: FS_LESSONS,
