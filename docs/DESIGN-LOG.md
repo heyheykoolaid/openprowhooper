@@ -2121,3 +2121,15 @@ the stars; Train still wants 3 in a row); lessons fly on Clappy Park's Trick Par
 thick test pole for the Big Pole); the start lets go on any stick or throttle move instead of waiting for the bot's hover throttle.
 Read as "the hover requirement" = the start waiting for the throttle to sit near the bot's: open if he meant something else.
 
+## 2026-12-08 (later): the rack corner doorway placed again (owner)
+"the door looks right with the structure and the tubes, but the placement is off", with the three older flights attached again. Read
+together with the HD flight: in O4-BetaFPV-Air75 at 3:35-3:42 the pilot leaves the kitchenette by its green-framed door (a black mat
+outside, wooden cubby shelving, a red rack with black rolls over it), turns round and flies along the office block's shop wall: a teal
+door with a small window, the eye-wash and AED signs, a white glass cabinet, a dark window, then the kitchen door. The rack doorway is
+in front of the TEAL door, not the kitchen's, and the rack stands on the side away from the kitchen. The HD flight at 4:20-4:25 looks up
+the grey-mat bay with that wall on the left: rack nearest, then the doorway, then plain wall with the fire sign, then the white booth in
+the back corner. **Done**: the rack, passage, post, tubes and bump-out kept as they were, turned round the passage and moved to z -7.4
+(rack south of it, bump-out north), a shut teal door of its own at the back; the kitchen door stays at z -12.5 with the AED, cabinet
+and window between; the grey mat runs north-south down the bay; the paddles and the poutine cart moved out of the rack's way. K.W.A.D.
+no longer asks for a Matty Flip, Split S, Matty 360 or Immelmann on the Rack Doorway Shelf (the bot's are now called on the rack's own
+shelves beside it). **Still guessed**: how far the bay runs south, the bump-out's depth.

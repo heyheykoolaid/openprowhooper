@@ -2682,9 +2682,11 @@ five dark red girders `Roof Beam` at x -20, -8, 4, 16, 27 (slabOU at 6.6 m, `obs
 Column` poles, red / white / green stripes. **North wall**: the open `Dock Door` (x 5) and a shut sectional door, the `Forklift` (7.8,
 -16.2; gaps `Forklift Mast`, `Forklift Cab`), pallet jack and stacks; outside, the snowy apron (drift, snowman, `Inukshuk`). **North-west
 storage corner**: the `Pallet Rack` (`Rack Beam` over/unders, `Rack Bay` gaps), the white `Corner Booth`, grey `Floor Mat`, black
-partition, ladders, tool chest, cut table. **The rack corner doorway** (the owner's pick, from his screenshot of 4:20-4:28 of the flight;
-the `RD` block): the green `Kitchen Door` in the west wall at z -12.5 sits at the back of a 2.4 m passage; the `Rack Corner` runs along
-the west wall (z -19.5..-13.2, teal uprights, `Corner Rack Shelf` over/unders, boards leaning in the bottom level, tubes and boxes), and
+partition, ladders, tool chest, cut table; the grey mat runs north-south down the bay. **The rack corner doorway** (the owner's pick, from
+his screenshot of 4:20-4:28 of the flight; the `RD` block, placed again the same day from the older flights: "the placement is off"): a
+shut `Teal Door` with a small window at z -7.4 in the west wall (its own door: the kitchen's green `Kitchen Door` is 5 m north at z -12.5,
+past the AED, a white cabinet and a dark window) sits at the back of a 2.4 m passage; the `Rack Corner` runs SOUTH from it along the west
+wall (z -6.85..-0.45; built in the first frame and turned round the passage by `M`, DZ -7.4; teal uprights, `Corner Rack Shelf` over/unders, boards leaning in the bottom level, tubes and boxes), and
 its top shelf carries on over the passage (`Rack Doorway Shelf`, an over/under, 2.12 m) to a plywood `Doorway Post` against the `Block
 Bump-out`; gaps `Rack Corner Doorway` and two open `Doorway Tube`s lying on the shelf (vis shape `tube`; four hidden flat sides collide);
 fire sign, extinguisher, the exit light and a wreath on the bump-out. **Middle and south of the hall**: crate rows with the `Crate

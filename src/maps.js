@@ -10340,19 +10340,23 @@
             });
       }
       // ---- the rack corner doorway (owner, 2026-12-08: "the doorway that i want extra detail paid attention to"; the HD flight at
-      // 4:20-4:28). The green kitchen door sits at the back of a short passage; in front of it a teal-and-orange rack runs along the
-      // west wall, and its top shelf carries on over the passage to a plywood post against a block bump-out, so the doorway is the
+      // 4:20-4:28; placed again the same day from the older flights: "the placement is off"). A teal door with a small window, its
+      // own door and not the kitchen's, sits at the back of a short passage in the west wall, at the side of the grey-mat bay; the
+      // rack runs SOUTH from it along the wall, and the kitchen's green door is 5 m north past the eye-wash sign and the AED. The
+      // rack (drawn below in the first build's frame and turned round the passage by M) and its top shelf carries on over the passage to a plywood post against a block bump-out, so the doorway is the
       // rack's own frame: teal upright on the left, the orange beam and steel deck over the top, the wooden post on the right. On the
       // shelf, big cardboard tubes lie with their open ends to the hall (fly through them: the gap over the top) and boxes are stacked;
       // a fire sign and an extinguisher on the block to the right.
       const RD = { x0: HX0, x1: -29.6, z0: -13.15, z1: -11.95, top: 2.12, rx0: -31.85, rx1: -29.65 },
+        DZ = -7.4,
+        M = z => DZ - 12.55 - z,
         rk = O('Rack Corner', 'deco'),
         bump = O('Block Bump-out', 'wall', { wallNormal: v3(1, 0, 0) });
       // the block bump-out the doorway is set into (right of it), full height
-      box(bump, v3((RD.x0 + RD.x1) / 2, H / 2, (RD.z1 - 8.9) / 2), v3((RD.x1 - RD.x0) / 2, H / 2, (-8.9 - RD.z1) / 2), 'tcDrywall');
+      box(bump, v3((RD.x0 + RD.x1) / 2, H / 2, M((RD.z1 - 8.9) / 2)), v3((RD.x1 - RD.x0) / 2, H / 2, (-8.9 - RD.z1) / 2), 'tcDrywall');
       // the rack run: three bays along the west wall, then the doorway bay
       const RZ = [-19.5, -17.4, -15.3, RD.z0 - 0.05];
-      for (const z of RZ) for (const x of [RD.rx0, RD.rx1]) box(rk, v3(x, 1.7, z), v3(0.045, 1.7, 0.045), 'tcTeal', 0, 0, 0, trim);
+      for (const z of RZ) for (const x of [RD.rx0, RD.rx1]) box(rk, v3(x, 1.7, M(z)), v3(0.045, 1.7, 0.045), 'tcTeal', 0, 0, 0, trim);
       for (let b = 0; b < 3; b++) {
         const za = RZ[b],
           zb = RZ[b + 1],
@@ -10360,7 +10364,7 @@
         for (const y of [RD.top, 3.35]) {
           slabOU(
             'Corner Rack Shelf',
-            v3((RD.rx0 + RD.rx1) / 2, y - 0.05, zc),
+            v3((RD.rx0 + RD.rx1) / 2, y - 0.05, M(zc)),
             v3((RD.rx1 - RD.rx0) / 2 + 0.04, 0.05, (zb - za) / 2 - 0.05),
             'tcRackRed'
           );
@@ -10371,7 +10375,7 @@
             tall = 1.55 + 0.08 * ((k * 3 + b) % 5);
           box(
             rk,
-            v3(RD.rx1 - 0.45 - 0.05 * (k % 3), tall / 2, z),
+            v3(RD.rx1 - 0.45 - 0.05 * (k % 3), tall / 2, M(z)),
             v3(0.012, tall / 2, 0.3 + 0.08 * (k % 2)),
             ['tcWhite', 'tcMDF', 'tcBlack', 'tcCrate'][(k + b) % 4],
             0,
@@ -10385,31 +10389,31 @@
           const r = 0.2 + 0.05 * ((k + b) % 3);
           pipe(
             rk,
-            v3(RD.rx0 + 0.05, RD.top + r, za + 0.35 + k * 0.6),
-            v3(RD.rx1 - 0.02, RD.top + r, za + 0.35 + k * 0.6),
+            v3(RD.rx0 + 0.05, RD.top + r, M(za + 0.35 + k * 0.6)),
+            v3(RD.rx1 - 0.02, RD.top + r, M(za + 0.35 + k * 0.6)),
             r,
             'tcTube',
             trim
           );
         }
-        box(rk, v3((RD.rx0 + RD.rx1) / 2, 3.35 + 0.35, zc), v3(0.45, 0.35, 0.6), b % 2 ? 'tcCard' : 'tcCrate', 0, 0, 0, trim);
+        box(rk, v3((RD.rx0 + RD.rx1) / 2, 3.35 + 0.35, M(zc)), v3(0.45, 0.35, 0.6), b % 2 ? 'tcCard' : 'tcCrate', 0, 0, 0, trim);
       }
       // the doorway: the shelf goes on over the passage, front beam to the wooden post
       const post = O('Doorway Post', 'deco'),
         pz = RD.z1 + 0.05;
-      box(post, v3(RD.x1 + 0.17, RD.top / 2, pz + 0.07), v3(0.17, RD.top / 2, 0.12), 'tcOSB');
+      box(post, v3(RD.x1 + 0.17, RD.top / 2, M(pz + 0.07)), v3(0.17, RD.top / 2, 0.12), 'tcOSB');
       // the rack's end panel: the passage's left wall
-      box(rk, v3((RD.rx0 + RD.rx1) / 2, 1.01, RD.z0 + 0.015), v3((RD.rx1 - RD.rx0) / 2, 1.01, 0.012), 'tcOSB', 0, 0, 0, trim);
+      box(rk, v3((RD.rx0 + RD.rx1) / 2, 1.01, M(RD.z0 + 0.015)), v3((RD.rx1 - RD.rx0) / 2, 1.01, 0.012), 'tcOSB', 0, 0, 0, trim);
       const sh = slabOU(
         'Rack Doorway Shelf',
-        v3((RD.x0 + RD.x1) / 2 + 0.02, RD.top - 0.04, (RD.z0 + RD.z1) / 2),
+        v3((RD.x0 + RD.x1) / 2 + 0.02, RD.top - 0.04, M((RD.z0 + RD.z1) / 2)),
         v3((RD.x1 - RD.x0) / 2 + 0.02, 0.04, (RD.z1 - RD.z0) / 2 + 0.1),
         'tcSteel'
       );
       sh.obstacle.floor = 0;
       box(
         rk,
-        v3(RD.x1 + 0.04, RD.top - 0.09, (RD.z0 + RD.z1) / 2 + 0.05),
+        v3(RD.x1 + 0.04, RD.top - 0.09, M((RD.z0 + RD.z1) / 2 + 0.05)),
         v3(0.04, 0.07, (RD.z1 - RD.z0) / 2 + 0.1),
         'tcRackRed',
         0,
@@ -10417,10 +10421,19 @@
         0,
         trim
       );
-      box(rk, v3(RD.x0 + 0.06, RD.top - 0.09, (RD.z0 + RD.z1) / 2), v3(0.04, 0.07, (RD.z1 - RD.z0) / 2 + 0.12), 'tcRackRed', 0, 0, 0, trim);
+      box(
+        rk,
+        v3(RD.x0 + 0.06, RD.top - 0.09, M((RD.z0 + RD.z1) / 2)),
+        v3(0.04, 0.07, (RD.z1 - RD.z0) / 2 + 0.12),
+        'tcRackRed',
+        0,
+        0,
+        0,
+        trim
+      );
       O('Rack Corner Doorway', 'gap', {
         gap: {
-          c: v3(RD.x1 - 0.05, (RD.top - 0.14) / 2, (RD.z0 + RD.z1) / 2),
+          c: v3(RD.x1 - 0.05, (RD.top - 0.14) / 2, M((RD.z0 + RD.z1) / 2)),
           n: v3(1, 0, 0),
           hu: (RD.z1 - RD.z0) / 2 - 0.14,
           hv: (RD.top - 0.14) / 2 - 0.08,
@@ -10430,9 +10443,9 @@
       // on top of the doorway: two big tubes lying open to the hall, a black-wrapped roll, boxes stacked to ~3.6 m
       const tb = O('Doorway Tubes', 'deco');
       const tubes = [
-        [RD.z0 + 0.33, 0.3, 'tcTube', true],
-        [RD.z1 - 0.3, 0.27, 'tcTube', true],
-        [(RD.z0 + RD.z1) / 2, 0.24, 'tcBlack', false]
+        [M(RD.z0 + 0.33), 0.3, 'tcTube', true],
+        [M(RD.z1 - 0.3), 0.27, 'tcTube', true],
+        [M((RD.z0 + RD.z1) / 2), 0.24, 'tcBlack', false]
       ];
       tubes.forEach(([z, r, m, fly], i) => {
         const y = i < 2 ? RD.top + r + 0.01 : RD.top + 0.6 + r;
@@ -10450,16 +10463,28 @@
           O('Doorway Tube', 'gap', { gap: { c: v3(RD.x1 - 0.6, y, z), n: v3(1, 0, 0), hu: r * 0.45, hv: r * 0.45, u: v3(0, 0, 1) } });
       });
       for (const [x, y, z, w, h, d, m] of [
-        [RD.x1 - 0.45, RD.top + 1.12, RD.z1 - 0.05, 0.4, 0.28, 0.21, 'tcCard'],
-        [RD.x1 - 0.5, RD.top + 1.6, RD.z1 - 0.15, 0.35, 0.2, 0.3, 'tcCrate'],
-        [RD.x0 + 0.6, RD.top + 0.4, RD.z1 - 0.3, 0.5, 0.4, 0.28, 'tcCrate2'],
-        [RD.x1 - 0.4, RD.top + 1.12, RD.z0 + 0.14, 0.36, 0.3, 0.14, 'tcCard']
+        [RD.x1 - 0.45, RD.top + 1.12, M(RD.z1 - 0.05), 0.4, 0.28, 0.21, 'tcCard'],
+        [RD.x1 - 0.5, RD.top + 1.6, M(RD.z1 - 0.15), 0.35, 0.2, 0.3, 'tcCrate'],
+        [RD.x0 + 0.6, RD.top + 0.4, M(RD.z1 - 0.3), 0.5, 0.4, 0.28, 'tcCrate2'],
+        [RD.x1 - 0.4, RD.top + 1.12, M(RD.z0 + 0.14), 0.36, 0.3, 0.14, 'tcCard']
       ])
         box(tb, v3(x, y, z), v3(w, h, d), m, 0, 0, 0, trim);
       // the fire sign and the extinguisher on the bump-out beside the doorway; the wreath and the exit light move here
-      sign(tb, v3(RD.x1 + 0.012, 1.85, RD.z1 + 1.25), 0.3, 0.3, 'e', 'tcSignFire');
-      pipe(tb, v3(RD.x1 + 0.1, 0.55, RD.z1 + 1.65), v3(RD.x1 + 0.1, 1.05, RD.z1 + 1.65), 0.07, 'tcForkRed', seen);
-      box(tb, v3(RD.x1 + 0.02, 1.0, RD.z1 + 1.65), v3(0.02, 0.06, 0.04), 'tcBlack', 0, 0, 0, seen);
+      sign(tb, v3(RD.x1 + 0.012, 1.85, M(RD.z1 + 1.25)), 0.3, 0.3, 'e', 'tcSignFire');
+      pipe(tb, v3(RD.x1 + 0.1, 0.55, M(RD.z1 + 1.65)), v3(RD.x1 + 0.1, 1.05, M(RD.z1 + 1.65)), 0.07, 'tcForkRed', seen);
+      box(tb, v3(RD.x1 + 0.02, 1.0, M(RD.z1 + 1.65)), v3(0.02, 0.06, 0.04), 'tcBlack', 0, 0, 0, seen);
+      // the teal door itself, shut, at the back of the passage; then along the bump-out toward the kitchen: the AED, a white glass cabinet and a dark window
+      const td = O('Teal Door', 'deco');
+      box(td, v3(HX0 + 0.03, 1.02, DZ), v3(0.03, 1.02, 0.45), 'tcTeal', 0, 0, 0, seen);
+      box(td, v3(HX0 + 0.065, 1.5, DZ), v3(0.005, 0.16, 0.12), 'tcGlassF', 0, 0, 0, dec);
+      box(td, v3(HX0 + 0.08, 1.0, DZ - 0.33), v3(0.03, 0.02, 0.06), 'tcSteel', 0, 0, 0, seen);
+      for (const s of [-1, 1]) box(td, v3(HX0 + 0.04, 1.06, DZ + s * 0.5), v3(0.04, 1.06, 0.04), 'tcTeal', 0, 0, 0, seen);
+      box(td, v3(HX0 + 0.04, 2.1, DZ), v3(0.04, 0.04, 0.54), 'tcTeal', 0, 0, 0, seen);
+      const ew = O('Eye Wash Corner', 'deco');
+      box(ew, v3(RD.x1 + 0.05, 1.75, -10.7), v3(0.05, 0.12, 0.1), 'tcForkRed', 0, 0, 0, seen);
+      box(ew, v3(HX0 + 0.2, 0.75, -11.5), v3(0.2, 0.75, 0.33), 'tcWhite');
+      box(ew, v3(HX0 + 0.402, 0.85, -11.5), v3(0.004, 0.55, 0.28), 'tcGlassF', 0, 0, 0, dec);
+      box(ew, v3(HX0 + 0.03, 2.05, -11.5), v3(0.03, 0.4, 0.33), 'tcBlack', 0, 0, 0, seen);
       // the little white booth office in the corner, windows on two sides
       const bo = O('Corner Booth', 'building', { wallNormal: v3(0, 0, 1) }),
         bx0 = -16.5,
@@ -10487,11 +10512,11 @@
           'tcTube',
           trim
         );
-      // the grey floor mat from the kitchen door, the black partition, ladders, a red tool chest, the cut table
+      // the grey floor mat down the middle of the bay, the black partition, ladders, a red tool chest, the cut table
       const mt = O('Floor Mat', 'deco');
-      box(mt, v3(-21.25, 0.012, -13), v3(7.75, 0.012, 2.4), 'tcMatGrey', 0, 0, 0, trim);
-      box(mt, v3(-21.5, 0.026, -13), v3(0.9, 0.003, 0.6), 'tcBlack', 0, 0, 0, dec);
-      box(mt, v3(-26, 0.026, -12.4), v3(0.9, 0.003, 0.6), 'tcBlack', 0, 0, 0, dec);
+      box(mt, v3(-25.6, 0.012, -11.2), v3(2.2, 0.012, 7.6), 'tcMatGrey', 0, 0, 0, trim);
+      box(mt, v3(-25.6, 0.026, -9.5), v3(0.6, 0.003, 0.9), 'tcBlack', 0, 0, 0, dec);
+      box(mt, v3(-30.9, 0.026, -12.5), v3(0.6, 0.003, 0.9), 'tcBlack', 0, 0, 0, dec);
       const pt = O('Black Partition', 'deco');
       box(pt, v3(-17.5, 1.3, -10.2), v3(1.6, 1.2, 0.04), 'tcBlack');
       for (const s of [-1, 1]) box(pt, v3(-17.5 + s * 1.4, 0.05, -10.2), v3(0.06, 0.05, 0.35), 'galv', 0, 0, 0, trim);
@@ -11224,7 +11249,7 @@
     {
       const sg = O('Shop Signs', 'deco', { float: true });
       sign(sg, v3(5, 3.95, HZ0 + 0.05), 1.3, 0.36, 's', 'tcSignExit', true);
-      sign(sg, v3(-29.55, 2.4, -11.35), 0.9, 0.25, 'e', 'tcSignExit', true);
+      sign(sg, v3(-29.585, 2.5, -10.4), 0.9, 0.25, 'e', 'tcSignExit', true);
       sign(sg, v3(SX - 0.05, 3.35, -12), 1.3, 0.36, 'w', 'tcSignExit', true);
       sign(sg, v3(-14, 1.6, -10.2 - 0.05), 0.7, 0.7, 'n', 'tcSignSlow');
       sign(sg, v3(-42, 2.35, HZ1 - T / 2 - 0.02), 2.2, 0.4, 'n', 'tcSignBienv');
@@ -11243,11 +11268,11 @@
           pipe(dn, v3(x + 0.35 + 0.12 * k, y, z + 0.1), v3(x + 0.35 + 0.12 * k, y + 0.12, z + 0.1), 0.04, 'tcRed', trim);
       }
       const pc = O('Poutine Cart', 'deco');
-      box(pc, v3(-29.4, 0.55, -6.6), v3(0.5, 0.45, 1.0), 'tcSteel');
-      for (const sz of [-0.8, 0.8]) K.disc(pc, v3(-29.4, 0.06, -6.6 + sz), 0.08, 0.06, 'tcBlack');
-      for (const sz of [-0.9, 0.9]) pipe(pc, v3(-29.4, 1.0, -6.6 + sz), v3(-29.4, 2.1, -6.6 + sz), 0.02, 'galv', trim);
-      box(pc, v3(-29.4, 2.15, -6.6), v3(0.6, 0.04, 1.1), 'tcRed', 0, 0, 0, trim);
-      sign(pc, v3(-29.4 + 0.52, 0.65, -6.6), 1.6, 0.6, 'e', 'tcSignPoutine');
+      box(pc, v3(-26.2, 0.55, -1.2), v3(0.5, 0.45, 1.0), 'tcSteel');
+      for (const sz of [-0.8, 0.8]) K.disc(pc, v3(-26.2, 0.06, -1.2 + sz), 0.08, 0.06, 'tcBlack');
+      for (const sz of [-0.9, 0.9]) pipe(pc, v3(-26.2, 1.0, -1.2 + sz), v3(-26.2, 2.1, -1.2 + sz), 0.02, 'galv', trim);
+      box(pc, v3(-26.2, 2.15, -1.2), v3(0.6, 0.04, 1.1), 'tcRed', 0, 0, 0, trim);
+      sign(pc, v3(-26.2 + 0.52, 0.65, -1.2), 1.6, 0.6, 'e', 'tcSignPoutine');
       const js = O('Hockey Jerseys', 'deco', { float: true });
       for (const x of [-20, -14, -3, 1.5, 9.5, 19]) sign(js, v3(x, 2.4, 21.1 - 0.62), 0.9, 0.9, 'n', 'tcJersey');
       const sy = O('Syrup Buckets', 'deco');
@@ -11259,8 +11284,8 @@
         }
       const pa = O('Canoe Paddles', 'deco', { float: true });
       for (let k = 0; k < 3; k++) {
-        box(pa, v3(HX0 + 0.04, 2.3, -2 + 0.5 * k), v3(0.02, 0.7, 0.025), 'tcCrate2', 0.0, 0, 0, seen);
-        box(pa, v3(HX0 + 0.04, 1.45, -2 + 0.5 * k), v3(0.02, 0.25, 0.09), 'tcCrate', 0, 0, 0, seen);
+        box(pa, v3(HX0 + 0.04, 2.3, 8 + 0.5 * k), v3(0.02, 0.7, 0.025), 'tcCrate2', 0.0, 0, 0, seen);
+        box(pa, v3(HX0 + 0.04, 1.45, 8 + 0.5 * k), v3(0.02, 0.25, 0.09), 'tcCrate', 0, 0, 0, seen);
       }
       for (let x = -30; x < 14; x += 6) sign(pa, v3(x + 3, 5.2, HZ1 - 0.014), 6, 0.6, 'n', 'tcKnit');
       sign(pa, v3(19.98, 5.2, HZ1 - 0.014), 3.96, 0.6, 'n', 'tcKnit');

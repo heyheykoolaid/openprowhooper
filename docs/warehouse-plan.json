@@ -1,7 +1,7 @@
 {
  "format": "pro-whooper-plan/1",
  "map": "tcwarehouse",
- "status": "draft 3, 2026-12-08: traced from the owner's 7.5 minute HD walk-through flight (lobby, offices, the whole warehouse, paint room, print room, back halls); replaces drafts 1-2 (from three older FPV videos). docs/tc-warehouse-plan.png draws it. Item 31 added the same morning from the owner's screenshot.",
+ "status": "draft 3, 2026-12-08: traced from the owner's 7.5 minute HD walk-through flight (lobby, offices, the whole warehouse, paint room, print room, back halls); replaces drafts 1-2 (from three older FPV videos). docs/tc-warehouse-plan.png draws it. Item 31 added the same morning from the owner's screenshot. Item 31 placed again later that day from the three older flights (owner: \"the placement is off\").",
  "source": "one HD FPV flight through the real shop (reference only, not in the repo; no company names, logos or people are drawn); no top-down view exists, so the layout is reasoned from the order things are flown past and which side they are on",
  "scale": "roof deck ~7.6 m, red girders ~6.6 m, office ceilings 2.7 m, print room 3 m; from man doors (2.03 m), roll-up doors (~3.6 m), 4x8 ft sheets, pallets 1.2 x 1.0 m, the forklift (~2.1 m)",
  "axes": "x east, z south (metres); the hall's long side runs east-west",
@@ -227,13 +227,13 @@
   ],
   [
    7,
-   "Storage corner: red rack runs, rolls, grey mat, black partition, ladders, white booth",
+   "Storage corner: the grey-mat bay (the mat runs north-south down its middle), red rack runs along the north wall, rolls, black partition, ladders, white booth",
    "box",
    [
     -31,
     -21,
     -12,
-    -10,
+    -3,
     "#7a7a80"
    ],
    "rack beams over/unders, bays gaps; the booth a little room"
@@ -536,11 +536,11 @@
   ],
   [
    31,
-   "The rack corner doorway (the owner's pick, 2026-12-08; the flight at 4:20-4:28): the west-wall rack's top shelf runs on over a short passage to the green kitchen door; teal upright left, orange beam and steel deck over the top, a plywood post right against a block bump-out; open tubes and boxes on the shelf, a fire sign and extinguisher beside it",
+   "The rack corner doorway (the owner's pick, 2026-12-08): a teal door with a small window (its own, not the kitchen's) at the back of a short passage in the west wall, at the side of the grey-mat bay; the rack runs SOUTH from it along the wall and its top shelf runs on over the passage to a plywood post against a block bump-out; open tubes and boxes on the shelf, a fire sign and extinguisher on the bump-out; the kitchen's green door 5 m north past the AED and a white cabinet (older flights: O4-BetaFPV-Air75 3:35-3:42, the HD flight 4:20-4:25)",
    "gap",
    [
     -29.6,
-    -12.55,
+    -7.4,
     1.2,
     2.1
    ],
