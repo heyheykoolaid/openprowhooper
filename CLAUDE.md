@@ -372,7 +372,7 @@ Not built: the HUD tidy (the owner left it out).
   big roll or flip. **No pass back under.** It waits (the pend loop in `update`, `p.jr`) until the quad has come down `JR_DOWN` 0.3 m,
   upright, within `JR_WAIT` 1.5 s, else it is dropped; while the quad keeps yawing round the object it waits up to `JR_CIN` 3.5 s (a
   Cinnamon Roll under way); one per `JR_AGAIN` 1.5 s (`jrLast`: a thing made of several pieces). Still dropped when a roll of 200 deg starts.
-- **Double Dutch** (`flickAt`): a roll of `DD_ROLL_MIN` 220-520 deg whose middle is within `DD_PEAK` 0.6 s of a sideways, climbed-into
+- **Double Dutch** (`flickAt`): a roll AGAINST the way it travels sideways (owner, 2026-12-08: `ddSide`, read from the heading before the roll; a roll with the travel is a Side Loop's way round) of `DD_ROLL_MIN` 220-520 deg whose middle is within `DD_PEAK` 0.6 s of a sideways, climbed-into
   pass over; the pass falls at -35..75 % of the roll; the roll starts after the first 30 % of the climb from the pass under, ends
   before the last 30 % of the way down to the next one, lasts at most 60 % of that loop, and starts upright. A pass under the same
   object within `DD_NEAR` 2.5 s before, or after (`needAfter`: it waits for it, else nothing; such a candidate has `clen` 1 so other

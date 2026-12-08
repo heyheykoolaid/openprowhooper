@@ -22,11 +22,12 @@ const P = a => v3(X, cy - R * Math.cos(a), cz - R * Math.sin(a));
 function sideLoop(T = 2.6) { return t => { const k = Math.min(1, Math.max(0, (t - 0.8) / T)), a = k * 2 * Math.PI, p = t < 0.8 ? v3(X, cy - R, cz + (0.8 - t) * 3) : t > 0.8 + T ? v3(X, cy - R, cz - (t - 0.8 - T) * 3) : P(a);
   const toC = norm(sub(v3(X, cy, cz), p)), up = t < 0.8 || t > 0.8 + T ? v3(0, 1, 0) : toC; return { pos: p, q: basisQ(v3(1, 0, 0), up) }; }; }
 // jump rope: sideways up and over the bar (+z side to -z side), down the far side, then back under it to the start side,
-// upright the whole way with a small lean; flick = a quick 360 roll at the peak (Double Dutch)
+// upright the whole way with a small lean; flick = a quick 360 roll at the peak AGAINST the way it travels (Double Dutch);
+// flick 'with' = the same roll the way it travels (a side loop's way round: owner, 2026-12-08, not a Double Dutch)
 function jumpRope(flick) { const T = 1.6, T2 = 1.4; return t => { let p, up = v3(0, Math.cos(0.25), Math.sin(0.25));
   if (t < 0.8) p = v3(X, cy - R, cz + R + (0.8 - t) * 2.5);
   else if (t < 0.8 + T) { const k = (t - 0.8) / T, a = k * Math.PI; p = v3(X, cy - R * Math.cos(a) * 0.2 + R * Math.sin(a) * 1.0 - 0.0, cz + R * Math.cos(a)); p.y = cy - 0.9 + 1.7 * Math.sin(a);
-    up = v3(0, Math.cos(0.25), (k < 0.5 ? 1 : -1) * Math.sin(0.25)); if (flick && k > 0.38 && k < 0.62) { const ph = (k - 0.38) / 0.24 * 2 * Math.PI; up = v3(0, Math.cos(ph), Math.sin(ph)); } }
+    up = v3(0, Math.cos(0.25), (k < 0.5 ? 1 : -1) * Math.sin(0.25)); if (flick && k > 0.38 && k < 0.62) { const ph = (k - 0.38) / 0.24 * 2 * Math.PI; up = v3(0, Math.cos(ph), (flick === 'with' ? 1 : -1) * Math.sin(ph)); } }
   else if (t < 0.8 + T + T2) { const k = (t - 0.8 - T) / T2; p = v3(X, cy - 0.9, cz - R + 2 * R * k); }
   else p = v3(X, cy - 0.9, cz + R + (t - 0.8 - T - T2) * 2.5);
   return { pos: p, q: basisQ(v3(1, 0, 0), norm(up)) }; }; }
@@ -38,10 +39,11 @@ function lateFlick() { const g = jumpRope(false); return t => { const s = g(t), 
 const sl2 = fly(W, sideLoops(2), 8), lf = fly(W, lateFlick(), 6);
 check('two side loops in a row, rolling straight on: two Side Loops, no Jump Rope or Double Dutch', sl2.filter(x => x === 'Side Loop').length === 2 && !sl2.some(x => /Jump Rope|Double Dutch/.test(x)), sl2.join(', ') || 'nothing');
 check('a flick just after the top: Double Dutch, not a Jump Rope as well', lf.includes('Double Dutch') && !lf.includes('Jump Rope'), lf.join(', ') || 'nothing');
-const sl = fly(W, sideLoop(), 6), jr = fly(W, jumpRope(false), 6), dd = fly(W, jumpRope(true), 6);
+const sl = fly(W, sideLoop(), 6), jr = fly(W, jumpRope(false), 6), dd = fly(W, jumpRope(true), 6), dw = fly(W, jumpRope('with'), 6);
 check('side loop (upside-down over the top) is a Side Loop, not a Jump Rope or Double Dutch', sl.includes('Side Loop') && !sl.includes('Jump Rope') && !sl.includes('Double Dutch'), sl.join(', ') || 'nothing');
 check('jump rope (upright over the top) is not a Side Loop', !jr.includes('Side Loop'), jr.join(', ') || 'nothing');
 check('jump rope with a quick 360 flick at the peak is a Double Dutch, not a Jump Rope too', dd.includes('Double Dutch') && !dd.includes('Jump Rope') && !dd.includes('Side Loop'), dd.join(', ') || 'nothing');
+check('the same flick rolled the way it travels (not the opposite way) is not a Double Dutch', !dw.includes('Double Dutch'), dw.join(', ') || 'nothing');
 // Cinnamon Roll: a jump rope with a slow 360 yaw spin over the whole jump. Owner, 2026-11-20: "a cinnamon roll is not an
 // inverted trick": the same yaw with the quad flipped upside-down over the top must not be one
 function cinnamon(inv) { const g = jumpRope(false); return t => { const s = g(t), k = Math.min(1, Math.max(0, (t - 1.75) / 1.2)), yaw = k * 2 * Math.PI;

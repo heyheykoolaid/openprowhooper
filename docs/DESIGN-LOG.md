@@ -2074,3 +2074,16 @@ on a pass, a graduation card after the Barani, the spins start from a hover and 
 alongside**: the bot's Orbits flight (it had none). **Kept**: Train as it was, still hidden. **Open**: re-fly the real Orbits and
 Barani labels once the weekly run has them (the data repo was not reachable from the cloud session); whether the old Train should go;
 the owner's edit of the lesson words (`FS_LESSONS` in src/flightschool.js); not flown by hand yet.
+
+## 2026-12-08: Double Dutch rolls the opposite way (owner)
+"the double dutch trick, right now it's triggering with a roll in the same direction over an over/under object, it should be an
+opposite roll while moving in that same direction. Our rule even states this." The site's text (and the Tricktionary's): "a Jump
+Rope with a 360 roll in the opposite direction at the peak". **Done**: `flickAt` (the Double Dutch's roll) now also needs the roll
+to go AGAINST the way the quad travels sideways over the object, the same test Burrito Roll already used (a roll WITH the travel is
+a Side Loop's way round). The side of travel is read from the quad's heading just before the roll began and its velocity at the
+pass over (`ddSide`): the over pass's own `latS` falls mid-roll and came out the wrong way round in the synthetic flight. When the
+side cannot be read (flying mostly forward, or not upright before the roll), the check is skipped. A same-way flick now reads as a
+plain Roll. The synthetic Double Dutch flights in test/jumprope.js and test/phase2.js rolled with the travel and were flipped; a
+same-way case was added. Bench 96.5 % before and after (no Double Dutch labels in it). **Not done**: re-flying the pilots' real
+Double Dutch labels (the data repo is not in the cloud session); the 3 confirmed ones from 2026-12-05 should be checked, since
+RodFPV's late-flick shape may be either way round.
