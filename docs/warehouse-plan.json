@@ -1,34 +1,52 @@
 {
  "format": "pro-whooper-plan/1",
  "map": "tcwarehouse",
- "status": "draft 3, 2026-12-08: traced from the owner's 7.5 minute HD walk-through flight (lobby, offices, the whole warehouse, paint room, print room, back halls); replaces drafts 1-2 (from three older FPV videos). docs/tc-warehouse-plan.png draws it. Item 31 added the same morning from the owner's screenshot. Item 31 placed again later that day from the three older flights (owner: \"the placement is off\").",
- "source": "one HD FPV flight through the real shop (reference only, not in the repo; no company names, logos or people are drawn); no top-down view exists, so the layout is reasoned from the order things are flown past and which side they are on",
+ "status": "draft 4, 2026-12-08: the whole shop re-placed from a 3D reconstruction of the owner's HD walk-through flight (structure from motion: COLMAP / pycolmap on frames every 0.5 s, scaled by the 0.61 m ceiling tiles found by a 2D FFT of the office ceilings, 6.5 m per model unit), checked against the three older flights and TC More's own photos of the shop. Replaces draft 3 (reasoned from the flying order, no top-down view). docs/tc-warehouse-plan.png is drawn from the BUILT map (every collider from above), so it shows what the game has, not a sketch.",
+ "source": "the owner's HD walk-through and three older FPV flights, and TC More's photos of the shop (2026-12-08); reference only, not in the repo; no company names, logos or people are drawn (the lobby sign's TC MORE INDUSTRIES is bob's own wording)",
  "scale": "roof deck ~7.6 m, red girders ~6.6 m, office ceilings 2.7 m, print room 3 m; from man doors (2.03 m), roll-up doors (~3.6 m), 4x8 ft sheets, pallets 1.2 x 1.0 m, the forklift (~2.1 m)",
  "axes": "x east, z south (metres); the hall's long side runs east-west",
  "shell": {
   "hall": [
-   -32,
-   -22,
-   32,
-   22
+   -31,
+   -40,
+   15,
+   7
   ],
-  "sawroom": [
-   22,
-   -22,
+  "sawroom_paint": [
+   15,
+   -40,
    32,
-   22
+   0
+  ],
+  "print": [
+   15,
+   0,
+   22,
+   7
+  ],
+  "bay": [
+   -31,
+   7,
+   -21,
+   20.5
   ],
   "offices": [
-   -60,
-   -16,
-   -32,
-   22
+   -21,
+   7,
+   20,
+   23
   ],
-  "southrooms": [
-   -31,
+  "lobby": [
    22,
-   22,
-   36
+   0,
+   32,
+   10
+  ],
+  "showroom": [
+   20,
+   10,
+   32,
+   20
   ]
  },
  "flight": [
@@ -104,48 +122,60 @@
  "items": [
   [
    1,
-   "Hall roof: black ribbed deck 7.6 m, open-web joists east-west every 2 m",
+   "Hall: roof deck 7.6 m, black open-web joists",
    "box",
    [
-    -32,
-    -22,
-    32,
-    22,
+    -31,
+    -40,
+    15,
+    7,
     "#222428"
    ],
    "solid, never over/unders"
   ],
   [
    2,
-   "Red girders north-south on the column lines, 6.6 m",
+   "Red girders north-south at x -23, -11, 1, 13 (and 21.5, 27 over the saw room), 6.6 m",
    "line",
    [
     [
-     -20,
-     -22,
-     -20,
-     22
+     -23,
+     -40,
+     -23,
+     7
     ],
     [
-     -8,
-     -22,
-     -8,
-     22
+     -11,
+     -40,
+     -11,
+     7
     ],
     [
-     4,
-     -22,
-     4,
-     22
+     1,
+     -40,
+     1,
+     7
     ],
     [
-     16,
-     -22,
-     16,
-     22
+     13,
+     -40,
+     13,
+     7
+    ],
+    [
+     21.5,
+     -40,
+     21.5,
+     0
+    ],
+    [
+     27,
+     -40,
+     27,
+     0
     ]
    ],
-   "the beams: over/unders (unders count from 3 m below)"
+   "the beams: over/unders"
   ],
   [
    3,
@@ -153,398 +183,265 @@
    "cols",
    [
     [
-     -20,
-     -8
+     -11,
+     -16
     ],
     [
-     -8,
-     -8
+     -11,
+     -4
     ],
     [
-     4,
-     -8
+     1,
+     -16
     ],
     [
-     16,
-     -8
+     1,
+     -4
     ],
     [
-     -20,
-     6
-    ],
-    [
-     -8,
-     6
-    ],
-    [
-     4,
-     6
-    ],
-    [
-     16,
-     6
+     13,
+     -28
     ]
    ],
    "poles"
   ],
   [
    4,
-   "Stripes red / white / green at 1.2-2.6 m",
-   "wall",
+   "Dock door (open) and a shut sectional door, north wall",
+   "gap2",
    [
-    -32,
-    -22,
-    32,
-    -22,
-    "#3a8a4a"
+    -20,
+    -40,
+    -14.4
    ],
-   "north wall and inside the saw room"
+   "Dock Door gap; forklift and pallets inside it"
   ],
   [
    5,
-   "Dock: two white roll-up doors (one open)",
-   "gap2",
-   [
-    4,
-    -22,
-    11,
-    -22
-   ],
-   "3.6 x 3.6 m"
-  ],
-  [
-   6,
-   "Forklift",
-   "box",
-   [
-    6.4,
-    -19.2,
-    8.6,
-    -15.8,
-    "#c84a30"
-   ],
-   "facing the shop; the mast and guard as gaps"
-  ],
-  [
-   7,
-   "Storage corner: the grey-mat bay (the mat runs north-south down its middle), red rack runs along the north wall, rolls, black partition, ladders, white booth",
+   "Pallet rack along the west wall",
    "box",
    [
     -31,
-    -21,
-    -12,
-    -3,
-    "#7a7a80"
+    -39.5,
+    -29.5,
+    -26,
+    "#2a7f86"
    ],
-   "rack beams over/unders, bays gaps; the booth a little room"
+   "Rack Beam over/unders, Rack Bay gaps"
+  ],
+  [
+   6,
+   "Corner booth (white) by the taped wall",
+   "box",
+   [
+    10.5,
+    -40,
+    14.5,
+    -36,
+    "#eeeeee"
+   ],
+   "walls"
+  ],
+  [
+   7,
+   "Black booth with orange LED base, doorway at z -13.5",
+   "wall",
+   [
+    -26,
+    -22,
+    -26,
+    -5,
+    "#111111"
+   ],
+   "Black Booth Door gap"
   ],
   [
    8,
-   "Crate rows (plywood crates 2-3 high)",
+   "Crate rows and the Crate Tunnel",
    "box",
    [
-    -12,
-    -16,
-    14,
-    -2,
-    "#d8b070"
+    -17,
+    -22,
+    -10,
+    -15,
+    "#c9a46b"
    ],
-   "a tunnel through row B"
+   "gap"
   ],
   [
    9,
-   "Sheet stacks in front of the drywall wall",
-   "box",
-   [
-    15,
-    -20,
-    21,
-    -12,
-    "#c2a070"
-   ],
-   "2.5 m"
-  ],
-  [
-   10,
-   "Taped drywall wall at x 22 with the saw room opening, a cubby niche, a round hole",
-   "wall",
-   [
-    22,
-    -22,
-    22,
-    22,
-    "#cfb68c"
-   ],
-   "opening 3 x 3 m at z -12; roll-up 3.6 m at z 12"
-  ],
-  [
-   11,
-   "Saw room: 2 sliding table saws, edge bander, CNC, dust trunk and hanging hoses, leaning lumber",
-   "box",
-   [
-    22,
-    -22,
-    32,
-    22,
-    "#b8bcc0"
-   ],
-   "dust trunk an over/under 4.5 m, duct drops"
-  ],
-  [
-   12,
-   "Shop: assembly benches on a grid",
+   "Rink (ice) with two nets, scoreboard",
    "box",
    [
     -4,
-    2,
-    18,
-    16,
-    "#c9a06a"
+    -34.4,
+    12,
+    -20.4,
+    "#dfeff7"
    ],
-   "0.9 m; fly under"
+   "iceZones, goals"
+  ],
+  [
+   10,
+   "Benches, Wooden Doorway (3, -11.5), cabinets, carts",
+   "box",
+   [
+    -10,
+    -16,
+    10,
+    0,
+    "#e8d6a8"
+   ],
+   "Wooden Doorway gaps"
+  ],
+  [
+   11,
+   "Saw room behind the taped wall: saws, edge bander, CNC, Dust Trunk",
+   "box",
+   [
+    15,
+    -40,
+    32,
+    -14,
+    "#d9c9a8"
+   ],
+   "Dust Trunk / Duct / Dust Pipe Arch"
+  ],
+  [
+   12,
+   "Paint room: two spray booths",
+   "box",
+   [
+    15,
+    -14,
+    32,
+    0,
+    "#9fb4d8"
+   ],
+   "Spray Booth gaps"
   ],
   [
    13,
-   "A free-standing wooden door frame in the shop: MDF frame, white door open, a gap over the header under the transom panel",
-   "gap",
+   "Print room",
+   "box",
    [
-    8,
-    8,
-    0.9,
-    2.1
+    15,
+    0,
+    22,
+    7,
+    "#ffffff"
    ],
-   "two gaps: through the door, over the header"
+   "Print Room Door gap"
   ],
   [
    14,
-   "Teal racks with yellow flammable cabinets along the south wall",
+   "Bay: grey floor mat, cubby shelving on the west wall, rack corner doorway on the east wall (tubes on the top shelf), teal door",
    "box",
    [
-    -20,
-    19.5,
-    20,
-    21.8,
-    "#2f7f86"
+    -31,
+    7,
+    -21,
+    20.5,
+    "#a9a9a9"
    ],
-   "beams over/unders"
+   "Rack Doorway Shelf, Rack Corner Doorway, Doorway Tube"
   ],
   [
    15,
-   "Kitchen door (green frame) on the west wall",
-   "gap",
+   "Kitchenette behind the green door (bay east wall, z 15.5)",
+   "box",
    [
-    -32,
-    -12.5,
-    0.9,
-    2.03
+    -21,
+    12,
+    -15,
+    19,
+    "#7fb07f"
    ],
-   "gap"
+   "Kitchen Door gap"
   ],
   [
    16,
-   "Back passage door, red floor",
-   "gap",
+   "Corridor with lateral files, glass offices south of it (Penalty Box, Cabin, Cabane a Sucre, Curling Club)",
+   "box",
    [
-    -32,
-    17,
-    0.9,
-    2.03
+    -15,
+    13.5,
+    15,
+    23,
+    "#f2efe6"
    ],
-   "gap"
+   "Office Door gaps"
   ],
   [
    17,
-   "Paint room: spray booths with black filter walls, drying racks",
-   "room",
+   "Cubicles and back office east of the corridor",
+   "box",
    [
-    8,
-    22,
-    22,
-    36,
-    "#d8d4c8"
-   ],
-   "door at x 14"
-  ],
-  [
-   18,
-   "Print room: white, long tables, 3 large-format printers",
-   "room",
-   [
-    -20,
-    22,
-    -2,
-    34,
-    "#f2f2f2"
-   ],
-   "door at x -8"
-  ],
-  [
-   19,
-   "Dark room and the grey back hall with exit doors",
-   "room",
-   [
-    -2,
-    22,
-    8,
-    34,
-    "#9a9590"
+    -21,
+    7,
+    20,
+    13.5,
+    "#e7e2d4"
    ],
    ""
   ],
   [
-   20,
-   "First aid room (teal frame)",
-   "room",
+   18,
+   "Dark room",
+   "box",
    [
-    -31,
-    22,
-    -22,
-    28,
-    "#e6e6e0"
+    15,
+    16.5,
+    20,
+    23,
+    "#333333"
    ],
-   "door to the hall and to the back passage"
+   "Dark Room Door"
+  ],
+  [
+   19,
+   "Lobby: TC MORE INDUSTRIES sign, reception desk, double-stacked PVC cube, glass entrance on the east wall",
+   "box",
+   [
+    22,
+    0,
+    32,
+    10,
+    "#c8b48c"
+   ],
+   "Lobby Cube gaps"
+  ],
+  [
+   20,
+   "Showroom / boardroom",
+   "box",
+   [
+    20,
+    10,
+    32,
+    20,
+    "#b89a74"
+   ],
+   "Showroom Doors"
   ],
   [
    21,
-   "Kitchenette",
-   "room",
-   [
-    -38,
-    -16,
-    -32,
-    -9,
-    "#c9b8a0"
-   ],
-   "wood-grain cabinets, sink"
-  ],
-  [
-   22,
-   "Samples corridor",
-   "room",
-   [
-    -48,
-    -14,
-    -38,
-    -11.5,
-    "#e6ddc8"
-   ],
-   "swatch boards both sides"
-  ],
-  [
-   23,
-   "Main corridor north-south, lateral files on its east side",
-   "room",
-   [
-    -46,
-    -14,
-    -43,
-    12,
-    "#e6ddc8"
-   ],
-   "copier, red display tower"
-  ],
-  [
-   24,
-   "Glass offices",
-   "room",
-   [
-    -56,
-    -14,
-    -46,
-    4,
-    "#e6ddc8"
-   ],
-   "four rooms"
-  ],
-  [
-   25,
-   "Cubicles",
-   "room",
-   [
-    -42.4,
-    -8,
-    -33,
-    10,
-    "#e6ddc8"
-   ],
-   "low partitions"
-  ],
-  [
-   26,
-   "Drafting office",
-   "room",
-   [
-    -56,
-    4,
-    -46,
-    10,
-    "#e6ddc8"
-   ],
-   "drafting table, stool"
-  ],
-  [
-   27,
-   "Lobby: curved reception desk, photo board, white chairs, mat",
-   "room",
-   [
-    -46,
-    12,
-    -38,
-    22,
-    "#d2b48c"
-   ],
-   "plain sign, no company name"
-  ],
-  [
-   28,
-   "Showroom / boardroom",
-   "room",
-   [
-    -60,
-    10,
-    -46,
-    22,
-    "#d2b48c"
-   ],
-   "conference table, photo walls, curved counter, TV"
-  ],
-  [
-   29,
-   "Back office with red carpet",
-   "room",
-   [
-    -38,
-    12,
-    -32,
-    22,
-    "#a83a32"
-   ],
-   "the back passage's far end"
-  ],
-  [
-   30,
-   "Canadiana: the shinny rink on the shop's open floor",
+   "Snowy apron outside the dock",
    "box",
    [
-    -26,
-    2,
-    -10,
-    16,
-    "#dfeef6"
+    -45,
+    -56,
+    7,
+    -40,
+    "#ffffff"
    ],
-   "boards, nets, scoreboard; Christmas tree, canoe, flag line, goose, moose and more"
-  ],
-  [
-   31,
-   "The rack corner doorway (the owner's pick, 2026-12-08): a teal door with a small window (its own, not the kitchen's) at the back of a short passage in the west wall, at the side of the grey-mat bay; the rack runs SOUTH from it along the wall and its top shelf runs on over the passage to a plywood post against a block bump-out; open tubes and boxes on the shelf, a fire sign and extinguisher on the bump-out; the kitchen's green door 5 m north past the AED and a white cabinet (older flights: O4-BetaFPV-Air75 3:35-3:42, the HD flight 4:20-4:25)",
-   "gap",
-   [
-    -29.6,
-    -7.4,
-    1.2,
-    2.1
-   ],
-   "gaps: through the doorway, through two tubes over it; the shelf an over/under"
+   ""
   ]
+ ],
+ "method": [
+  "frames from the HD flight, fed to pycolmap (COLMAP's structure from motion): the camera path through the shop and a sparse 3D point cloud",
+  "scale: the office ceiling's 2 ft (0.61 m) tiles measured by FFT -> 6.5 m per model unit",
+  "walls, doors and rooms read off the point cloud seen from above and the camera path, then checked against the three older flights and TC More's photos",
+  "props placed where the flight sees them; TC More's photos added the black booth with its orange LED base, the grey-mat bay and the cubby aisle"
  ]
 }

@@ -1237,7 +1237,8 @@ function mats() {
       ['tcBulbG', 0x35d05a],
       ['tcBulbY', 0xffd23a],
       ['tcBulbB', 0x3d8bff],
-      ['tcBulbW', 0xfff3d6]
+      ['tcBulbW', 0xfff3d6],
+      ['tcBulbO', 0xff8a1e] // the black booth's LED base
     ])
       MAT[k] = new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
     MAT.tcIce = g(0xdcecf6, { roughness: 0.25 });

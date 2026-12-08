@@ -7,7 +7,7 @@ function slide(x, z) {
   d.pos.y = 0.05; d.vel = { x: 4, y: 0, z: 0 }; d.armed = false; const rc = { thr: 0, roll: 0, pitch: 0, yaw: 0 };
   const x0 = d.pos.x; for (let i = 0; i < 4000; i++) d.step(rc, 0.001); return d.pos.x - x0;
 }
-const ice = slide(-24, 9), con = slide(-24, -4);
+const R = W.iceZones[0], ice = slide(R.x0 + 2, (R.z0 + R.z1) / 2), con = slide(R.x0 + 2, R.z0 - 2.5); // on the rink, and just north of it
 let ok = 0, n = 0; const chk = (c, m) => { n++; if (c) ok++; console.log((c ? '✓ ' : '✗ ') + m); };
 chk(!!W.iceZones && W.goals && W.goals.length === 2, 'the rink is ice and has two nets');
 chk(ice > con * 2, `a 4 m/s slide carries ${ice.toFixed(2)} m on the ice, ${con.toFixed(2)} m on concrete`);
