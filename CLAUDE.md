@@ -1160,7 +1160,7 @@ menu's device note (`updateMenuDevice`, every 2 s).
 the "what counted" list and the combo timer's pass resets went quiet after the first reset; they are re-pointed at the mirror.
 
 ## Flight School (owner, 2026-12-08: "refocus training into its own mode, to teach the basic tricks", "a friendly and fun experience for beginners"; src/flightschool.js after coach.js, `FS_LESSONS`, `fsOpen`, `fsStart`, `window.__pw.fs`; test/flightschool.js)
-Main menu → **🎓 Flight School** (also Training ▸), for every pilot: nine lessons in order (Yaw Spin, Flip, Roll, Powerloop, Split S,
+Main menu → **Training ▸ → 🎓 Flight School** (`#fsTrainBtn`), **the owner's only for now** (owner, 2026-12-08: "nest flight school in training. hide it for anyone but me"; `ghMenus()` in `ownerMenus`, refreshed when a submenu opens; no main-menu button or NEW tag): nine lessons in order (Yaw Spin, Flip, Roll, Powerloop, Split S,
 Matty Flip, Orbits, Inverted Yaw Spin, Barani), each opened by passing the one before (`fsOpenAt`; "Already a pilot? Open every
 lesson" sets `all`), progress in `store 'fsProg'` { passed: { name: time }, all } (this browser only; nothing sent). A lesson is Train's
 drill (coachStart in the Training Room, the game's own call decides, ghost / slow motion after misses) with `coach.school` set
