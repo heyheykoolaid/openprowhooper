@@ -2088,6 +2088,25 @@ same-way case was added. Bench 96.5 % before and after (no Double Dutch labels i
 Double Dutch labels (the data repo is not in the cloud session); the 3 confirmed ones from 2026-12-05 should be checked, since
 RodFPV's late-flick shape may be either way round.
 
+## 2026-12-08 — TC Warehouse rebuilt from the owner's HD walk-through
+
+The owner sent a 7.5 minute HD flight through the whole real shop: "review the footage, trace the layout and objects and redo the
+map … keep all the canadian… ness of the map, and then some … feel like a 1:1 copy of the interior … the wooden doorway in the shop
+area with the gap over top of it, is important, as well as the beams and the forklift." **Done**: the footage was read end to end and
+traced into docs/warehouse-plan.json draft 3 (docs/tc-warehouse-plan.png), which the owner saw before the rebuild. The map was then
+rebuilt to it from scratch: offices on the west end (lobby with a curved reception desk, showroom, a corridor of glass offices with
+the lateral files, kitchenette, back office on a red floor), the hall (64 x 44 m, cream columns, five dark red girders that are
+over/unders, black open-web joists, the dock with two roll-up doors and the forklift on the north wall), the saw room behind a taped
+drywall wall at the east end, and rooms off the south wall (first aid, print room, dark room, grey hall, paint room). The Canadiana
+stayed (rink, nets and horn, scoreboard, canoe, flag line, tree, goose, moose, snow at the dock) and grew: a curling sheet that is
+slippery too, an inukshuk, a beaver, a poutine cart, jerseys, syrup buckets, paddles, bilingual signs.
+**The doorway the owner meant** (his screenshot, the same morning): not the free-standing door frame in the shop (it stays), but the
+rack corner by the green kitchen door: the rack along the west wall carries its top shelf on over a short passage to the green door,
+so the doorway is the rack's own frame (teal upright, orange beam and steel deck, a plywood post against a block bump-out), with big
+tubes lying open to the hall on the shelf. Read "the gap over top" as those tubes (gaps you fly through) plus the shelf as an
+over/under; **open**: whether he meant something else over it. The owner confirmed the lobby is at the far end from the dock.
+**Still guessed** (no top-down view): the hall's exact size, the south rooms' order, the office rooms' sizes, how dense the real stock is.
+
 ## 2026-12-08: Flight School moves under Training, owner only (owner)
 "nest flight school in training. hide it for anyone but me." The main-menu button and its NEW tag are gone; the one way in is
 Training ▸ → 🎓 Flight School, shown only when `ghMenus()` (the owner's name and key), like Tools & labs. Other pilots never see

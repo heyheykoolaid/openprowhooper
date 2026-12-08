@@ -2669,93 +2669,38 @@ low gaps on its boxes like on anything else (a 2 m STL arch: 2 gaps, 2 over/unde
 (`ME_CODE` up to 1.5 M characters). Checked in a headless browser (import an STL arch, place, solid, picture, My maps, Import maps);
 glTF / OBJ only by code; not used by hand. **Redeploy the relay** (models, thumb, /mapmod).
 
-## TC Warehouse (`tcwarehouse`, `buildTCWarehouse` in maps.js, theme 'industrial'; owner, 2026-12-07; in the rotation)
-**In the rotation in More Warehouse's place since the evening of 2026-12-07** (owner: "make the new warehouse map the live warehouse map
-instead of the old one"): public, in More Warehouse's slot in `S.MAPS`, on the daily board, with a K.W.A.D. set (`KWAD_SPOTS.tcwarehouse`:
-Dust Trunk, Dust Duct, Rack Beam, Scoreboard, Flag Line, Dust Pipe Arch; tools/kwadspots.js: every pool trick 3/3 on each; the Hanging
-Canoe none). `warehouse` is `hidden: true` like Slackvegan (it still builds; old flights and board runs re-fly on it; a pilot on it
-stays). The owner-only text below is how it started.
-"Use the same techniques we learned from koolaid haunt with tracing a level … recreate the more warehouse after this real life warehouse",
-then, shown the traced plan: "New map, make this one hidden. Make it, TC Warehouse. only visible for me." **More Warehouse is untouched.**
-`hidden: true` + `owner: true` in `S.MAPS` (the Maps carousel and the editor's base picker show an `owner` map only with `ghMenus()`; it
-is on no board, has no K.W.A.D. set, and is not in the review lists). Source: three FPV videos of one real millwork / exhibit shop
-(reference only, not in the repo; no real company names or logos are drawn), traced into **docs/warehouse-plan.json** (26 numbered parts,
-game metres) and built to it. **There is no top-down view of the place**: the hall's size (60 x 36 m), which side the second bay and
-the offices are on, the dock's place and the office rooms' order are estimates, and the owner has not marked the plan yet.
-x east, z south. **Main hall** x -30..30, z -18..18, roof deck 7.5 m on dark red joists and two girders (solid, `noSurvey`: flying under
-them logs nothing), `Steel Column` poles on a 12 m grid, strip lights, 8 real lights. Along the north wall (red / white / green bands,
-decals) the machine shop: two `Table Saw`s (the sliding table an over/under with a low gap), the `CNC Machine`, the **`Dust Trunk`**
-(over/under, 4.5 m) with three **`Dust Duct`** branches (over/unders) dropping in a Y onto each machine, and a **`Duct Arch`** gap under
-each branch between the wall and the machine ("Under the Dust Duct"); four `Assembly Bench`es; a `Lumber Rack` on the wall; two rows of
-`Crate Stack`s (kind 'building') with a **`Crate Tunnel`** through the first; a free-standing **`Pallet Rack`** (teal uprights; 12 red
-`Rack Beam` shelves as over/unders, 8 empty `Rack Bay` gaps); the `Rack Corner` with tubes on top beside the **`Green Door`**; the dock
-(one **`Dock Door`** open to the apron, one shut), a `Forklift`, `Pallet Stack`s; three red `Step Ladder`s (a gap through each A),
-`Rolling Cart`s, a `Display Counter`. **Second bay** (x -30..2, z 18..40) through the 4 x 4 m **`Shop Doorway`**: `Sheet Stack`s, the
-**`Spray Booth`** (open front, a gap), `Drying Rack`s, `Finishing Bench`es, a ladder. **Offices** (x 2..30, z 18..34, ceiling 2.7 m)
-through the Green Door: a corridor, the boardroom (`Boardroom Table`, an over/under, ten chairs), the lunch room, the lobby (reception
-desk), joined by five `Office Door` gaps and the `Lobby opening`, so they fly as a loop. Helpers `wallRun` (a wall with door openings,
-each a gap 7 cm inside its frame; lintels `noSurvey`), `table`, `chair`, `ladder`, `crates`. Materials `tc*` in worldview.js: plain colours, no
-textures and no random draws (every other map looks as it did). Checks: gapcheck 52/52, floatcheck 0, clipcheck 0 / 0 / 0; the bot's
-Powerloop / Matty Flip / Split S 3/3 on the Dust Trunk, Dust Duct, Rack Beam, Table Saw, benches, carts, crates and the Boardroom Table;
-test/maps.js. Check shots `tools/map_thumbs.py --extra --only=tc --map=tcwarehouse` (`tc-hall`, `-shop`, `-ducts`, `-crates`, `-rack`,
-`-dock`, `-bay`, `-corr`, `-board`, `-lobby`, `-top`). **A plain first build**: flat colours, sparse clutter (the real shop is dense with
-stock, carts and exhibit pieces), no cantilever sheet racks in the bay, the lobby's light slits do not show. **Not flown by hand.**
-**Hosers' Christmas** (owner, same day: "show er how hosers get er done, with a nice wintery christmas vibe. ders gotta be some hockey";
-the block before the zones in `buildTCWarehouse`, added last so the first 159 objects are identical; materials `tcBulb*`, `tcSnow`,
-`tcPine`, `tcIce`, `tcGold`, `tcPlaid`, `tcFlagCA` and the `tcSign*` canvases in worldview.js, no random draws; invented names only):
-a shinny rink painted on the hall floor (x 8..26, z -13..-1: ice, lines, `Rink Boards` on the north and east sides, two **`Hockey Net`**s
-whose mouths are gaps, "He Shoots, He Scores"; pucks, sticks, the **`Scoreboard`** hung over centre ice, an over/under; a padded column;
-the `Ice Resurfacer`); the **`Hanging Canoe`** over the benches and the **`Flag Line`** (x -18..-6, 5.3 m), both over/unders; a big flag
-on the west wall; a 5 m **`Christmas Tree`** at (-9.5, 9.6) (trunk a pole, solid foliage, presents, a warm light) and a small one in
-the lobby; strings of coloured bulbs (drawn only) along the north wall, the rink, the pallet rack, the partition, the doors and the
-offices; wreaths; a snow drift blown in at the open Dock Door, snowbanks and a `Snowman` on the apron (its zone is snow now), a
-snowblower, salt bags, a shovel and winter tires inside; a `Plywood Moose` with a red nose; a `Moose Crossing Sign` (pole); bilingual
-SORTIE / EXIT, FLAMMABLE / INFLAMMABLE, BIENVENUE and a yellow SLOW / LENT / EH diamond; doughnut boxes and cups on the benches;
-`Table Hockey` in the lunch room. **The `Canada Goose`** at (2.6, 10.5) is `cat: true, goose: true`: touching it honks (play.js
-`catHit` / `catMeow(goose)`: a lower call, "HONK"s, THE GOOSE HAS CHOSEN VIOLENCE once a flight). **No original object moves** (owner, same day: "we don't move any of the original objects … just drape it all in canadiana. use
-textures too"): the 106 hand-built objects hash the same as before; a ladder and a counter stand on the ice. Canvas textures with their
-own number stream (`lcg`, never `rnd`): the rink as one picture (`tcRink`: lines, circles, creases, skate marks, a leaf), scuffed
-boards, snow, pine needles, buffalo plaid (column pad, tree skirt, runners on two benches and the boardroom table), a knitted toque
-band round the hall's walls (`tcKnit`), PRODUCT OF CANADA / PRODUIT DU CANADA stencils on the crates (`tcStencil`), wrapping paper.
-137 hand-built objects; gapcheck 56/56, floatcheck 0, clipcheck 0; the bot's Powerloop / Matty Flip / Split S 3/3 on the
-Scoreboard and Flag Line, 2/3 on the canoe. Check shots `tc-rink`, `-net`, `-tree`, `-canoe`, `-snow`, `-moose`, `-lunch`. Not flown
-by hand; the honk was not heard.
-**The fidelity pass** (owner, same day: "re review all the attached footage to ensure accuracy … increase it's visual fidelity"; the three
-videos read again at 2.5 s steps, 480 frames). What the footage showed that the build lacked, added in a last block with its own number
-stream (`fs` 9137; the first 137 hand-built objects hash the same): two more **`Rack Run`**s (teal uprights, orange beams, stock, sonotubes
-on top; x -9..2 against the partition, and a lower one x -29.4..-23.4 on the north wall under the dust trunk's hangers), a **`Cardboard
-Tube`** lying in the bay at (-12.5, 30) (r 0.6, a gap "Through the Cardboard Tube"; vis shape `tube`, new in `visMesh`), a white **`Round
-Window Panel`** at x -15 (a holeplate, gap `Round Window`), two **`Booth Wall`**s, **`Wrapped Pallet`**s, **`Potted Grass`** on a crate in
-the bay, **`Sprinkler Main`**s under the deck (drawn), extinguishers on the columns, **`Sawdust`** under the saws, the **`Bear Cut-out`** on the
-partition by the Green Door, and in the offices a herringbone lobby floor and sample swatch boards down the corridor. **Surfaces** (worldview.js,
-canvas textures from `lcg`, never `rnd`; look only): `tcWall` painted block over 3.6 m of plywood sheathing (world-space, `NYC_DENS` 1/8),
-`tcOSB` strand board in 2.44 x 1.22 sheets (1/4.88), `tcFloor` sealed concrete, `tcDeck` ribbed roof deck, `tcJoist` **open-web joists**
-(see-through, `alphaTest`; `trussGeo`: one web panel every 1.2 m along each joist and girder; still solid colliders), `tcCrate` birch ply,
-`tcCarpet` carpet tiles, `tcCeil` acoustic tile grid. 153 hand-built objects; gapcheck 58/58, floatcheck 0, clipcheck 0. Check shots `tc-roof`,
-`-racks`, `-tube`, `-hole`, `-lobby2`. **Accuracy left open** (no top-down view still): which side the bay and offices are on, the hall's
-size, the real shop's density (far more stock and work tables than here), the truck mural, the hanging strip lights' wires.
-**Slippery ice and the goal horn** (owner, same day: "make the hockey surface a bit more slippery … if you slide disarm into a net, off goes a
-big horn"): **physics hook `world.iceZones`** [{ x0, x1, z0, z1, f }] (`iceSurf` in sim.js; absent on every other map, so the physics is
-unchanged): ground contacts inside use friction `ICE_F` 0.06 (concrete: the quad's 0.45); a 4 m/s slide carries ~8 m on the rink, ~1.6 m
-off it (test/ice.js). **`world.goals`** (the nets' insides, `TC_GOALS`): play.js `goalTick` / `goalHorn`: the quad on the floor with the
-motors off (or re-armed within 0.6 s of it) and moving, ends up inside a net: a 3 s brassy arena horn (a low sour chord of detuned
-sawtooths through a low-pass) and GOAL! At most every 5 s; no points, nothing judged. Not heard here.
-**Accuracy pass 2** (owner, same day: "recheck O4 BetaFPV Air75 // FPV Freestyle video several times over … create a map of the place as
-the drone is flying through … very high frequency of screenshots"; the O4 flight read at 3 frames a second end to end and its key stretches
-at 5; docs/warehouse-plan.json draft 2 and **docs/tc-warehouse-plan.png**, the built map from above with the flight drawn on it): the
-**saw room** walled off (`Saw Room Wall`, taped drywall to the roof, x -30..-2, z -18..-4.75) with a wide doorway at its north end
-(`Saw Room Doorway` gap, "Into the Saw Room"), a roll-up door (`Saw Room Roll-up Door`) and a closed porthole door; the stripes inside it and
-on the dock wall; the dust trunk now ends at the saw room wall; the **CNC** rebuilt as a flatbed router with a gantry to fly under
-(`CNC Gantry` gap) and the **`Dust Pipe Arch`** (two uprights, a cross pipe 3.8 m up, Y hoses: over/under and gap, the bot 3/3); a
-**`Rack Top Tube`** (a sonotube to fly through on top of the pallet rack's last bay, 5.5 m up); a second sectional door on the dock wall
-(`tcSectional`) and a tall pallet stack; the **kitchenette** inside the green door, a printer and water cooler; the boardroom table on a
-boat-shaped base with black arches under its ends, a wood column, a credenza with a big screen, a red display tower, high-tops with purple
-chairs; the paint room's **filter wall** (`tcFilter`), pedestals, overspray (`tcOverspray`), steel carts; an exhibit slat wall (`tcSlat`)
-and counter; **the pilot in red plaid** (kind 'pilot', at (-4, 6.5)). The hall's shell walls are **taped drywall** now (`tcDrywall`: painted
-off-white to 2.6 m, mudded seams above). The Christmas layer is untouched but for the north knit band, split round the new wall. Edited in
-place (this pass changes the shop itself): the trunk's length, the CNC, the boardroom table, the shell walls' material, the dock door's look.
-gapcheck 65/65, floatcheck 0, clipcheck 0. Check shots `tc-saw`, `-arch`, `-sawwall`, `-sawdoor`, `-racktop`, `-kitchen`, `-board2`,
-`-paint`, `-pilot`. **What the flight shows that the build keeps differently** (a re-layout would move the rink and the dock): the saw room's
-wide doorway is at the end of the dock wall in the real shop; the boardroom opens off the lobby; a narrow passage runs between a rack end
-and the office wall beside the bear cut-out to the green door. Not flown by hand.
-
+## TC Warehouse (`tcwarehouse`, `buildTCWarehouse` in maps.js, theme 'industrial'; owner, 2026-12-07; in the rotation; **rebuilt 2026-12-08**)
+In the rotation in More Warehouse's place (`warehouse` is `hidden: true`, still builds for old flights and board runs). A real millwork /
+exhibit shop, **rebuilt from scratch on 2026-12-08** from the owner's 7.5 minute HD walk-through flight (reference only, not in the repo),
+traced first into **docs/warehouse-plan.json draft 3** (31 numbered items, game metres) and **docs/tc-warehouse-plan.png** (redraw it
+with the plan: the drawing script is not in the repo; 14 px a metre, x -62..34, z -24..38). The earlier builds (drafts 1-2 from three
+older videos, the fidelity pass, accuracy pass 2) are gone; only their materials and the Christmas ideas carried over. **No top-down
+view exists**: the hall's size, the south rooms' order and the offices' sizes are estimates; the owner confirmed the lobby is at the far
+end from the dock. No real company names, logos or people are drawn (the lobby sign reads "TC · MILLWORK & EXHIBITS").
+x east, z south. **Hall** x -32..32, z -22..22, roof 7.6 m: black open-web joists every 1.75 m (`tcJoist`, solid, never over/unders),
+five dark red girders `Roof Beam` at x -20, -8, 4, 16, 27 (slabOU at 6.6 m, `obstacle.floor` 3.4 m below: "the beams"), cream `Shop
+Column` poles, red / white / green stripes. **North wall**: the open `Dock Door` (x 5) and a shut sectional door, the `Forklift` (7.8,
+-16.2; gaps `Forklift Mast`, `Forklift Cab`), pallet jack and stacks; outside, the snowy apron (drift, snowman, `Inukshuk`). **North-west
+storage corner**: the `Pallet Rack` (`Rack Beam` over/unders, `Rack Bay` gaps), the white `Corner Booth`, grey `Floor Mat`, black
+partition, ladders, tool chest, cut table. **The rack corner doorway** (the owner's pick, from his screenshot of 4:20-4:28 of the flight;
+the `RD` block): the green `Kitchen Door` in the west wall at z -12.5 sits at the back of a 2.4 m passage; the `Rack Corner` runs along
+the west wall (z -19.5..-13.2, teal uprights, `Corner Rack Shelf` over/unders, boards leaning in the bottom level, tubes and boxes), and
+its top shelf carries on over the passage (`Rack Doorway Shelf`, an over/under, 2.12 m) to a plywood `Doorway Post` against the `Block
+Bump-out`; gaps `Rack Corner Doorway` and two open `Doorway Tube`s lying on the shelf (vis shape `tube`; four hidden flat sides collide);
+fire sign, extinguisher, the exit light and a wreath on the bump-out. **Middle and south of the hall**: crate rows with the `Crate
+Tunnel`, assembly benches, the free-standing **`Wooden Doorway`** (8.2, 6.4: MDF frame, white door swung open, a transom panel; gaps
+through it and `Over the Wooden Doorway`), shop cabinets, carts, teal rack runs on the south wall, exhibit pieces and the `Round Window`.
+**Saw room** behind the taped `Saw Room Wall` (x 22, `tcTaped`): `Saw Room Opening`, `Saw Room Roll-up`, the `Dust Trunk` along the
+east wall with `Dust Duct`s and `Duct Arch` gaps, two table saws, the edge bander, the CNC (`CNC Gantry` gap) and the `Dust Pipe Arch`.
+**Offices** (x -60..-32): lobby (curved reception desk, photo board, tub chairs), showroom with the boardroom table, the corridor with the
+`Lateral Files` (fly over them) and the glass offices (`Office Door` gaps), kitchenette, back office on a red floor, cubicles, a drafting
+table; 2.7 m ceilings. **South rooms** (z 22..36): first aid, print room, dark room, grey hall, the paint room with two `Spray Booth`s.
+**Canadiana**: the shop rink (x -26..-10, z 2..16; `iceZones`, `ICE_F` 0.06) with two nets (`TC_GOALS`: slide-disarm into one and the
+goal horn sounds, play.js `goalTick`), the `Scoreboard`, `Hanging Canoe` and `Flag Line` over/unders, a curling sheet (also ice), the
+Christmas tree, the `Canada Goose` (`cat`, `goose`: it honks), plywood moose, `Shop Beaver`, poutine cart, jerseys, syrup buckets,
+paddles, toque knit bands, bilingual signs. Materials `tc*` in worldview.js: plain colours and canvas textures with their own `lcg`
+streams (never `rnd`), so other maps look the same; `tcTaped` and `tcDrywall` are laid in world space (`NYC_DENS`). Gap names in
+`GAP_NAMES`. K.W.A.D. spots: Dust Trunk, Dust Duct, Rack Beam, Scoreboard, Flag Line, Dust Pipe Arch, Roof Beam, Rack Doorway Shelf.
+Checks: gapcheck 91/91, floatcheck 0, clipcheck 0; test/maps.js (gaps by name, the beams and shelf, the bot's Powerloops). Check shots
+`tools/map_thumbs.py --extra --only=tc --map=tcwarehouse` (`tc-hall`, `-doorway`, `-doorway2`, `-beams`, `-forklift`, `-wooden`, `-saw`,
+`-rink`, `-lobby`, `-office`, `-paint`, `-snow`, `-top`). **Not flown by hand.**

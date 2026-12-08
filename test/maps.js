@@ -43,33 +43,21 @@ for (const id of Object.keys(S.MAPS)) {
     const g = w.objs.find(o => o.name === 'Under the ' + obj && o.gap); check(`haunt: flown under the ${obj}: a gap pass`, !!g && flyThrough(g), g ? S.gapLabel(g.name, g.low) : 'no gap'); }
   check('haunt: the map reaches Hauntland and the skate park (edges past x 110 and z 105)', w.edges.x[1] > 110 && w.edges.z[1] > 105, `${w.edges.x[1].toFixed(1)}, ${w.edges.z[1].toFixed(1)}`); }
 
-// TC Warehouse (owner-only, 2026-12-07): hidden from every list but the owner's carousel, and its doors and ducts are gaps
+// TC Warehouse (rebuilt 2026-12-08 from the owner's HD walk-through): its doors and ducts are gaps, the beams, forklift and the
+// rack corner doorway are there, the Canadiana stayed
 { const M = S.MAPS.tcwarehouse, w = M.build();
   check('tcwarehouse: in the rotation in More Warehouse\'s place, More Warehouse hidden', !M.hidden && !M.owner && S.MAPS.warehouse.hidden === true && Object.keys(S.MAPS).indexOf('tcwarehouse') < Object.keys(S.MAPS).indexOf('warehouse'), '');
-  for (const [nm, label] of [['Dock Door', 'Through the Dock Door'], ['Shop Doorway', 'Through the Shop Doorway'], ['Green Door', 'Through the Green Door'], ['Office Door', 'Through the Office Door'], ['Duct Arch', 'Under the Dust Duct'], ['Crate Tunnel', 'Crate Tunnel'], ['Step Ladder opening', 'Through the Step Ladder']]) { const g = w.objs.find(o => o.name === nm && o.gap); check(`tcwarehouse: the ${nm} is a gap called "${label}"`, !!g && S.gapLabel(g.name, g.low).startsWith(label), g ? S.gapLabel(g.name, g.low) : 'no gap'); }
-  check('tcwarehouse: the roof joists are never over/unders', !w.objs.some(o => o.obstacle && /Joist/.test(o.name)), ''); }
-{ // TC Warehouse's Christmas dressing (2026-12-07): the rink's nets are gaps, the canoe / flags / scoreboard over/unders, a goose
-  const w = S.MAPS.tcwarehouse.build(), has = (k, nm) => w.objs.some(o => o.name === nm && (k === 'gap' ? o.gap : k === 'ou' ? o.obstacle : true));
-  check('TC Warehouse: two hockey nets to score in', w.objs.filter(o => o.name === 'Hockey Net' && o.gap).length === 2 && S.gapLabel('Hockey Net') .indexOf('Scores') > 0);
+  for (const [nm, label] of [['Dock Door', 'Through the Dock Door'], ['Kitchen Door', 'Through the Green Door'], ['Office Door', 'Through the Office Door'], ['Saw Room Opening', 'Into the Saw Room'], ['Saw Room Roll-up', 'Through the Roll-up Door'], ['Rack Corner Doorway', 'Through the Rack Corner Doorway'], ['Doorway Tube', 'Through the Tube Over the Doorway'], ['Wooden Doorway', 'Through the Wooden Doorway'], ['Over the Wooden Doorway', 'Over the Wooden Doorway'], ['Forklift Mast', 'Through the Forklift Mast'], ['Duct Arch', 'Under the Dust Duct'], ['Crate Tunnel', 'Crate Tunnel'], ['CNC Gantry', 'Under the CNC Gantry'], ['Dust Pipe Arch', 'Under the Dust Pipe Arch'], ['Spray Booth', 'Into the Spray Booth'], ['Round Window', 'Through the Round Window']]) { const g = w.objs.find(o => o.name === nm && o.gap); check(`tcwarehouse: the ${nm} is a gap called "${label}"`, !!g && S.gapLabel(g.name, g.low).startsWith(label), g ? S.gapLabel(g.name, g.low) : 'no gap'); }
+  check('tcwarehouse: the roof joists are never over/unders', !w.objs.some(o => o.obstacle && /Joist/.test(o.name)), '');
+  check('tcwarehouse: five roof beams are over/unders, the rack corner shelf too', w.objs.filter(o => o.name === 'Roof Beam' && o.obstacle).length === 5 && w.objs.some(o => o.name === 'Rack Doorway Shelf' && o.obstacle), '');
+  check('tcwarehouse: a forklift, a taped saw room wall, the pilot', w.objs.some(o => o.name === 'Forklift') && w.objs.some(o => o.name === 'Saw Room Wall') && w.objs.some(o => o.kind === 'pilot'), '');
+  const has = (k, nm) => w.objs.some(o => o.name === nm && (k === 'gap' ? o.gap : k === 'ou' ? o.obstacle : true));
+  check('TC Warehouse: two hockey nets to score in, ice and goals', w.objs.filter(o => o.name === 'Hockey Net' && o.gap).length === 2 && S.gapLabel('Hockey Net').indexOf('Scores') > 0 && w.iceZones.length === 2 && w.goals.length === 2);
   check('TC Warehouse: canoe, flag line and scoreboard are over/unders', has('ou', 'Hanging Canoe') && has('ou', 'Flag Line') && has('ou', 'Scoreboard'));
-  check('TC Warehouse: the goose reacts, the tree is a pole', w.objs.some(o => o.goose && o.cat) && has('', 'Christmas Tree'));
-  for (const obj of ['Scoreboard', 'Flag Line']) {
-    let k = 0;
-    for (const sd of [11, 12, 13]) { const ev = MV.detect(MV.make('Powerloop', w, sd, { object: obj }), w, 30); if (ev.some(e => e.name === 'Powerloop' && e.obstacle === obj)) k++; }
-    check(`TC Warehouse: bot Powerloop on the ${obj} (${k}/3)`, k === 3);
+  check('TC Warehouse: the goose reacts, the tree is a pole, the beaver and the inukshuk are in', w.objs.some(o => o.goose && o.cat) && has('', 'Christmas Tree') && has('', 'Shop Beaver') && has('gap', 'Inukshuk'));
+  for (const obj of ['Scoreboard', 'Flag Line', 'Dust Pipe Arch', 'Roof Beam', 'Rack Doorway Shelf']) {
+    const k = [11, 12, 13].filter(sd => MV.detect(MV.make('Powerloop', w, sd, { object: obj }), w, 30).some(e => e.name === 'Powerloop' && e.obstacle === obj)).length;
+    check(`TC Warehouse: bot Powerloop on the ${obj} (${k}/3)`, k >= (obj === 'Rack Doorway Shelf' ? 2 : 3));
   }
-}
-{ // TC Warehouse fidelity pass (2026-12-07): the sonotube and the round hole are gaps, and the first 137 hand-built objects did not move
-  const w = S.MAPS.tcwarehouse.build();
-  check('TC Warehouse: a cardboard tube and a round window to fly through', ['Cardboard Tube', 'Round Window'].every(nm => w.objs.some(o => o.name === nm && o.gap)));
-  check('TC Warehouse: two new rack runs', w.objs.filter(o => o.name === 'Rack Run').length === 2);
-}
-{ // TC Warehouse accuracy pass 2 (2026-12-07): the saw room's three ways in, the CNC's gantry and dust arch, the tube on the rack, the pilot
-  const w = S.MAPS.tcwarehouse.build(), MV2 = globalThis.Maneuvers;
-  for (const nm of ['Saw Room Doorway', 'Saw Room Roll-up Door', 'CNC Gantry', 'Dust Pipe Arch', 'Rack Top Tube'])
-    check(`TC Warehouse: the ${nm} is a gap`, w.objs.some(o => o.name === nm && o.gap), S.gapLabel(nm));
-  check('TC Warehouse: the saw room is walled, the pilot stands in the shop', w.objs.filter(o => o.name === 'Saw Room Wall').length === 2 && w.objs.some(o => o.kind === 'pilot'));
-  const k = [11, 12, 13].filter(sd => MV2.detect(MV2.make('Powerloop', w, sd, { object: 'Dust Pipe Arch' }), w, 30).some(e => e.name === 'Powerloop' && e.obstacle === 'Dust Pipe Arch')).length;
-  check(`TC Warehouse: bot Powerloop on the Dust Pipe Arch (${k}/3)`, k === 3);
 }
 console.log(`\n${ok}/${n} map checks`);
