@@ -1829,6 +1829,35 @@ function mats() {
         x.fillRect(W / 2 + Math.cos(a) * d, H / 2 + Math.sin(a) * d, 1 + r() * 3, 1 + r() * 2);
       }
     });
+    // bob's cardboard standee on the rink (assets/flags/bobstandee.webp, his own picture; owner, 2026-12-08): the front is the
+    // picture cut out by its own alpha, the back plain cardboard in the same outline
+    {
+      const mk = () => {
+        const [c, g] = cnv(640, 848);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        return [c, g, t];
+      };
+      const [, gf, tf] = mk(),
+        [, gb, tb] = mk();
+      MAT.tcBobStandee = new THREE.MeshStandardMaterial({ map: tf, roughness: 0.7, transparent: true, alphaTest: 0.5 });
+      MAT.tcBobBack = new THREE.MeshStandardMaterial({ map: tb, roughness: 0.95, transparent: true, alphaTest: 0.5 });
+      const src = (window.PW_FLAGS || {}).bobstandee;
+      if (src) {
+        const im = new Image();
+        im.onload = () => {
+          gf.drawImage(im, 0, 0, 640, 848);
+          tf.needsUpdate = true;
+          gb.drawImage(im, 0, 0, 640, 848);
+          gb.globalCompositeOperation = 'source-in';
+          gb.fillStyle = '#9a7a52';
+          gb.fillRect(0, 0, 640, 848);
+          tb.needsUpdate = true;
+        };
+        im.src = src;
+      }
+    }
     MAT.tcBear = T2(256, 512, (x, W, H) => {
       // a black bear standing up, cut from plywood and painted (v1 1:12)
       x.fillStyle = '#121212';

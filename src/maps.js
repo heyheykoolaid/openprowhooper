@@ -11251,6 +11251,39 @@
         [RCX + 5.2, RCZ - 3.1]
       ])
         K.disc(st, v3(x, 0.013, z), 0.038, 0.013, 'tcBlack');
+      // bob's standee near centre ice (owner, 2026-12-08: "with collision, but allow the drone to slide under the legs"): a
+      // cardboard cut-out 2.3 m tall facing the hall, solid at the legs, the stick and the body, open between the skates
+      {
+        const SH = 2.3,
+          SW = SH / 1.3245,
+          sx = RCX + 1,
+          sz = RCZ - 1,
+          at = (fx, fy) => [sx + (fx - 0.5) * SW, (1 - fy) * SH],
+          bd = O("bob's Standee", 'deco');
+        bd.vis.push({ shape: 'sign', c: v3(sx, SH / 2, sz), w: SW, h: SH, ry: 0, mat: 'tcBobStandee' });
+        bd.vis.push({ shape: 'sign', c: v3(sx, SH / 2, sz - 0.04), w: SW, h: SH, ry: Math.PI, mat: 'tcBobBack' });
+        for (const [fx0, fx1, fy0, fy1] of [
+          [0.25, 0.8, 0, 0.42], // head and shoulders
+          [0, 0.87, 0.42, 0.68], // body, arms and the stick's top
+          [0.42, 0.85, 0.68, 0.8], // glove and stick blade
+          [0.07, 0.32, 0.68, 1], // left leg
+          [0.615, 0.99, 0.8, 1] // right leg
+        ]) {
+          const [x0, y0] = at(fx0, fy1),
+            [x1, y1] = at(fx1, fy0);
+          const b = box(bd, v3((x0 + x1) / 2, (y0 + y1) / 2, sz - 0.02), v3((x1 - x0) / 2, (y1 - y0) / 2, 0.012), 'tcBlack', 0, 0, 0, {
+            noDraw: true,
+            noSurvey: true
+          });
+          b.leaf = true;
+        }
+        for (const fx of [0.2, 0.8]) box(bd, v3(at(fx, 1)[0], 0.02, sz - 0.17), v3(0.1, 0.02, 0.11), 'tcBlack', 0, 0, 0, trim);
+        const [gx0] = at(0.37, 1),
+          [gx1, gy] = at(0.57, 0.83);
+        O("bob's Standee", 'gap', {
+          gap: { c: v3((gx0 + gx1) / 2, gy / 2, sz - 0.02), n: v3(0, 0, 1), hu: (gx1 - gx0) / 2, hv: gy / 2, u: v3(1, 0, 0) }
+        });
+      }
       const zb = O('Ice Resurfacer', 'deco');
       box(zb, v3(-6.6, 0.75, -36.6), v3(0.8, 0.55, 1.5), 'tcBlue');
       box(zb, v3(-6.6, 1.55, -35.9), v3(0.75, 0.25, 0.8), 'tcWhite', 0, 0, 0, trim);

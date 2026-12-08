@@ -2206,3 +2206,8 @@ bob, after the rack moved across the bay's mouth: "you did it … the only thing
 out a bit … make the opening wider / the wood panel block flush with the wall." The passage is 1.5 m wide (was 1.2), the bump-out 0.7 m, the
 plywood post that jutted into the passage is now a facing flush on the bump-out, and the floating exit sign (left where the old bump-out was)
 hangs over the kitchen's green door.
+
+## 2026-12-08: bob's standee on the TC rink
+bob sent an AI picture of himself as a hockey player and asked for it as a standee near centre ice, solid, with room to fly between the legs.
+Built as a cardboard cut-out 2.3 m tall (the picture's own alpha cuts the outline; a plain cardboard back), solid where the picture is
+(hidden boxes for the body, the glove and stick, each leg), open between the skates with a gap ("Through bob's Legs") that pays gap points.
