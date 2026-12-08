@@ -72,7 +72,7 @@ addEventListener('unhandledrejection', e => {
 
 // ---- what leaves: one finished run. Called while the run's arrays are still in place; packs in the background.
 function telCapture(reason) {
-  if (!tel.on || !recap.id || recap.telDone === recap.id || race.on || recap.guest || MAP_ID === 'training') return null; // owner, 2026-11-21: Training Room flights are not saved or sent
+  if (!tel.on || !recap.id || recap.telDone === recap.id || race.on || recap.guest || noKeepRun()) return null; // owner, 2026-11-21: Training Room flights are not saved or sent
   let rows = recap.trace;
   if (rows.length < TEL.minSeconds * TRACE_HZ && !(recap.pieces && recap.pieces.length) && !recap.spill) return null;
   const sq = telSqueeze(rows.filter(r => r[0] > recap.telUpTo));

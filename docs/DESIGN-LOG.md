@@ -2092,3 +2092,13 @@ RodFPV's late-flick shape may be either way round.
 "nest flight school in training. hide it for anyone but me." The main-menu button and its NEW tag are gone; the one way in is
 Training ▸ → 🎓 Flight School, shown only when `ghMenus()` (the owner's name and key), like Tools & labs. Other pilots never see
 it; the lessons themselves are unchanged. Open: when to open it to everyone.
+
+## 2026-12-08: Flight School after bob's first go
+bob flew it and asked for five things: Orbits first; the lessons named by the trick ("a powerloop is a powerloop, not loop the loop");
+a miss or a different trick should keep the stars instead of resetting them; a map with more to see than the gray room ("can we just use
+clappy park or something instead?"); and a gentler start ("the hover requirement was a bit aggressive, people will often have different
+hover points"). Decided and built: Orbits is lesson 1; the made-up titles are gone; a lesson passes on 3 landings in all (misses keep
+the stars; Train still wants 3 in a row); lessons fly on Clappy Park's Trick Park (the 3 m test bar stands in for the Big Square, the
+thick test pole for the Big Pole); the start lets go on any stick or throttle move instead of waiting for the bot's hover throttle.
+Read as "the hover requirement" = the start waiting for the throttle to sit near the bot's: open if he meant something else.
+

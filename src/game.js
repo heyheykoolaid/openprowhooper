@@ -115,6 +115,23 @@ const MAP_ID = (() => {
   } // the Training Room only opens for Train (coach.js)
   return S.MAPS[id] ? id : 'moose';
 })(); // Moose Knuckle Park is the default (pilot, 2026-11-17)
+// nothing from the Training Room, or from a Flight School lesson flown on Clappy Park, is kept, shared or learned from (owner,
+// 2026-11-21; coach.js marks a lesson's run with recap.fsRun)
+function noKeepRun() {
+  if (MAP_ID === 'training') return true;
+  try {
+    return !!recap.fsRun && recap.fsRun === recap.id;
+  } catch (e) {
+    return false; // recap.js not run yet (start-up)
+  }
+}
+function fsActive() {
+  try {
+    return !!(coach.on && coach.school);
+  } catch (e) {
+    return false;
+  }
+}
 // The pilot's own maps (Map Editor). Players never change an official map: their map is a named copy of one, a layer over
 // it (store 'myMaps': [{ id, name, base, E, at }]; the one being flown: store 'myMap', only while its base map is loaded).
 // Layouts from before (store 'mapEdits', one per map, which changed the map itself) became "<map> (my layout)" once.
@@ -282,7 +299,7 @@ let kwadListT = 0;
 function kwadShow(ms) {
   const el = $('#kwadList');
   if (!el) return;
-  if (world.id === 'training') {
+  if (world.id === 'training' || fsActive()) {
     el.classList.add('hide');
     return;
   } // the Training Room is for one trick at a time: no K.W.A.D. list over it

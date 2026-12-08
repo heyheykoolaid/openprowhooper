@@ -285,7 +285,7 @@ const hubMapT = id => (S.MAPS[id] || {}).title || id || '';
 
 // ---- My runs: keep every run worth reviewing (called when a new flight starts, when a review is saved, and when the hub opens)
 async function hubKeepRun() {
-  if (recap.guest || !recap.id || recap.trace.length < 10 * TRACE_HZ || MAP_ID === 'training') return;
+  if (recap.guest || !recap.id || recap.trace.length < 10 * TRACE_HZ || noKeepRun()) return;
   const id = recap.id, // owner, 2026-11-21: nothing from the Training Room is kept
     rows = recap.trace.slice(),
     started = recap.started,

@@ -1173,6 +1173,17 @@ The HUD title reads FLIGHT SCHOOL. **Orbits** got a bot flight (`orbit` in maneu
 way, then flying off; 20/20 in stress at every tilt) and a coach plan with one `lap` step (the step judge never passes it: only the call
 counts). `poleOf` takes a thick pole asked for by name (the Big Pole, r 0.3). Checked in a headless browser (menu, path, start, a miss, a
 pass with its card, next lesson, Orbits with its ghost, graduation, back home); **not flown by hand**. Train (Tricktionary 🎓) is unchanged.
+**After bob's first go** (2026-12-08: "orbits should come first … a powerloop is a powerloop, not loop the loop … if you fail a trick or a
+diff trick is detected … it should keep the stars … the training environment is really hard to see detail on … use clappy park … the hover
+requirement was a bit aggressive"): **this replaces the order, the room and the in-a-row rule above.** Orbits is lesson 1 (then Yaw Spin,
+Flip, Roll, Powerloop, Split S, Matty Flip, Inverted Yaw Spin, Barani); lessons have no titles of their own, only the book's names.
+`drillStep(d, v, keep)`: with `keep` (a lesson) a miss or another trick leaves the stars, and 3 landings in all pass. Lessons fly on
+**Clappy Park's Trick Park** (`SCHOOL_MAP`, `SCHOOL_SPOTS` in coach.js: the 3 m test bar for the loops, the 2.2 m bar, the thick test
+pole for Orbits, the Open Air Box; `coachSpotTab`, `coachInRoom`); a pilot already on Clappy needs no reload, one from elsewhere is
+brought there (`coachGoRoom(name, room)`, `store 'fsBack'`) and Flight School's Back takes them home. A lesson's run is not kept, shared or
+learned from (`recap.fsRun`, `noKeepRun()` in game.js, used where `MAP_ID === 'training'` was), and the K.W.A.D. list is hidden. The rolling
+start no longer waits for the bot's throttle (`thrSet` off for a lesson: any stick or throttle move lets go), and a lesson's run-up to a bar
+is 5 m/s at most. Train (Tricktionary 🎓) still uses the Training Room.
 
 ## The Review Hub (src/hub.js; owner, 2026-11-20, from the draft he approved)
 Main menu → **Review Hub** (`#hubBtn`, a yellow dot when your last run has undecided calls or the board has runs you have not
