@@ -3355,6 +3355,21 @@
     'Immelmann',
     'Vanny Roll'
   ]);
+  // Trippy Spin by the picture (owner, 2026-12-09: "move on to trippies"; birdy's 47 deg camera): looking up (the camera's line of sight
+  // TV_UP or more above level), the picture turning round its centre one way (TV_SHARE of all the turning is about the line of sight, at
+  // TV_RATE deg/s or more, gaps under TV_GAP), with roll and yaw pushed opposite ways where sticks are recorded ("wonky nips"; a yaw spin
+  // with the nose up has yaw alone). A lap is TV_LAP of the picture's turning. The orbit code still judges trippies round a pole held in
+  // the top of the picture; this reads the high-camera one that circles looking up past the object
+  const TV_UP = 0.7,
+    TV_SHARE = 0.85,
+    TV_RATE = 90,
+    TV_GAP = 0.6,
+    TV_LAP = 320,
+    TV_STICK = 0.4,
+    TV_HOLD = 6,
+    TV_NEAR = 2;
+  // readings of a camera-view trippy's pieces that wait while one is turning, and that it replaces
+  const TV_OVER = new Set(['Roll', 'Double Roll', 'Yaw Spin', 'Vanny Roll', 'Inverted Yaw Spin', 'Snapback', 'Juicy Flick', 'Flip']);
   let TOL_X = 0; // extra angle tolerance learned for this pilot (set by the detector each step; see learnFromLabels)
   function matchTokens(pat, toks) {
     if (pat.length !== toks.length) return null;
@@ -4898,6 +4913,7 @@
       this.uhTick(d, t);
       this.splitViewTick(d, t);
       this.cubeViewTick(d, t);
+      this.trippyViewTick(d, t);
       this.rollbackTick(d, t);
       const sl = this.slide;
       if (sl) {
@@ -5144,6 +5160,126 @@
         openAir: true,
         notes: ['read from the picture: over by a pitch, a whole roll round the line of sight, back up by a pitch']
       });
+    }
+    trippyViewTick(d, t) {
+      if (t - (this.tvT ?? -9) < 0.05 && t >= (this.tvT ?? -9)) return;
+      this.tvT = t;
+      // a spin read from the picture while the orbit code was judging the same stretch: said once that one is done, unless it was called
+      if (this.tvDefer && (!this.live || t - this.tvDefer.t > 20 || t < this.tvDefer.t)) {
+        const D = this.tvDefer;
+        this.tvDefer = null;
+        if (!this.live && t >= D.t) this.trippyViewSay(D.T);
+      }
+      const x = this.fb[this.fb.length - 1];
+      if (!x || !this.attLog || !this.attLog.length) return;
+      const h = this.attAt(t),
+        P = this.tvPrev;
+      this.tvPrev = { t, vr: h[6], rot: h[2] };
+      if (!P || t <= P.t || t - P.t > 0.2) return;
+      const dt = t - P.t,
+        dvr = h[6] - P.vr,
+        drot = h[2] - P.rot;
+      const ok =
+        d.armed &&
+        !d.crashed &&
+        this.camFwd(x).y >= TV_UP &&
+        Math.abs(dvr) >= TV_SHARE * Math.max(drot, 1e-6) &&
+        Math.abs(dvr) / dt >= TV_RATE;
+      let T = this.tv;
+      if (ok) {
+        const s = Math.sign(dvr);
+        if (T && !T.said && T.s !== s) {
+          this.trippyViewEnd(t);
+          T = null;
+        }
+        if (!T || T.said) T = this.tv = { s, t0: P.t, t1: t, last: t, vr: 0, opp: 0, same: 0, any: 0, dur: 0, vs: 0, n: 0 };
+        T.vr += dvr;
+        T.t1 = t;
+        T.last = t;
+        const rc = x.rc;
+        T.dur += dt;
+        if (rc && Math.max(Math.abs(rc.roll), Math.abs(rc.yaw), Math.abs(rc.pitch)) > STICK_ON) T.any += dt;
+        if (rc && Math.abs(rc.roll) > STICK_ON && Math.abs(rc.yaw) > STICK_ON) {
+          if (rc.roll * rc.yaw < 0) T.opp += dt;
+          else T.same += dt;
+        }
+        T.vs += Math.hypot(x.v.x, x.v.z);
+        T.n++;
+      } else if (T && !T.said && (t - T.last > TV_GAP || !d.armed || d.crashed)) this.trippyViewEnd(t);
+    }
+    trippyViewEnd(t) {
+      const T = this.tv;
+      if (!T || T.said) return;
+      T.said = true;
+      const turned = Math.abs(T.vr);
+      if (turned < TV_LAP) return;
+      // sticks recorded: roll and yaw pushed opposite ways for TV_STICK of the spin (together is an orbit's, roll alone a roll looking up: a
+      // Power Roll's top, yaw alone a yaw spin with the nose up). A trace with no sticks is judged by the picture alone
+      if (T.any > 0.2 && T.opp < TV_STICK * T.dur) return;
+      const a = T.t0,
+        b = T.t1,
+        over = (x0, x1) => x1 > a + 0.1 && x0 < b - 0.1,
+        LAP = ['Trippy Spin', 'Double Rolling Trippy Spin', 'Orbits'];
+      if ((this.callLog || []).some(c => LAP.includes(c.name) && over(c.t0, c.t1))) return;
+      // the orbit code is judging this spin round a pole (live), or called one just before or over it: the same trippy, read once
+      if (this.live && this.live.t1 > a - TV_NEAR) {
+        this.tvDefer = { T, t };
+        return;
+      }
+      this.trippyViewSay(T);
+    }
+    trippyViewSay(T) {
+      const a = T.t0,
+        b = T.t1,
+        turned = Math.abs(T.vr);
+      if ((this.lapSpans || []).some(c => c.t1 > a - TV_NEAR && c.t0 < b + TV_NEAR)) return;
+      const laps = Math.floor((turned + 40) / 180) / 2;
+      for (const k of this.toks) if (k.t1 > a - 0.1 && k.t0 <= b) k.usedUntil = Math.max(k.usedUntil, k.t1);
+      for (const c of this.cur) if (c && c.t0 >= a - 0.1) c.usedUntil = this.time;
+      this.pend = (this.pend || []).filter(p => !(p.tDone > a + 0.1 && p.t0 < b && TV_OVER.has(p.name)));
+      const d = this.lastD;
+      let pole = null,
+        pd = 9;
+      if (d)
+        for (const P of this.poles || []) {
+          const at = P.point(d.pos.y),
+            dd = Math.hypot(d.pos.x - at.x, d.pos.z - at.z);
+          if (dd < pd && d.pos.y > P.y0 - 0.3 && d.pos.y < P.y1 + 3) {
+            pd = dd;
+            pole = P;
+          }
+        }
+      const L = this.tvLastTrip;
+      if (L && L.s !== T.s && a - L.t < 1.6 && laps >= SWITCH_LAPS)
+        this.emit({
+          name: 'Trippy Switch',
+          exec: 'CLEAN',
+          clean: 90,
+          obstacle: pole ? pole.name : 'open air',
+          toks: [],
+          notes: ['read from the picture']
+        });
+      this.emit({
+        name: 'Trippy Spin',
+        exec: 'SLOPPY',
+        clean: 75,
+        notes: ['read from the picture: looking up, the picture turning round its centre'],
+        obstacle: pole ? pole.name : 'open air',
+        ...(pole ? {} : { openAir: true }),
+        basePts: Math.round((trickPoints('Trippy Spin') * laps) / 2),
+        laps,
+        dur: +(b - a).toFixed(2),
+        toks: [],
+        live: true,
+        draft: true
+      });
+      this.tvLastTrip = { s: T.s, t: b };
+      (this.tvCalls || (this.tvCalls = [])).push({ t0: a, t1: b });
+      if (this.tvCalls.length > 8) this.tvCalls.shift();
+    }
+    trippyViewComing(p) {
+      const T = this.tv;
+      return !!(T && !T.said && TV_OVER.has(p.name) && p.tDone >= T.t0 - 0.1);
     }
     cubeViewComing(p) {
       const C = this.cv;
@@ -5975,6 +6111,13 @@
       this.svT = null;
       this.cv = null;
       this.cvT = null;
+      this.tv = null;
+      this.tvT = null;
+      this.tvPrev = null;
+      this.tvLastTrip = null;
+      this.tvCalls = [];
+      this.lapSpans = [];
+      this.tvDefer = null;
       this.lastTrippy = null;
       {
         const st = this.watcher && this.watcher.style;
@@ -6671,6 +6814,14 @@
       const bailed = d.crashed || !d.armed;
       if (bailed) L.laps = Math.floor(L.laps);
       if (L.laps < 1) return; // under one lap doesn't count
+      // already called from the picture (trippyViewEnd): the same spin is not called twice
+      if (
+        L.name !== 'Orbits' &&
+        (this.tvCalls || []).some(
+          c => Math.min(c.t1, L.t1) - Math.max(c.t0, L.t0) > 0.5 * Math.min(c.t1 - c.t0, Math.max(0.1, L.t1 - L.t0))
+        )
+      )
+        return;
       const base = (trickPoints(L.name) * L.laps) / 2; // TPW values are for two laps
       for (const k of this.toks) if (k.t1 > L.t0 && k.t0 < L.t1) k.usedUntil = Math.max(k.usedUntil, k.t1);
       for (const sg of this.orbSegs) if (sg.t1 > L.t0 - 0.3 && sg.t0 < L.t1 + 0.3) this.claimUsed.add(sg.id);
@@ -6708,6 +6859,8 @@
           notes.push(L.name === 'Orbits' ? 'roll and yaw were opposed, as in a trippy' : 'roll and yaw went the same way, as in an orbit');
       }
       if (bailed) notes.push('completed laps kept');
+      (this.lapSpans || (this.lapSpans = [])).push({ t0: L.t0, t1: L.t1 });
+      if (this.lapSpans.length > 8) this.lapSpans.shift();
       this.emit({
         name: L.name,
         exec: clean < 70 ? 'SLOPPY' : 'CLEAN',
@@ -7713,6 +7866,7 @@
           if (t - p.tDone < TWIST_UNDER + 0.3 && this.twisterComing(p, t)) continue; // a Matty Twister's turn over the top: wait for the pass under
           if (t - p.tDone < SV_HOLD && this.splitViewComing(p)) continue; // the picture rolled upside down: a Split S may be under way
           if (t - p.tDone < CV_MAX && this.cubeViewComing(p)) continue; // the picture went over by a pitch: a Rubik's Cube may be under way
+          if (t - p.tDone < TV_HOLD && this.trippyViewComing(p)) continue; // the picture turning round its centre, looking up: a trippy may be under way
           if (
             p.name === 'Jump Rope' &&
             [...this.toks, ...this.cur.filter(Boolean)].some(k => k.ax === 'R' && k.raw >= 200 && k.t0 >= p.t0 - 0.5)

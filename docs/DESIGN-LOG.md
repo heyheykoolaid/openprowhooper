@@ -2341,3 +2341,19 @@ stack under the roof); the bot's own Barani there is too small to prove it. Open
 
 ## 2026-12-09: the white block moves north
 The mirror check found the map is not mirrored, but the HD flight's camera at 2:21 (frames 712-724) passes the grey Digital Department door close on its left and runs east on a red floor through where the game's White Block stood against the south wall. bob chose "Move the block north": the block now stands 1.8 m off the wall (x 8.6..10.6, z 3.6..5.2) with the door on its west face, a red-floor corridor between it and the wall. Open: the flight's corridor carries on east past x 15, where the dip's tall rack stands.
+
+### 2026-12-09: Trippy Spin read from the camera (not live yet)
+bob: "push to live, then move on to trippies". birdy (47 deg camera) flies trippies looking almost straight up (the camera's line of sight
+70-90 deg above level), circling a metre or two, the picture turning round its centre at ~330 deg/s with roll and yaw pushed opposite ways;
+the orbit code never saw the pole in the top of the picture, so 6 of his 9 labelled trippies and all 4 Trippy Switches were missed. **Built**
+(`trippyViewTick` / `trippyViewEnd` / `trippyViewSay`, `TV_*` in sim.js): looking up (`TV_UP` 0.7), 85 % or more of all the turning about the
+line of sight, at 90 deg/s or more, gaps under 0.6 s, roll and yaw opposed for 40 % of it where sticks are recorded (roll alone is a Power
+Roll's top: toasty's labelled one was first read as a trippy); a lap is 320 deg of the picture's turning (under a lap does not count, the
+owner's rule); the other way within 1.6 s after one is a Trippy Switch. One trippy is read once: while the orbit code is judging a spin it
+waits for it, and a pole trippy called within 2 s of it wins. Its pieces (Roll, Yaw Spin, Vanny Roll, …) wait while it turns.
+**Result** (all pilots' labels re-flown): birdy Trippy Spin 3 -> 8 of 9, Trippy Switch 0 -> 1 of 4; confirmed found 735 -> 742 of 1087, rejected calls still made 218 -> 218; low 154 -> 154, mid
+274 -> 275, high 307 -> 313; nothing lost, no new wrong call on a labelled moment. Over whole labelled flights it makes ~70 trippy calls the
+game did not make before, none at a labelled moment: 53 where no trippy was called (bob's own looking-up trippies round lamp posts and
+masts at 20-30 deg among them) and 16 next to a pole trippy more than 2 s away. Still missed: birdy's spins of 225-300 deg (under a lap).
+Bench 96.6 %. Also found: a crash since the blended-cube change (a roll folded with its yaw has no base token; cutting a flip out of it
+threw: MoPenguinz's and toasty's flights), fixed and pushed live the same day.

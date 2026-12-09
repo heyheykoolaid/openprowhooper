@@ -414,6 +414,12 @@ on it was called or waits. birdy 18 -> 21 of 33; every labelled flight 717 -> 73
 the ground (never up through the sky: a Power Roll's way), 200-500 deg round the line of sight while over, upright by a pitch the same way,
 3.5 s at most; pieces in `CV_OVER` wait while it is open. birdy's cubes 6 -> 10 of 10; every labelled flight 730 -> 735, rejected 219 -> 218.
 
+**Trippy Spin read from the picture** (owner, same day: "move on to trippies"; `trippyViewTick`, `trippyViewSay`, `TV_*`; test/camview.js; on the
+branch, not live until bob says): looking up (line of sight `TV_UP` 0.7+), the picture turning round its centre (85 % of the turning, 90 deg/s, gaps
+under 0.6 s), roll and yaw opposed 40 % of it where sticks are recorded; laps = 320 deg of picture turning; the other way within 1.6 s = Trippy Switch;
+waits for the orbit code's live trippy and gives way to a pole trippy within `TV_NEAR` 2 s. birdy Trippy Spin 3 -> 8 of 9, Trippy Switch 0 -> 1 of 4; every labelled flight 735 -> 742,
+rejected 218 -> 218; ~70 new unlabelled trippy calls over whole flights (DESIGN-LOG).
+
 ## Six more rules moved to the site's text (owner, 2026-12-05, answering docs/TRICKTIONARY-AUDIT-2026-12-05.md: "1 segmented, change. 2. Matty change. 3. No open air change. Leave rest. Do 1 through 3"; test/t3.js, feedback.js, phase2.js, maverick.js)
 **This replaces three earlier decisions written further down**: "Segmented keeps its 0.18 s pause", "Beginner Matty: the climb back over is not
 required" and "an open-air dive counts". The rest of the audit's section A stays as it was (open-air Powerloop / Matty Flip / Split S, Cradle,

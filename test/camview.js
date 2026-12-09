@@ -39,4 +39,13 @@ for (const tilt of [47, 35, 20]) {
   ok(`${tilt} deg camera: half flip, roll round the camera, half flip: Rubik's Cube (got ${got})`, got.includes("Rubik's Cube"));
 }
 { const got = fly(47, [cruise(1), pull(-360, 0.8), cruise(2.5)]); ok(`47 deg: a plain flip is not a Rubik's Cube (got ${got})`, !got.includes("Rubik's Cube")); }
+// Trippy Spin by the picture (owner, 2026-12-09: "move on to trippies"; birdy's 47 deg camera): looking up, the picture turning round its
+// centre two whole turns. These flights carry no sticks, so the stick check (roll and yaw opposed) is not tested here
+for (const tilt of [47, 35]) {
+  const got = fly(tilt, [cruise(1), pull(90, 0.5), rollCam(720, 2.2), pull(-90, 0.5), cruise(2)], 1.5);
+  ok(`${tilt} deg camera: looking up, the picture turning twice round its centre: Trippy Spin (got ${got})`, got.includes('Trippy Spin'));
+}
+{ const got = fly(47, [cruise(1), pull(90, 0.5), rollCam(240, 1.0), pull(-90, 0.5), cruise(2)], 1.5); ok(`47 deg: under a lap of turning is not a Trippy Spin (got ${got})`, !got.includes('Trippy Spin')); }
+{ const got = fly(47, [cruise(1), yaw(720, 2.2), cruise(2)], 1.5); ok(`47 deg: a level yaw spin is not a Trippy Spin (got ${got})`, !got.includes('Trippy Spin')); }
+{ const got = fly(20, [cruise(1), rollCam(720, 1.6), cruise(2)]); ok(`20 deg: rolls round a level camera are not a Trippy Spin (got ${got})`, !got.includes('Trippy Spin')); }
 console.log(`camview: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
