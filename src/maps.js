@@ -11050,14 +11050,21 @@
       // joists: a short blue rack with boxes over wooden cubbies at the back, a tall blue rack on the right, a beige cabinet, red floor.
       // The open air over the short rack, between the block and the tall rack, is the gap TC More dives through.
       {
-        const wb = O('White Block', 'wall', { wallNormal: v3(0, 0, -1) });
-        box(wb, v3(XD - 1, H / 2, ZS - 0.75), v3(1, H / 2, 0.75), 'tcWhite');
+        // moved north off the wall (bob, 2026-12-09: "Move the block north"): the HD flight at 2:21 passes the grey door close on its
+        // left and then runs east along the wall on a red floor, so the block stands 1.8 m out from the wall with its door facing west
+        const BX0 = XD - 1,
+          BX1 = XD + 1,
+          BZ0 = 3.6,
+          BZ1 = 5.2,
+          BZ = (BZ0 + BZ1) / 2;
+        const wb = O('White Block', 'wall', { wallNormal: v3(-1, 0, 0) });
+        box(wb, v3((BX0 + BX1) / 2, H / 2, BZ), v3((BX1 - BX0) / 2, H / 2, (BZ1 - BZ0) / 2), 'tcWhite');
         const gd = O('Digital Department Door', 'deco');
-        box(gd, v3(XD - 0.65, 1.02, ZS - 1.5 - 0.012), v3(0.46, 1.04, 0.012), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(XD - 0.65, 1.02, ZS - 1.5 - 0.022), v3(0.42, 1.0, 0.012), 'tcSteel', 0, 0, 0, dec);
-        box(gd, v3(XD - 0.65, 1.55, ZS - 1.5 - 0.034), v3(0.2, 0.09, 0.004), 'tcWhite', 0, 0, 0, dec);
-        box(gd, v3(XD - 0.33, 1.0, ZS - 1.5 - 0.06), v3(0.015, 0.06, 0.03), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(XD - 1.25, 2.6, ZS - 1.5 - 0.012), v3(0.22, 0.1, 0.008), 'tcRed', 0, 0, 0, dec);
+        box(gd, v3(BX0 - 0.012, 1.02, BZ), v3(0.012, 1.04, 0.46), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(BX0 - 0.022, 1.02, BZ), v3(0.012, 1.0, 0.42), 'tcSteel', 0, 0, 0, dec);
+        box(gd, v3(BX0 - 0.034, 1.55, BZ), v3(0.004, 0.09, 0.2), 'tcWhite', 0, 0, 0, dec);
+        box(gd, v3(BX0 - 0.06, 1.0, BZ + 0.32), v3(0.03, 0.06, 0.015), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(BX0 - 0.012, 2.6, BZ - 0.55), v3(0.008, 0.1, 0.22), 'tcRed', 0, 0, 0, dec);
         let dsd = 4242;
         const drr = () => (dsd = (dsd * 16807) % 2147483647) / 2147483647; // its own stream: nothing after it moves
         const blueRack = (name, x0, x1, z0, z1, levels, top) => {
@@ -11521,7 +11528,7 @@
       for (let x = -30; x <= 8; x += 6) lights(sl, v3(x, 6.1, ZN + 0.4), v3(x + 6, 6.1, ZN + 0.4), 14, 0.45);
       for (let x = RX0; x < RX1; x += 4) lights(sl, v3(x, 6.1, RZ0), v3(x + 4, 6.1, RZ0), 10, 0.5);
       for (let x = -14; x < 2; x += 6) lights(sl, v3(x, 4.7, ZS - 0.5), v3(x + 6, 4.7, ZS - 0.5), 12, 0.2);
-      lights(sl, v3(4, 4.7, ZS - 0.5), v3(XD - 2.05, 4.7, ZS - 0.5), 7, 0.12); // up to the white block
+      lights(sl, v3(4, 4.7, ZS - 0.5), v3(XD - 0.05, 4.7, ZS - 0.5), 11, 0.12); // up to the dip
       lights(sl, v3(-21.8, 3.75, ZN + 0.3), v3(-18.2, 3.75, ZN + 0.3), 9, 0.05);
       for (const x of [-21.8, -18.2]) lights(sl, v3(x, 0.2, ZN + 0.3), v3(x, 3.75, ZN + 0.3), 9, 0);
       lights(sl, v3(-14, 2.45, ZC1 - 0.2), v3(19, 2.45, ZC1 - 0.2), 60, 0.1);
@@ -11662,7 +11669,7 @@
         box(pa, v3(XW + 0.04, 1.45, 0 + 0.5 * k), v3(0.02, 0.25, 0.09), 'tcCrate', 0, 0, 0, seen);
       }
       for (let x = -15; x < 3; x += 6) sign(pa, v3(x + 3, 5.2, ZS - 0.014), 6, 0.6, 'n', 'tcKnit');
-      sign(pa, v3((3 + XD - 2) / 2, 5.2, ZS - 0.014), XD - 2 - 3, 0.6, 'n', 'tcKnit'); // stops at the white block (the dip beyond it)
+      sign(pa, v3((3 + XD) / 2, 5.2, ZS - 0.014), XD - 3, 0.6, 'n', 'tcKnit'); // stops at the dip
       for (let x = -10; x < 2; x += 6) sign(pa, v3(x + 3, 3.55, ZN + 0.016), 6, 0.6, 's', 'tcKnit');
       // the glass offices, each made a room of its own (owner, 2026-12-08: "a few office rooms with nothing in them, what can we fill
       // them with to make them super ultra canadian?"): the Penalty Box, the Cabin, the Sugar Shack, the Curling Club; a name board over
@@ -11814,7 +11821,8 @@
       { shape: 'zone', mat: 'tcFloor', c: v3((XT + XL) / 2, 0.005, (ZL + ZS) / 2), h: v3((XL - XT) / 2, 0, (ZS - ZL) / 2) }, // print room
       { shape: 'zone', mat: 'tcCarpet', c: v3((XK + XR) / 2, 0.006, (ZS + ZO) / 2), h: v3((XR - XK) / 2, 0, (ZO - ZS) / 2) }, // offices
       { shape: 'zone', mat: 'tcCarpet', c: v3((XR + XE) / 2, 0.006, 10), h: v3((XE - XR) / 2, 0, 10) }, // lobby and showroom
-      { shape: 'zone', mat: 'tcRedFloor', c: v3(15, 0.007, 8.5), h: v3(7, 0, 1.5) }
+      { shape: 'zone', mat: 'tcRedFloor', c: v3(15, 0.007, 8.5), h: v3(7, 0, 1.5) },
+      { shape: 'zone', mat: 'tcRedFloor', c: v3((7.8 + XD) / 2, 0.007, 6.1), h: v3((XD - 7.8) / 2, 0, 0.9) } // the corridor past the white block
     ];
     return K.done({
       id: 'tcwarehouse',
