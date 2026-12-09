@@ -2373,3 +2373,8 @@ bob: "there's no door in the dip, the door is on the corner of the wall opposite
 
 ## 2026-12-09: the graphics door goes on the dip's slant, the blue rack becomes a big red one
 bob, pointing at the render: the door is right of where the blue shelf was, at the edge of the wall, and a big red shelf stands against the wall there. Reading taken: the red rack against the saw room wall at x 15 (the hall's east end, south of the print room door) and the door on the dip's slanted wall at its hall end, closed below the office ceiling there. This matches his FPV frame (red rack left, angled white wall with the grey door right). Open: whether the slant's lower part is wall all the way along.
+
+## 2026-12-09: the graphics door goes flat, a small hallway beside it
+bob, with a sketch over my plan: the door is flat on the saw room wall's hall face at its south end, beside the red rack (now north of
+it), and a small hallway runs east from the dip's corner behind the graphics room. The slant ends at the hallway's south side (z 8.6);
+the hallway is a dead end at x 19.7. Where the hallway really ends is a guess.

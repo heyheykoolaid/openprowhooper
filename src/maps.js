@@ -10091,7 +10091,8 @@
       ZC1 = 16.5,
       XR = 20, // the showroom's west wall
       XD = 9.6, // the dip: the white block's east face, where the hall's south wall steps back
-      DX = 12.8, // where the dip's back wall turns forward on a slant to the hall's south wall at XT
+      DX = 12.8, // where the dip's back wall turns forward on a slant to the saw room wall's line at XT
+      ZH = 8.6, // the small hallway east behind the graphics room (z ZS..ZH, bob's sketch 2026-12-09): the slant ends at its south side
       TC_COLS = [
         [-11, -16],
         [-11, -4],
@@ -10113,7 +10114,7 @@
     wallRun('Office West Wall', 'z', XK + T / 2, ZB + T, ZO + T, OW, 'tcWall', v3(-1, 0, 0));
     // the hall's south wall: the offices behind it, a door into the cubicles, and the dip (TC More's photo, 2026-12-09): east of a
     // white block the wall steps back into a red-floored recess open to the roof (x `XD`..XT, z ZS..10), the passage under it
-    const dipZ = x => 10 + T / 2 - ((x - DX) * (10 - ZS)) / (XT + T / 2 - DX); // the slant's z at x
+    const dipZ = x => 10 + T / 2 - ((x - DX) * (10 - ZH)) / (XT + T / 2 - DX); // the slant's z at x
     wallRun('Hall South Wall', 'x', ZS + T / 2, XK + T, XT, H, 'tcWall', v3(0, 0, -1), [
       [-15.9, 0.9, 2.03, 'Kitchen Back Door'],
       [0, 0.9, 2.03, 'Office Door'],
@@ -10129,7 +10130,7 @@
         ax = DX,
         az = 10 + T / 2,
         bx = XT + T / 2,
-        bz = ZS + T / 2;
+        bz = ZH + T / 2;
       const len = Math.hypot(bx - ax, bz - az);
       box(
         dw,
@@ -10151,9 +10152,12 @@
     wallRun('Saw Room Wall', 'z', XT + T / 2, ZN, ZS + T, H, 'tcTaped', v3(-1, 0, 0), [
       [-33, 3, 3, 'Saw Room Opening'],
       [-21, 3.6, 3.6, 'Saw Room Roll-up'],
-      [-7, 1.8, 2.4, 'Paint Room Door'],
-      [3.5, 0.9, 2.03, 'Print Room Door']
+      [-7, 1.8, 2.4, 'Paint Room Door']
     ]);
+    // the small hallway (bob's sketch, 2026-12-09): from the dip's corner east along the back of the graphics room (the old print
+    // room, its door now on the hall face of the saw room wall beside the red rack), a dead end at x 19.7
+    wallRun('Hallway Wall', 'x', ZH + T / 2, XT, 19.7 + T, OW, 'tcOffice', v3(0, 0, -1));
+    wallRun('Hallway Wall', 'z', 19.7 + T / 2, ZS + T, ZH, OW, 'tcOffice', v3(-1, 0, 0));
     wallRun('Paint Room Wall', 'x', ZP - T / 2, XT + T, XE, H, 'tcWall', v3(0, 0, 1));
     wallRun('Paint Room Wall', 'x', ZL - T / 2, XT + T, XE, H, 'tcWall', v3(0, 0, -1));
     // the print room, the lobby and the showroom (low rooms under their own ceilings)
@@ -11050,32 +11054,19 @@
       // joists: a short blue rack with boxes over wooden cubbies at the back, a tall blue rack on the right, red floor.
       // The open air over the short rack, between the block and the tall rack, is the gap TC More dives through.
       {
-        // the graphics department's door (bob, 2026-12-09, after the render: "this door, is actually on the right side of where the
-        // blue shelf is, at the edge of the wall, and there's a big red shelf against the wall where the blue shelf is"): on the dip's
-        // slanted wall at its hall end, beside the big red rack on the saw room wall, facing the hall in a white panel up to the roof;
-        // the slant is closed below the office ceiling there. TC More never flies the clean room behind it: not built.
-        const gax = DX,
-          gaz = 10 + T / 2,
-          gbx = XT + T / 2,
-          gbz = ZS + T / 2,
-          gL = Math.hypot(gbx - gax, gbz - gaz),
-          gux = (gbx - gax) / gL,
-          guz = (gbz - gaz) / gL,
-          gry = Math.atan2(gaz - gbz, gbx - gax),
-          gnx = guz,
-          gnz = -gux; // toward the hall
-        const gAt = (s, d, y) => v3(gbx - gux * s + gnx * d, y, gbz - guz * s + gnz * d); // s back from the corner, d out from the middle
-        const gw = O('Graphics Wall', 'wall', { wallNormal: v3(gnx, 0, gnz) });
-        box(gw, gAt(1.0, 0, OH / 2), v3(0.85, OH / 2, T / 2), 'tcWall', gry);
+        // the graphics department's door (bob's sketch, 2026-12-09: "the hallway is between the dip in the wall gap and the door"):
+        // flat on the hall face of the saw room wall at its south end, facing west, in a white panel up to the roof; the red rack
+        // stands on the same wall north of it, the small hallway runs east behind it from the dip's corner. TC More never flies the
+        // clean room behind it: closed, not built.
+        const GZ = 6.25,
+          GX = XT - 0.018;
         const wb = O('White Block', 'deco');
-        box(wb, gAt(1.0, T / 2 + 0.012, H / 2), v3(0.85, H / 2, 0.005), 'tcWhite', gry, 0, 0, dec);
-        const gd = O('Digital Department Door', 'deco'),
-          GS = 1.05,
-          GD = T / 2 + 0.018;
-        box(gd, gAt(GS, GD + 0.042 - 0.03, 1.02), v3(0.46, 1.04, 0.012), 'tcBlack', gry, 0, 0, dec);
-        box(gd, gAt(GS, GD + 0.052 - 0.03, 1.02), v3(0.42, 1.0, 0.012), 'tcSteel', gry, 0, 0, dec);
-        box(gd, gAt(GS, GD + 0.066 - 0.03, 1.55), v3(0.2, 0.09, 0.004), 'tcWhite', gry, 0, 0, dec);
-        box(gd, gAt(GS + 0.32, GD + 0.09 - 0.03, 1.0), v3(0.015, 0.06, 0.03), 'tcBlack', gry, 0, 0, dec);
+        box(wb, v3(XT - 0.012, 6.84 / 2, (5.55 + ZS + T) / 2), v3(0.005, 6.84 / 2, (ZS + T - 5.55) / 2), 'tcWhite', 0, 0, 0, dec);
+        const gd = O('Digital Department Door', 'deco');
+        box(gd, v3(GX - 0.012, 1.02, GZ), v3(0.012, 1.04, 0.46), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(GX - 0.022, 1.02, GZ), v3(0.012, 1.0, 0.42), 'tcSteel', 0, 0, 0, dec);
+        box(gd, v3(GX - 0.036, 1.55, GZ), v3(0.004, 0.09, 0.2), 'tcWhite', 0, 0, 0, dec);
+        box(gd, v3(GX - 0.06, 1.0, GZ - 0.32), v3(0.03, 0.06, 0.015), 'tcBlack', 0, 0, 0, dec);
         let dsd = 4242;
         const drr = () => (dsd = (dsd * 16807) % 2147483647) / 2147483647; // its own stream: nothing after it moves
         const blueRack = (name, x0, x1, z0, z1, levels, top) => {
@@ -11182,15 +11173,14 @@
           for (let k = 0; k < 4; k++)
             box(o, v3(10.25 + k * 0.03, 0.62, z0 - 0.14 - k * 0.025), v3(0.6, 0.6, 0.009), k % 2 ? 'tcOSB' : 'tcMDF', 0, -0.18, 0, trim);
         }
-        // the big red rack against the saw room wall (bob, 2026-12-09: where the blue shelf stood), clear of the print room's door,
-        // its south end at the dip's corner beside the graphics door
+        // the big red rack against the saw room wall (bob, 2026-12-09: where the blue shelf stood), north of the graphics door
         const tx0 = 13.4; // where the dive's opening ends (the old blue rack's front)
         {
           const o = O('Red Rack', 'deco'),
             x0 = 14.05,
             x1 = XT - 0.05,
-            z0 = 4.15,
-            z1 = 6.85,
+            z0 = 2.75,
+            z1 = 5.45,
             top = 4.45,
             zs = [z0, (z0 + z1) / 2, z1];
           for (const z of zs) {
