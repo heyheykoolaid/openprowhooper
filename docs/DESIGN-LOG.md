@@ -2484,3 +2484,9 @@ louder score reveal, a rotating Trick of the Week, the "My tricks" list, and wee
 - **bob's answers, same day** ("double the numbers. no, the game confirmation is fine for now. both count."): medals at **Bronze 10,
   Silver 30, Gold 60, then a level every 50**; the game's CLEAN call is enough (no pilot yes, for now); **Free Fly and 2:00 Sessions both
   count**. Not asked to build yet.
+- **Badges, not medals** (bob, same day: "can we make them badges, instead of trophies? like in 2k … purely cosmetic"): one badge per
+  trick, a hexagon in our own style (not 2K's art), tiers **Bronze 10, Silver 30, Gold 60, Hall of Fame 110, Legend 160**, then Legend II,
+  III… every 50 (his "every 50" after gold). Cosmetic only: never a score, a label weight or a detector input. Borrowed from 2K's system:
+  the tier ladder and a few badges you **pin** beside your name on the boards (three in the mockup). The mockup was redrawn
+  (roadmap/my-tricks-mockup.png in the project's files). Open: how many to pin, whether the pinned ones show in board runs and the Review
+  Hub too, and how this sits beside the review Skittles and the pinned cred / trophy-case plan (2026-12-01).
