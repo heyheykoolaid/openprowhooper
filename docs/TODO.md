@@ -84,7 +84,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
     the personal trick library, levels from other pilots' confirmations, starting with a dry run on real labels. **Pinned**
     by the owner 2026-12-01. Then Trick Pioneer, featured clip, weekly spotlight, trick ghosts.
 18b. **For consideration** (owner, 2026-12-09; DESIGN-LOG): a "My tricks" practice list with medals per trick (a pilot's idea), and the
-    owner's roadmap (core loop, content, community and competition), each part noted against what the game has. Nothing picked yet.
+    owner's roadmap (core loop, content, community and competition), each part noted against what the game has. **My tricks with trick badges and the dashboard: built 2026-12-09** (preview first;
+    redeploy the relay for pins on board cards); the rest of the roadmap not picked yet.
 
 ## Watching (nothing to build; look at the data)
 - **Needs a second pilot** (2026-11-29): watch whether Rod's 31 one-pilot tricks get second labels this week, and whether 92 crowds out flags.

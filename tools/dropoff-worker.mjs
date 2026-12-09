@@ -417,6 +417,19 @@ async function board(request, env, fetchImpl, reply) {
 // only what the board shows: name, pilot id, map, score, time, K.W.A.D. letters, chains, no-bump, the best combo and trick, INVERTED
 // seconds and the tricks landed (names cleaned of anything but plain text). tools/boardindex.js builds the files from the runs.
 const BOARD_MONTHS = 24, plainTxt = (v, n) => String(v == null ? '' : v).replace(/[^A-Za-z0-9 _.,'!&()+\-/×]/g, '').slice(0, n);
+// My tricks' pinned badges on a posted run (owner, 2026-12-09): up to 3 of [trick name, tier 1-5, Legend level]; the same as
+// `badgeClean` in src/sim.js (test/mytricks.js holds them to the same answers). Cosmetic: shown beside the name on the boards.
+export function badgeClean(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  for (const b of v.slice(0, 3)) {
+    if (!Array.isArray(b) || typeof b[0] !== 'string') continue;
+    const nm = b[0].replace(/[^A-Za-z0-9 '.\/-]/g, '').trim().slice(0, 40), i = Math.floor(+b[1]), lvl = Math.floor(+b[2]) || 0;
+    if (!nm || !(i >= 1 && i <= 5)) continue;
+    out.push([nm, i, i === 5 ? Math.max(1, Math.min(99, lvl || 1)) : 0]);
+  }
+  return out;
+}
 function scoreCard(p, id, day) {
   const T = p.totals && typeof p.totals === 'object' ? p.totals : {}, sheet = Array.isArray(p.sheet) ? p.sheet : [], ev = Array.isArray(p.events) ? p.events : [];
   const kw = +T.kwad || 0, num = v => (Number.isFinite(+v) ? Math.max(0, Math.round(+v)) : 0);
@@ -426,7 +439,7 @@ function scoreCard(p, id, day) {
   const bump = sheet.some(x => x && /^(BUMP|CRASH)$/.test(x.exec)) || ev.some(e => e && /^(BUMP|CRASH)$/.test(e.exec));
   const ch = {}; if (T.chains && typeof T.chains === 'object') for (const [k, v] of Object.entries(T.chains).slice(0, 4)) if (/^(INFINITY LOOPS|BIG BEN)$/.test(k)) ch[k] = num(v);
   return { d: day, id, n: p.name, p: p.pilot, m: p.map, s: p.score, at: +(/-(\d{10,16})$/.exec(id) || [0, 0])[1], k: kw >= 3000 ? 4 : Math.min(4, Math.round(kw / 250)),
-    c: num(T.chain), ch, nb: !bump, cb: num(T.combo), cn: num(T.comboN), iv: num(T.invertedN), ib: num(T.invBest), g: num(T.gapN), bt, tr };
+    c: num(T.chain), ch, nb: !bump, cb: num(T.combo), cn: num(T.comboN), iv: num(T.invertedN), ib: num(T.invBest), g: num(T.gapN), bt, tr, ...((bg => (bg.length ? { bg } : {}))(badgeClean(T.badges))) };
 }
 const ghH = env => ({ 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' });
 const utf8b64 = text => { const bytes = new TextEncoder().encode(text); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); };
@@ -456,7 +469,7 @@ async function boardsGet(request, env, fetchImpl, reply) {
   const months = names.filter(n => /^\d{4}-\d\d\.json$/.test(n)).sort().slice(-BOARD_MONTHS), out = { months: {}, verified: {} };
   const card = r => r && typeof r === 'object' && typeof r.id === 'string' && RUN_ID.test(r.id) && /^\d{4}-\d\d-\d\d$/.test(r.d) && /^[A-Za-z0-9_. -]{2,24}$/.test(r.n) && /^[a-z0-9]{6,40}$/.test(r.p) && /^[a-z0-9-]{1,24}$/.test(r.m) && Number.isInteger(r.s) && !badName(r.n);
   await Promise.all(months.map(async n => { try { const r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/leaderboard-index/${n}${ref}`, { headers: raw }); if (!r.ok) return;
-    const j = JSON.parse(await r.text()); if (j && Array.isArray(j.runs)) out.months[n.slice(0, 7)] = j.runs.filter(card).map(r => ({ d: r.d, id: r.id, n: r.n, p: r.p, m: r.m, s: r.s, at: +r.at || 0, k: +r.k || 0, c: +r.c || 0, ch: r.ch && typeof r.ch === 'object' ? r.ch : {}, nb: !!r.nb, cb: +r.cb || 0, cn: +r.cn || 0, iv: +r.iv || 0, ib: +r.ib || 0, g: +r.g || 0, bt: Array.isArray(r.bt) ? [plainTxt(r.bt[0], 60), +r.bt[1] || 0] : null, tr: Array.isArray(r.tr) ? r.tr.slice(0, 60).map(t => plainTxt(t, 60)) : [] }));
+    const j = JSON.parse(await r.text()); if (j && Array.isArray(j.runs)) out.months[n.slice(0, 7)] = j.runs.filter(card).map(r => ({ d: r.d, id: r.id, n: r.n, p: r.p, m: r.m, s: r.s, at: +r.at || 0, k: +r.k || 0, c: +r.c || 0, ch: r.ch && typeof r.ch === 'object' ? r.ch : {}, nb: !!r.nb, cb: +r.cb || 0, cn: +r.cn || 0, iv: +r.iv || 0, ib: +r.ib || 0, g: +r.g || 0, bt: Array.isArray(r.bt) ? [plainTxt(r.bt[0], 60), +r.bt[1] || 0] : null, tr: Array.isArray(r.tr) ? r.tr.slice(0, 60).map(t => plainTxt(t, 60)) : [], ...(Array.isArray(r.bg) && r.bg.length ? { bg: badgeClean(r.bg) } : {}) }));
   } catch { /* skip that month */ } }));
   if (names.includes('verified.json')) try { const r = await fetchImpl(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/leaderboard-index/verified.json${ref}`, { headers: raw });
     if (r.ok) { const j = JSON.parse(await r.text()); if (j && j.runs && typeof j.runs === 'object') for (const [id, v] of Object.entries(j.runs)) if (RUN_ID.test(id) && v) out.verified[id] = v.ok ? 1 : 0; } } catch { /* none yet */ }

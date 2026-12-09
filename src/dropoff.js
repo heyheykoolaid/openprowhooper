@@ -1033,6 +1033,7 @@ function lbSessionOver(r) {
       combo: (cb && cb.pts) || 0,
       comboN: (cb && cb.n) || 0,
       invBest: r.invBest || 0,
+      badges: mtPinsPosted(), // My tricks: the pilot's three pinned trick badges, shown beside the name on the boards (cosmetic)
       chains: (r.chains || []).reduce((o, c) => ((o[c.title] = (o[c.title] || 0) + 1), o), {})
     },
     sheet: r.log
@@ -1678,6 +1679,7 @@ async function lbWatch() {
       at,
       day: R.day || LB.day,
       posted: R.run.score,
+      badges: R.run.totals && R.run.totals.badges, // the pilot's pinned trick badges (My tricks), cleaned where drawn
       back: 'board',
       review: () => guestOpen(rows, R.run.events, { name: R.run.name, flight: R.run.flight || R.id, source: 'board', ref: R.id }, true)
     });

@@ -9480,6 +9480,52 @@
   // door, and should be where kwad objective D is, you have to barani this 'doorway'"). Not checked by the bot (its Barani loops too
   // small there and clips the stack on the shelf); a pilot has the room: open hall east, the bay west, 2.5 m clear over the stack.
   const KWAD_FIXED = { 'tcwarehouse': { D: { trick: 'Barani', obj: 'Barani Door' } } };
+  // My tricks badges (owner, 2026-12-09: "make them badges … like in 2k … purely cosmetic"): one per trick, by clean landings the game
+  // called. Bronze 10, Silver 30, Gold 60, Hall of Fame 110, Legend 160, then Legend II, III … every 50. Never a score, a label weight
+  // or a detector input. The relay cleans posted pins the same way (`badgeClean` in tools/dropoff-worker.mjs).
+  const BADGE_TIERS = [
+    { name: 'Bronze', at: 10 },
+    { name: 'Silver', at: 30 },
+    { name: 'Gold', at: 60 },
+    { name: 'Hall of Fame', at: 110 },
+    { name: 'Legend', at: 160 }
+  ];
+  const BADGE_STEP = 50;
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const badgeLabel = (i, lvl) =>
+    i < 1 ? '' : i < 5 ? BADGE_TIERS[i - 1].name : 'Legend' + (lvl > 1 ? ' ' + (ROMAN[lvl] || String(lvl)) : '');
+  // n clean landings -> { i: 0 none, 1 Bronze … 5 Legend; lvl: Legend's level; name; prev / next: the counts either side; nextName }
+  function badgeTier(n) {
+    n = Math.max(0, Math.floor(+n || 0));
+    let i = 0;
+    while (i < BADGE_TIERS.length && n >= BADGE_TIERS[i].at) i++;
+    if (i < 5) {
+      const prev = i ? BADGE_TIERS[i - 1].at : 0,
+        next = BADGE_TIERS[i].at;
+      return { n, i, lvl: 0, name: badgeLabel(i, 0), prev, next, nextName: BADGE_TIERS[i].name, frac: (n - prev) / (next - prev) };
+    }
+    const lvl = 1 + Math.floor((n - 160) / BADGE_STEP),
+      prev = 160 + (lvl - 1) * BADGE_STEP,
+      next = prev + BADGE_STEP;
+    return { n, i: 5, lvl, name: badgeLabel(5, lvl), prev, next, nextName: badgeLabel(5, lvl + 1), frac: (n - prev) / BADGE_STEP };
+  }
+  // pinned badges as posted on a run: up to 3 of [trick name, tier 1-5, Legend level]; anything else is dropped
+  function badgeClean(v) {
+    if (!Array.isArray(v)) return [];
+    const out = [];
+    for (const b of v.slice(0, 3)) {
+      if (!Array.isArray(b) || typeof b[0] !== 'string') continue;
+      const nm = b[0]
+          .replace(/[^A-Za-z0-9 '.\/-]/g, '')
+          .trim()
+          .slice(0, 40),
+        i = Math.floor(+b[1]),
+        lvl = Math.floor(+b[2]) || 0;
+      if (!nm || !(i >= 1 && i <= 5)) continue;
+      out.push([nm, i, i === 5 ? Math.max(1, Math.min(99, lvl || 1)) : 0]);
+    }
+    return out;
+  }
   function dailyKwad(map, day, has) {
     const T = KWAD_SPOTS[map];
     if (!T || !/^\d{4}-\d\d-\d\d$/.test(String(day))) return null;
@@ -10848,6 +10894,11 @@
     KWAD_D,
     KWAD_FIXED,
     dailyKwad,
+    BADGE_TIERS,
+    BADGE_STEP,
+    badgeTier,
+    badgeLabel,
+    badgeClean,
     importDiff,
     trickPoints,
     v3,
