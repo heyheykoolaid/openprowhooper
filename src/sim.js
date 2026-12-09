@@ -5933,8 +5933,9 @@
   }
   function sliceTok(T, a, b) {
     // part of a normalized token between times a..b
-    const ra = T.raw0 + (rawAt(T.base, a) - rawAt(T.base, T.t0)),
-      rb = T.raw0 + (rawAt(T.base, b) - rawAt(T.base, T.t0));
+    // a token with no base (a roll folded with its yaw on a tilted camera) is shared out by time: rawAt needs the base's timeline
+    const ra = T.base ? T.raw0 + (rawAt(T.base, a) - rawAt(T.base, T.t0)) : 0,
+      rb = T.base ? T.raw0 + (rawAt(T.base, b) - rawAt(T.base, T.t0)) : 0;
     const raw = Math.max(0, T.base ? rb - ra : (T.raw * (b - a)) / Math.max(1e-3, T.t1 - T.t0));
     const f = raw / Math.max(1, T.raw);
     return {
