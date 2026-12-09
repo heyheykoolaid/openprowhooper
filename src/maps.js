@@ -11050,19 +11050,32 @@
       // joists: a short blue rack with boxes over wooden cubbies at the back, a tall blue rack on the right, red floor.
       // The open air over the short rack, between the block and the tall rack, is the gap TC More dives through.
       {
-        // the graphics department's door (bob, 2026-12-09: "there's no door in the dip, the door is on the corner of the wall
-        // opposite of the dip, and is the door to the graphics room"): on the hall's south wall at the corner just west of the
-        // dip, facing the hall, in a white panel up to the roof. TC More never flies the clean room behind it: not built.
-        const DDX = 8.75,
-          DZ = ZS + 0.018;
+        // the graphics department's door (bob, 2026-12-09, after the render: "this door, is actually on the right side of where the
+        // blue shelf is, at the edge of the wall, and there's a big red shelf against the wall where the blue shelf is"): on the dip's
+        // slanted wall at its hall end, beside the big red rack on the saw room wall, facing the hall in a white panel up to the roof;
+        // the slant is closed below the office ceiling there. TC More never flies the clean room behind it: not built.
+        const gax = DX,
+          gaz = 10 + T / 2,
+          gbx = XT + T / 2,
+          gbz = ZS + T / 2,
+          gL = Math.hypot(gbx - gax, gbz - gaz),
+          gux = (gbx - gax) / gL,
+          guz = (gbz - gaz) / gL,
+          gry = Math.atan2(gaz - gbz, gbx - gax),
+          gnx = guz,
+          gnz = -gux; // toward the hall
+        const gAt = (s, d, y) => v3(gbx - gux * s + gnx * d, y, gbz - guz * s + gnz * d); // s back from the corner, d out from the middle
+        const gw = O('Graphics Wall', 'wall', { wallNormal: v3(gnx, 0, gnz) });
+        box(gw, gAt(1.0, 0, OH / 2), v3(0.85, OH / 2, T / 2), 'tcWall', gry);
         const wb = O('White Block', 'deco');
-        box(wb, v3(DDX, H / 2, ZS - 0.012), v3(0.85, H / 2, 0.005), 'tcWhite', 0, 0, 0, dec);
-        const gd = O('Digital Department Door', 'deco');
-        box(gd, v3(DDX, 1.02, DZ - 0.042), v3(0.46, 1.04, 0.012), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(DDX, 1.02, DZ - 0.052), v3(0.42, 1.0, 0.012), 'tcSteel', 0, 0, 0, dec);
-        box(gd, v3(DDX, 1.55, DZ - 0.066), v3(0.2, 0.09, 0.004), 'tcWhite', 0, 0, 0, dec);
-        box(gd, v3(DDX + 0.32, 1.0, DZ - 0.09), v3(0.015, 0.06, 0.03), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(DDX - 0.55, 2.6, DZ - 0.042), v3(0.22, 0.1, 0.008), 'tcRed', 0, 0, 0, dec);
+        box(wb, gAt(1.0, T / 2 + 0.012, H / 2), v3(0.85, H / 2, 0.005), 'tcWhite', gry, 0, 0, dec);
+        const gd = O('Digital Department Door', 'deco'),
+          GS = 1.05,
+          GD = T / 2 + 0.018;
+        box(gd, gAt(GS, GD + 0.042 - 0.03, 1.02), v3(0.46, 1.04, 0.012), 'tcBlack', gry, 0, 0, dec);
+        box(gd, gAt(GS, GD + 0.052 - 0.03, 1.02), v3(0.42, 1.0, 0.012), 'tcSteel', gry, 0, 0, dec);
+        box(gd, gAt(GS, GD + 0.066 - 0.03, 1.55), v3(0.2, 0.09, 0.004), 'tcWhite', gry, 0, 0, dec);
+        box(gd, gAt(GS + 0.32, GD + 0.09 - 0.03, 1.0), v3(0.015, 0.06, 0.03), 'tcBlack', gry, 0, 0, dec);
         let dsd = 4242;
         const drr = () => (dsd = (dsd * 16807) % 2147483647) / 2147483647; // its own stream: nothing after it moves
         const blueRack = (name, x0, x1, z0, z1, levels, top) => {
@@ -11169,43 +11182,68 @@
           for (let k = 0; k < 4; k++)
             box(o, v3(10.25 + k * 0.03, 0.62, z0 - 0.14 - k * 0.025), v3(0.6, 0.6, 0.009), k % 2 ? 'tcOSB' : 'tcMDF', 0, -0.18, 0, trim);
         }
-        // the tall rack runs north-south out into the hall, its end frame at the dip's corner, in front of the slanted wall
-        const tr = O('Dip Tall Rack', 'deco'),
-          tx0 = 13.4,
-          tx1 = 14.5,
-          tz0 = 3.6,
-          tz1 = 7.6,
-          ttop = 4.4;
-        for (const x of [tx0, tx1])
-          for (const z of [tz0, (tz0 + tz1) / 2, tz1]) box(tr, v3(x, ttop / 2, z), v3(0.04, ttop / 2, 0.04), 'tcBlue', 0, 0, 0, trim);
-        for (const y of [1.4, 2.9, 4.3]) {
-          for (const x of [tx0, tx1]) box(tr, v3(x, y, (tz0 + tz1) / 2), v3(0.035, 0.06, (tz1 - tz0) / 2 - 0.04), 'tcBlue', 0, 0, 0, trim);
-          box(
-            tr,
-            v3((tx0 + tx1) / 2, y + 0.075, (tz0 + tz1) / 2),
-            v3((tx1 - tx0) / 2 - 0.04, 0.015, (tz1 - tz0) / 2 - 0.04),
-            'tcPallet',
-            0,
-            0,
-            0,
-            trim
-          );
-          for (let k = 0; k < 5; k++) {
-            if (drr() < 0.2) continue;
-            const w = 0.3 + drr() * 0.3,
-              h = 0.3 + drr() * 0.6,
-              m = ['tcCard', 'tcWrap', 'tcCard', 'tcWhite'][Math.floor(drr() * 4)];
-            const bz = tz0 + ((k + 0.5) * (tz1 - tz0)) / 5;
-            box(
-              tr,
-              v3((tx0 + tx1) / 2, y + 0.09 + h / 2, bz),
-              v3((tx1 - tx0) / 2 - 0.1, Math.min(h, y < 4 ? 1.3 : 2) / 2, Math.min(w, 0.38)),
-              m,
-              0,
-              0,
-              0,
-              trim
-            );
+        // the big red rack against the saw room wall (bob, 2026-12-09: where the blue shelf stood), clear of the print room's door,
+        // its south end at the dip's corner beside the graphics door
+        const tx0 = 13.4; // where the dive's opening ends (the old blue rack's front)
+        {
+          const o = O('Red Rack', 'deco'),
+            x0 = 14.05,
+            x1 = XT - 0.05,
+            z0 = 4.15,
+            z1 = 6.85,
+            top = 4.45,
+            zs = [z0, (z0 + z1) / 2, z1];
+          for (const z of zs) {
+            for (const x of [x0, x1]) box(o, v3(x, top / 2, z), v3(0.04, top / 2, 0.04), 'tcRackRed', 0, 0, 0, trim);
+            for (let k = 0; k < 4; k++) {
+              const ya = 0.25 + k * 1.05,
+                yb = ya + 1.05,
+                L = Math.hypot(yb - ya, x1 - x0);
+              box(
+                o,
+                v3((x0 + x1) / 2, (ya + yb) / 2, z),
+                v3(0.015, L / 2, 0.015),
+                'tcRackRed',
+                0,
+                0,
+                Math.atan2(x1 - x0, yb - ya) * (k % 2 ? 1 : -1),
+                trim
+              );
+            }
+          }
+          for (const y of [1.15, 2.35, 3.5, 4.35]) {
+            for (const x of [x0, x1]) box(o, v3(x, y, (z0 + z1) / 2), v3(0.035, 0.06, (z1 - z0) / 2 - 0.04), 'tcTeal', 0, 0, 0, trim);
+            for (const [a, b] of [
+              [z0, zs[1]],
+              [zs[1], z1]
+            ]) {
+              box(
+                o,
+                v3((x0 + x1) / 2, y + 0.075, (a + b) / 2),
+                v3((x1 - x0) / 2 - 0.04, 0.015, (b - a) / 2 - 0.05),
+                'tcPallet',
+                0,
+                0,
+                0,
+                trim
+              );
+              for (let k = 0; k < 3; k++) {
+                if (drr() < 0.25) continue;
+                const w = 0.25 + drr() * 0.2,
+                  h = 0.25 + drr() * (y > 4 ? 0.4 : 0.6),
+                  m = ['tcCard', 'tcWrap', 'tcCard', 'tcWhite'][Math.floor(drr() * 4)];
+                box(
+                  o,
+                  v3((x0 + x1) / 2, y + 0.09 + h / 2, a + ((k + 0.5) * (b - a)) / 3),
+                  v3((x1 - x0) / 2 - 0.12, h / 2, Math.min(w, (b - a) / 7)),
+                  m,
+                  0,
+                  0,
+                  0,
+                  trim
+                );
+              }
+            }
           }
         }
         const cu = O('Dip Cubbies', 'deco');
@@ -11729,7 +11767,7 @@
         box(pa, v3(XW + 0.04, 1.45, 0 + 0.5 * k), v3(0.02, 0.25, 0.09), 'tcCrate', 0, 0, 0, seen);
       }
       for (let x = -15; x < 3; x += 6) sign(pa, v3(x + 3, 5.2, ZS - 0.014), 6, 0.6, 'n', 'tcKnit');
-      sign(pa, v3((3 + 7.9) / 2, 5.2, ZS - 0.014), 7.9 - 3, 0.6, 'n', 'tcKnit'); // stops at the graphics door's white panel
+      sign(pa, v3((3 + XD) / 2, 5.2, ZS - 0.014), XD - 3, 0.6, 'n', 'tcKnit'); // stops at the dip
       for (let x = -10; x < 2; x += 6) sign(pa, v3(x + 3, 3.55, ZN + 0.016), 6, 0.6, 's', 'tcKnit');
       // the glass offices, each made a room of its own (owner, 2026-12-08: "a few office rooms with nothing in them, what can we fill
       // them with to make them super ultra canadian?"): the Penalty Box, the Cabin, the Sugar Shack, the Curling Club; a name board over
