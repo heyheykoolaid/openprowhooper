@@ -10111,6 +10111,7 @@
     wallRun('Office West Wall', 'z', XK + T / 2, ZB + T, ZO + T, OW, 'tcWall', v3(-1, 0, 0));
     // the hall's south wall: the offices behind it, a door into the cubicles, the red-floor passage open under a lintel
     wallRun('Hall South Wall', 'x', ZS + T / 2, XK + T, XT, H, 'tcWall', v3(0, 0, -1), [
+      [-15.9, 0.9, 2.03, 'Kitchen Back Door'],
       [0, 0.9, 2.03, 'Office Door'],
       [11.5, 7, OH]
     ]);
@@ -10133,10 +10134,9 @@
     ]);
     wallRun('Showroom Wall', 'x', 20 + T / 2, XR, XE + T, OW, 'tcOffice', v3(0, 0, -1));
     wallRun('Showroom Wall', 'z', XR + T / 2, 10 + T, ZO + T, OW, 'tcWalnut', v3(-1, 0, 0), [[15, 1.8, 2.2, 'Showroom Side Doors']]);
-    // the offices: first aid and the kitchen at the west end, the cubicles and the back office north of the corridor, a row of
+    // the offices: the kitchen at the west end (its back door in the hall's south wall behind the rack corner, bob 2026-12-09), the cubicles and the back office north of the corridor, a row of
     // glass offices south of it (2.7 m ceilings)
     wallRun('Office Partition', 'z', -15 - T / 2, ZS + T, ZO, OW, 'tcOffice', v3(1, 0, 0), [[15, 0.9, 2.03, 'Kitchen Doorway']]);
-    wallRun('Kitchen Wall', 'x', 12, XK + T, -15 - T, OW, 'tcOffice', v3(0, 0, 1));
     wallRun('Kitchen Wall', 'x', 19, XK + T, -15 - T, OW, 'tcOffice', v3(0, 0, -1));
     wallRun('Office Partition', 'z', 8, ZS + T, ZC0, OW, 'tcOffice', v3(-1, 0, 0));
     wallRun('Back Office Wall', 'x', ZC0 + T / 2, 8 + T / 2, XR, OW, 'tcOffice', v3(0, 0, 1), [[18, 0.9, 2.03, 'Back Office Door']]);
@@ -10570,7 +10570,7 @@
         for (let i = 0; i < 12; i++)
           K.ball(wr, v3(-0.75 + Math.cos(i * 0.5236) * 0.24, 4.2 + Math.sin(i * 0.5236) * 0.24, FZ - 0.08), 0.07, 'tcPine', seen);
       });
-      // behind the rack on the hall's south wall (the Air75 flight 1:15-1:16): the AED, the eye wash, a window, a green door
+      // behind the rack on the hall's south wall (the Air75 flight 1:15-1:16): the AED, the eye wash, a window
       {
         const ew = O('Eye Wash Corner', 'deco'),
           wz = ZS;
@@ -10578,10 +10578,7 @@
         box(ew, v3(-18.6, 1.5, wz - 0.04), v3(0.16, 0.2, 0.04), 'tcWhite', 0, 0, 0, seen);
         box(ew, v3(-17.4, 1.55, wz - 0.02), v3(0.9, 0.6, 0.02), 'tcBlack', 0, 0, 0, seen);
         box(ew, v3(-17.4, 1.55, wz - 0.035), v3(0.82, 0.52, 0.004), 'tcGlassF', 0, 0, 0, dec);
-        // a shut green door (the kitchen's back door), its frame and a small window
-        box(ew, v3(-15.9, 1.06, wz - 0.03), v3(0.53, 1.06, 0.03), 'tcGreen', 0, 0, 0, seen);
-        box(ew, v3(-15.9, 1.02, wz - 0.05), v3(0.46, 1.0, 0.02), 'tcGreen', 0, 0, 0, dec);
-        box(ew, v3(-15.9, 1.5, wz - 0.072), v3(0.12, 0.2, 0.004), 'tcGlassF', 0, 0, 0, dec);
+        // the kitchen's back door beside them is a real opening (Kitchen Back Door, in the offices block)
       }
       // the little white booth office, now in the hall's north-east corner by the taped wall, windows on two sides
       place(rigid(v3(-16.5, 0, -22), v3(10.5, 0, ZN), 0), 0, () => {
@@ -10924,13 +10921,23 @@
       });
       const gf = O('Green Door Frame', 'deco');
       frame(gf, 'z', XK + T / 2, 15.5, 0.9, 2.03, 'tcDoorGreen');
-      // first aid, behind the bay's east wall: a counter, the AED, a cot
+      // the kitchen's back door (bob, 2026-12-09: the green door behind the rack is the kitchen's): open, the leaf swung in
+      // against the partition, a frame on the hall side; the lunch end of the kitchen behind it with a first-aid cabinet
+      const bd = O('Kitchen Back Door Frame', 'deco');
+      frame(bd, 'x', ZS + T / 2, -15.9, 0.9, 2.03, 'tcDoorGreen');
+      box(bd, v3(-15.13, 1.02, ZS + T + 0.47), v3(0.025, 1.0, 0.44), 'tcGreen', 0, 0, 0, seen);
+      box(bd, v3(-15.16, 1.5, ZS + T + 0.47), v3(0.004, 0.2, 0.12), 'tcGlassF', 0, 0, 0, dec);
+      const lt = table('Lunch Table', -18.6, 9.6, 2.0, 0.9, 0.75, 'tcWoodgrain', 'tcBlack', 0.04);
+      for (const [cx, cz, r] of [
+        [-19.2, 8.75, Math.PI],
+        [-18, 8.75, Math.PI],
+        [-19.2, 10.45, 0],
+        [-18, 10.45, 0]
+      ])
+        chair(lt, cx, cz, r, 'tcBlack');
       const fa = O('First Aid Room', 'deco');
-      box(fa, v3(-18, 0.45, 11.45), v3(1.6, 0.45, 0.35), 'tcWhite');
-      box(fa, v3(-15.36, 1.5, 9), v3(0.06, 0.25, 0.2), 'tcBulbG', 0, 0, 0, trim);
-      box(fa, v3(-18.6, 0.4, 8.6), v3(0.9, 0.04, 0.4), 'tcBlue', 0, 0, 0, trim);
-      for (const sx of [-0.8, 0.8])
-        for (const sz of [-0.35, 0.35]) box(fa, v3(-18.6 + sx, 0.18, 8.6 + sz), v3(0.02, 0.18, 0.02), 'tcSteel', 0, 0, 0, trim);
+      box(fa, v3(-20.55, 1.5, 11.5), v3(0.12, 0.3, 0.35), 'tcWhite');
+      box(fa, v3(-20.42, 1.55, 11.5), v3(0.005, 0.08, 0.08), 'tcRed', 0, 0, 0, dec);
       // the corridor: the lateral files along its north side (the top open to the ceiling: fly over into the cubicles), a gap in them
       // in line with the door from the hall, swatch boards on the back office's wall, a copier, the red display tower
       for (const [x0, x1] of [

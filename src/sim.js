@@ -9090,6 +9090,7 @@
     'Dust Pipe Arch': 'Under the Dust Pipe Arch',
     'Rack Top Tube': 'Through the Rack Top Tube',
     'Kitchen Door': 'Through the Green Door',
+    'Kitchen Back Door': "Through the Kitchen's Back Door",
     'Kitchen Doorway': 'Into the Kitchen',
     'Back Passage Door': 'Into the Back Passage',
     'First Aid Door': 'Into the First Aid Room',

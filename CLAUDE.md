@@ -2758,4 +2758,8 @@ passage z 5.5..7 at its south end under `Corner Rack Shelf Doorway`, flown east-
 in a local frame and turned by `place` (π/2). The bear poster, fire sign and wreath are on the bay's east wall in line with the rack's
 front (that wall now starts at z 7; no bump-out), the AED, eye wash, a window and a shut green door on the hall's south wall behind the
 rack. `Rack Corner End` is gone; the goose moved to (-24.5, 2.2). K.W.A.D. spots unchanged (kwadspots 3/3).
+**The kitchen's back door** (bob, 2026-12-09: the green door behind the rack is the kitchen's): a real opening in the hall's south
+wall at x -15.9 (gap `Kitchen Back Door`, "Through the Kitchen's Back Door"), the leaf swung in against the partition; the kitchen now
+runs z 7..19 (no wall at z 12), its north end a lunch table with a first-aid cabinet (the first aid room is gone). The bay-side green
+door at z 15.5 stays as the kitchen's other door.
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.

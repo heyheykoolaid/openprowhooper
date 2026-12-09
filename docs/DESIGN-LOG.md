@@ -2277,3 +2277,8 @@ flight's camera track agrees (frames 166-178 fly west through the brown doorway 
 through it with the rack's boards on the north side; 1330-1342 fly north up the mat with the rack on the right). The rack now runs
 north-south on x -21 facing the bay, the passage at its south end against the hall's south wall; behind it the AED, window and a green
 door (Air75 1:15-1:16). Open: whether the green door behind the rack is the kitchen's (the map keeps the kitchen door in the bay too).
+
+### 2026-12-09: TC Warehouse, the kitchen's back door
+bob answered the open question: the green door behind the rack corner is the kitchen's back door. It is now a flyable opening in the
+hall's south wall into the kitchen, which runs the whole depth from the hall to the glass offices; the first aid room behind it
+became the kitchen's lunch end. The bay-side green door stays as its second door.
