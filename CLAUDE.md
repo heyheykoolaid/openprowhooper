@@ -410,6 +410,9 @@ at the ground: a high camera's nose-down cruise), never looking at the sky befor
 with a pull, and comes upright looking the other way, flying where the camera looks, lower; at most a half roll in all, no spin on its back.
 Calls of its pieces (`SV_OVER`) wait while one is open; it is said `SV_LATE` 1.2 s later (3 s after an over pass) unless a bigger trick built
 on it was called or waits. birdy 18 -> 21 of 33; every labelled flight 717 -> 730 found, rejected calls 223 -> 219; bench 96.6 % (DESIGN-LOG).
+**Rubik's Cube read the same way** (owner, same day; `cubeViewTick`, `cubeViewSay`, `cubeViewComing`, `CV_*`, `CV_OVER`; test/camview.js): over by a pitch down past
+the ground (never up through the sky: a Power Roll's way), 200-500 deg round the line of sight while over, upright by a pitch the same way,
+3.5 s at most; pieces in `CV_OVER` wait while it is open. birdy's cubes 6 -> 10 of 10; every labelled flight 730 -> 735, rejected 219 -> 218.
 
 ## Six more rules moved to the site's text (owner, 2026-12-05, answering docs/TRICKTIONARY-AUDIT-2026-12-05.md: "1 segmented, change. 2. Matty change. 3. No open air change. Leave rest. Do 1 through 3"; test/t3.js, feedback.js, phase2.js, maverick.js)
 **This replaces three earlier decisions written further down**: "Segmented keeps its 0.18 s pause", "Beginner Matty: the climb back over is not

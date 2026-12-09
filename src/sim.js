@@ -3327,6 +3327,34 @@
     'Stellar Eject Roll',
     'Vanny Roll'
   ]);
+  // Rubik's Cube by the picture (owner, 2026-12-09: "let's use the same logic to test against rubik's cubes"): the picture goes upside down
+  // by a pitch (CV_PITCH, little roll about the line of sight), rolls CV_ROLL_MIN..CV_ROLL_MAX round the line of sight while it is over,
+  // and comes upright by a pitch the same way (CV_OUT); the whole move CV_MAX at most. Gyro splits vary with the camera angle, this does not
+  const CV_PITCH = 80,
+    CV_IN_ROLL = 70,
+    CV_ROLL_MIN = 200,
+    CV_ROLL_MAX = 500,
+    CV_OUT = 45,
+    CV_TOTAL = 250,
+    CV_MAX = 3.5,
+    CV_LATE = 1.2,
+    CV_UP_WAIT = 0.5;
+  // readings of a Rubik's Cube's pieces (and look-alikes the gyro makes of it) that wait while one may be under way, and that it replaces
+  const CV_OVER = new Set([
+    'Roll',
+    'Flip',
+    'Double Flip',
+    'Double Roll',
+    'Juicy Flick',
+    'Snapback',
+    'Inverted Rewind',
+    'Eject Roll',
+    'Stellar Eject Roll',
+    'Cube Eject',
+    'Split S',
+    'Immelmann',
+    'Vanny Roll'
+  ]);
   let TOL_X = 0; // extra angle tolerance learned for this pilot (set by the detector each step; see learnFromLabels)
   function matchTokens(pat, toks) {
     if (pat.length !== toks.length) return null;
@@ -4869,6 +4897,7 @@
       this.cornerTick(d, dt, t);
       this.uhTick(d, t);
       this.splitViewTick(d, t);
+      this.cubeViewTick(d, t);
       this.rollbackTick(d, t);
       const sl = this.slide;
       if (sl) {
@@ -5031,6 +5060,94 @@
     splitViewComing(p) {
       const S = this.sv;
       return !!(S && !S.said && SV_OVER.has(p.name) && p.tDone >= S.a.t + 0.2);
+    }
+    // Rubik's Cube by the picture (CV_* above): opens when the picture turns upside down by a pitch, judged when it is upright again
+    cubeViewTick(d, t) {
+      if (!this.fb || !this.fb.length || !this.attLog || this.attLog.length < 2 || this.attLog[0].length < 8) return;
+      if (this.cvT != null && t - this.cvT < 0.05 && t >= this.cvT) return;
+      this.cvT = t;
+      let C = this.cv;
+      // once seen, a cube is said even if the quad hits something on the way out of it
+      if (C && C.done) {
+        if (C.said || t < C.ready || t - C.ready > CV_LATE + 0.5) C = this.cv = null;
+        else return this.cubeViewSay(t);
+      }
+      if (!d.armed || d.crashed) {
+        this.cv = null;
+        return;
+      }
+      const F = this.fb,
+        now = F[F.length - 1],
+        cu = this.camUpY(now),
+        hN = this.attLog[this.attLog.length - 1];
+      if (C && (t < C.a.t || t - C.a.t > CV_MAX)) C = this.cv = null;
+      if (!C) {
+        if (cu >= UP_INV) return;
+        // the picture upright within the last 1.2 s, then over onto its back by a pitch, not a roll about the line of sight
+        let i = F.length - 1;
+        while (i >= 0 && t - F[i].t <= 1.2 && this.camUpY(F[i]) < 0.6) i--;
+        if (i < 0 || t - F[i].t > 1.2) return;
+        const a = F[i],
+          hA = this.attAt(a.t);
+        if (!hA) return;
+        const dP = hN[4] - hA[4];
+        if (Math.abs(dP) < CV_PITCH || Math.abs(hN[6] - hA[6]) > CV_IN_ROLL) return;
+        // over by flipping down past the ground, not up through the sky: that is a loop's way over (a Power Roll's, an Immelmann's)
+        if (this.fbIn(a.t - 0.3, t).some(x => this.camFwd(x).y > SV_SKY)) return;
+        this.cv = { a, hA, s: Math.sign(dP), i1: hN, i2: hN, done: false };
+        return;
+      }
+      if (cu < UP_UPRIGHT) C.upT = null;
+      else if (C.upT == null) C.upT = t;
+      if (cu < UP_INV) {
+        C.i2 = hN;
+        // came to rest on its back after the roll (an Eject Roll ends upside down): not a cube
+        const hS = this.attAt(t - 0.2);
+        if (t - C.a.t > 0.8 && hS && hN[2] - hS[2] < 20) this.cv = null;
+        return;
+      }
+      const roll = Math.abs(C.i2[6] - C.i1[6]),
+        hP = this.attAt(t - 0.15),
+        rolling = hP && Math.abs(hN[6] - hP[6]) >= 15;
+      // the right way up again with no roll (a flip, an Inverted Rewind), or a roll that stopped short (a Juicy Flick's half roll): not a
+      // cube. Half way round a cube's roll the picture is upright too, but still turning
+      if (cu >= UP_UPRIGHT && Math.abs(hN[6] - C.i1[6]) < 60) return (this.cv = null);
+      if (roll < CV_ROLL_MIN && (!rolling || (C.upT != null && t - C.upT >= CV_UP_WAIT))) return (this.cv = null);
+      if (cu < UP_UPRIGHT) return;
+      if (roll < CV_ROLL_MIN) return; // half way round the roll the picture passes upright: wait for the rest
+      const outP = C.s * (hN[4] - C.i2[4]),
+        outR = Math.abs(hN[6] - C.i2[6]),
+        tot = C.s * (hN[4] - C.hA[4]);
+      if (roll > CV_ROLL_MAX) return (this.cv = null);
+      if (outP < CV_OUT || outR > 130 || outR > outP || tot < CV_TOTAL) return (this.cv = null);
+      C.bump = this.contacts.some(c => c.t >= C.a.t && c.t <= t && (c.impact || 0) > 0.8); // hit on the way: a bumped cube, still a cube
+      C.done = true;
+      C.ready = t;
+    }
+    cubeViewSay(t, now) {
+      const C = this.cv;
+      if (!C || !C.done || C.said || (!now && t - C.ready < CV_LATE)) return;
+      C.said = true;
+      const a = C.a.t,
+        over = (x0, x1) => x1 >= a - 0.2 && x0 <= C.ready;
+      if ((this.callLog || []).some(c => c.name && !CV_OVER.has(c.name) && over(c.t0, c.t1))) return;
+      if ((this.pend || []).some(p => !CV_OVER.has(p.name) && over(p.t0, p.tDone))) return;
+      for (const k of this.toks) if (k.t1 > a - 0.1 && k.t0 <= C.ready) k.usedUntil = Math.max(k.usedUntil, k.t1);
+      this.pend = (this.pend || []).filter(p => !(p.tDone > a + 0.2 && p.t0 < C.ready && CV_OVER.has(p.name)));
+      this.emit({
+        name: "Rubik's Cube",
+        exec: C.bump ? 'BUMP' : 'SLOPPY',
+        clean: C.bump ? 40 : 70,
+        toks: [],
+        dur: +(C.ready - a).toFixed(2),
+        obstacle: 'open air',
+        openAir: true,
+        notes: ['read from the picture: over by a pitch, a whole roll round the line of sight, back up by a pitch']
+      });
+    }
+    cubeViewComing(p) {
+      const C = this.cv;
+      return !!(C && !C.said && CV_OVER.has(p.name) && p.tDone >= C.a.t + 0.2);
     }
     // Rollback and Juicy Rollback (owner, 2026-11-23: "make sure our understanding of rollback is based on these attempts": RodFPV's 9
     // labels on Clappy's footbridge, re-flown). Under an object flying on; straight after (or as) it passes, over onto its back by PITCH
@@ -5855,6 +5972,8 @@
       this.live = null;
       this.sv = null;
       this.svT = null;
+      this.cv = null;
+      this.cvT = null;
       this.lastTrippy = null;
       {
         const st = this.watcher && this.watcher.style;
@@ -7451,6 +7570,7 @@
       if (d.crashed && !this.crashSeen) {
         // finished tricks still count; anything mid-air is lost
         this.crashSeen = true;
+        if (this.cv && this.cv.done && !this.cv.said) this.cubeViewSay(t, true); // a cube finished before the crash still counts
         for (const p of [...this.pend].sort((a, b) => a.t0 - b.t0)) if (p.tDone < t - 0.15) this.commit(p, t);
         this.pend = [];
         this.cur = [null, null, null];
@@ -7591,6 +7711,7 @@
           if (t - p.tDone < 2.2 && this.powerRollComing(p)) continue; // the loop of a Power Roll still coming round to the pass back under
           if (t - p.tDone < TWIST_UNDER + 0.3 && this.twisterComing(p, t)) continue; // a Matty Twister's turn over the top: wait for the pass under
           if (t - p.tDone < SV_HOLD && this.splitViewComing(p)) continue; // the picture rolled upside down: a Split S may be under way
+          if (t - p.tDone < CV_MAX && this.cubeViewComing(p)) continue; // the picture went over by a pitch: a Rubik's Cube may be under way
           if (
             p.name === 'Jump Rope' &&
             [...this.toks, ...this.cur.filter(Boolean)].some(k => k.ax === 'R' && k.raw >= 200 && k.t0 >= p.t0 - 0.5)

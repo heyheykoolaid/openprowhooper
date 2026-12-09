@@ -32,4 +32,11 @@ for (const tilt of [47, 35, 20]) {
 { const got = fly(47, [cruise(1), rollCam(360, 0.9), cruise(2.5)]); ok(`47 deg: a whole roll round the camera is not a Split S (got ${got})`, !got.includes('Split S')); }
 { const got = fly(47, [cruise(1), pull(-180), rollCam(180), cruise(2.5)]); ok(`47 deg: half loop up then a half roll (Immelmann) is not a Split S (got ${got})`, !got.includes('Split S')); }
 { const got = fly(30, [cruise(1), rollCam(180), yaw(360, 1.0), rollCam(180), cruise(2.5)]); ok(`30 deg: an inverted yaw spin is not a Split S (got ${got})`, !got.includes('Split S')); }
+// Rubik's Cube by the picture (owner, 2026-12-09: "let's use the same logic to test against rubik's cubes"; birdy's 10 labelled cubes 6 -> 10):
+// over by a forward half flip, a whole roll round the camera's line of sight while upside down, back up by a half flip the same way
+for (const tilt of [47, 35, 20]) {
+  const got = fly(tilt, [cruise(1), pull(-180, 0.4), rollCam(360, 0.8), pull(-180, 0.4), cruise(2.5)]);
+  ok(`${tilt} deg camera: half flip, roll round the camera, half flip: Rubik's Cube (got ${got})`, got.includes("Rubik's Cube"));
+}
+{ const got = fly(47, [cruise(1), pull(-360, 0.8), cruise(2.5)]); ok(`47 deg: a plain flip is not a Rubik's Cube (got ${got})`, !got.includes("Rubik's Cube")); }
 console.log(`camview: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

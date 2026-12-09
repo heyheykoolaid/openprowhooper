@@ -2306,3 +2306,16 @@ Double Flip + Matty Flip) and one Powerloop of user640kfpv's 4 s after a Split S
 96.6 % unchanged, stress unchanged. test/camview.js (synthetic high-camera Split S at 47 / 35 / 20 deg; a roll, an Immelmann, an IYS are not).
 **Still missed on birdy's flight**: trippies and Trippy Switch (6), a Split S over the Vert Deck whose heading turned only ~70 deg, an
 Immelmann and a Snapback (both bumpy), a Roll. Open: the same picture-based reading for the other rules that read the body's up.y.
+
+
+### 2026-12-09: Rubik's Cube read from the camera too
+bob: "let's use the same logic to test against rubik's cubes … just focus on birdy really". Same idea as the Split S: an attitude
+witness on the picture (`cubeViewTick`, `CV_*` in sim.js). The picture goes over by a pitch (80 deg or more, under 70 deg of roll round
+the line of sight, down past the ground, not up through the sky: that is a Power Roll's / Immelmann's way), rolls 200-500 deg round the
+line of sight while it is over, and comes upright by a pitch the same way; 3.5 s at most. Said 1.2 s later unless a bigger call covers
+it; a hit on the way makes it a BUMP, a crash right after still lets it count. It closes as soon as the picture is upright with no roll
+(a flip, an Inverted Rewind), a roll that stopped short (Juicy Flick), or the quad rests on its back (Eject Roll).
+Re-flown on every labelled flight against the Split S branch: birdy's Rubik's Cubes 6 -> 10 of 10; toasty +1; all pilots confirmed
+found 730 -> 735 of 1087, rejected calls still made 219 -> 218; nothing lost, no new wrong calls; camera bands low 154 -> 154,
+mid 273 -> 274, high 303 -> 307. Bench 96.6 %. Known: one of birdy's cubes is still also called a Roll just before it.
+A first version without the sky check turned 9 missed Power Rolls into Rubik's Cubes and cost 3 of RodFPV's Rolls: the sky check fixed both.
