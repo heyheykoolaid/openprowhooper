@@ -11047,24 +11047,22 @@
         }
       // the dip (TC More's photo from the hall, 2026-12-09, and the HD flight ~2:21 and ~6:28): a white block runs up to the roof
       // beside the teal rack with the grey Digital Department door in it; east of it the wall steps back into a recess open to the
-      // joists: a short blue rack with boxes over wooden cubbies at the back, a tall blue rack on the right, a beige cabinet, red floor.
+      // joists: a short blue rack with boxes over wooden cubbies at the back, a tall blue rack on the right, red floor.
       // The open air over the short rack, between the block and the tall rack, is the gap TC More dives through.
       {
-        // the door is in the dip's BACK wall (TC More via bob, 2026-12-09: "it's confusing the door on the other wall to be there
-        // beside the racking"; bob: "much further back … on the opposite side of the dip … part of a wall"): seen from the hall it
-        // stands beside the teal rack's red upright, but it is the far wall's, at the dip's west end, facing the hall, with a white
-        // panel of the back wall up to the roof round it; the free-standing block is gone
-        const DDX = XD + 0.75,
-          DZ = 10 - 0.018;
+        // the graphics department's door (bob, 2026-12-09: "there's no door in the dip, the door is on the corner of the wall
+        // opposite of the dip, and is the door to the graphics room"): on the hall's south wall at the corner just west of the
+        // dip, facing the hall, in a white panel up to the roof. TC More never flies the clean room behind it: not built.
+        const DDX = 8.75,
+          DZ = ZS + 0.018;
         const wb = O('White Block', 'deco');
-        box(wb, v3(XD + 0.8, OH / 2, 10 - 0.012), v3(0.8, OH / 2, 0.005), 'tcWhite', 0, 0, 0, dec);
-        box(wb, v3(XD + 0.8, (OH + 0.3 + H) / 2, 10 - 0.012), v3(0.8, (H - OH - 0.3) / 2, 0.005), 'tcWhite', 0, 0, 0, dec);
+        box(wb, v3(DDX, H / 2, ZS - 0.012), v3(0.85, H / 2, 0.005), 'tcWhite', 0, 0, 0, dec);
         const gd = O('Digital Department Door', 'deco');
-        box(gd, v3(DDX, 1.02, DZ - 0.012), v3(0.46, 1.04, 0.012), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(DDX, 1.02, DZ - 0.022), v3(0.42, 1.0, 0.012), 'tcSteel', 0, 0, 0, dec);
-        box(gd, v3(DDX, 1.55, DZ - 0.034), v3(0.2, 0.09, 0.004), 'tcWhite', 0, 0, 0, dec);
-        box(gd, v3(DDX + 0.32, 1.0, DZ - 0.06), v3(0.015, 0.06, 0.03), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(DDX - 0.55, 2.6, DZ - 0.012), v3(0.22, 0.1, 0.008), 'tcRed', 0, 0, 0, dec);
+        box(gd, v3(DDX, 1.02, DZ - 0.042), v3(0.46, 1.04, 0.012), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(DDX, 1.02, DZ - 0.052), v3(0.42, 1.0, 0.012), 'tcSteel', 0, 0, 0, dec);
+        box(gd, v3(DDX, 1.55, DZ - 0.066), v3(0.2, 0.09, 0.004), 'tcWhite', 0, 0, 0, dec);
+        box(gd, v3(DDX + 0.32, 1.0, DZ - 0.09), v3(0.015, 0.06, 0.03), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(DDX - 0.55, 2.6, DZ - 0.042), v3(0.22, 0.1, 0.008), 'tcRed', 0, 0, 0, dec);
         let dsd = 4242;
         const drr = () => (dsd = (dsd * 16807) % 2147483647) / 2147483647; // its own stream: nothing after it moves
         const blueRack = (name, x0, x1, z0, z1, levels, top) => {
@@ -11219,10 +11217,6 @@
           for (const y of [0.02, 0.42, 0.82, 1.2])
             box(cu, v3((x0 + x1) / 2, y, 8.17), v3((x1 - x0) / 2, 0.012, 0.4), 'tcCrate', 0, 0, 0, trim);
         }
-        const bc = O('Beige Cabinet', 'deco');
-        box(bc, v3(12.6, 0.95, 7.0), v3(0.46, 0.95, 0.24), 'tcMDF');
-        box(bc, v3(12.6, 0.95, 7.0 - 0.245), v3(0.004, 0.9, 0.004), 'tcCrate2', 0, 0, 0, dec);
-        box(bc, v3(12.6, 1.97, 7.0), v3(0.12, 0.07, 0.1), 'tcBlue', 0, 0, 0, trim);
         // the dive: over the short rack between the white block and the tall rack's end, down behind the rack
         O('Dip Gap', 'gap', {
           gap: { c: v3((XD + tx0) / 2, 5.92, 8.15), n: v3(0, 0, 1), hu: (tx0 - XD) / 2 - 0.12, hv: 0.72, u: v3(1, 0, 0) } // over the tall rack
@@ -11735,7 +11729,7 @@
         box(pa, v3(XW + 0.04, 1.45, 0 + 0.5 * k), v3(0.02, 0.25, 0.09), 'tcCrate', 0, 0, 0, seen);
       }
       for (let x = -15; x < 3; x += 6) sign(pa, v3(x + 3, 5.2, ZS - 0.014), 6, 0.6, 'n', 'tcKnit');
-      sign(pa, v3((3 + XD) / 2, 5.2, ZS - 0.014), XD - 3, 0.6, 'n', 'tcKnit'); // stops at the dip
+      sign(pa, v3((3 + 7.9) / 2, 5.2, ZS - 0.014), 7.9 - 3, 0.6, 'n', 'tcKnit'); // stops at the graphics door's white panel
       for (let x = -10; x < 2; x += 6) sign(pa, v3(x + 3, 3.55, ZN + 0.016), 6, 0.6, 's', 'tcKnit');
       // the glass offices, each made a room of its own (owner, 2026-12-08: "a few office rooms with nothing in them, what can we fill
       // them with to make them super ultra canadian?"): the Penalty Box, the Cabin, the Sugar Shack, the Curling Club; a name board over

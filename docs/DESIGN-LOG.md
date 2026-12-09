@@ -2367,3 +2367,6 @@ red end frames and teal beams, not the short blue rack the HD flight had suggest
 the dive gap over its top. TC More: the door is the graphics department, a clean room he does not fly, so it stays a shut door; bob: a large
 room missing from the flights may be why the plan kept trying to connect the red corridor through. Still open: the door at the back wall's west
 end is the best reading of the clip (it sits behind the rack's west bay).
+
+## 2026-12-09: the graphics door moves to the hall's corner, the cabinet goes
+bob: "there's no door in the dip, the door is on the corner of the wall opposite of the dip, and is the door to the graphics room. there's also a box in the way of the gap we will want to remove that." Read as: the door is on the hall's south wall at the corner just west of the dip, facing the hall (it matches the HD flight's frame at 5.7, -0.4 and TC More's photo: flammables rack, white wall, grey door, the dip to its right). The white panel and door moved there; the box was the Beige Cabinet in front of the dip, now removed. Open: whether "opposite" meant the wall facing the dip across the hall instead.
