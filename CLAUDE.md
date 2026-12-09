@@ -2773,4 +2773,11 @@ rack. `Rack Corner End` is gone; the goose moved to (-24.5, 2.2). K.W.A.D. spots
 wall at x -15.9 (gap `Kitchen Back Door`, "Through the Kitchen's Back Door"), the leaf swung in against the partition; the kitchen now
 runs z 7..19 (no wall at z 12), its north end a lunch table with a first-aid cabinet (the first aid room is gone). The bay-side green
 door at z 15.5 stays as the kitchen's other door.
+**The dip** (bob, 2026-12-09, with TC More's photo from the hall; the HD flight at ~2:21 and ~6:28): east of the south-wall teal rack a
+`White Block` (x 7.6..`XD` 9.6, z 5.5..7, full height; the grey Digital Department door drawn on it) and then the hall's south wall steps
+back into a recess open to the roof (x `XD`..XT, z ZS..10: no lintel, no office ceiling there, `Dip Wall`s above the office height, two
+joists); the passage still runs under its side walls. Inside: `Dip Rack` (short, blue, boxes on top) over wooden cubbies at the back,
+`Dip Tall Rack` on the east side, a beige cabinet, the red floor; the bin wall now only east of x 15. The open air over the short rack
+between the block and the tall rack is the gap `Dip Gap` ("Into the Dip"). The knit band and the lights on the south wall stop at the
+block. Shots `dip-*.png` in /mnt/project-files/tc-warehouse/.
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.

@@ -2319,3 +2319,12 @@ Re-flown on every labelled flight against the Split S branch: birdy's Rubik's Cu
 found 730 -> 735 of 1087, rejected calls still made 219 -> 218; nothing lost, no new wrong calls; camera bands low 154 -> 154,
 mid 273 -> 274, high 303 -> 307. Bench 96.6 %. Known: one of birdy's cubes is still also called a Roll just before it.
 A first version without the sky check turned 9 missed Power Rolls into Rubik's Cubes and cost 3 of RodFPV's Rolls: the sky check fixed both.
+
+## 2026-12-09: TC Warehouse, the dip in the south wall
+bob sent TC More's photo of the corner past the teal rack and the yellow flammables cabinets: "there's a 'dip' in the wall … which
+actually creates a nice gap and you can see tcmore dive through it". The HD flight shows it at ~2:21 and ~6:28: a white block runs up to
+the roof beside the rack, the grey Digital Department door in it, and east of it the wall steps back into a red-floored recess open to the
+joists, a short blue rack over wooden cubbies at its back and a tall blue rack on its east side. The game had a 7 m opening there under an
+office-height lintel. Built: the white block, the recess open to the roof, its racks and cabinet, and a named gap over the short rack
+("Into the Dip"). The dive itself was not found in the footage checked; the gap is placed where the photo shows open air.
+
