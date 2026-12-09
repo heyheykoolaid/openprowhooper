@@ -188,6 +188,7 @@ const OPT_TABS = [
   ['sound', 'Sound'],
   ['graphics', 'Graphics'],
   ['camera', 'Camera'],
+  ['osd', 'OSD'],
   ['hud', 'HUD & gameplay'],
   ['perf', 'Performance'],
   ['owner', 'Owner']
@@ -288,7 +289,32 @@ function openOptions() {
         )
       )}
       ${optRow('Video breakup', 'With Analog or HD: the picture breaks up far away or behind buildings, like a real video link.', optChk('optBreakup', LOOK.breakup, true), { chk: 1 })}
-      <p class="oNote">Camera tilt, field of view and showing the frame in FPV are in the Garage.</p>`,
+      ${optRow('Field of view', 'How wide the camera sees, side to side.', `<input type=range data-t="camFov" min=80 max=160 step=1 value="${tune.camFov}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camFov}°</b>`)}
+      ${optRow('Camera tilt', 'How far the camera points up.', `<input type=range data-t="camTilt" min=0 max=60 step=1 value="${tune.camTilt}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camTilt}°</b>`)}`,
+    osd: `<h3>OSD</h3>
+      ${optRow('Crosshair', '', optChk('osdCross', OSD.cross, true), { chk: 1 })}
+      ${optRow(
+        'Throttle',
+        '',
+        optSel(
+          'osdThrPos',
+          [
+            ['right', 'Bottom right'],
+            ['mid', 'Centre'],
+            ['off', 'Off']
+          ],
+          OSD.thr,
+          'right'
+        )
+      )}
+      ${optRow('Pitch angle', "The flight controller's pitch, nose up +.", optChk('osdPitch_', OSD.pitch, false), { chk: 1 })}
+      ${optRow('Roll angle', "The flight controller's roll, right +.", optChk('osdRoll_', OSD.roll, false), { chk: 1 })}
+      ${optRow('Speed', '', optChk('osdSpd_', OSD.spd, true), { chk: 1 })}
+      ${optRow('Altitude', '', optChk('osdAlt_', OSD.alt, true), { chk: 1 })}
+      ${optRow('Flight timer', '', optChk('osdTimer_', OSD.timer, true), { chk: 1 })}
+      ${optRow('Flight mode', '', optChk('osdMode_', OSD.mode, true), { chk: 1 })}
+      ${optRow('Battery', 'Only with battery life on.', optChk('osdBat_', OSD.bat, true), { chk: 1 })}
+      ${optRow('Font size', '', `<input id="osdSize" type=range min=70 max=160 step=5 value="${OSD.size}" data-def="100" oninput="this.nextElementSibling.textContent=this.value+'%'"><b class="gVal">${OSD.size}%</b>`)}`,
     hud: `<h3>HUD & gameplay</h3>
       ${optRow("Highlight today's K.W.A.D. objects", "A soft green cloud and the letter over the objects for today's A and D, until you take the letter.", optChk('optKwGlow', store.get('kwadGlow', true), true), { chk: 1 })}
       ${optRow('Show what counted while flying', 'Each over, under, gap and pole pass as the game logs it. Key: Z.', optChk('optPass', passUI.on, true), { chk: 1 })}
@@ -328,7 +354,7 @@ function openOptions() {
   $('#optBody').innerHTML = `<div class="opt">
     <nav class="optNav"><input id="optSearch" type="search" placeholder="Search settings" value="${esc(OPT.q)}" onkeydown="event.stopPropagation()">
       ${tabs.map(([k, l]) => `<button data-opttab="${k}" class="${OPT.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>
-    <div class="optMain">${tabs.map(([k]) => `<section data-ot="${k}" class="${OPT.tab === k ? '' : 'hide'}">${sec[k]}${['sound', 'graphics', 'camera', 'hud', 'perf'].includes(k) ? `<div class="oFoot"><button class="ghost" data-optdef="${k}">Back to defaults</button></div>` : ''}</section>`).join('')}</div>
+    <div class="optMain">${tabs.map(([k]) => `<section data-ot="${k}" class="${OPT.tab === k ? '' : 'hide'}">${sec[k]}${['sound', 'graphics', 'camera', 'osd', 'hud', 'perf'].includes(k) ? `<div class="oFoot"><button class="ghost" data-optdef="${k}">Back to defaults</button></div>` : ''}</section>`).join('')}</div>
   </div>`;
   if (OPT.q) optFilter();
   telRenderStatus();
@@ -423,6 +449,20 @@ document.addEventListener('change', e => {
     store.set('screenFx', PERF.fx);
   }
   if (e.target.id === 'optLook') lookSet(e.target.value);
+  {
+    const k = {
+      osdCross: 'cross',
+      osdPitch_: 'pitch',
+      osdRoll_: 'roll',
+      osdSpd_: 'spd',
+      osdAlt_: 'alt',
+      osdTimer_: 'timer',
+      osdMode_: 'mode',
+      osdBat_: 'bat'
+    }[e.target.id];
+    if (k) osdSet(k, e.target.checked);
+    if (e.target.id === 'osdThrPos') osdSet('thr', e.target.value);
+  }
   if (e.target.id === 'optBreakup') lookSet(null, e.target.checked);
   if (e.target.id === 'optDetW') {
     store.set('detWorker', e.target.checked);
@@ -451,6 +491,7 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'osdSize') osdSet('size', +e.target.value);
   if (e.target.id === 'optMusic') {
     music.el.volume = +e.target.value;
     store.set('musicVol', music.el.volume);

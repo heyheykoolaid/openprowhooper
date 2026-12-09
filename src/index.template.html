@@ -56,12 +56,14 @@ html, body { margin: 0; height: 100%; background: #0d0c0b; color: var(--ink); fo
 .ex.CLEAN, td.CLEAN, span.CLEAN { background: #39d353; color: #111; } .ex.SLOPPY, td.SLOPPY, span.SLOPPY { background: #ffd23a; color: #111; }
 .ex.BUMP, td.BUMP, span.BUMP { background: #ff9a2e; color: #111; } .ex.CRASH, td.CRASH, span.CRASH { background: var(--hot); color: #111; }
 /* OSD (betaflight-ish) */
-#osd { position: absolute; inset: 0; font-family: var(--mono); font-size: 17px; color: #fff; text-shadow: 0 0 2px #000, 1px 1px 0 #000; }
-#osd .o { position: absolute; }
-#osdV { left: 30px; bottom: 54px; } #osdA { left: 30px; bottom: 32px; } #osdMah { left: 110px; bottom: 32px; }
-#osdThr { right: 30px; bottom: 54px; } #osdSpd { right: 30px; bottom: 32px; } #osdAlt { right: 120px; bottom: 32px; } #osdTimer { right: 30px; bottom: 76px; }
-#osdState { left: 50%; top: 42%; transform: translateX(-50%); font-size: 22px; letter-spacing: 2px; }
-#cross { left: 50%; top: 50%; transform: translate(-50%,-50%); opacity: .7; font-size: 15px; }
+#osd { position: absolute; inset: 0; font-family: var(--mono); font-size: calc(17px * var(--osdS, 1)); color: #fff; text-shadow: 0 0 2px #000, 1px 1px 0 #000; }
+#osd .o { position: absolute; } #osd .o.oOff { display: none !important; }
+#osdV { left: 30px; bottom: calc(32px + 1.3em); } #osdA { left: 30px; bottom: 32px; } #osdMah { left: calc(30px + 4.7em); bottom: 32px; }
+#osdThr { right: 30px; bottom: calc(32px + 1.3em); } #osdSpd { right: 30px; bottom: 32px; } #osdAlt { right: calc(30px + 5.3em); bottom: 32px; } #osdTimer { right: 30px; bottom: calc(32px + 2.6em); }
+#osdThr.mid { right: auto; bottom: auto; left: 50%; top: calc(50% + 1.4em); transform: translateX(-50%); }
+#osdPitch { right: calc(50% + 3.4em); top: 50%; transform: translateY(-50%); } #osdRoll { left: calc(50% + 3.4em); top: 50%; transform: translateY(-50%); }
+#osdState { left: 50%; top: 42%; transform: translateX(-50%); font-size: calc(22px * var(--osdS, 1)); letter-spacing: 2px; }
+#cross { left: 50%; top: 50%; transform: translate(-50%,-50%); opacity: .7; font-size: calc(15px * var(--osdS, 1)); }
 #washMeter { left: 50%; bottom: 30px; transform: translateX(-50%); color: #ffd23a; opacity: 0; }
 .blink { animation: blink .5s steps(2) infinite; color: #ff6b5a; } @keyframes blink { 50% { opacity: .2 } }
 #perfHud { position: fixed; left: 8px; top: 8px; z-index: 60; pointer-events: none; padding: 6px 9px; background: rgba(8,8,10,.78); border-left: 3px solid var(--acid); font: 11px/1.45 var(--mono); color: #e9e6dc; max-width: 640px; } #perfHud .bad { color: #ff7a5c; }
@@ -726,7 +728,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <div id="rgHud" class="hide"><div id="rgTime"></div><div id="rgDelta"></div><div id="rgSub"></div><div id="rgSectors"></div><div id="rgMsg"></div><div id="rgBox"></div><div id="rgBat"></div><div id="rgArrow"></div><div id="rgLineMeter" class="hide" title="On the line"><div></div></div></div>
   <canvas id="stickView" width="260" height="120" title="Stick overlay (V)"></canvas>
   <div id="osd"><span class="o" id="cross">─ ┼ ─</span><span class="o" id="osdMode" title="Flight mode: 1 acro · 2 angle · 3 3D"></span><span class="o" id="osdV"></span><span class="o" id="osdA"></span><span class="o" id="osdMah"></span>
-    <span class="o" id="osdThr"></span><span class="o" id="osdSpd"></span><span class="o" id="osdAlt"></span><span class="o" id="osdTimer"></span><span class="o" id="osdState"></span><span class="o" id="washMeter">≋ PROPWASH ≋</span></div>
+    <span class="o" id="osdThr"></span><span class="o oOff" id="osdPitch"></span><span class="o oOff" id="osdRoll"></span><span class="o" id="osdSpd"></span><span class="o" id="osdAlt"></span><span class="o" id="osdTimer"></span><span class="o" id="osdState"></span><span class="o" id="washMeter">≋ PROPWASH ≋</span></div>
   <div id="breakdown" class="hide"><b>Score breakdown (TPW calculator rules)</b><table><thead><tr><th>Trick</th><th>Base</th><th>Exec</th><th>×Ex</th><th>×Rep</th><th>×B2B</th><th>×Obs</th><th>×TotW</th><th>×Streak</th><th>Net</th></tr></thead><tbody></tbody></table></div>
 </div>
 <div id="fps"></div><div id="perfHud" class="hide"></div>

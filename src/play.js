@@ -985,6 +985,60 @@ addEventListener('keydown', e => {
   store.set('passFeed', passUI.on);
   flash(`<b>WHAT COUNTED: ${passUI.on ? 'ON' : 'OFF'}</b><small>Z toggles the over / under / gap list</small>`, 'near');
 });
+// ---- OSD (bob, 2026-12-09, after RodFPV's asks): which OSD elements show, where the throttle sits, the font size, and the
+// flight controller's pitch / roll angle. Options → OSD; `store 'osd'`.
+const OSD_DEF = {
+  cross: true,
+  thr: 'right',
+  pitch: false,
+  roll: false,
+  spd: true,
+  alt: true,
+  timer: true,
+  mode: true,
+  bat: true,
+  size: 100
+};
+const OSD = Object.assign({}, OSD_DEF, store.get('osd', {}));
+OSD.dirty = true;
+function osdSet(k, v) {
+  OSD[k] = v;
+  const o = {};
+  for (const key of Object.keys(OSD_DEF)) o[key] = OSD[key];
+  store.set('osd', o);
+  OSD.dirty = true;
+  osdApply();
+}
+function osdApply() {
+  const box = $('#osd');
+  if (!box) return;
+  OSD.dirty = false;
+  box.style.setProperty('--osdS', Math.max(0.5, Math.min(2, (+OSD.size || 100) / 100)));
+  const off = (id, v) => {
+    const el = $(id);
+    if (el) el.classList.toggle('oOff', !v);
+  };
+  off('#cross', OSD.cross);
+  off('#osdThr', OSD.thr !== 'off');
+  $('#osdThr').classList.toggle('mid', OSD.thr === 'mid');
+  off('#osdPitch', OSD.pitch);
+  off('#osdRoll', OSD.roll);
+  off('#osdSpd', OSD.spd);
+  off('#osdAlt', OSD.alt);
+  off('#osdTimer', OSD.timer);
+  off('#osdMode', OSD.mode);
+  for (const id of ['#osdV', '#osdA', '#osdMah']) off(id, OSD.bat);
+}
+// the flight controller's attitude angles, Betaflight's way: pitch nose up +, ±90; roll right wing down +, ±180
+function osdAngles() {
+  const f = drone.fwd(),
+    u = drone.up(),
+    r = drone.right();
+  return {
+    pitch: (Math.asin(Math.max(-1, Math.min(1, f.y))) * 180) / Math.PI,
+    roll: (Math.atan2(-r.y, u.y) * 180) / Math.PI
+  };
+}
 function hud() {
   const s = params.stats;
   $('#score').textContent = score.total.toLocaleString();
@@ -1019,6 +1073,12 @@ function hud() {
   if (!drone.brownout) batWarn.dead = false;
   if (drone.soc > 0.5) batWarn.low = false;
   $('#osdThr').textContent = 'THR ' + Math.round(lastRC.thr * 100);
+  if (OSD.dirty) osdApply();
+  if (OSD.pitch || OSD.roll) {
+    const a = osdAngles();
+    if (OSD.pitch) $('#osdPitch').textContent = 'P ' + Math.round(a.pitch) + '°';
+    if (OSD.roll) $('#osdRoll').textContent = 'R ' + Math.round(a.roll) + '°';
+  }
   $('#osdSpd').textContent = Math.round(S.len(drone.vel) * 3.6) + 'kph';
   $('#osdAlt').textContent = drone.pos.y.toFixed(1) + 'm';
   const usingSwitch = inputCfg.mode !== 'keyboard' && prof() && !prof().arm.toggle && readPad();
