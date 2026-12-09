@@ -2751,4 +2751,11 @@ under the `Rack Doorway Shelf` to the `Doorway Post` and a white `Block Bump-out
 at the end of the bay's east wall. Behind it is the bay itself, open to the roof, with the AED, a window and the eye wash on the east wall before
 the green kitchen door. Tubes lie front to back (`tube` vis `axis: 'z'`), gap `Rack Corner End` (x -31..-29.5) replaces `Behind the Rack`; the
 Christmas tree moved to z -0.6. **Cleaned up** (bob, same day): the passage runs to x -21.7 (bump-out 0.7 m), the plywood post is a flush facing on the bump-out, the bear and wreath sit centred on it, and the SORTIE · EXIT sign that floated where the old bump-out stood is over the green kitchen door.
+**The rack corner, placed a fourth time** (2026-12-09: TC More circled its spot on the plan, the hall just north of the kitchen; the HD
+flight flies through it east and west there; **this supersedes the placement across the bay's mouth above**): the rack runs NORTH-SOUTH,
+its front (boards, tubes) on x -21 facing the bay and grey mat, its back to the open hall, uprights at z 5.5 / 3.4 / 1.3 / -0.8; the
+passage z 5.5..7 at its south end under `Corner Rack Shelf Doorway`, flown east-west, the plywood facing on the hall's south wall; built
+in a local frame and turned by `place` (π/2). The bear poster, fire sign and wreath are on the bay's east wall in line with the rack's
+front (that wall now starts at z 7; no bump-out), the AED, eye wash, a window and a shut green door on the hall's south wall behind the
+rack. `Rack Corner End` is gone; the goose moved to (-24.5, 2.2). K.W.A.D. spots unchanged (kwadspots 3/3).
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.

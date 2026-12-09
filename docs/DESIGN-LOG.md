@@ -2271,3 +2271,9 @@ bob, MoPenguinz; lost a Juicy Flick of birdy's and a Powerloop of toasty's; new 
 Still missed on birdy's: a cube flown as roll and flip at the same instant (one 460 roll inside a 500 flip), one whose flip in and out are
 one 580 pitch token with the roll in its middle, one that ended in a crash, one still read as Stellar Eject Roll, and the "Double Roll"
 (two full rolls in opposite directions: not a Double Roll by the book).
+## 2026-12-09: TC Warehouse rack corner, fourth place (TC More via bob)
+TC More circled where "the arch" is on the draft-4 plan: the hall just north of the kitchen, where the grey-mat bay meets it. The HD
+flight's camera track agrees (frames 166-178 fly west through the brown doorway at x ~-19.5, z ~7 into the grey mat; 1894-1902 fly east
+through it with the rack's boards on the north side; 1330-1342 fly north up the mat with the rack on the right). The rack now runs
+north-south on x -21 facing the bay, the passage at its south end against the hall's south wall; behind it the AED, window and a green
+door (Air75 1:15-1:16). Open: whether the green door behind the rack is the kitchen's (the map keeps the kitchen door in the bay too).
