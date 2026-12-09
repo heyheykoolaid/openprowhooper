@@ -2474,3 +2474,10 @@ practice tool into a noisy social platform.")
 
 **Open (owner)**: which of these to pick up first. A first read of the gaps that cost least: a post-run summary with confidence and a
 louder score reveal, a rotating Trick of the Week, the "My tricks" list, and weekly events built on the boards that exist.
+- **Same day, a mockup** (bob: "2 and 5 would go together best … what would the UI look like?"; the image is in the project's files,
+  roadmap/my-tricks-mockup.png, not in the repo): one screen, **Training ▸ → ★ My tricks**, with the practice list on the left (a medal
+  per trick, a bar to the next one, the share of calls graded clean, this week's count) and **My dashboard** on the right (best score,
+  best streak, most improved trick, average of the last 10 and 30, K.W.A.D. completions, a chart of the last 30 sessions, recent sessions).
+  A star on every Tricktionary row adds a trick; a new medal gets a call-out in flight. Proposed counting: calls the game graded CLEAN, any
+  mode, official maps; Bronze 5, Silver 15, Gold 30, then a level every 25. The dashboard reads a small per-run record kept in the browser
+  (no trace), not the Review Hub's 12 kept runs. Open: the medal steps, whether a pilot's yes is needed, Sessions only or Free Fly too.
