@@ -292,6 +292,7 @@ function openOptions() {
       ${optRow('Field of view', 'How wide the camera sees, side to side.', `<input type=range data-t="camFov" min=80 max=160 step=1 value="${tune.camFov}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camFov}°</b>`)}
       ${optRow('Camera tilt', 'How far the camera points up.', `<input type=range data-t="camTilt" min=0 max=60 step=1 value="${tune.camTilt}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camTilt}°</b>`)}`,
     osd: `<h3>OSD</h3>
+      ${osdPrevHtml()}
       ${optRow('Crosshair', '', optChk('osdCross', OSD.cross, true), { chk: 1 })}
       ${optRow(
         'Throttle',
@@ -357,9 +358,11 @@ function openOptions() {
     <div class="optMain">${tabs.map(([k]) => `<section data-ot="${k}" class="${OPT.tab === k ? '' : 'hide'}">${sec[k]}${['sound', 'graphics', 'camera', 'osd', 'hud', 'perf'].includes(k) ? `<div class="oFoot"><button class="ghost" data-optdef="${k}">Back to defaults</button></div>` : ''}</section>`).join('')}</div>
   </div>`;
   if (OPT.q) optFilter();
+  osdPrevFit();
   telRenderStatus();
 }
 function optFilter() {
+  setTimeout(osdPrevFit, 0);
   const q = OPT.q.trim().toLowerCase(),
     main = $('#optionsScreen .optMain');
   if (!main) return;
@@ -395,8 +398,10 @@ document.addEventListener('click', e => {
     if (s) s.value = '';
     for (const b of document.querySelectorAll('#optionsScreen [data-opttab]')) b.classList.toggle('on', b === t);
     optFilter();
+    osdPrevFit();
     return;
   }
+  if (t.dataset.optdef === 'osd') osdSet('pos', {});
   // back to defaults: set each control in that tab to its data-def and let the ordinary handlers apply it
   for (const el of document.querySelectorAll(`#optionsScreen section[data-ot="${t.dataset.optdef}"] [data-def]`)) {
     const d = el.dataset.def;
@@ -461,7 +466,10 @@ document.addEventListener('change', e => {
       osdBat_: 'bat'
     }[e.target.id];
     if (k) osdSet(k, e.target.checked);
-    if (e.target.id === 'osdThrPos') osdSet('thr', e.target.value);
+    if (e.target.id === 'osdThrPos') {
+      delete OSD.pos.osdThr;
+      osdSet('thr', e.target.value);
+    }
   }
   if (e.target.id === 'optBreakup') lookSet(null, e.target.checked);
   if (e.target.id === 'optDetW') {

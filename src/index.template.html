@@ -58,12 +58,15 @@ html, body { margin: 0; height: 100%; background: #0d0c0b; color: var(--ink); fo
 /* OSD (betaflight-ish) */
 #osd { position: absolute; inset: 0; font-family: var(--mono); font-size: calc(17px * var(--osdS, 1)); color: #fff; text-shadow: 0 0 2px #000, 1px 1px 0 #000; }
 #osd .o { position: absolute; } #osd .o.oOff { display: none !important; }
-#osdV { left: 30px; bottom: calc(32px + 1.3em); } #osdA { left: 30px; bottom: 32px; } #osdMah { left: calc(30px + 4.7em); bottom: 32px; }
-#osdThr { right: 30px; bottom: calc(32px + 1.3em); } #osdSpd { right: 30px; bottom: 32px; } #osdAlt { right: calc(30px + 5.3em); bottom: 32px; } #osdTimer { right: 30px; bottom: calc(32px + 2.6em); }
-#osdThr.mid { right: auto; bottom: auto; left: 50%; top: calc(50% + 1.4em); transform: translateX(-50%); }
-#osdPitch { right: calc(50% + 3.4em); top: 50%; transform: translateY(-50%); } #osdRoll { left: calc(50% + 3.4em); top: 50%; transform: translateY(-50%); }
-#osdState { left: 50%; top: 42%; transform: translateX(-50%); font-size: calc(22px * var(--osdS, 1)); letter-spacing: 2px; }
-#cross { left: 50%; top: 50%; transform: translate(-50%,-50%); opacity: .7; font-size: calc(15px * var(--osdS, 1)); }
+#osdV, .osdRep [data-o="osdV"] { left: 30px; bottom: calc(32px + 1.3em); } #osdA, .osdRep [data-o="osdA"] { left: 30px; bottom: 32px; } #osdMah, .osdRep [data-o="osdMah"] { left: calc(30px + 4.7em); bottom: 32px; }
+#osdThr, .osdRep [data-o="osdThr"] { right: 30px; bottom: calc(32px + 1.3em); } #osdSpd, .osdRep [data-o="osdSpd"] { right: 30px; bottom: 32px; } #osdAlt, .osdRep [data-o="osdAlt"] { right: calc(30px + 5.3em); bottom: 32px; } #osdTimer, .osdRep [data-o="osdTimer"] { right: 30px; bottom: calc(32px + 2.6em); }
+#osdThr.mid, .osdRep [data-o="osdThr"].mid { right: auto; bottom: auto; left: 50%; top: calc(50% + 1.4em); transform: translateX(-50%); }
+#osdPitch, .osdRep [data-o="osdPitch"] { right: calc(50% + 3.4em); top: 50%; transform: translateY(-50%); } #osdRoll, .osdRep [data-o="osdRoll"] { left: calc(50% + 3.4em); top: 50%; transform: translateY(-50%); }
+#osdState, .osdRep [data-o="osdState"] { left: 50%; top: 42%; transform: translateX(-50%); font-size: calc(22px * var(--osdS, 1)); letter-spacing: 2px; }
+#cross, .osdRep [data-o="cross"] { left: 50%; top: 50%; transform: translate(-50%,-50%); opacity: .7; font-size: calc(15px * var(--osdS, 1)); }
+.osdRep { position: absolute; left: 0; top: 0; transform-origin: 0 0; font-family: var(--mono); font-size: calc(17px * var(--osdS, 1)); color: #fff; text-shadow: 0 0 2px #000, 1px 1px 0 #000; background: linear-gradient(180deg, #4d6f93 0%, #9fb6c9 49.6%, #fff3 49.8%, #4b5a3c 50.2%, #2c3524 100%); user-select: none; touch-action: none; }
+.osdRep .o { position: absolute; cursor: grab; padding: 2px 4px; border-radius: 4px; white-space: nowrap; } .osdRep .o:hover, .osdRep .o.drag { outline: 2px dashed #ffd25a; background: #0005; } .osdRep .o.drag { cursor: grabbing; } .osdRep .o.oOff { display: none; }
+.osdPrevWrap { position: relative; margin: 6px 14px 14px; border-radius: 8px; overflow: hidden; border: 1px solid #ffffff22; } .osdPrevBar { display: flex; gap: 10px; align-items: center; margin: 0 14px 6px; color: #b9b2a5; font-size: 13px; } .osdPrevBar button { margin-left: auto; }
 #washMeter { left: 50%; bottom: 30px; transform: translateX(-50%); color: #ffd23a; opacity: 0; }
 .blink { animation: blink .5s steps(2) infinite; color: #ff6b5a; } @keyframes blink { 50% { opacity: .2 } }
 #perfHud { position: fixed; left: 8px; top: 8px; z-index: 60; pointer-events: none; padding: 6px 9px; background: rgba(8,8,10,.78); border-left: 3px solid var(--acid); font: 11px/1.45 var(--mono); color: #e9e6dc; max-width: 640px; } #perfHud .bad { color: #ff7a5c; }

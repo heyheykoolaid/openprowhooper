@@ -997,10 +997,27 @@ const OSD_DEF = {
   timer: true,
   mode: true,
   bat: true,
-  size: 100
+  size: 100,
+  pos: {}
 };
+// `pos` { element id: [x, y] }: where the pilot dragged it in the preview, its centre as a share of the screen (absent = its usual place)
 const OSD = Object.assign({}, OSD_DEF, store.get('osd', {}));
+OSD.pos = Object.assign({}, OSD.pos && typeof OSD.pos === 'object' ? OSD.pos : {});
 OSD.dirty = true;
+// what the preview shows, in the game's own element ids; osdState and the prop wash meter come and go, so they stay where they are
+const OSD_EL = [
+  ['cross', '─ ┼ ─'],
+  ['osdMode', 'ACRO'],
+  ['osdV', '4.12V'],
+  ['osdA', '3.4A'],
+  ['osdMah', '96mAh 68%'],
+  ['osdThr', 'THR 42'],
+  ['osdPitch', 'P -12°'],
+  ['osdRoll', 'R 8°'],
+  ['osdSpd', '34kph'],
+  ['osdAlt', '2.4m'],
+  ['osdTimer', '1:23']
+];
 function osdSet(k, v) {
   OSD[k] = v;
   const o = {};
@@ -1009,26 +1026,92 @@ function osdSet(k, v) {
   OSD.dirty = true;
   osdApply();
 }
-function osdApply() {
-  const box = $('#osd');
-  if (!box) return;
-  OSD.dirty = false;
-  box.style.setProperty('--osdS', Math.max(0.5, Math.min(2, (+OSD.size || 100) / 100)));
-  const off = (id, v) => {
-    const el = $(id);
-    if (el) el.classList.toggle('oOff', !v);
-  };
-  off('#cross', OSD.cross);
-  off('#osdThr', OSD.thr !== 'off');
-  $('#osdThr').classList.toggle('mid', OSD.thr === 'mid');
-  off('#osdPitch', OSD.pitch);
-  off('#osdRoll', OSD.roll);
-  off('#osdSpd', OSD.spd);
-  off('#osdAlt', OSD.alt);
-  off('#osdTimer', OSD.timer);
-  off('#osdMode', OSD.mode);
-  for (const id of ['#osdV', '#osdA', '#osdMah']) off(id, OSD.bat);
+function osdOn(id) {
+  if (id === 'cross') return OSD.cross;
+  if (id === 'osdThr') return OSD.thr !== 'off';
+  if (id === 'osdPitch') return OSD.pitch;
+  if (id === 'osdRoll') return OSD.roll;
+  if (id === 'osdSpd') return OSD.spd;
+  if (id === 'osdAlt') return OSD.alt;
+  if (id === 'osdTimer') return OSD.timer;
+  if (id === 'osdMode') return OSD.mode;
+  return OSD.bat;
 }
+function osdPlace(el, id) {
+  const p = OSD.pos[id];
+  const st = el.style;
+  if (Array.isArray(p) && p.length === 2 && isFinite(p[0]) && isFinite(p[1])) {
+    st.left = (Math.max(0, Math.min(1, p[0])) * 100).toFixed(2) + '%';
+    st.top = (Math.max(0, Math.min(1, p[1])) * 100).toFixed(2) + '%';
+    st.right = 'auto';
+    st.bottom = 'auto';
+    st.transform = 'translate(-50%,-50%)';
+  } else st.left = st.top = st.right = st.bottom = st.transform = '';
+}
+function osdApply() {
+  const S = Math.max(0.5, Math.min(2, (+OSD.size || 100) / 100));
+  const box = $('#osd'),
+    rep = $('#osdPrev');
+  if (box) OSD.dirty = false;
+  for (const b of [box, rep]) if (b) b.style.setProperty('--osdS', S);
+  for (const [id] of OSD_EL) {
+    const els = [box && box.querySelector('#' + id), rep && rep.querySelector(`[data-o="${id}"]`)];
+    for (const el of els) {
+      if (!el) continue;
+      el.classList.toggle('oOff', !osdOn(id));
+      if (id === 'osdThr') el.classList.toggle('mid', OSD.thr === 'mid');
+      osdPlace(el, id);
+    }
+  }
+}
+// ---- the OSD preview in Options → OSD: the same elements on a stand-in screen the shape of the window, drag one to move it
+function osdPrevHtml() {
+  return `<div class="osdPrevBar"><span>Drag to move</span><button class="ghost" id="osdReset">Reset layout</button></div>
+    <div class="osdPrevWrap"><div id="osdPrev" class="osdRep">${OSD_EL.map(([id, t]) => `<span class="o" data-o="${id}">${t}</span>`).join('')}</div></div>`;
+}
+function osdPrevFit() {
+  const rep = $('#osdPrev');
+  if (!rep) return;
+  const wrap = rep.parentElement,
+    W = innerWidth,
+    H = innerHeight,
+    k = (wrap.clientWidth || 520) / W;
+  rep.style.width = W + 'px';
+  rep.style.height = H + 'px';
+  rep.style.transform = `scale(${k})`;
+  wrap.style.height = Math.round(H * k) + 'px';
+  osdApply();
+}
+const OSD_DRAG = {};
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('#osdPrev [data-o]');
+  if (!el) return;
+  e.preventDefault();
+  const r = el.getBoundingClientRect();
+  Object.assign(OSD_DRAG, { el, id: el.dataset.o, dx: e.clientX - (r.left + r.width / 2), dy: e.clientY - (r.top + r.height / 2) });
+  el.classList.add('drag');
+  try {
+    el.setPointerCapture(e.pointerId);
+  } catch (_) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!OSD_DRAG.el) return;
+  const rr = $('#osdPrev').getBoundingClientRect();
+  const x = Math.max(0.02, Math.min(0.98, (e.clientX - OSD_DRAG.dx - rr.left) / rr.width)),
+    y = Math.max(0.02, Math.min(0.98, (e.clientY - OSD_DRAG.dy - rr.top) / rr.height));
+  OSD.pos[OSD_DRAG.id] = [+x.toFixed(4), +y.toFixed(4)];
+  osdPlace(OSD_DRAG.el, OSD_DRAG.id);
+});
+document.addEventListener('pointerup', () => {
+  if (!OSD_DRAG.el) return;
+  OSD_DRAG.el.classList.remove('drag');
+  OSD_DRAG.el = null;
+  osdSet('pos', OSD.pos);
+});
+document.addEventListener('click', e => {
+  if (e.target.id === 'osdReset') osdSet('pos', {});
+});
+addEventListener('resize', osdPrevFit);
 // the flight controller's attitude angles, Betaflight's way: pitch nose up +, ±90; roll right wing down +, ±180
 function osdAngles() {
   const f = drone.fwd(),
@@ -1457,7 +1540,7 @@ function frame(now) {
   let tPh = 0,
     tDe = 0,
     tR = 0;
-  if (pf) (renderer.info.autoReset = false), renderer.info.reset();
+  if (pf) ((renderer.info.autoReset = false), renderer.info.reset());
   if (mode === 'fly') {
     const rc = getRC(dt);
     lastRC = rc;

@@ -2036,6 +2036,8 @@ altitude, timer, flight mode, battery, font size 70-160 % (`--osdS` on `#osd`; t
 `store 'osd'`; a hidden element gets `oOff` (the battery's own `hide` stays separate). Options → Camera has field of view and tilt too
 (`data-t`, saved by menus.js like the Garage's).
 
+**A live preview to drag** (bob, same day: "see a preview of the osd … move the elements around on the preview (which would then change it in game as well)"; `OSD_EL`, `osdPrevHtml`, `osdPrevFit`, `osdPlace` in play.js): the OSD tab opens with a stand-in screen the shape of the window (`#osdPrev`, class `osdRep`, scaled down; the CSS rules apply to both by `.osdRep [data-o=…]`) showing the enabled elements with sample text; dragging one stores its centre as a share of the screen in `OSD.pos` (`store 'osd'.pos`), and the game's `#osd` places it there too (inline left / top, translate -50 %). Reset layout, Back to defaults and a new throttle position clear it. osdState and the prop wash meter are not in it.
+
 ## Map codes (Map Editor: "Copy map code" / "Paste map code"; tools/mapcode.js)
 A layout as one line: `PWMAP1-<map>-<deflated JSON, base64url>` (a few hundred characters for ordinary edits). Pasting one
 goes through `meClean` like a layout file (known fields, clamped numbers, library assets only) into the personal layout,

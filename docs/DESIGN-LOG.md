@@ -13,6 +13,9 @@ angle (Betaflight's sense: nose up +, right wing down +; off by default), speed,
 70-160 %. Options → Camera now has field of view and camera tilt (they were only in the Garage). **Open**: whether to let pilots drag
 OSD elements anywhere, as Betaflight does.
 
+
+**Later the same day: a live preview to drag** (bob: "see a preview of the osd when you enable the options … move the elements around on the preview (which would then change it in game as well)"). The OSD tab opens with the OSD drawn on a stand-in screen the shape of the window; each element can be dragged, and the game shows it in the same place (stored as a share of the screen, so it holds at any window size). Reset layout puts them back. Decided: the status line (DISARMED, CRASHED) and the prop wash meter stay where they are.
+
 ## 2026-11-29
 
 ### Koolaid School Haunt: three corrections after flying the third build (owner, 2026-11-29)
