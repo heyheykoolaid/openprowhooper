@@ -10554,8 +10554,9 @@
         box(post, v3(PX1 + 0.006, TOP / 2, (FZ + BZ) / 2), v3(0.006, TOP / 2, (BZ - FZ) / 2), 'tcOSB', 0, 0, 0, dec);
         // the rack's end panel: the passage's north side
         box(rk, v3(PX0 - 0.06, 0.94, (FZ + BZ) / 2), v3(0.012, 0.94, (BZ - FZ) / 2 - 0.06), 'tcOSB', 0, 0, 0, trim);
+        // bob, 2026-12-09: "this spot should be known as the barani door … you have to barani this 'doorway'": K.W.A.D. D here
         const sh = slabOU(
-          'Corner Rack Shelf Doorway',
+          'Barani Door',
           v3((PX0 + 0.1 + PX1 + 0.012) / 2, TOP - 0.04, (FZ + BZ) / 2),
           v3((PX0 - PX1 + 0.088) / 2, 0.04, (BZ - FZ) / 2 + 0.02),
           'tcSteel'
@@ -10563,7 +10564,7 @@
         sh.obstacle.floor = 0;
         for (const z of [FZ + 0.04, BZ - 0.06])
           box(rk, v3((PX0 + 0.1 + PX1 + 0.012) / 2, TOP - 0.09, z), v3((PX0 - PX1 + 0.088) / 2, 0.07, 0.04), 'tcRackRed', 0, 0, 0, trim);
-        O('Rack Corner Doorway', 'gap', {
+        O('Barani Door Opening', 'gap', {
           gap: {
             c: v3((PX0 - 0.08 + PX1) / 2, (TOP - 0.14) / 2, FZ + 0.05),
             n: v3(0, 0, -1),

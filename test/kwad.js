@@ -8,7 +8,7 @@ const str = k => `${k.K.trick}|${k.W.trick}|${k.A.trick}@${k.A.obj}|${k.D.trick}
 { let bad = 0, same = 0; const seen = {};
   for (const m of maps) { seen[m] = new Set(); for (const d of days) { const k = S.dailyKwad(m, d), T = S.KWAD_SPOTS[m];
     if (str(k) !== str(S.dailyKwad(m, d))) same++; seen[m].add(str(k));
-    if (!S.KWAD_K.includes(k.K.trick) || !S.KWAD_W.includes(k.W.trick) || !S.KWAD_A.includes(k.A.trick) || !S.KWAD_D.includes(k.D.trick) || !(k.A.obj in T) || !(k.D.obj in T) || T[k.A.obj].includes(k.A.trick) || T[k.D.obj].includes(k.D.trick) || (Object.keys(T).length > 1 && k.A.obj === k.D.obj)) { bad++; console.log('  ✗', m, d, str(k)); } } }
+    if (!S.KWAD_K.includes(k.K.trick) || !S.KWAD_W.includes(k.W.trick) || !S.KWAD_A.includes(k.A.trick) || !(S.KWAD_FIXED[m] && S.KWAD_FIXED[m].D ? k.D.trick === S.KWAD_FIXED[m].D.trick && k.D.obj === S.KWAD_FIXED[m].D.obj : S.KWAD_D.includes(k.D.trick) && k.D.obj in T && !T[k.D.obj].includes(k.D.trick)) || !(k.A.obj in T) || T[k.A.obj].includes(k.A.trick) || (Object.keys(T).length > 1 && k.A.obj === k.D.obj)) { bad++; console.log('  ✗', m, d, str(k)); } } }
   check('every day of a month, on every map: tricks from the pools, on that map\'s own objects, A and D on different ones', !bad && !same, `${maps.length} maps × ${days.length} days`);
   check('the set changes from day to day and differs between maps', maps.every(m => seen[m].size >= 20) && str(S.dailyKwad('moose', days[0])) !== str(S.dailyKwad('warehouse', days[0])), maps.map(m => m + ' ' + seen[m].size).join(', '));
   const only = S.dailyKwad('moose', days[0], o => o === 'Swing Set');
@@ -20,6 +20,8 @@ const str = k => `${k.K.trick}|${k.W.trick}|${k.A.trick}@${k.A.obj}|${k.D.trick}
   check('the book\'s fixed tricks do not count on a daily set; all four letters = 4 × 250 + 2000', f.kwadHit === 'K' && g.kwadHit === 'W' && h.kwadHit === 'D' && k.kwadBonus === 3000 && k.total - t0 === h.net + 2250, `bonus ${k.kwadBonus}`);
   const old = new S.ScoreKeeper(), o1 = old.add({ name: 'Half Matty', exec: 'CLEAN' }), o2 = old.add({ name: 'Flip', exec: 'CLEAN' });
   check('with no daily set the calculator\'s K.W.A.D. is unchanged', o1.kwadHit === 'K' && !o2.kwadHit && old.kwadBonus === 250); }
+{ const k = S.dailyKwad('tcwarehouse', '2026-12-09'), w = S.MAPS.tcwarehouse.build();
+  check('TC Warehouse: D is always a Barani through the Barani Door, which is an over/under there', k.D.trick === 'Barani' && k.D.obj === 'Barani Door' && w.objs.some(o => o.name === 'Barani Door' && o.obstacle) && S.dailyKwad('tcwarehouse', '2026-12-09', o => o !== 'Barani Door').D.obj !== 'Barani Door'); }
 // the table itself: every object is on its map, and the bot's flight of a pool trick there is called on it
 { let got = 0, tot = 0, gone = 0; const miss = [];
   for (const m of maps) { const w = S.MAPS[m].build(), T = S.KWAD_SPOTS[m]; let i = 0;

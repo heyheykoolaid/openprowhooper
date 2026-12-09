@@ -2769,6 +2769,12 @@ passage z 5.5..7 at its south end under `Corner Rack Shelf Doorway`, flown east-
 in a local frame and turned by `place` (π/2). The bear poster, fire sign and wreath are on the bay's east wall in line with the rack's
 front (that wall now starts at z 7; no bump-out), the AED, eye wash, a window and a shut green door on the hall's south wall behind the
 rack. `Rack Corner End` is gone; the goose moved to (-24.5, 2.2). K.W.A.D. spots unchanged (kwadspots 3/3).
+**The Barani Door** (bob, 2026-12-09: "this spot should be known as the barani door, and should be where kwad objective D is, you have
+to barani this 'doorway'"): the rack corner doorway's over/under is `Barani Door` (was `Corner Rack Shelf Doorway`), its gap `Barani Door
+Opening` ("Through the Barani Door"). **K.W.A.D. D on TC Warehouse is always a Barani on it** (`KWAD_FIXED` in sim.js; A still picks from
+`KWAD_SPOTS`, the shelf no longer counts for `Corner Rack Shelf`). The bot's Barani is called there 5 of 6 seeds but its loop tops out at 2.7 m and
+clips the stack on the shelf, so the clearance comes from a free-space scan instead: the hall east and the bay west are open, the stack tops
+out ~4 m and the space above it is clear to ~6.4 m (the girder at x -23 and the joists).
 **The kitchen's back door** (bob, 2026-12-09: the green door behind the rack is the kitchen's): a real opening in the hall's south
 wall at x -15.9 (gap `Kitchen Back Door`, "Through the Kitchen's Back Door"), the leaf swung in against the partition; the kitchen now
 runs z 7..19 (no wall at z 12), its north end a lunch table with a first-aid cabinet (the first aid room is gone). The bay-side green

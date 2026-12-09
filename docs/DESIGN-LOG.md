@@ -2332,3 +2332,9 @@ office-height lintel. Built: the white block, the recess open to the roof, its r
 
 ## 2026-12-09: the dip's angled side
 bob outlined TC More's photo: the dip's east side slants forward to the hall, the short rack stands in front of its back wall so there is open air behind it (the dive), and the tall rack runs out into the hall in front of the slant. Built that way. Open: from the hall the game's arrangement is a mirror of the photo and the HD flight (~2:18-2:22: the flammables rack left of the block, the dip right, the long hall to the left). Asked bob whether to mirror this stretch of wall (or whether the whole map is flipped).
+
+## 2026-12-09: the Barani Door
+bob: the rack corner doorway with the tubes on top "should be known as the barani door, and should be where kwad objective D is, you have to
+barani this 'doorway'". Decided: renamed (over/under `Barani Door`, gap "Through the Barani Door"); TC Warehouse's daily D is fixed as a Barani
+on it every day (`KWAD_FIXED`), A still varies. Room to loop: a free-space scan round the doorway (hall east, bay west, ~2.5 m clear over the
+stack under the roof); the bot's own Barani there is too small to prove it. Open: whether bob wants the D points or pool changed elsewhere.

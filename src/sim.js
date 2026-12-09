@@ -9321,6 +9321,10 @@
     'murderdome': { 'Blood Oath Gantry': [], 'Witness Me Finish': [], 'Ring Truss': [] },
     'haunt': { 'Swing Set': [], 'Pink Bridge': [], 'Overhead Beam': [], 'Track Beam': [], 'Pink Ring': [], 'Tower Roof': [] }
   };
+  // a letter fixed on a map, every day (bob, 2026-12-09: the rack corner doorway with the tubes on top "should be known as the barani
+  // door, and should be where kwad objective D is, you have to barani this 'doorway'"). Not checked by the bot (its Barani loops too
+  // small there and clips the stack on the shelf); a pilot has the room: open hall east, the bay west, 2.5 m clear over the stack.
+  const KWAD_FIXED = { 'tcwarehouse': { D: { trick: 'Barani', obj: 'Barani Door' } } };
   function dailyKwad(map, day, has) {
     const T = KWAD_SPOTS[map];
     if (!T || !/^\d{4}-\d\d-\d\d$/.test(String(day))) return null;
@@ -9348,7 +9352,9 @@
       oD = rest.length ? pick(rest) : oA,
       okD = KWAD_D.filter(t => !T[oD].includes(t)),
       D = pick(okD.length ? okD : KWAD_D);
-    return { day, map, K: { trick: K }, W: { trick: Wt }, A: { trick: A, obj: oA }, D: { trick: D, obj: oD } };
+    const fD = (KWAD_FIXED[map] || {}).D,
+      dD = fD && (!has || has(fD.obj)) ? { trick: fD.trick, obj: fD.obj } : { trick: D, obj: oD };
+    return { day, map, K: { trick: K }, W: { trick: Wt }, A: { trick: A, obj: oA }, D: dD };
   }
   // Owner's chain bonuses (2026-11-20, not in the TPW calculator; kept apart from the trick score like K.W.A.D.): every 5th of the
   // same trick in a row in one combo is a set: INFINITY LOOPS for Powerloops, BIG BEN for Matty Flips, worth 2000 × the set's
@@ -9405,7 +9411,8 @@
     'Back Office Door': 'Into the Back Office',
     'Dark Room Door': 'Into the Dark Room',
     'Grey Hall Door': 'Into the Grey Hall',
-    'Rack Corner Doorway': 'Through the Rack Corner Doorway',
+    'Barani Door': 'Through the Barani Door',
+    'Rack Corner Doorway': 'Through the Barani Door',
     'Dip Gap': 'Into the Dip',
     'Rack Corner End': 'Round the End of the Rack',
     'Lobby Cube Low': 'Through the Lobby Cube',
@@ -10684,6 +10691,7 @@
     KWAD_W,
     KWAD_A,
     KWAD_D,
+    KWAD_FIXED,
     dailyKwad,
     importDiff,
     trickPoints,
