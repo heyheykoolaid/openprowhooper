@@ -10091,6 +10091,7 @@
       ZC1 = 16.5,
       XR = 20, // the showroom's west wall
       XD = 9.6, // the dip: the white block's east face, where the hall's south wall steps back
+      DX = 12.8, // where the dip's back wall turns forward on a slant to the hall's south wall at XT
       TC_COLS = [
         [-11, -16],
         [-11, -4],
@@ -10112,6 +10113,7 @@
     wallRun('Office West Wall', 'z', XK + T / 2, ZB + T, ZO + T, OW, 'tcWall', v3(-1, 0, 0));
     // the hall's south wall: the offices behind it, a door into the cubicles, and the dip (TC More's photo, 2026-12-09): east of a
     // white block the wall steps back into a red-floored recess open to the roof (x `XD`..XT, z ZS..10), the passage under it
+    const dipZ = x => 10 + T / 2 - ((x - DX) * (10 - ZS)) / (XT + T / 2 - DX); // the slant's z at x
     wallRun('Hall South Wall', 'x', ZS + T / 2, XK + T, XT, H, 'tcWall', v3(0, 0, -1), [
       [-15.9, 0.9, 2.03, 'Kitchen Back Door'],
       [0, 0.9, 2.03, 'Office Door'],
@@ -10119,8 +10121,32 @@
     ]);
     // the dip's own walls above the office ceiling (the passage runs on under them, west to the cubicles and east behind the print room)
     wallRun('Dip Wall', 'z', XD - T / 2, ZS + T, 10, H, 'tcWall', v3(1, 0, 0), [[(ZS + T + 10) / 2, 10 - ZS - T, OW]]);
-    wallRun('Dip Wall', 'z', XT + T / 2, ZS + T, 10, H, 'tcWall', v3(-1, 0, 0), [[(ZS + T + 10) / 2, 10 - ZS - T, OW]]);
-    wallRun('Dip Wall', 'x', 10 + T / 2, XD, XT, H, 'tcWall', v3(0, 0, -1), [[(XD + XT) / 2, XT - XD, OW]]);
+    // bob, 2026-12-09, outlining TC More's photo: the dip's back runs straight from the block to x `DX`, then its east side angles
+    // forward to the hall's south wall at the saw room wall (no straight east side); the tall rack stands in front of the slant
+    wallRun('Dip Wall', 'x', 10 + T / 2, XD, DX, H, 'tcWall', v3(0, 0, -1), [[(XD + DX) / 2, DX - XD, OW]]);
+    {
+      const dw = O('Dip Wall', 'wall', { wallNormal: v3(-0.787, 0, -0.617) }),
+        ax = DX,
+        az = 10 + T / 2,
+        bx = XT + T / 2,
+        bz = ZS + T / 2;
+      const len = Math.hypot(bx - ax, bz - az);
+      box(
+        dw,
+        v3((ax + bx) / 2, (OW + H) / 2, (az + bz) / 2),
+        v3(len / 2 + T / 2, (H - OW) / 2, T / 2),
+        'tcWall',
+        Math.atan2(az - bz, bx - ax)
+      );
+      // the office ceiling behind the slant, in strips
+      const cb = O('Office Ceiling', 'deco');
+      for (let i = 0; i < 8; i++) {
+        const x0 = DX + ((XT - DX) * i) / 8,
+          x1 = DX + ((XT - DX) * (i + 1)) / 8,
+          z0 = dipZ(x0) - 0.1;
+        box(cb, v3((x0 + x1) / 2, OH + 0.15, (z0 + 10) / 2), v3((x1 - x0) / 2, 0.15, (10 - z0) / 2), 'tcCeil');
+      }
+    }
     // the taped drywall wall: the saw room's opening and roll-up, the paint room's steel door, the print room's door
     wallRun('Saw Room Wall', 'z', XT + T / 2, ZN, ZS + T, H, 'tcTaped', v3(-1, 0, 0), [
       [-33, 3, 3, 'Saw Room Opening'],
@@ -10201,7 +10227,10 @@
       }
       for (let z = ZS + 1; z <= ZB - 0.4; z += 1.75)
         box(j, v3((XW + XK) / 2, 7.12, z), v3((XK - XW) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
-      for (const z of [8.1, 9.5]) box(j, v3((XD + XT) / 2, 7.12, z), v3((XT - XD) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
+      for (const z of [8.1, 9.5]) {
+        const x1 = DX + ((10 + T / 2 - z) * (XT + T / 2 - DX)) / (10 - ZS) - 0.1; // up to the slant
+        box(j, v3((XD + x1) / 2, 7.12, z), v3((x1 - XD) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
+      }
       for (const [x, z0, z1] of [
         [-23, ZN, ZS],
         [-11, ZN, ZS],
@@ -11065,24 +11094,64 @@
           }
           return o;
         };
-        blueRack('Dip Rack', XD + 0.3, 13.0, 8.9, 9.95, [1.3, 2.45], 2.5);
-        blueRack('Dip Tall Rack', 13.2, XT - 0.08, ZS + 0.45, 9.95, [1.7, 3.2, 4.6], 4.7);
+        // bob's outline (2026-12-09): the short rack stands out in front of the dip's back wall, so there is open air behind it
+        // down to the floor; the cubbies fill the left half under it, the right half is open (the way out, past the cabinet)
+        blueRack('Dip Rack', XD + 0.3, 13.0, 7.6, 8.7, [1.3, 2.45], 2.5);
+        // the tall rack runs north-south out into the hall, its end frame at the dip's corner, in front of the slanted wall
+        const tr = O('Dip Tall Rack', 'deco'),
+          tx0 = 13.4,
+          tx1 = 14.5,
+          tz0 = 3.6,
+          tz1 = 7.6,
+          ttop = 4.4;
+        for (const x of [tx0, tx1])
+          for (const z of [tz0, (tz0 + tz1) / 2, tz1]) box(tr, v3(x, ttop / 2, z), v3(0.04, ttop / 2, 0.04), 'tcBlue', 0, 0, 0, trim);
+        for (const y of [1.4, 2.9, 4.3]) {
+          for (const x of [tx0, tx1]) box(tr, v3(x, y, (tz0 + tz1) / 2), v3(0.035, 0.06, (tz1 - tz0) / 2 - 0.04), 'tcBlue', 0, 0, 0, trim);
+          box(
+            tr,
+            v3((tx0 + tx1) / 2, y + 0.075, (tz0 + tz1) / 2),
+            v3((tx1 - tx0) / 2 - 0.04, 0.015, (tz1 - tz0) / 2 - 0.04),
+            'tcPallet',
+            0,
+            0,
+            0,
+            trim
+          );
+          for (let k = 0; k < 5; k++) {
+            if (drr() < 0.2) continue;
+            const w = 0.3 + drr() * 0.3,
+              h = 0.3 + drr() * 0.6,
+              m = ['tcCard', 'tcWrap', 'tcCard', 'tcWhite'][Math.floor(drr() * 4)];
+            const bz = tz0 + ((k + 0.5) * (tz1 - tz0)) / 5;
+            box(
+              tr,
+              v3((tx0 + tx1) / 2, y + 0.09 + h / 2, bz),
+              v3((tx1 - tx0) / 2 - 0.1, Math.min(h, y < 4 ? 1.3 : 2) / 2, Math.min(w, 0.38)),
+              m,
+              0,
+              0,
+              0,
+              trim
+            );
+          }
+        }
         const cu = O('Dip Cubbies', 'deco');
-        for (const [x0, x1] of [
-          [XD + 0.4, 11.1],
-          [11.4, 12.9]
-        ]) {
-          box(cu, v3((x0 + x1) / 2, 0.6, 9.88), v3((x1 - x0) / 2, 0.6, 0.02), 'tcCrate2', 0, 0, 0, trim);
-          for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 3) box(cu, v3(x, 0.6, 9.45), v3(0.012, 0.6, 0.4), 'tcCrate', 0, 0, 0, trim);
+        {
+          const x0 = XD + 0.4,
+            x1 = 11.3;
+          box(cu, v3((x0 + x1) / 2, 0.6, 8.6), v3((x1 - x0) / 2, 0.6, 0.02), 'tcCrate2', 0, 0, 0, trim);
+          for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 3) box(cu, v3(x, 0.6, 8.17), v3(0.012, 0.6, 0.4), 'tcCrate', 0, 0, 0, trim);
           for (const y of [0.02, 0.42, 0.82, 1.2])
-            box(cu, v3((x0 + x1) / 2, y, 9.45), v3((x1 - x0) / 2, 0.012, 0.4), 'tcCrate', 0, 0, 0, trim);
+            box(cu, v3((x0 + x1) / 2, y, 8.17), v3((x1 - x0) / 2, 0.012, 0.4), 'tcCrate', 0, 0, 0, trim);
         }
         const bc = O('Beige Cabinet', 'deco');
-        box(bc, v3(12.4, 0.95, 8.0), v3(0.46, 0.95, 0.24), 'tcMDF');
-        box(bc, v3(12.4, 0.95, 8.0 - 0.245), v3(0.004, 0.9, 0.004), 'tcCrate2', 0, 0, 0, dec);
-        box(bc, v3(12.4, 1.97, 8.0), v3(0.12, 0.07, 0.1), 'tcBlue', 0, 0, 0, trim);
+        box(bc, v3(12.6, 0.95, 7.0), v3(0.46, 0.95, 0.24), 'tcMDF');
+        box(bc, v3(12.6, 0.95, 7.0 - 0.245), v3(0.004, 0.9, 0.004), 'tcCrate2', 0, 0, 0, dec);
+        box(bc, v3(12.6, 1.97, 7.0), v3(0.12, 0.07, 0.1), 'tcBlue', 0, 0, 0, trim);
+        // the dive: over the short rack between the white block and the tall rack's end, down behind the rack
         O('Dip Gap', 'gap', {
-          gap: { c: v3((XD + 13.2) / 2, 5.05, ZS + 0.2), n: v3(0, 0, 1), hu: (13.2 - XD) / 2 - 0.12, hv: 1.6, u: v3(1, 0, 0) }
+          gap: { c: v3((XD + tx0) / 2, 5.1, ZS + 0.3), n: v3(0, 0, 1), hu: (tx0 - XD) / 2 - 0.12, hv: 1.6, u: v3(1, 0, 0) }
         });
       }
       // the lobby: the curved reception desk, the TC MORE INDUSTRIES sign, a photo board, the cube stack, the door mat (built in

@@ -2328,3 +2328,7 @@ joists, a short blue rack over wooden cubbies at its back and a tall blue rack o
 office-height lintel. Built: the white block, the recess open to the roof, its racks and cabinet, and a named gap over the short rack
 ("Into the Dip"). The dive itself was not found in the footage checked; the gap is placed where the photo shows open air.
 
+
+
+## 2026-12-09: the dip's angled side
+bob outlined TC More's photo: the dip's east side slants forward to the hall, the short rack stands in front of its back wall so there is open air behind it (the dive), and the tall rack runs out into the hall in front of the slant. Built that way. Open: from the hall the game's arrangement is a mirror of the photo and the HD flight (~2:18-2:22: the flammables rack left of the block, the dip right, the long hall to the left). Asked bob whether to mirror this stretch of wall (or whether the whole map is flipped).
