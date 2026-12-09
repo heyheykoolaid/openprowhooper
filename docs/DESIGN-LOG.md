@@ -2381,3 +2381,96 @@ the hallway is a dead end at x 19.7. Where the hallway really ends is a guess.
 
 ## 2026-12-09: the dip's corner tidied
 bob: the slant must reach the floor, the hallway be as tall as the ceiling with no gap, the door was glitching. The slant is a full-height wall; the hallway is open to the roof (walls to H, roof over it, no office ceiling or ceiling panels); the door's layers no longer share faces. Read "as tall as the ceiling" as the warehouse roof.
+
+## 2026-12-09: ideas for consideration: a "My tricks" list, and the owner's roadmap (nothing built)
+bob: "add these both to our design docs for consideration." Two things, recorded as he gave them, with notes on what the game already
+has (checked against the code and CLAUDE.md the same day) so the list reads true. Nothing decided, nothing built.
+
+### "My tricks": a practice list with medals per trick (a pilot's idea, passed on by bob)
+A pilot keeps lists on their phone of tricks to work on, in the sim and in real life, and suggested: a **"My tricks" section** where you
+add tricks from the Tricktionary that you want to work on, a list you keep coming back to; then **progress per trick on the list**:
+after 5 clean ones a bronze medal (or similar), and the trick **levels up each X times** you land it cleanly.
+**Already in the game, close to it**: the trick ladder (walked / landed / learned per trick, shown in the Tricktionary, this browser only;
+Train, which only three pilots and bob see); Flight School's stars (bob only); the clean / sloppy / bump grade on every call; review badges
+(Skittles by moments reviewed). **Not there**: picking tricks into your own list, counting clean landings in ordinary flying, medals.
+**Fits with** the pinned pilot-progression plan (2026-12-01 above): a trick card per trick in a trophy case, levels from other pilots'
+confirmations. Two kinds of level could sit side by side: medals for clean landings the game called (yours, private, practice) and the
+confirmed levels (others agree). **Open**: where the list lives (Tricktionary star? Training ▸?), whether a game call graded CLEAN is
+enough for a medal or a pilot's yes is needed, the medal steps (5 bronze, then?), whether it counts in Free Fly and Sessions alike, and
+whether the list should also show on the HUD while flying (the K.W.A.D. list's place).
+
+### The owner's roadmap: core loop, content, community and competition (bob, 2026-12-09)
+His text, kept close, by his headings (his list has no section 2). Under each part, **in the game today** says what exists.
+
+**1. Double down on the core loop.** "This is the heart of the product. Everything else should serve the experience of flying a clean,
+scored freestyle run under Pro Whooper rules." The goal: "make the 90-second session feel like a complete, self-contained game loop that
+rewards deliberate practice." (The game's session is 2:00.)
+- *Trick detection reliability and transparency*: move from "the bot decided" to something pilots understand and trust: a simple
+  confidence score or a timeline after each run marking where each trick started and ended; a one-click "I disagree" to re-label a trick
+  or mark it failed, the corrections feeding the model with the pilot's permission; a short calibration mode (fly 5-6 common tricks a
+  few times) so the game learns your style and camera angle.
+  **In the game today**: SKITTLES mode (a timeline of the run with every call as a block, its span, the Watcher's confidence, ✓ / ✗ /
+  "it was…", clean / sloppy / bump / crash, adding a missed trick, custom names), Quick check (three calls after a run), F / Q while
+  flying, the Review Hub; corrections feed the pilot's own learner at once and the community learner weekly, only with sharing on;
+  Pilot Warm-up measures rotation speeds and gaps (not camera angle; high camera angles are handled in the rules since 2026-12-08/09).
+  **Gaps**: confidence is shown in review, not as a simple post-run summary; the warm-up does not fly real tricks.
+- *Make the scoring feel alive during the flight*: soft audio / visual cues for streak building, multiplier increases and K.W.A.D.
+  letters, "I'm cooking" without breaking flow; a clean glanceable HUD with the streak multiplier and letters; after the run a strong,
+  animated score reveal.
+  **In the game today**: trick call-outs, the combo box with its time-left bar, K.W.A.D. letters and list, chain call-outs (INFINITY
+  LOOPS, BIG BEN), gap pop-ups; the results screen shows the sheet. **Gaps**: no sound cues for the streak or letters, no animated reveal.
+- *Session and personal progress tools*: every scored run saved automatically with its trick list, multipliers and a short replay; a
+  personal dashboard (best score, best streak, most improved trick, average of the last 10 / 30 runs); a ghost of your previous best run
+  to race or use for line choice.
+  **In the game today**: the Review Hub keeps your last 12 runs of 10 s or more (trace, calls, verdicts) in the browser; the boards' Me
+  tab has a personal best per map with its rank; ghosts exist in RaceGOW only. **Gaps**: no history beyond 12 runs, no dashboard, no
+  freestyle ghost.
+
+**3. Content that serves the Pro Whooper format.** Content designed around what makes the scoring interesting, not generic "cool
+freestyle spots". "The test for any new content should be: does this make practicing or competing under Pro Whooper rules more
+interesting or effective?"
+- *Maps built for scoring, not just flying*: several height levels for perching, clear under-object gaps, walls for wall rides, tight
+  gaps that pay extra, objects that invite creative lines; a few competition-style maps close to real indoor whoop spots (gyms,
+  warehouses, offices) and a few playful inspiration maps at true whoop scale; map tags or filters ("Good for beginners", "High K.W.A.D.
+  potential", "Technical gaps", "Flow lines").
+  **In the game today**: gaps pay by size (150 at 6 in and under, down to 25); TC Warehouse and Koolaid School Haunt are real places;
+  every map has its over/unders and gaps surveyed and checked by the bot; no map tags.
+- *Structured practice content*: rotating Tricks of the Week that mirror the real Pro Whooper cadence, with the required tricks and
+  suggested lines that combine them; progressive line-building lessons in Flight School (linking tricks while protecting the streak and
+  managing repeats); short constraint challenges ("3000+ with beginner tricks only", "all four K.W.A.D. letters in under 60 seconds").
+  **In the game today**: Trick of the Week is in the scoring but fixed (Split S, Powerloop, Matty Flip); Daily K.W.A.D. gives four tricks
+  a day per map; Flight School teaches single tricks (bob only); Train's "connect it" try links two. **Gaps**: no rotation of the Trick
+  of the Week, no line lessons, no constraint challenges.
+- *Community-created content with guardrails*: skilled pilots submit maps or challenge layouts, with a curation layer so the official
+  experience stays high quality; a simple Trick Challenge system to propose a new trick or a new way to score one, for the community to try.
+  **In the game today**: community maps (shared from My maps, the owner can hide them; the Map Editor is the owner's only since
+  2026-12-02) and Trick challenges (posted from SKITTLES mode, live after 2 other pilots pass it, the owner hides / renames / prices);
+  both need the relay redeployed. **Gaps**: no way to propose a new way to score an existing trick; no featured / curated tier.
+
+**4. Community and competition features** ("the highest-leverage long-term area if handled carefully. The risk is turning a focused
+practice tool into a noisy social platform.")
+- *Lightweight, always-on competition*: weekly and bi-weekly events that run on their own (best run on the official maps in the window,
+  live boards); separate boards by skill band or whoop class; seasonal rankings that reset, with titles or badges, not complex progression.
+  **In the game today**: boards for Today / Yesterday / This week / Season (calendar month) / All time / Records / Me, trophies for each
+  past season's top three per map, chips and a rival line. **Gaps**: no events with windows of their own, no skill bands or classes.
+- *Social learning without the noise*: "Study this run" (watch a high-scoring run with the score breakdown overlaid and the sticks
+  visible, if the pilot opted in); "line of the week" or "creative K.W.A.D." highlights featured by the community or moderators; a clean
+  activity feed with only meaningful things (personal bests, weekly winners, featured runs).
+  **In the game today**: board runs play in the flight viewer with the live HUD, score and call-outs, sticks on V (every posted run carries
+  its replay; posting is the pilot's click); News and yesterday's champions on the main menu. **Gaps**: no per-pilot opt-in for sticks,
+  no featured runs, no feed.
+- *Verification and trust*: optional verified runs (stricter telemetry or community cross-checks) for higher-stakes boards; a light
+  reputation for judging fairly, useful corrections and good challenges; casual practice scores kept apart from official event scores.
+  **In the game today**: the verified tick (tools/boardverify.js re-flies each posted run); review badges; only 2:00 Sessions the pilot
+  chooses to post reach a board. The cred plan (2026-12-01, pinned) is the reputation idea. **Gaps**: no event scores apart from casual ones.
+- *Deeper ties to the real Pro Whooper world*: practice events or warm-ups timed around Tyrantt's competitions; export a run summary
+  (tricks + score) that could back up a real submission even if never official; strong, respectful collaboration with the Pro Whooper /
+  IGOW community rather than replacing any of it.
+  **In the game today**: prowhooper.com links on every trick and the rules page (with Tyrantt's blessing); the posted score sheet; clip
+  export. **Gaps**: no summary export, no event calendar.
+- *Careful growth*: start small and high-signal (weekly boards, run sharing, study tools); add social or competitive layers only once
+  detection and scoring feel solid; keep the default quiet and focused, community features easy to ignore when practising alone;
+  measure success by how many people come back to practise, not user count or time spent.
+
+**Open (owner)**: which of these to pick up first. A first read of the gaps that cost least: a post-run summary with confidence and a
+louder score reveal, a rotating Trick of the Week, the "My tricks" list, and weekly events built on the boards that exist.
