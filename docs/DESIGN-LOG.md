@@ -2342,7 +2342,7 @@ stack under the roof); the bot's own Barani there is too small to prove it. Open
 ## 2026-12-09: the white block moves north
 The mirror check found the map is not mirrored, but the HD flight's camera at 2:21 (frames 712-724) passes the grey Digital Department door close on its left and runs east on a red floor through where the game's White Block stood against the south wall. bob chose "Move the block north": the block now stands 1.8 m off the wall (x 8.6..10.6, z 3.6..5.2) with the door on its west face, a red-floor corridor between it and the wall. Open: the flight's corridor carries on east past x 15, where the dip's tall rack stands.
 
-### 2026-12-09: Trippy Spin read from the camera (not live yet)
+### 2026-12-09: Trippy Spin read from the camera (live)
 bob: "push to live, then move on to trippies". birdy (47 deg camera) flies trippies looking almost straight up (the camera's line of sight
 70-90 deg above level), circling a metre or two, the picture turning round its centre at ~330 deg/s with roll and yaw pushed opposite ways;
 the orbit code never saw the pole in the top of the picture, so 6 of his 9 labelled trippies and all 4 Trippy Switches were missed. **Built**
@@ -2356,4 +2356,4 @@ waits for it, and a pole trippy called within 2 s of it wins. Its pieces (Roll, 
 game did not make before, none at a labelled moment: 53 where no trippy was called (bob's own looking-up trippies round lamp posts and
 masts at 20-30 deg among them) and 16 next to a pole trippy more than 2 s away. Still missed: birdy's spins of 225-300 deg (under a lap).
 Bench 96.6 %. Also found: a crash since the blended-cube change (a roll folded with its yaw has no base token; cutting a flip out of it
-threw: MoPenguinz's and toasty's flights), fixed and pushed live the same day.
+threw: MoPenguinz's and toasty's flights), fixed and pushed live the same day. bob, then: "Push it live. the rule should stay": live, and under a lap is still nothing.
