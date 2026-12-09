@@ -245,7 +245,7 @@ function mtRender() {
   const stat = (k, v, n, cls) =>
     `<div class="mtSt"><div class="k">${k}</div><div class="v${cls ? ' ' + cls : ''}">${v}</div><div class="n">${n}</div></div>`;
   const pins = MT.st.pins.map(n => (t => mtBadge(n, t.i, t.lvl, 's'))(mtTier(n))).join('');
-  box.innerHTML = `<div class="mtHead"><div><h2>My tricks</h2><div class="mtSub">${MT.st.list.length} on your list · ${ups} practised this week · badges are cosmetic only, never a score</div></div>
+  box.innerHTML = `<div class="mtHead"><div><h2>My tricks</h2><div class="mtSub">${MT.st.list.length} on your list · ${ups} practised this week</div></div>
     <div class="mtTools"><select id="mtSort" title="Order of the list"><option value="next"${MT.sort === 'next' ? ' selected' : ''}>Closest to the next badge</option><option value="tier"${MT.sort === 'tier' ? ' selected' : ''}>Most landed</option><option value="abc"${MT.sort === 'abc' ? ' selected' : ''}>A to Z</option></select>
     <select id="mtAdd"><option value="">＋ Add a trick…</option>${addable.map(n => `<option>${esc(n)}</option>`).join('')}</select><button data-act="menu" class="ghost">◂ Menu</button></div></div>
     <div class="mtCols"><div><h3>Practice list</h3>${
