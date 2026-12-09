@@ -2338,3 +2338,6 @@ bob: the rack corner doorway with the tubes on top "should be known as the baran
 barani this 'doorway'". Decided: renamed (over/under `Barani Door`, gap "Through the Barani Door"); TC Warehouse's daily D is fixed as a Barani
 on it every day (`KWAD_FIXED`), A still varies. Room to loop: a free-space scan round the doorway (hall east, bay west, ~2.5 m clear over the
 stack under the roof); the bot's own Barani there is too small to prove it. Open: whether bob wants the D points or pool changed elsewhere.
+
+## 2026-12-09: the white block moves north
+The mirror check found the map is not mirrored, but the HD flight's camera at 2:21 (frames 712-724) passes the grey Digital Department door close on its left and runs east on a red floor through where the game's White Block stood against the south wall. bob chose "Move the block north": the block now stands 1.8 m off the wall (x 8.6..10.6, z 3.6..5.2) with the door on its west face, a red-floor corridor between it and the wall. Open: the flight's corridor carries on east past x 15, where the dip's tall rack stands.
