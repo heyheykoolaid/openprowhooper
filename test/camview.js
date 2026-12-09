@@ -1,0 +1,35 @@
+// Split S read from what the camera sees (owner, 2026-12-09: "with higher camera angle, it's less about the position of the drone, and more
+// about what's happening on the screen"): the picture rolls upside down round the camera's line of sight, the view swings down through the
+// ground, and comes upright looking the other way, lower. Synthetic flights flown the way a high-camera pilot flies them (the roll round the
+// camera, the cruise with the nose down by the camera's tilt) through the whole detector; the private flights are the evidence (birdy's
+// labelled Split S 1 -> 4 of 6 on his newest flight; every pilot's labels 717 -> 730 found).
+require('../src/tricks.js'); require('../src/sim.js'); const S = globalThis.Sim; let pass = 0, fail = 0;
+const ok = (n, c) => { if (c) pass++; else { fail++; console.log('FAIL', n); } };
+const { v3, qaxis, qmul, qnorm, qrot } = S, D = Math.PI / 180, conj = q => ({ w: q.w, x: -q.x, y: -q.y, z: -q.z });
+// phases: [seconds, fn(s 0..1) -> body rotation applied after the cruise attitude]
+function fly(tilt, phases, speed = 5) {
+  const c = v3(0, Math.sin(tilt * D), -Math.cos(tilt * D)), q0 = qaxis(v3(1, 0, 0), -tilt * D), rows = [];
+  let T = 0; const seg = phases.map(([dur, fn]) => { const s = { a: T, b: T + dur, fn }; T += dur; return s; });
+  const att = t => { let q = q0; for (const s of seg) { const k = Math.min(1, Math.max(0, (t - s.a) / (s.b - s.a))); q = qmul(q, s.fn(k, c)); if (t < s.b) break; } return qnorm(q); };
+  let p = v3(0, 8, 0); const dt = 0.01;
+  for (let t = 0; t <= T + 1e-9; t += dt) {
+    const q = att(t), q2 = att(t + dt), dq = qmul(conj(q), q2), ang = 2 * Math.acos(Math.min(1, Math.abs(dq.w))), sgn = dq.w < 0 ? -1 : 1;
+    const ax = ang > 1e-9 ? v3(sgn * dq.x / Math.sin(ang / 2), sgn * dq.y / Math.sin(ang / 2), sgn * dq.z / Math.sin(ang / 2)) : v3(0, 0, 0), w = v3(ax.x * ang / dt, ax.y * ang / dt, ax.z * ang / dt);
+    const cf = qrot(q, c), v = v3(cf.x * speed, cf.y * speed, cf.z * speed);
+    rows.push([t, p.x, p.y, p.z, q.w, q.x, q.y, q.z, -w.z / D, w.x / D, -w.y / D, 0.5, 0, 1, 0, 0, 0, 0, -1, 0, 0, v.x, v.y, v.z, 0, 0, 0]);
+    p = v3(p.x + v.x * dt, p.y + v.y * dt, p.z + v.z * dt);
+  }
+  return S.replayTrace(rows, { world: { objs: [], prims: [] }, camTilt: tilt, debug: false }).events.map(e => e.name).filter(n => n !== 'near');
+}
+const cruise = s => [s, () => qaxis(v3(1, 0, 0), 0)];
+const rollCam = (deg, dur = 0.6) => [dur, (k, c) => qaxis(c, -deg * D * k)];
+const pull = (deg, dur = 0.8) => [dur, k => qaxis(v3(1, 0, 0), deg * D * k)];
+const yaw = (deg, dur) => [dur, k => qaxis(v3(0, 1, 0), deg * D * k)];
+for (const tilt of [47, 35, 20]) {
+  const got = fly(tilt, [cruise(1), rollCam(180), pull(180), cruise(2.5)]);
+  ok(`${tilt} deg camera: half roll round the camera, pull through: Split S (got ${got})`, got.includes('Split S'));
+}
+{ const got = fly(47, [cruise(1), rollCam(360, 0.9), cruise(2.5)]); ok(`47 deg: a whole roll round the camera is not a Split S (got ${got})`, !got.includes('Split S')); }
+{ const got = fly(47, [cruise(1), pull(-180), rollCam(180), cruise(2.5)]); ok(`47 deg: half loop up then a half roll (Immelmann) is not a Split S (got ${got})`, !got.includes('Split S')); }
+{ const got = fly(30, [cruise(1), rollCam(180), yaw(360, 1.0), rollCam(180), cruise(2.5)]); ok(`30 deg: an inverted yaw spin is not a Split S (got ${got})`, !got.includes('Split S')); }
+console.log(`camview: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

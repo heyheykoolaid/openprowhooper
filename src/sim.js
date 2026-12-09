@@ -3296,6 +3296,37 @@
   const POWER_ROLL_SPAN = 4.5,
     POWER_ROLL_OVER = new Set(['Immelmann', 'Split S', "Rubik's Cube", 'Roll']); // s from the first pass under to the last; what a Power Roll replaces
   const SPLIT_LOOK = 4; // s from the half roll's start to the pass under (the attitude Split-S)
+  // Split S read from what the camera sees (owner, 2026-12-09: "with higher camera angle, it's less about the position of the drone, and more
+  // about what's happening on the screen"): the picture rolls upside down (SV_ROLL deg about the camera's line of sight), the view swings
+  // down through the ground (SV_DOWN) without looking up at the sky (SV_SKY), and the picture comes upright again looking the other way,
+  // flying forward and lower. No token pattern: on a tilted camera the half roll leaks into yaw and the pull reads short (the nose was
+  // already down in the cruise), so the gyro's split is what varies, while the picture does the same thing at any camera angle
+  const SV_ROLL = 100,
+    SV_SKY = 0.6,
+    SV_DOWN = -0.5,
+    SV_PULL = 60,
+    SV_HOLD = 3.5,
+    SV_LATE = 1.2,
+    SV_LATE_OVER = 3,
+    SV_SPIN = 150,
+    SV_ROLL_MAX = 280;
+  // readings of a Split S's pieces that wait while one is under way, and that it replaces
+  const SV_OVER = new Set([
+    'Roll',
+    'Flip',
+    'Yaw Spin',
+    'Powerloop',
+    'Whiplash',
+    'Juicy Flick',
+    'Inverted Yaw Spin',
+    'Cube Eject',
+    'Eject Roll',
+    'Snapback',
+    'Immelmann',
+    'Orbits',
+    'Stellar Eject Roll',
+    'Vanny Roll'
+  ]);
   let TOL_X = 0; // extra angle tolerance learned for this pilot (set by the detector each step; see learnFromLabels)
   function matchTokens(pat, toks) {
     if (pat.length !== toks.length) return null;
@@ -4837,6 +4868,7 @@
       this.deadTick(d, t);
       this.cornerTick(d, dt, t);
       this.uhTick(d, t);
+      this.splitViewTick(d, t);
       this.rollbackTick(d, t);
       const sl = this.slide;
       if (sl) {
@@ -4853,6 +4885,152 @@
         } else sl.stopT = null;
         if (d.crashed || t - sl.t > 10 || (sl.stopT != null && t - sl.stopT > 1.0)) this.slide = null; // came to rest: the moment has passed
       }
+    }
+    // the attitude log's row at (or just after) time t
+    attAt(t) {
+      const H = this.attLog;
+      if (!H || !H.length) return null;
+      let lo = 0,
+        hi = H.length - 1;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (H[m][0] < t) lo = m + 1;
+        else hi = m;
+      }
+      return H[lo];
+    }
+    // the camera's own up (y) and line of sight for a fb sample: the body's, tilted up by the camera angle
+    camUpY(x) {
+      const c = Math.cos(this.camTilt * D2R),
+        s = Math.sin(this.camTilt * D2R);
+      return x.up.y * c - x.f.y * s;
+    }
+    camFwd(x) {
+      const c = Math.cos(this.camTilt * D2R),
+        s = Math.sin(this.camTilt * D2R);
+      return v3(x.f.x * c + x.up.x * s, x.f.y * c + x.up.y * s, x.f.z * c + x.up.z * s);
+    }
+    // Split S by the picture (SV_* above): a candidate opens when the picture turns upside down having rolled there, and is judged
+    // each tick until the picture is upright and the travel has come round (SPLIT_WAIT), or it runs out of time
+    splitViewTick(d, t) {
+      if (!this.fb || !this.fb.length || !this.attLog || this.attLog.length < 2 || this.attLog[0].length < 8) return;
+      if (this.svT != null && t - this.svT < 0.05 && t >= this.svT) return;
+      this.svT = t;
+      if (!d.armed || d.crashed) {
+        this.sv = null;
+        return;
+      }
+      const F = this.fb,
+        now = F[F.length - 1],
+        cu = this.camUpY(now);
+      let S = this.sv;
+      if (S && !S.done && (t < S.a.t || t - S.a.t > SPLIT_LOOK + SPLIT_WAIT || (S.upT != null && t - S.upT > SPLIT_WAIT)))
+        S = this.sv = null;
+      if (S && S.done && (S.said || t < S.ready || t - S.ready > SV_LATE_OVER + 0.5)) S = this.sv = null;
+      if (!S) {
+        // upside down in the picture, or (a high camera, half rolled from a nose-down cruise) looking straight down at the ground
+        if (cu >= UP_INV && (this.camFwd(now).y >= SV_DOWN || cu >= 0.2)) return;
+        // the picture upright and the view near level within the last 2 s, before it rolled SV_ROLL round the line of sight: the latest such
+        // moment, then back to where that roll began (only while it keeps growing: an earlier roll the other way is another move)
+        const hn = this.attLog[this.attLog.length - 1],
+          ok = x => this.camUpY(x) >= UP_UPRIGHT && this.camFwd(x).y > SV_DOWN,
+          rollFrom = x => {
+            const h = this.attAt(x.t);
+            return h ? Math.abs(hn[6] - h[6]) : 0;
+          };
+        let i = F.length - 1;
+        while (i >= 0 && t - F[i].t <= 2 && !(ok(F[i]) && rollFrom(F[i]) >= SV_ROLL)) i--;
+        if (i < 0 || t - F[i].t > 2) return;
+        while (i > 0 && t - F[i - 1].t <= 2.5 && ok(F[i - 1]) && rollFrom(F[i - 1]) > rollFrom(F[i]) + 0.5) i--;
+        const a = F[i];
+        // the whole roll it is part of: a 540 or a full roll passes upright on the way, and is not a Split S's half roll
+        {
+          let j = i;
+          while (j > 0 && t - F[j - 1].t <= 4 && rollFrom(F[j - 1]) > rollFrom(F[j]) + 0.5) j--;
+          if (rollFrom(F[j]) > SV_ROLL_MAX) return;
+        }
+        // from a cruise: not looking up at the sky in the second before or since (a loop's top, a roll at the top of a loop is an Immelmann's or a Power Roll's)
+        if (this.fbIn(a.t - 1, t).some(x => this.camFwd(x).y > SV_SKY)) return;
+        S = this.sv = { a, mT: t, mCu: cu, done: false };
+        return;
+      }
+      if (S.done) return this.splitViewSay(t);
+      {
+        const hA0 = this.attAt(S.a.t),
+          hN = this.attLog[this.attLog.length - 1];
+        if (hA0 && Math.abs(hN[6] - hA0[6]) > 300) return (this.sv = null); // rolled on past a half roll: a roll, not a Split S
+        if (hA0 && hN[7] - hA0[7] - Math.abs(hN[6] - hA0[6]) > SV_SPIN) return (this.sv = null); // spinning on its back: an Inverted Yaw Spin
+      }
+      if (cu < S.mCu) {
+        S.mCu = cu;
+        S.mT = t;
+      }
+      if (cu < UP_UPRIGHT) {
+        S.upT = null;
+        return;
+      }
+      if (S.upT == null) S.upT = t;
+      const W = this.fbIn(S.a.t, t);
+      if (W.length < 6) return;
+      const fa = this.camFwd(S.a),
+        fb = this.camFwd(now),
+        ha = Math.hypot(fa.x, fa.z),
+        hb = Math.hypot(fb.x, fb.z),
+        sp = Math.hypot(now.v.x, now.v.y, now.v.z);
+      if (ha >= 0.3 && hb >= 0.3 && (fa.x * fb.x + fa.z * fb.z) / (ha * hb) > 0.5) return (this.sv = null); // upright again looking the same way: a roll, let it be called
+      if (ha < 0.3 || hb < 0.3 || sp < 1.2) return;
+      if ((fa.x * fb.x + fa.z * fb.z) / (ha * hb) > -0.5) return; // looking the other way
+      const sh = Math.hypot(now.v.x, now.v.z);
+      if (dot(now.v, fb) / sp < 0.3 && !(sh >= 1.2 && (now.v.x * fb.x + now.v.z * fb.z) / (sh * hb) >= 0.3)) return; // and flying toward what the camera sees
+      const after = W.filter(x => x.t >= S.mT);
+      if (!after.length || Math.min(...after.map(x => this.camFwd(x).y)) > SV_DOWN) return;
+      // never looking up at the sky on the way down (a half loop up, an Immelmann's way); a swoop up after the bottom is the way out
+      const lowT = after.reduce((m, x) => (this.camFwd(x).y < this.camFwd(m).y ? x : m), after[0]).t;
+      if (Math.max(...W.filter(x => x.t <= lowT).map(x => this.camFwd(x).y)) > SV_SKY) return (this.sv = null);
+      if (Math.max(...W.filter(x => x.t <= S.mT).map(x => x.p.y)) - Math.min(...W.filter(x => x.t >= S.mT).map(x => x.p.y)) < SPLIT_DROP)
+        return; // lower than the top of the roll
+      const hA = this.attAt(S.a.t),
+        hM = this.attAt(S.mT),
+        hB = this.attLog[this.attLog.length - 1];
+      if (!hA || !hM) return;
+      if (Math.abs(hB[6] - hM[6]) > 120) return (this.sv = null); // rolled on (an Inverted Yaw Spin's half roll out, a whole roll)
+      if (hB[4] - hM[4] < SV_PULL) return; // the pull through
+      if (this.contacts.some(c => c.t >= S.a.t && c.t <= t && (c.impact || 0) > 0.8)) return (this.sv = null);
+      if (Math.abs(hB[6] - hA[6]) > SV_ROLL_MAX) return (this.sv = null); // more than a half roll in all: a roll that came round
+      S.done = true;
+      S.ready = t;
+    }
+    // a Split S read from the picture is said SV_LATE after it is seen, unless a bigger trick built on it (a 540 Split S, a Power Roll, a
+    // Rubik's Cube, a stall rewind) was called or is waiting over the same stretch: then that one stands
+    splitViewSay(t) {
+      const S = this.sv;
+      if (!S || !S.done || S.said) return;
+      // over something on the way: a Matty or a stall rewind may still come round to the pass back under it, so wait longer for it
+      const overT = this.crossLog.some(c => c.kind === 'O' && c.t >= S.a.t - 0.6 && c.t <= S.ready);
+      if (t - S.ready < (overT ? SV_LATE_OVER : SV_LATE)) return;
+      S.said = true;
+      const a = S.a.t,
+        over = (x0, x1) => x1 >= a - 0.2 && x0 <= S.ready;
+      if ((this.callLog || []).some(c => c.name && !SV_OVER.has(c.name) && over(c.t0, c.t1))) return;
+      if ((this.pend || []).some(p => !SV_OVER.has(p.name) && over(p.t0, p.tDone))) return;
+      for (const k of this.toks) if (k.t1 > a - 0.1 && k.t0 <= S.ready) k.usedUntil = Math.max(k.usedUntil, k.t1);
+      this.pend = (this.pend || []).filter(p => !(p.tDone > a + 0.2 && p.t0 < S.ready && SV_OVER.has(p.name)));
+      const near = this.crossLog.filter(c => c.kind === 'U' && c.t >= S.mT - 0.3 && c.t <= S.ready).pop();
+      this.emit({
+        name: 'Split S',
+        exec: 'SLOPPY',
+        clean: 70,
+        toks: [],
+        dur: +(S.ready - a).toFixed(2),
+        obstacle: near ? near.name : 'open air',
+        openAir: !near,
+        notes: ['read from the picture: rolled upside down, looked down through the ground, came out the other way']
+      });
+    }
+    // a call of one of a Split S's pieces waits while the picture is upside down after a roll (splitViewTick decides)
+    splitViewComing(p) {
+      const S = this.sv;
+      return !!(S && !S.said && SV_OVER.has(p.name) && p.tDone >= S.a.t + 0.2);
     }
     // Rollback and Juicy Rollback (owner, 2026-11-23: "make sure our understanding of rollback is based on these attempts": RodFPV's 9
     // labels on Clappy's footbridge, re-flown). Under an object flying on; straight after (or as) it passes, over onto its back by PITCH
@@ -5393,7 +5571,7 @@
       this.out.push(ev);
       if (ev.name !== 'near') {
         const tk = ev.toks && ev.toks.length ? Math.min(...ev.toks.map(k => k.t0)) : this.time - 2;
-        (this.callLog || (this.callLog = [])).push({ t0: Math.min(tk, this.time - 0.3), t1: this.time });
+        (this.callLog || (this.callLog = [])).push({ t0: Math.min(tk, this.time - 0.3), t1: this.time, name: ev.name });
         if (this.callLog.length > 40) this.callLog.shift();
       }
     }
@@ -5675,6 +5853,8 @@
       this.liveTaps = true;
       this.camTilt = this.camTilt ?? 20;
       this.live = null;
+      this.sv = null;
+      this.svT = null;
       this.lastTrippy = null;
       {
         const st = this.watcher && this.watcher.style;
@@ -7410,6 +7590,7 @@
           if (this.loopInProgress(p, t)) continue;
           if (t - p.tDone < 2.2 && this.powerRollComing(p)) continue; // the loop of a Power Roll still coming round to the pass back under
           if (t - p.tDone < TWIST_UNDER + 0.3 && this.twisterComing(p, t)) continue; // a Matty Twister's turn over the top: wait for the pass under
+          if (t - p.tDone < SV_HOLD && this.splitViewComing(p)) continue; // the picture rolled upside down: a Split S may be under way
           if (
             p.name === 'Jump Rope' &&
             [...this.toks, ...this.cur.filter(Boolean)].some(k => k.ax === 'R' && k.raw >= 200 && k.t0 >= p.t0 - 0.5)

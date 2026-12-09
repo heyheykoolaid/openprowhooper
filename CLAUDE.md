@@ -403,6 +403,14 @@ last token's second half; Rubik's Cube `Pa180 R*~360 Pa~270`; Stellar Eject Roll
 Rubik's Cube); an R / P of 410-480 upright at both ends and inverted between is one turn (over-read witness). birdy 3 -> 9 of 14; every
 labelled flight 675 -> 694 found, rejected calls 226 -> 224.
 
+**Split S read from what the camera sees** (owner, 2026-12-09, birdy's newest flight: "it's less about the position of the drone, and more about
+what's happening on the screen"; `splitViewTick`, `splitViewSay`, `splitViewComing`, `SV_*`, `camUpY`, `camFwd`, `attAt` in sim.js; test/camview.js):
+an attitude witness, no token pattern: the picture rolls `SV_ROLL` 100 deg round the camera's line of sight into upside down (or straight down
+at the ground: a high camera's nose-down cruise), never looking at the sky before or on the way down, the view swings down through the ground
+with a pull, and comes upright looking the other way, flying where the camera looks, lower; at most a half roll in all, no spin on its back.
+Calls of its pieces (`SV_OVER`) wait while one is open; it is said `SV_LATE` 1.2 s later (3 s after an over pass) unless a bigger trick built
+on it was called or waits. birdy 18 -> 21 of 33; every labelled flight 717 -> 730 found, rejected calls 223 -> 219; bench 96.6 % (DESIGN-LOG).
+
 ## Six more rules moved to the site's text (owner, 2026-12-05, answering docs/TRICKTIONARY-AUDIT-2026-12-05.md: "1 segmented, change. 2. Matty change. 3. No open air change. Leave rest. Do 1 through 3"; test/t3.js, feedback.js, phase2.js, maverick.js)
 **This replaces three earlier decisions written further down**: "Segmented keeps its 0.18 s pause", "Beginner Matty: the climb back over is not
 required" and "an open-air dive counts". The rest of the audit's section A stays as it was (open-air Powerloop / Matty Flip / Split S, Cradle,

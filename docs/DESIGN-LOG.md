@@ -2282,3 +2282,27 @@ door (Air75 1:15-1:16). Open: whether the green door behind the rack is the kitc
 bob answered the open question: the green door behind the rack corner is the kitchen's back door. It is now a flyable opening in the
 hall's south wall into the kitchen, which runs the whole depth from the hall to the glass offices; the first aid room behind it
 became the kitchen's lunch end. The bay-side green door stays as its second door.
+## 2026-12-09: Split S read from what the camera sees (bob: "with higher camera angle, it's less about the position of the drone, and more about what's happening on the screen")
+bob labelled birdy's newest Haunt flight (47 deg camera, 42 labels): the game found 18 of 33 confirmed tricks. Asked how to accommodate a
+high camera, whether helpers would solve it, and for other ideas. **Answer given**: helpers (the Map Editor's over/under lines, gaps, poles)
+only say where objects are; birdy's misses were rotations read wrong, not passes missed. The approach: judge a move by the camera's frame
+(roll round the line of sight, the picture's up, where the camera looks) instead of the body's, scaled by the tilt so a low camera reads as
+before. Other ideas offered: read the tilt from the flight rather than the setting; let the library match by what the camera saw.
+**Measured first** (every labelled flight, 19 pilots, 1087 confirmed labels / 511 rejected calls): Split S was the most-missed trick at every
+camera angle (8 low, 7 mid, 8 high). On birdy's flight the half roll leaks into yaw before and after it, the pull reads 130-250 (from a
+nose-down cruise the half roll leaves the camera looking straight down at the ground, so the pull is short), and he yaws away straight after:
+every token rule refused them. **Built**: `splitViewTick` / `splitViewSay` / `splitViewComing` in sim.js (`SV_*`): a Split S from the
+picture: it rolls `SV_ROLL` 100 deg or more round the camera's line of sight (attLog col 6) from a level, upright picture into upside down (or
+straight down at the ground), never having looked at the sky (`SV_SKY`) in the second before or on the way down, the view swings down through
+the ground (`SV_DOWN`) with a pull (`SV_PULL` 60 deg of pitch), and comes upright looking the other way, flying where the camera looks, at least
+`SPLIT_DROP` below the top; not more than a half roll in all (`SV_ROLL_MAX` 280: a whole roll or a 540 is not one), not spinning on its back
+(`SV_SPIN`: an Inverted Yaw Spin), no hard hit. While a candidate is open, calls of its pieces (`SV_OVER`: Roll, Flip, Powerloop, Whiplash,
+Cube Eject, Immelmann, …) wait; it is said `SV_LATE` 1.2 s after it is seen (3 s after an over pass, for a Matty or stall rewind to come round)
+unless a bigger trick built on it (540 Split S, Power Roll, Rubik's Cube, Half Matty, stall rewinds) was called or is waiting, which stands.
+**Result** (before -> after): birdy's flight 18 -> 21 of 33 (Split S 1 -> 4 of 6); every pilot: confirmed found 717 -> 730 of 1087, rejected
+calls still made 223 -> 219 of 511; low camera (< 25) 149 -> 154, mid (25-34) 269 -> 273, high (35+) 299 -> 303; gains for autismo (3), bob
+(2), alligator man33, toasty (4: a Split S and three Rubik's Cubes that were Eject Rolls), wonkyfpv; lost: one Flip of alligator man33's (now
+Double Flip + Matty Flip) and one Powerloop of user640kfpv's 4 s after a Split S the pilot labelled where the game had called Powerloop. Bench
+96.6 % unchanged, stress unchanged. test/camview.js (synthetic high-camera Split S at 47 / 35 / 20 deg; a roll, an Immelmann, an IYS are not).
+**Still missed on birdy's flight**: trippies and Trippy Switch (6), a Split S over the Vert Deck whose heading turned only ~70 deg, an
+Immelmann and a Snapback (both bumpy), a Roll. Open: the same picture-based reading for the other rules that read the body's up.y.
