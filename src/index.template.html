@@ -442,6 +442,34 @@ body.fvOn #stickView { bottom: 90px; } body.fvOn #hudStack { bottom: 186px; } bo
 .hqSide p, .hqSide li { margin: 0 0 6px; color: #e6dfd0; } .hqSide ul { margin: 0; padding-left: 16px; } .hqBook { margin-bottom: 10px; } .hqBook b { color: #fff; } .hqBook small { color: #9aa3b5; }
 @media (max-width: 1100px) { .hq { grid-template-columns: minmax(0, 1fr); } .hqMid { order: 1; } .hqSide { order: 2; border-left: 0; padding-left: 0; max-height: none; } .hqListBox { order: 3; } .hqList { max-height: 40vh; } }
 @media (max-width: 760px) { .hubCols { grid-template-columns: 1fr; } .hubSide { flex-direction: row; flex-wrap: wrap; border-right: 0; } }
+/* My tricks (mytricks.js): trick badges (hexagons by tier), the practice list, the dashboard */
+.mtB { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 26px; height: 29px; font: 400 10px 'Bungee', Impact, sans-serif; color: #111; clip-path: polygon(50% 0, 95% 22%, 95% 72%, 50% 100%, 5% 72%, 5% 22%); filter: drop-shadow(1px 1px 0 #111); vertical-align: middle; flex: none; letter-spacing: -.02em; }
+.mtB i { position: absolute; bottom: 3px; font: 8px var(--mono); font-style: normal; }
+.mtBs { width: 22px; height: 25px; font-size: 8px; } .mtBm { width: 50px; height: 56px; font-size: 15px; } .mtBl { width: 64px; height: 72px; font-size: 19px; display: flex; margin: 0 auto 6px; }
+.mtB0 { background: #2a2622; color: #777; } .mtB1 { background: linear-gradient(160deg, #e8a86a, #8a5228); } .mtB2 { background: linear-gradient(160deg, #f2f6fa, #8994a0); }
+.mtB3 { background: linear-gradient(160deg, #fff08a, #c9961a); } .mtB4 { background: linear-gradient(160deg, #c9a7ff, #5b2a9e); color: #fff; } .mtB5 { background: conic-gradient(from 30deg, #ff4d2e, #ffd23a, #d7f23a, #46d4f0, #c9a7ff, #ff4d2e); }
+.mtPinRow { display: inline-flex; gap: 3px; margin: 0 6px; vertical-align: middle; }
+.mtStar { text-decoration: none; color: #6b655c; font-size: 16px; margin-right: 6px; } .mtStar.on { color: #ffe14a; } .mtStar:hover { color: var(--acid); }
+#mtPanel h3 small { font: 11px var(--mono); color: #9aa; text-transform: none; }
+.mtHead { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; border-bottom: 2px solid #fff2; padding-bottom: 10px; margin-bottom: 6px; } .mtHead h2 { margin: 0; }
+.mtSub { font: 13px var(--mono); color: #cfc6b4; } .mtTools { margin-left: auto; display: flex; gap: 8px; align-items: center; } .mtTools select { font: 13px var(--mono); background: #0008; color: var(--ink); border: 1px solid #555; padding: 6px; }
+.mtCols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; } @media (max-width: 900px) { .mtCols { grid-template-columns: 1fr; } }
+.mtCard { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 9px 10px; border: 1px solid #fff2; background: #0006; margin-bottom: 8px; }
+.mtNm { font-family: 'Bungee'; font-size: 15px; } .mtNm small { font: 11px var(--mono); color: #9aa; margin-left: 6px; } .mtNm small.mtPinTag { color: var(--acid); }
+.mtBar { height: 9px; background: #2a2622; border: 1px solid #111; margin: 6px 0 3px; position: relative; } .mtBar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acid); }
+.mtMeta { font: 11px var(--mono); color: #cfc6b4; }
+.mtRt { text-align: right; font: 11px var(--mono); color: #9aa; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; } .mtRt b { font: 400 18px 'Bungee'; color: var(--ink); } .mtRt b.up { color: var(--acid); }
+.mtRt button { font-size: 10px; padding: 2px 6px; margin-left: 4px; transform: none; } .mtRt button[disabled] { opacity: .35; cursor: default; }
+.mtOthers { display: flex; flex-wrap: wrap; gap: 6px; } .mtOthers button { font: 12px var(--mono); transform: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; }
+.mtTiers > div { display: inline-block; text-align: center; margin: 0 10px 0 0; font: 11px var(--mono); color: #cfc6b4; } .mtTiers > div b { display: block; font-weight: 400; color: var(--ink); margin-top: 4px; } .mtTiers .mtB { display: flex; margin: 0 auto; }
+.mtPins { font: 12px var(--mono); color: #cfc6b4; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; } .mtPins i { color: #9aa; }
+.mtStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.mtSt { border: 1px solid #fff2; background: #0006; padding: 8px 10px; } .mtSt .k, .mtChart .k, .mtRecent .k { font: 11px var(--mono); color: #9aa; }
+.mtSt .v { font: 400 22px 'Bungee'; color: #fff; -webkit-text-stroke: 1px #111; } .mtSt .v.mtWord { font-size: 14px; padding: 5px 0; } .mtSt .n { font: 11px var(--mono); color: #cfc6b4; }
+.mtSt .up, .mtLegend .up { color: var(--acid); } .mtSt .dn { color: var(--hot); }
+.mtChart, .mtRecent { border: 1px solid #fff2; background: #0006; padding: 8px 10px; margin-bottom: 12px; } .mtLegend { font: 11px var(--mono); display: flex; gap: 14px; margin-top: 2px; }
+.mtRr { display: grid; grid-template-columns: 105px 1fr 56px 64px; font: 12px var(--mono); padding: 4px 0; border-bottom: 1px solid #fff1; } .mtRr:last-child { border: 0; } .mtRr .sc { text-align: right; font: 400 13px 'Bungee'; }
+.popup.mtPop .mtB { display: flex; }
 .lbT { width: 100%; border-collapse: collapse; font: 13px var(--mono); } .lbT td, .lbT th { padding: 4px 8px; text-align: left; border-bottom: 1px solid #ffffff18; } .lbT td:nth-child(3) { text-align: right; font-weight: 700; }
 .lbT .lbPlay { padding: 1px 9px; font-size: 12px; min-width: 0; } .lbT td.lbPlayC { width: 30px; text-align: right; } .lbT tr[data-lbrun] { cursor: pointer; } .lbT tr[data-lbrun]:hover { background: #ffffff14; } .lbT tr.me td { color: #ffd34d; }
 .deskList { max-height: 58vh; overflow: auto; margin-top: 8px; } .deskList tr[data-deskfile] { cursor: pointer; } .deskList tr[data-deskfile]:hover { background: #ffffff14; }
@@ -737,7 +765,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
     <button data-act="judge" id="judgeBtn" class="hide" title="Watch moments from other pilots' runs and say what the trick really was">Judge the community</button>
     <div class="menuMini"><button data-act="settings" title="Garage, controls and options">⚙ Settings</button><button data-act="race" class="hide" title="Indoor racing: build a track, race the clock and your ghost">RaceGOW</button><button data-act="tools" class="hide" title="Tools &amp; labs">Tools &amp; labs</button></div>
   </div>
-  <div class="menuBtns menuSub hide" id="menuTraining"><button data-act="settingsBack" class="ghost">◂ Back</button><button data-act="school" id="fsTrainBtn" class="hide">🎓 Flight School<small>learn the basic tricks, one at a time</small></button><button data-act="tricks">Tricktionary<small>every trick, how it is flown, and what you have learned</small></button><button data-act="rules">How scoring works<small>the official Pro Whooper rules: streaks, repeats, bumps, K.W.A.D.</small></button><button data-act="challenges">Trick challenges<small>new tricks pilots made up: watch them, try them, post your own</small></button></div>
+  <div class="menuBtns menuSub hide" id="menuTraining"><button data-act="settingsBack" class="ghost">◂ Back</button><button data-act="school" id="fsTrainBtn" class="hide">🎓 Flight School<small>learn the basic tricks, one at a time</small></button><button data-act="mytricks" id="mtBtn">★ My tricks<small>your practice list, trick badges and your runs</small></button><button data-act="tricks">Tricktionary<small>every trick, how it is flown, and what you have learned</small></button><button data-act="rules">How scoring works<small>the official Pro Whooper rules: streaks, repeats, bumps, K.W.A.D.</small></button><button data-act="challenges">Trick challenges<small>new tricks pilots made up: watch them, try them, post your own</small></button></div>
   <div class="menuBtns menuSub hide" id="menuSettings"><button data-act="settingsBack" class="ghost">◂ Back</button><button data-act="garage">Garage &amp; Tune<small>your whoop, parts, rates and physics</small></button><button data-act="controls">Controls / Radio<small>radio, keyboard, gamepad, switches</small></button><button data-act="options">Options<small>pilot name, sharing, sound, graphics</small></button></div><input id="vol" type="hidden">
   <p class="note" id="menuDevice"></p>
   <div id="browserNote" class="browserNote" title="Radios (EdgeTX / OpenTX in USB joystick mode) show up through the browser's gamepad support, which works properly in Chrome and Edge">📡 Flying with a radio? Use <b>Chrome</b> or <b>Edge</b>: other browsers may not detect it.</div>
@@ -834,6 +862,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <p>Kept on their own lines, apart from the trick score: points for every gap you fly through (tighter pays more), INFINITY LOOPS and BIG BEN for five Powerloops or Matty Flips in a row, community tricks from Trick challenges, and in 3D mode <b>INVERTED</b>: 200 for the first full second upside-down in the air and 50 more for each second after it, until you touch something or crash. Only the first 10 seconds of a stretch pay. Each stretch counts as one INVERTED: your second stretch in a run pays 75 %, the third 50 %, after that nothing, and a stretch straight after another with no trick between is back to back (half, and your streak ends). Flying many different objects in a run multiplies the trick score a little; many tricks in a row on one object pay less.</p>
   </div></div></div>
 <div id="fsScreen" class="screen hide"><div class="panel" style="max-width:760px" id="fsPanel"></div></div>
+<div id="mtScreen" class="screen hide"><div class="panel" style="max-width:1240px" id="mtPanel"></div></div>
 <div id="chScreen" class="screen hide"><div class="panel" style="max-width:980px" id="chPanel"></div></div>
 <div id="lbScreen" class="screen hide"><div class="panel" style="max-width:980px" id="lbPanel"></div></div>
 <div id="resultsScreen" class="screen hide"><div class="panel" style="max-width:720px" id="results"></div></div>

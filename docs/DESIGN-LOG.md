@@ -2494,3 +2494,6 @@ louder score reveal, a rotating Trick of the Week, the "My tricks" list, and wee
   show **only** on the leaderboards and on board runs (the flight viewer's BOARD RUN), not in the Review Hub. Showing them to other pilots
   means the posted run carries them (a field on the posted sheet; the relay keeps `totals` as sent). Still open: how this sits beside the
   review Skittles. Not asked to build yet.
+- **Built, same day** (bob: "let er rip"): as mocked up and decided above (CLAUDE.md "My tricks and trick badges"). Counting starts from
+  this build: earlier runs carry no per-trick record, so everyone starts at zero. Pins reach the board cards once the relay is redeployed;
+  older runs and cards are unchanged. Shown to bob as a preview before going live.

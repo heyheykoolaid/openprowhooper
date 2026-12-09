@@ -157,7 +157,7 @@ function bdRows(cards, me, T) {
     .slice(0, 100)
     .map((c, i) => {
       const podium = i < 3 ? ' pod pod' + (i + 1) : '';
-      return `<tr data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}" class="${me && (c.p === me.id || c.n === me.name) ? 'me' : ''}${podium}" title="Click for the scoring sheet and the replay"><td>${i < 3 ? BD_MEDAL[i] : i + 1}</td><td>${badgeHtml(c.n)}${esc(c.n)}${bdTrophyHtml(c.n, T)}<span class="bdChips">${bdChips(c)}</span>${BD.tab !== 'today' && BD.tab !== 'yday' ? `<small class="bdWhen">${esc(c.d.slice(5))}</small>` : ''}</td><td>${Number(c.s).toLocaleString()}</td><td class="lbPlayC"><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></td></tr>`;
+      return `<tr data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}" class="${me && (c.p === me.id || c.n === me.name) ? 'me' : ''}${podium}" title="Click for the scoring sheet and the replay"><td>${i < 3 ? BD_MEDAL[i] : i + 1}</td><td>${badgeHtml(c.n)}${esc(c.n)}${c.bg && c.bg.length ? `<span class="mtPinRow">${mtPinsHtml(c.bg, 's')}</span>` : ''}${bdTrophyHtml(c.n, T)}<span class="bdChips">${bdChips(c)}</span>${BD.tab !== 'today' && BD.tab !== 'yday' ? `<small class="bdWhen">${esc(c.d.slice(5))}</small>` : ''}</td><td>${Number(c.s).toLocaleString()}</td><td class="lbPlayC"><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></td></tr>`;
     })
     .join('');
 }

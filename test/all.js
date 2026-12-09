@@ -33,6 +33,7 @@ const checks = [
   ['splits: a Split-S whose pull-through reads short is found from the attitude; upright, no turn-back, nose-down, yaw and backward ends are not', () => { const o = run('splits.js', []); return /splits: (\d+)\/\1/.test(o) ? null : o; }],
   ['Feel Lab: the average step response finds a known lag, overshoot and level', () => { const o = run('stepresp.js', []); return /(\d+)\/\1 step response checks/.test(o) ? null : o; }],
   ['the learned witness: the game reads the trainer\'s trees the same way, refuses broken ones, and does not vote yet', () => { const o = run('witness.js', []); return /(\d+)\/\1\s*$/.test(o.trim()) ? null : o; }],
+  ['my tricks: badge tiers (10 / 30 / 60 / 110 / 160, then every 50), pinned badges cleaned the same in the game and the relay, board cards carry them', () => { const o = run('mytricks.js', []); return /(\d+)\/\1 my tricks checks/.test(o) ? null : o; }],
   ['review badges (one per decided moment, once however often sent)', () => { const o = run('badges.js', []); return /(\d+)\/\1 badge checks/.test(o) ? null : o; }],
   ['boards: history index, /boards, any-day runs, the verifier\'s arithmetic', () => { const o = run('boards.js', []); return /(\d+)\/\1 board checks/.test(o) ? null : o; }],
   ['telemetry drop-off relay (formats, paths, no tokens)', () => { const o = run('dropoff.js', []); return /(\d+)\/\1 drop-off checks/.test(o) ? null : o; }],

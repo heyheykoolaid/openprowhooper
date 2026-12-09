@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -2805,3 +2805,20 @@ the hall. `Dip Rack` (x 10..13, z 7.6..8.7) is now a 4.45 m pallet rack with red
 **The graphics door flat, a small hallway beside it** (bob's sketch, 2026-12-09: "the hallway is between the dip in the wall gap and the door", "the door is not on an angle"; this replaces the door on the slant above): the `White Block` panel and the `Digital Department Door` are on the hall face of the saw room wall at its south end (z 5.55..7.3, door z 6.25, facing west), the room behind it is the old print room (its door at z 3.5 is gone; closed, never flown); the `Red Rack` stands north of it (z 2.75..5.45); the dip's slant now ends at the saw room wall's line at `ZH` 8.6, and a small hallway (`Hallway Wall`s, office height) runs east from the dip's corner behind the graphics room to a dead end at x 19.7 (z 7.3..8.6). The slant's lower part, the `Graphics Wall`, is gone.
 **The corner tidied** (bob, 2026-12-09: "the slant in the dip should reach the floor, and the hallway should be as tall as the ceiling … the door is also glitching"): the slant is a full-height wall; the small hallway has no office ceiling, its walls and the graphics room's wall over it run to the roof and it is roofed at H (read as: open to the roof like the dip, so no gap shows over it); the door's panel, frame, leaf, label and handle each sit in their own depth (they shared faces and flickered); no ceiling panels over the hallway.
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.
+
+## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
+Main menu → Training ▸ → **★ My tricks** (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or
+the screen's add box) with a badge per trick, and a dashboard. **Badges** are cosmetic only (never a score, label weight or detector input):
+CLEAN calls of a book trick, **Bronze 10, Silver 30, Gold 60, Hall of Fame 110, Legend 160**, then Legend II, III… every 50 (`BADGE_STEP`).
+Counted in `mtCount` from `onTrick` (play.js): Free Fly and 2:00 Sessions, official maps only (not the pilot's own or community maps, owner-only
+maps, racing, training, Flight School, warm-up: `mtCountOk`); every call adds to the trick's total, only CLEAN to its badge and this week's
+count (UTC Monday). A new tier of a listed trick gets a call-out. Store `myTricks` { list, pins, c: { name: { n, t, wk, w } } }, `mtSort`.
+**Pins**: up to 3 badges (Bronze or better) beside the name **only on the leaderboards and board runs**: the posted sheet carries
+`totals.badges` [[name, tier 1-5, legend level]…] (`mtPinsPosted`), the relay's `scoreCard` puts them on the board card as `bg` (cleaned by
+the same `badgeClean` in game and relay; a run without them makes the card as before), boards.js draws them after the name, the flight
+viewer's BOARD RUN bar too (`fvOpen` `badges`). Today-tab rows read from GET /board file names have none. **Redeploy the relay** for badges on
+cards. **The dashboard** reads a per-run record kept in this browser (`store 'runLog'`, 300 runs, `mtLogRun` at a flight's end, menu, a new
+flight or pagehide; no trace): best session and streak, averages of the last 10 / 30 sessions and their change, most improved trick (clean
+share, last 15 runs against the 15 before), K.W.A.D. completions and fastest, a chart of the last 30 sessions, recent runs. Nothing is sent.
+Checked in a headless browser (screen, star, a CLEAN call taking a trick to Silver with its call-out, pins on board rows and a board run);
+**not flown by hand**.

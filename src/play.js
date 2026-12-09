@@ -895,6 +895,7 @@ function onTrick(ev) {
     return;
   }
   if (!r) return;
+  mtCount(r); // My tricks: clean calls toward the trick's badge (mytricks.js)
   comboAdd(r);
   if (r.exec === 'BUMP') comboEnd(true); // a bump ends the combo and the streak (official rules)
   lateTrick =
@@ -1396,7 +1397,7 @@ function frame(now) {
   let tPh = 0,
     tDe = 0,
     tR = 0;
-  if (pf) ((renderer.info.autoReset = false), renderer.info.reset());
+  if (pf) (renderer.info.autoReset = false), renderer.info.reset();
   if (mode === 'fly') {
     const rc = getRC(dt);
     lastRC = rc;

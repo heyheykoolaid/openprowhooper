@@ -308,6 +308,7 @@ function startFly(withSession) {
   else startFlyGo(withSession);
 }
 function startFlyGo(withSession) {
+  mtLogRun('free'); // the flight that ends here goes into My tricks' run log (a 2:00 Session already did at its end)
   combo.names = [];
   combo.pts = 0;
   combo.active = false;
@@ -349,6 +350,7 @@ function resume() {
   lastT = performance.now();
 }
 function endSession() {
+  mtLogRun('session');
   mode = 'paused';
   drone.armed = false;
   const r = score;
@@ -401,6 +403,7 @@ document.addEventListener('click', e => {
   if (a === 'school' && ghMenus()) fsOpen();
   if (a === 'resume') resume();
   if (a === 'menu') {
+    if (mode === 'fly' || mode === 'paused') mtLogRun('free');
     procFlight(telCapture('menu'));
     if (race.on || activeWorld !== world) raceOff();
     if (mode === 'editor') editorClose();
@@ -1548,7 +1551,7 @@ function openTricks() {
               const n = t.name.trim(),
                 has = det.has(n),
                 d = dr.has(n);
-              return `<tr class="${has ? 'det' : 'nodet'}" data-tq="${esc(`${n} ${c} ${t.diff}`.toLowerCase())}"><td title="${d ? 'draft rule' : has ? 'tested rule' : 'not detected'}">${has ? (d ? '◐' : '●') : '○'}</td><td><b>${t.name}</b>${d ? ' <small class="draftTag">draft</small>' : ''}${trainOk && coachCan(n) ? ` <a href="#" class="watch train" data-train="${encodeURIComponent(n)}" title="Fly it step by step with the game coaching you, then for real, then connected to another trick">🎓 train</a>${coachMark(n)}` : ''}${pwSiteLink(n, t.cat)}${watchOk && window.Maneuvers && window.Maneuvers.LIB[n] ? ` <a href="#" class="watch" data-watch="${n}" title="the bot flies it — judge it">▶ watch</a>` : ''}</td><td>${t.diff}</td><td>${t.pts}</td><td class="desc">${t.desc}${tellApart([n]).replace(/tellApart/g, 'tellApart tA')}${(sp => `<div class="spot">Fly it on: <b>${sp.on.join(', ')}</b>${sp.demo ? ` · demo: ${sp.demo}` : ''}</div>`)(S.trickSpots(n, t.cat))}</td></tr>`;
+              return `<tr class="${has ? 'det' : 'nodet'}" data-tq="${esc(`${n} ${c} ${t.diff}`.toLowerCase())}"><td title="${d ? 'draft rule' : has ? 'tested rule' : 'not detected'}">${has ? (d ? '◐' : '●') : '○'}</td><td>${mtStar(n)}<b>${t.name}</b>${d ? ' <small class="draftTag">draft</small>' : ''}${trainOk && coachCan(n) ? ` <a href="#" class="watch train" data-train="${encodeURIComponent(n)}" title="Fly it step by step with the game coaching you, then for real, then connected to another trick">🎓 train</a>${coachMark(n)}` : ''}${pwSiteLink(n, t.cat)}${watchOk && window.Maneuvers && window.Maneuvers.LIB[n] ? ` <a href="#" class="watch" data-watch="${n}" title="the bot flies it — judge it">▶ watch</a>` : ''}</td><td>${t.diff}</td><td>${t.pts}</td><td class="desc">${t.desc}${tellApart([n]).replace(/tellApart/g, 'tellApart tA')}${(sp => `<div class="spot">Fly it on: <b>${sp.on.join(', ')}</b>${sp.demo ? ` · demo: ${sp.demo}` : ''}</div>`)(S.trickSpots(n, t.cat))}</td></tr>`;
             })
             .join('')}</table></div>`
       )
