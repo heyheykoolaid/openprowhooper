@@ -985,6 +985,143 @@ addEventListener('keydown', e => {
   store.set('passFeed', passUI.on);
   flash(`<b>WHAT COUNTED: ${passUI.on ? 'ON' : 'OFF'}</b><small>Z toggles the over / under / gap list</small>`, 'near');
 });
+// ---- OSD (bob, 2026-12-09, after RodFPV's asks): which OSD elements show, where the throttle sits, the font size, and the
+// flight controller's pitch / roll angle. Options → OSD; `store 'osd'`.
+const OSD_DEF = {
+  cross: true,
+  thr: 'right',
+  pitch: false,
+  roll: false,
+  spd: true,
+  alt: true,
+  timer: true,
+  mode: true,
+  bat: true,
+  size: 100,
+  pos: {}
+};
+// `pos` { element id: [x, y] }: where the pilot dragged it in the preview, its centre as a share of the screen (absent = its usual place)
+const OSD = Object.assign({}, OSD_DEF, store.get('osd', {}));
+OSD.pos = Object.assign({}, OSD.pos && typeof OSD.pos === 'object' ? OSD.pos : {});
+OSD.dirty = true;
+// what the preview shows, in the game's own element ids; osdState and the prop wash meter come and go, so they stay where they are
+const OSD_EL = [
+  ['cross', '─ ┼ ─'],
+  ['osdMode', 'ACRO'],
+  ['osdV', '4.12V'],
+  ['osdA', '3.4A'],
+  ['osdMah', '96mAh 68%'],
+  ['osdThr', 'THR 42'],
+  ['osdPitch', 'P -12°'],
+  ['osdRoll', 'R 8°'],
+  ['osdSpd', '34kph'],
+  ['osdAlt', '2.4m'],
+  ['osdTimer', '1:23']
+];
+function osdSet(k, v) {
+  OSD[k] = v;
+  const o = {};
+  for (const key of Object.keys(OSD_DEF)) o[key] = OSD[key];
+  store.set('osd', o);
+  OSD.dirty = true;
+  osdApply();
+}
+function osdOn(id) {
+  if (id === 'cross') return OSD.cross;
+  if (id === 'osdThr') return OSD.thr !== 'off';
+  if (id === 'osdPitch') return OSD.pitch;
+  if (id === 'osdRoll') return OSD.roll;
+  if (id === 'osdSpd') return OSD.spd;
+  if (id === 'osdAlt') return OSD.alt;
+  if (id === 'osdTimer') return OSD.timer;
+  if (id === 'osdMode') return OSD.mode;
+  return OSD.bat;
+}
+function osdPlace(el, id) {
+  const p = OSD.pos[id];
+  const st = el.style;
+  if (Array.isArray(p) && p.length === 2 && isFinite(p[0]) && isFinite(p[1])) {
+    st.left = (Math.max(0, Math.min(1, p[0])) * 100).toFixed(2) + '%';
+    st.top = (Math.max(0, Math.min(1, p[1])) * 100).toFixed(2) + '%';
+    st.right = 'auto';
+    st.bottom = 'auto';
+    st.transform = 'translate(-50%,-50%)';
+  } else st.left = st.top = st.right = st.bottom = st.transform = '';
+}
+function osdApply() {
+  const S = Math.max(0.5, Math.min(2, (+OSD.size || 100) / 100));
+  const box = $('#osd'),
+    rep = $('#osdPrev');
+  if (box) OSD.dirty = false;
+  for (const b of [box, rep]) if (b) b.style.setProperty('--osdS', S);
+  for (const [id] of OSD_EL) {
+    const els = [box && box.querySelector('#' + id), rep && rep.querySelector(`[data-o="${id}"]`)];
+    for (const el of els) {
+      if (!el) continue;
+      el.classList.toggle('oOff', !osdOn(id));
+      if (id === 'osdThr') el.classList.toggle('mid', OSD.thr === 'mid');
+      osdPlace(el, id);
+    }
+  }
+}
+// ---- the OSD preview in Options → OSD: the same elements on a stand-in screen the shape of the window, drag one to move it
+function osdPrevHtml() {
+  return `<div class="osdPrevBar"><span>Drag to move</span><button class="ghost" id="osdReset">Reset layout</button></div>
+    <div class="osdPrevWrap"><div id="osdPrev" class="osdRep">${OSD_EL.map(([id, t]) => `<span class="o" data-o="${id}">${t}</span>`).join('')}</div></div>`;
+}
+function osdPrevFit() {
+  const rep = $('#osdPrev');
+  if (!rep) return;
+  const wrap = rep.parentElement,
+    W = innerWidth,
+    H = innerHeight,
+    k = (wrap.clientWidth || 520) / W;
+  rep.style.width = W + 'px';
+  rep.style.height = H + 'px';
+  rep.style.transform = `scale(${k})`;
+  wrap.style.height = Math.round(H * k) + 'px';
+  osdApply();
+}
+const OSD_DRAG = {};
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('#osdPrev [data-o]');
+  if (!el) return;
+  e.preventDefault();
+  const r = el.getBoundingClientRect();
+  Object.assign(OSD_DRAG, { el, id: el.dataset.o, dx: e.clientX - (r.left + r.width / 2), dy: e.clientY - (r.top + r.height / 2) });
+  el.classList.add('drag');
+  try {
+    el.setPointerCapture(e.pointerId);
+  } catch (_) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!OSD_DRAG.el) return;
+  const rr = $('#osdPrev').getBoundingClientRect();
+  const x = Math.max(0.02, Math.min(0.98, (e.clientX - OSD_DRAG.dx - rr.left) / rr.width)),
+    y = Math.max(0.02, Math.min(0.98, (e.clientY - OSD_DRAG.dy - rr.top) / rr.height));
+  OSD.pos[OSD_DRAG.id] = [+x.toFixed(4), +y.toFixed(4)];
+  osdPlace(OSD_DRAG.el, OSD_DRAG.id);
+});
+document.addEventListener('pointerup', () => {
+  if (!OSD_DRAG.el) return;
+  OSD_DRAG.el.classList.remove('drag');
+  OSD_DRAG.el = null;
+  osdSet('pos', OSD.pos);
+});
+document.addEventListener('click', e => {
+  if (e.target.id === 'osdReset') osdSet('pos', {});
+});
+addEventListener('resize', osdPrevFit);
+// the flight controller's attitude angles, Betaflight's way: pitch nose up +, ±90; roll right wing down +, ±180
+function osdAngles() {
+  const f = drone.fwd(),
+    u = drone.up(),
+    r = drone.right();
+  return {
+    pitch: (Math.asin(Math.max(-1, Math.min(1, f.y))) * 180) / Math.PI,
+    roll: (Math.atan2(-r.y, u.y) * 180) / Math.PI
+  };
+}
 function hud() {
   const s = params.stats;
   $('#score').textContent = score.total.toLocaleString();
@@ -1019,6 +1156,12 @@ function hud() {
   if (!drone.brownout) batWarn.dead = false;
   if (drone.soc > 0.5) batWarn.low = false;
   $('#osdThr').textContent = 'THR ' + Math.round(lastRC.thr * 100);
+  if (OSD.dirty) osdApply();
+  if (OSD.pitch || OSD.roll) {
+    const a = osdAngles();
+    if (OSD.pitch) $('#osdPitch').textContent = 'P ' + Math.round(a.pitch) + '°';
+    if (OSD.roll) $('#osdRoll').textContent = 'R ' + Math.round(a.roll) + '°';
+  }
   $('#osdSpd').textContent = Math.round(S.len(drone.vel) * 3.6) + 'kph';
   $('#osdAlt').textContent = drone.pos.y.toFixed(1) + 'm';
   const usingSwitch = inputCfg.mode !== 'keyboard' && prof() && !prof().arm.toggle && readPad();
@@ -1397,7 +1540,7 @@ function frame(now) {
   let tPh = 0,
     tDe = 0,
     tR = 0;
-  if (pf) (renderer.info.autoReset = false), renderer.info.reset();
+  if (pf) ((renderer.info.autoReset = false), renderer.info.reset());
   if (mode === 'fly') {
     const rc = getRC(dt);
     lastRC = rc;

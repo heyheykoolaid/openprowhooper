@@ -4,6 +4,18 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-09
+
+### An OSD menu in Options (bob, from RodFPV's Discord asks)
+RodFPV asked: turn the crosshair off, place the throttle or change the font size, show the flight controller's pitch angle, change
+the camera's FOV. **Built**: Options → OSD: crosshair, throttle (bottom right / centre under the crosshair / off), pitch and roll
+angle (Betaflight's sense: nose up +, right wing down +; off by default), speed, altitude, timer, flight mode, battery, font size
+70-160 %. Options → Camera now has field of view and camera tilt (they were only in the Garage). **Open**: whether to let pilots drag
+OSD elements anywhere, as Betaflight does.
+
+
+**Later the same day: a live preview to drag** (bob: "see a preview of the osd when you enable the options … move the elements around on the preview (which would then change it in game as well)"). The OSD tab opens with the OSD drawn on a stand-in screen the shape of the window; each element can be dragged, and the game shows it in the same place (stored as a share of the screen, so it holds at any window size). Reset layout puts them back. Decided: the status line (DISARMED, CRASHED) and the prop wash meter stay where they are.
+
 ## 2026-11-29
 
 ### Koolaid School Haunt: three corrections after flying the third build (owner, 2026-11-29)
