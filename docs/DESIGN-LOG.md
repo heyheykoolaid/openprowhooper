@@ -2490,3 +2490,7 @@ louder score reveal, a rotating Trick of the Week, the "My tricks" list, and wee
   the tier ladder and a few badges you **pin** beside your name on the boards (three in the mockup). The mockup was redrawn
   (roadmap/my-tricks-mockup.png in the project's files). Open: how many to pin, whether the pinned ones show in board runs and the Review
   Hub too, and how this sits beside the review Skittles and the pinned cred / trophy-case plan (2026-12-01).
+- **Pinning, decided** (bob, same day: "3 badges. they just show on board runs and on the leaderboards."): a pilot pins **3** badges; they
+  show **only** on the leaderboards and on board runs (the flight viewer's BOARD RUN), not in the Review Hub. Showing them to other pilots
+  means the posted run carries them (a field on the posted sheet; the relay keeps `totals` as sent). Still open: how this sits beside the
+  review Skittles. Not asked to build yet.
