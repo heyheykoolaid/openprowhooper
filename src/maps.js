@@ -11050,21 +11050,21 @@
       // joists: a short blue rack with boxes over wooden cubbies at the back, a tall blue rack on the right, a beige cabinet, red floor.
       // The open air over the short rack, between the block and the tall rack, is the gap TC More dives through.
       {
-        // moved north off the wall (bob, 2026-12-09: "Move the block north"): the HD flight at 2:21 passes the grey door close on its
-        // left and then runs east along the wall on a red floor, so the block stands 1.8 m out from the wall with its door facing west
-        const BX0 = XD - 1,
-          BX1 = XD + 1,
-          BZ0 = 3.6,
-          BZ1 = 5.2,
-          BZ = (BZ0 + BZ1) / 2;
-        const wb = O('White Block', 'wall', { wallNormal: v3(-1, 0, 0) });
-        box(wb, v3((BX0 + BX1) / 2, H / 2, BZ), v3((BX1 - BX0) / 2, H / 2, (BZ1 - BZ0) / 2), 'tcWhite');
+        // the door is in the dip's BACK wall (TC More via bob, 2026-12-09: "it's confusing the door on the other wall to be there
+        // beside the racking"; bob: "much further back … on the opposite side of the dip … part of a wall"): seen from the hall it
+        // stands beside the teal rack's red upright, but it is the far wall's, at the dip's west end, facing the hall, with a white
+        // panel of the back wall up to the roof round it; the free-standing block is gone
+        const DDX = XD + 0.75,
+          DZ = 10 - 0.018;
+        const wb = O('White Block', 'deco');
+        box(wb, v3(XD + 0.8, OH / 2, 10 - 0.012), v3(0.8, OH / 2, 0.005), 'tcWhite', 0, 0, 0, dec);
+        box(wb, v3(XD + 0.8, (OH + 0.3 + H) / 2, 10 - 0.012), v3(0.8, (H - OH - 0.3) / 2, 0.005), 'tcWhite', 0, 0, 0, dec);
         const gd = O('Digital Department Door', 'deco');
-        box(gd, v3(BX0 - 0.012, 1.02, BZ), v3(0.012, 1.04, 0.46), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(BX0 - 0.022, 1.02, BZ), v3(0.012, 1.0, 0.42), 'tcSteel', 0, 0, 0, dec);
-        box(gd, v3(BX0 - 0.034, 1.55, BZ), v3(0.004, 0.09, 0.2), 'tcWhite', 0, 0, 0, dec);
-        box(gd, v3(BX0 - 0.06, 1.0, BZ + 0.32), v3(0.03, 0.06, 0.015), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(BX0 - 0.012, 2.6, BZ - 0.55), v3(0.008, 0.1, 0.22), 'tcRed', 0, 0, 0, dec);
+        box(gd, v3(DDX, 1.02, DZ - 0.012), v3(0.46, 1.04, 0.012), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(DDX, 1.02, DZ - 0.022), v3(0.42, 1.0, 0.012), 'tcSteel', 0, 0, 0, dec);
+        box(gd, v3(DDX, 1.55, DZ - 0.034), v3(0.2, 0.09, 0.004), 'tcWhite', 0, 0, 0, dec);
+        box(gd, v3(DDX + 0.32, 1.0, DZ - 0.06), v3(0.015, 0.06, 0.03), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(DDX - 0.55, 2.6, DZ - 0.012), v3(0.22, 0.1, 0.008), 'tcRed', 0, 0, 0, dec);
         let dsd = 4242;
         const drr = () => (dsd = (dsd * 16807) % 2147483647) / 2147483647; // its own stream: nothing after it moves
         const blueRack = (name, x0, x1, z0, z1, levels, top) => {
@@ -11104,7 +11104,7 @@
         };
         // bob's outline (2026-12-09): the short rack stands out in front of the dip's back wall, so there is open air behind it
         // down to the floor; the cubbies fill the left half under it, the right half is open (the way out, past the cabinet)
-        blueRack('Dip Rack', XD + 0.3, 13.0, 7.6, 8.7, [1.3, 2.45], 2.5);
+        blueRack('Dip Rack', 11.0, 13.0, 7.6, 8.7, [1.3, 2.45], 2.5); // east of the door
         // the tall rack runs north-south out into the hall, its end frame at the dip's corner, in front of the slanted wall
         const tr = O('Dip Tall Rack', 'deco'),
           tx0 = 13.4,
@@ -11146,8 +11146,8 @@
         }
         const cu = O('Dip Cubbies', 'deco');
         {
-          const x0 = XD + 0.4,
-            x1 = 11.3;
+          const x0 = 11.1,
+            x1 = 12.4;
           box(cu, v3((x0 + x1) / 2, 0.6, 8.6), v3((x1 - x0) / 2, 0.6, 0.02), 'tcCrate2', 0, 0, 0, trim);
           for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 3) box(cu, v3(x, 0.6, 8.17), v3(0.012, 0.6, 0.4), 'tcCrate', 0, 0, 0, trim);
           for (const y of [0.02, 0.42, 0.82, 1.2])
@@ -11159,7 +11159,7 @@
         box(bc, v3(12.6, 1.97, 7.0), v3(0.12, 0.07, 0.1), 'tcBlue', 0, 0, 0, trim);
         // the dive: over the short rack between the white block and the tall rack's end, down behind the rack
         O('Dip Gap', 'gap', {
-          gap: { c: v3((XD + tx0) / 2, 5.1, ZS + 0.3), n: v3(0, 0, 1), hu: (tx0 - XD) / 2 - 0.12, hv: 1.6, u: v3(1, 0, 0) }
+          gap: { c: v3((XD + tx0) / 2, 4.6, ZS + 0.3), n: v3(0, 0, 1), hu: (tx0 - XD) / 2 - 0.12, hv: 2.0, u: v3(1, 0, 0) } // taller: TC More
         });
       }
       // the lobby: the curved reception desk, the TC MORE INDUSTRIES sign, a photo board, the cube stack, the door mat (built in
@@ -11821,8 +11821,7 @@
       { shape: 'zone', mat: 'tcFloor', c: v3((XT + XL) / 2, 0.005, (ZL + ZS) / 2), h: v3((XL - XT) / 2, 0, (ZS - ZL) / 2) }, // print room
       { shape: 'zone', mat: 'tcCarpet', c: v3((XK + XR) / 2, 0.006, (ZS + ZO) / 2), h: v3((XR - XK) / 2, 0, (ZO - ZS) / 2) }, // offices
       { shape: 'zone', mat: 'tcCarpet', c: v3((XR + XE) / 2, 0.006, 10), h: v3((XE - XR) / 2, 0, 10) }, // lobby and showroom
-      { shape: 'zone', mat: 'tcRedFloor', c: v3(15, 0.007, 8.5), h: v3(7, 0, 1.5) },
-      { shape: 'zone', mat: 'tcRedFloor', c: v3((7.8 + XD) / 2, 0.007, 6.1), h: v3((XD - 7.8) / 2, 0, 0.9) } // the corridor past the white block
+      { shape: 'zone', mat: 'tcRedFloor', c: v3(15, 0.007, 8.5), h: v3(7, 0, 1.5) }
     ];
     return K.done({
       id: 'tcwarehouse',

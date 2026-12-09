@@ -2341,3 +2341,6 @@ stack under the roof); the bot's own Barani there is too small to prove it. Open
 
 ## 2026-12-09: the white block moves north
 The mirror check found the map is not mirrored, but the HD flight's camera at 2:21 (frames 712-724) passes the grey Digital Department door close on its left and runs east on a red floor through where the game's White Block stood against the south wall. bob chose "Move the block north": the block now stands 1.8 m off the wall (x 8.6..10.6, z 3.6..5.2) with the door on its west face, a red-floor corridor between it and the wall. Open: the flight's corridor carries on east past x 15, where the dip's tall rack stands.
+
+### 2026-12-09: the Digital Department door is on the dip's back wall
+TC More (via bob): the door was mistaken for one beside the racking; it is on the other wall. bob: much further back, on the far side of the dip, part of a wall. The free-standing white block and its corridor are gone; the door is in a white panel at the west end of the dip's back wall, the short rack and cubbies moved east of it. TC More: the dive gap needs to be taller, so it now runs from 2.6 m (just over the short rack) to 6.6 m. Open: whether the door belongs at the back wall's west or east end.
