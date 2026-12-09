@@ -2378,3 +2378,6 @@ bob, pointing at the render: the door is right of where the blue shelf was, at t
 bob, with a sketch over my plan: the door is flat on the saw room wall's hall face at its south end, beside the red rack (now north of
 it), and a small hallway runs east from the dip's corner behind the graphics room. The slant ends at the hallway's south side (z 8.6);
 the hallway is a dead end at x 19.7. Where the hallway really ends is a guess.
+
+## 2026-12-09: the dip's corner tidied
+bob: the slant must reach the floor, the hallway be as tall as the ceiling with no gap, the door was glitching. The slant is a full-height wall; the hallway is open to the roof (walls to H, roof over it, no office ceiling or ceiling panels); the door's layers no longer share faces. Read "as tall as the ceiling" as the warehouse roof.

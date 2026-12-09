@@ -10132,13 +10132,7 @@
         bx = XT + T / 2,
         bz = ZH + T / 2;
       const len = Math.hypot(bx - ax, bz - az);
-      box(
-        dw,
-        v3((ax + bx) / 2, (OW + H) / 2, (az + bz) / 2),
-        v3(len / 2 + T / 2, (H - OW) / 2, T / 2),
-        'tcWall',
-        Math.atan2(az - bz, bx - ax)
-      );
+      box(dw, v3((ax + bx) / 2, H / 2, (az + bz) / 2), v3(len / 2 + T / 2, H / 2, T / 2), 'tcWall', Math.atan2(az - bz, bx - ax));
       // the office ceiling behind the slant, in strips
       const cb = O('Office Ceiling', 'deco');
       for (let i = 0; i < 8; i++) {
@@ -10156,8 +10150,14 @@
     ]);
     // the small hallway (bob's sketch, 2026-12-09): from the dip's corner east along the back of the graphics room (the old print
     // room, its door now on the hall face of the saw room wall beside the red rack), a dead end at x 19.7
-    wallRun('Hallway Wall', 'x', ZH + T / 2, XT, 19.7 + T, OW, 'tcOffice', v3(0, 0, -1));
-    wallRun('Hallway Wall', 'z', 19.7 + T / 2, ZS + T, ZH, OW, 'tcOffice', v3(-1, 0, 0));
+    // floor to roof (bob, 2026-12-09: "the hallway should be as tall as the ceiling, not leaving a big gap there")
+    wallRun('Hallway Wall', 'x', ZH + T / 2, XT, 19.7 + T, H, 'tcOffice', v3(0, 0, -1));
+    wallRun('Hallway Wall', 'z', 19.7 + T / 2, ZS + T, ZH, H, 'tcOffice', v3(-1, 0, 0));
+    {
+      // the graphics room's south wall carried up to the roof over the hallway's north side
+      const hw = O('Hallway Wall', 'wall', { wallNormal: v3(0, 0, 1) });
+      box(hw, v3((XT + T + 19.7 + T) / 2, (SH + 0.3 + H) / 2, ZS + T / 2), v3((19.7 - XT) / 2, (H - SH - 0.3) / 2, T / 2), 'tcOffice');
+    }
     wallRun('Paint Room Wall', 'x', ZP - T / 2, XT + T, XE, H, 'tcWall', v3(0, 0, 1));
     wallRun('Paint Room Wall', 'x', ZL - T / 2, XT + T, XE, H, 'tcWall', v3(0, 0, -1));
     // the print room, the lobby and the showroom (low rooms under their own ceilings)
@@ -10214,7 +10214,9 @@
       const c = O('Office Ceiling', 'deco');
       // no ceiling over the dip (x XD..XT, z ZS..10): it is open to the roof
       box(c, v3((XK + XD) / 2, OH + 0.15, (ZS + ZO) / 2), v3((XD - XK) / 2, 0.15, (ZO - ZS) / 2), 'tcCeil');
-      box(c, v3((XT + XR) / 2, OH + 0.15, (ZS + ZO) / 2), v3((XR - XT) / 2, 0.15, (ZO - ZS) / 2), 'tcCeil');
+      // the small hallway (x XT..19.7, z ZS..ZH) is open to the roof like the dip
+      box(c, v3((XT + XR) / 2, OH + 0.15, (ZH + T + ZO) / 2), v3((XR - XT) / 2, 0.15, (ZO - ZH - T) / 2), 'tcCeil');
+      box(r, v3((XT + 19.7 + T) / 2, H + 0.15, (ZS + ZH + T) / 2), v3((19.7 + T - XT) / 2, 0.15, (ZH + T - ZS) / 2), 'tcDeck');
       box(c, v3((XD + XT) / 2, OH + 0.15, (10 + ZO) / 2), v3((XT - XD) / 2, 0.15, (ZO - 10) / 2), 'tcCeil');
       box(r, v3((XD + XT) / 2, H + 0.15, (ZS + 10) / 2), v3((XT - XD) / 2, 0.15, (10 - ZS) / 2), 'tcDeck');
       box(c, v3((XR + XE) / 2, OH + 0.15, (10 + 20) / 2), v3((XE - XR) / 2, 0.15, 5), 'tcCeil');
@@ -11061,12 +11063,13 @@
         const GZ = 6.25,
           GX = XT - 0.018;
         const wb = O('White Block', 'deco');
-        box(wb, v3(XT - 0.012, 6.84 / 2, (5.55 + ZS + T) / 2), v3(0.005, 6.84 / 2, (ZS + T - 5.55) / 2), 'tcWhite', 0, 0, 0, dec);
+        // each layer in its own slice of depth, none touching another (they shared faces and flickered: bob, 2026-12-09)
+        box(wb, v3(XT - 0.015, 6.84 / 2, (5.55 + ZS + T) / 2), v3(0.005, 6.84 / 2, (ZS + T - 5.55) / 2), 'tcWhite', 0, 0, 0, dec);
         const gd = O('Digital Department Door', 'deco');
-        box(gd, v3(GX - 0.012, 1.02, GZ), v3(0.012, 1.04, 0.46), 'tcBlack', 0, 0, 0, dec);
-        box(gd, v3(GX - 0.022, 1.02, GZ), v3(0.012, 1.0, 0.42), 'tcSteel', 0, 0, 0, dec);
-        box(gd, v3(GX - 0.036, 1.55, GZ), v3(0.004, 0.09, 0.2), 'tcWhite', 0, 0, 0, dec);
-        box(gd, v3(GX - 0.06, 1.0, GZ - 0.32), v3(0.03, 0.06, 0.015), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(GX - 0.017, 1.02, GZ), v3(0.008, 1.04, 0.46), 'tcBlack', 0, 0, 0, dec);
+        box(gd, v3(GX - 0.037, 1.02, GZ), v3(0.008, 1.0, 0.42), 'tcSteel');
+        box(gd, v3(GX - 0.052, 1.55, GZ), v3(0.003, 0.09, 0.2), 'tcWhite');
+        box(gd, v3(GX - 0.08, 1.0, GZ - 0.32), v3(0.02, 0.06, 0.015), 'tcBlack');
         let dsd = 4242;
         const drr = () => (dsd = (dsd * 16807) % 2147483647) / 2147483647; // its own stream: nothing after it moves
         const blueRack = (name, x0, x1, z0, z1, levels, top) => {
@@ -11317,7 +11320,7 @@
       // office lights
       const ol = O('Ceiling Panel', 'deco');
       for (let x = -19; x <= 18; x += 4)
-        for (let z = 9; z <= 22; z += 4) if (!(x > XD && x < XT && z < 10)) neon(ol, v3(x, OH - 0.02, z), v3(0.3, 0.015, 0.6), 'tcLight');
+        for (let z = 9; z <= 22; z += 4) if (!(x > XD && x < XR && z < 10)) neon(ol, v3(x, OH - 0.02, z), v3(0.3, 0.015, 0.6), 'tcLight');
       for (let x = 24; x <= 31; x += 4) for (let z = 2; z <= 19; z += 4) neon(ol, v3(x, OH - 0.02, z), v3(0.3, 0.015, 0.6), 'tcLight');
       for (const [x, z] of [
         [-18, 15.5],
