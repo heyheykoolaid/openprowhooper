@@ -2359,3 +2359,11 @@ game did not make before, none at a labelled moment: 53 where no trippy was call
 masts at 20-30 deg among them) and 16 next to a pole trippy more than 2 s away. Still missed: birdy's spins of 225-300 deg (under a lap).
 Bench 96.6 %. Also found: a crash since the blended-cube change (a roll folded with its yaw has no base token; cutting a flip out of it
 threw: MoPenguinz's and toasty's flights), fixed and pushed live the same day. bob, then: "Push it live. the rule should stay": live, and under a lap is still nothing.
+
+## 2026-12-09: the dip's rack is tall, the door leads to an unflown room
+TC More sent a 5 s FPV clip (hdz_0200, analog, Air65 Champ; not in the repo) of his dive into the dip: over the top, down the slot between the
+rack and the back wall past the grey door, out under the rack's lowest shelf into the hall. The rack beside the door is a tall pallet rack with
+red end frames and teal beams, not the short blue rack the HD flight had suggested. Rebuilt `Dip Rack` that way, cubbies under its west bay,
+the dive gap over its top. TC More: the door is the graphics department, a clean room he does not fly, so it stays a shut door; bob: a large
+room missing from the flights may be why the plan kept trying to connect the red corridor through. Still open: the door at the back wall's west
+end is the best reading of the clip (it sits behind the rack's west bay).

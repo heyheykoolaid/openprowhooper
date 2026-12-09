@@ -11104,7 +11104,73 @@
         };
         // bob's outline (2026-12-09): the short rack stands out in front of the dip's back wall, so there is open air behind it
         // down to the floor; the cubbies fill the left half under it, the right half is open (the way out, past the cabinet)
-        blueRack('Dip Rack', 11.0, 13.0, 7.6, 8.7, [1.3, 2.45], 2.5); // east of the door
+        // TC More's FPV clip (hdz_0200, 2026-12-09) climbs the slot between this rack and the back wall, the grey door on the wall
+        // beside it, up to the joists and dives back down: a tall pallet rack (red X-braced end frames, teal beams) in front of the
+        // back wall with the door behind its west bay, not a short blue one; out under its lowest beam to the hall
+        {
+          const o = O('Dip Rack', 'deco'),
+            x0 = 10.0,
+            x1 = 13.0,
+            z0 = 7.6,
+            z1 = 8.7,
+            top = 4.45,
+            xs = [x0, (x0 + x1) / 2, x1];
+          for (const x of xs) {
+            for (const z of [z0, z1]) box(o, v3(x, top / 2, z), v3(0.04, top / 2, 0.04), 'tcRackRed', 0, 0, 0, trim);
+            for (let k = 0; k < 4; k++) {
+              const ya = 0.25 + k * 1.05,
+                yb = ya + 1.05,
+                L = Math.hypot(yb - ya, z1 - z0);
+              box(
+                o,
+                v3(x, (ya + yb) / 2, (z0 + z1) / 2),
+                v3(0.015, L / 2, 0.015),
+                'tcRackRed',
+                0,
+                Math.atan2(z1 - z0, yb - ya) * (k % 2 ? 1 : -1),
+                0,
+                trim
+              );
+            }
+          }
+          for (const y of [1.15, 2.35, 3.5, 4.35]) {
+            for (const z of [z0, z1]) box(o, v3((x0 + x1) / 2, y, z), v3((x1 - x0) / 2 - 0.04, 0.06, 0.035), 'tcTeal', 0, 0, 0, trim);
+            for (const [a, b] of [
+              [x0, xs[1]],
+              [xs[1], x1]
+            ]) {
+              box(
+                o,
+                v3((a + b) / 2, y + 0.075, (z0 + z1) / 2),
+                v3((b - a) / 2 - 0.05, 0.015, (z1 - z0) / 2 - 0.04),
+                'tcPallet',
+                0,
+                0,
+                0,
+                trim
+              );
+              for (let k = 0; k < 3; k++) {
+                if (drr() < 0.25) continue;
+                const w = 0.25 + drr() * 0.2,
+                  h = 0.25 + drr() * (y > 4 ? 0.4 : 0.6),
+                  m = ['tcCard', 'tcWhite', 'tcCard', 'tcCrate2'][Math.floor(drr() * 4)];
+                box(
+                  o,
+                  v3(a + ((k + 0.5) * (b - a)) / 3, y + 0.09 + h / 2, (z0 + z1) / 2),
+                  v3(Math.min(w, (b - a) / 7), h / 2, (z1 - z0) / 2 - 0.12),
+                  m,
+                  0,
+                  0,
+                  0,
+                  trim
+                );
+              }
+            }
+          }
+          // plywood boards leaning on its front at the base (the clip, 2.4 s)
+          for (let k = 0; k < 4; k++)
+            box(o, v3(10.25 + k * 0.03, 0.62, z0 - 0.14 - k * 0.025), v3(0.6, 0.6, 0.009), k % 2 ? 'tcOSB' : 'tcMDF', 0, -0.18, 0, trim);
+        }
         // the tall rack runs north-south out into the hall, its end frame at the dip's corner, in front of the slanted wall
         const tr = O('Dip Tall Rack', 'deco'),
           tx0 = 13.4,
@@ -11146,8 +11212,8 @@
         }
         const cu = O('Dip Cubbies', 'deco');
         {
-          const x0 = 11.1,
-            x1 = 12.4;
+          const x0 = 10.1,
+            x1 = 11.4; // under the rack's west bay; the east bay is the way out
           box(cu, v3((x0 + x1) / 2, 0.6, 8.6), v3((x1 - x0) / 2, 0.6, 0.02), 'tcCrate2', 0, 0, 0, trim);
           for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 3) box(cu, v3(x, 0.6, 8.17), v3(0.012, 0.6, 0.4), 'tcCrate', 0, 0, 0, trim);
           for (const y of [0.02, 0.42, 0.82, 1.2])
@@ -11159,7 +11225,7 @@
         box(bc, v3(12.6, 1.97, 7.0), v3(0.12, 0.07, 0.1), 'tcBlue', 0, 0, 0, trim);
         // the dive: over the short rack between the white block and the tall rack's end, down behind the rack
         O('Dip Gap', 'gap', {
-          gap: { c: v3((XD + tx0) / 2, 4.6, ZS + 0.3), n: v3(0, 0, 1), hu: (tx0 - XD) / 2 - 0.12, hv: 2.0, u: v3(1, 0, 0) } // taller: TC More
+          gap: { c: v3((XD + tx0) / 2, 5.92, 8.15), n: v3(0, 0, 1), hu: (tx0 - XD) / 2 - 0.12, hv: 0.72, u: v3(1, 0, 0) } // over the tall rack
         });
       }
       // the lobby: the curved reception desk, the TC MORE INDUSTRIES sign, a photo board, the cube stack, the door mat (built in
