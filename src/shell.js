@@ -128,6 +128,150 @@ const music = (() => {
     const b = $('#mRadio');
     if (b) b.textContent = `📻 byTe_me Radio: ${RADIO.on ? 'on' : 'off'}`;
   }
+
+  // Favorites and playlists (owner, 2026-12-09): kept in this browser only (`store 'musicFav'`, `'musicLists'`), each track as
+  // { title, artist, src } so a list plays without the radio's list loaded. Tracks added from the pilot's own files are left out
+  // (their address dies on reload). `store 'musicSrc'`: 'radio' (shuffle), 'fav', or 'pl:<n>' plays that list in order.
+  const MQ = { src: store.get('musicSrc', 'radio'), i: 0, find: '' };
+  const mFavs = () => store.get('musicFav', []);
+  const mLists = () => store.get('musicLists', []);
+  const mKeep = t => t && t.src && !/^blob:/.test(t.src);
+  const mPick = t => ({ title: String(t.title || '').slice(0, 200), artist: String(t.artist || '').slice(0, 200), src: t.src });
+  const isFav = t => !!t && mFavs().some(x => x.src === t.src);
+  function favToggle(t) {
+    if (!mKeep(t)) return;
+    const f = mFavs(),
+      k = f.findIndex(x => x.src === t.src);
+    if (k >= 0) f.splice(k, 1);
+    else f.push(mPick(t));
+    store.set('musicFav', f.slice(-500));
+    if (MQ.src === 'fav' && k >= 0 && MQ.i > k) MQ.i--;
+    mRender();
+  }
+  function mQueue(src = MQ.src) {
+    if (src === 'fav') return mFavs();
+    const m = /^pl:(\d+)$/.exec(src);
+    return m ? (mLists()[+m[1]] || { tracks: [] }).tracks : null;
+  }
+  function mCur() {
+    return RADIO.cur || (MQ.src !== 'radio' && (mQueue() || [])[MQ.i]) || (!RADIO.on && tracks[idx]) || null;
+  }
+  function qPlay(i, autoplay = true) {
+    const q = mQueue();
+    if (!q || !q.length) {
+      mSrcSet('radio');
+      return;
+    }
+    MQ.i = (i + q.length) % q.length;
+    const t = q[MQ.i];
+    RADIO.cur = null;
+    el.loop = q.length === 1;
+    el.src = t.src;
+    $('#mTitle').textContent = t.title;
+    $('#mArtist').textContent = t.artist || '';
+    $('#mArt').style.backgroundImage = '';
+    mRender();
+    if (autoplay) play();
+    nowPlaying(t);
+  }
+  function mSrcSet(src, start) {
+    const q = mQueue(src);
+    if (src !== 'radio' && (!q || !q.length)) src = 'radio';
+    MQ.src = src;
+    store.set('musicSrc', src);
+    if (src === 'radio') {
+      if (start !== false) radioSet(true);
+    } else {
+      RADIO.on = false;
+      RADIO.cur = null;
+      radioNote('');
+      if (start !== false) {
+        started = true;
+        qPlay(0);
+      }
+    }
+    mRender();
+  }
+  function mSrcOpts() {
+    const L = mLists();
+    const opt = (v, t) => `<option value="${v}"${MQ.src === v ? ' selected' : ''}>${hesc(t)}</option>`;
+    return (
+      opt('radio', '📻 Radio (shuffle)') +
+      opt('fav', `♥ Favorites (${mFavs().length})`) +
+      L.map((p, k) => opt('pl:' + k, `${p.name} (${p.tracks.length})`)).join('')
+    );
+  }
+  function mRow(t, on, extra) {
+    return `<li class="${on ? 'on' : ''}" data-src="${hesc(t.src)}"><b class="mT">${hesc(t.title)}<span>${hesc(t.artist || '')}</span></b>${
+      mKeep(t) ? `<i data-mfav class="${isFav(t) ? 'is' : ''}" title="Favorite">♥</i>` : ''
+    }${extra || ''}</li>`;
+  }
+  // the panel: where the music comes from, the list (the queue, or search results over the radio's tracks), the playlists
+  function mRender() {
+    const fb = $('#mFav'),
+      cur = mCur();
+    if (fb) {
+      fb.classList.toggle('is', isFav(cur));
+      fb.disabled = !mKeep(cur);
+    }
+    const sel = $('#mSrc');
+    if (sel) sel.innerHTML = mSrcOpts();
+    const L = mLists(),
+      plSel = $('#mAddTo');
+    if (plSel)
+      plSel.innerHTML =
+        '<option value="">+ Add to playlist…</option>' +
+        L.map((p, k) => `<option value="${k}">${hesc(p.name)}</option>`).join('') +
+        '<option value="new">New playlist…</option>';
+    if (plSel) plSel.disabled = !mKeep(cur);
+    const del = $('#mPlDel');
+    if (del) del.classList.toggle('hide', !/^pl:/.test(MQ.src));
+    const list = $('#mList');
+    if (!list) return;
+    if (MQ.find) {
+      const words = MQ.find.toLowerCase().split(/\s+/).filter(Boolean),
+        all = RADIO.list || [];
+      const hits = all.filter(t => words.every(w => (t.title + ' ' + t.artist).toLowerCase().includes(w))).slice(0, 40);
+      list.innerHTML = all.length
+        ? hits.map(t => mRow(t, cur && cur.src === t.src)).join('') || '<li class="mNone">No match</li>'
+        : '<li class="mNone">Loading the radio…</li>';
+      return;
+    }
+    const q = MQ.src !== 'radio' ? mQueue() : null;
+    if (q)
+      list.innerHTML = q.map((t, k) => mRow(t, k === MQ.i && !RADIO.on, `<i data-mrm="${k}" title="Take it off this list">✕</i>`)).join('');
+    else if (RADIO.cur) list.innerHTML = mRow(RADIO.cur, true);
+    else
+      list.innerHTML = tracks
+        .map(
+          (x, k) =>
+            `<li class="${!RADIO.on && k === idx ? 'on' : ''}" data-track="${k}">${hesc(x.title)}<span>${hesc(x.artist || '')}</span></li>`
+        )
+        .join('');
+  }
+  function mFindSet(v) {
+    MQ.find = v.trim();
+    if (MQ.find && !RADIO.list && !RADIO.loading) radioList().then(mRender);
+    mRender();
+  }
+  function plAdd(k, t) {
+    if (!mKeep(t)) return;
+    const L = mLists();
+    if (k === 'new') {
+      const name = ($('#mPlName').value || '').trim().slice(0, 40) || `Playlist ${L.length + 1}`;
+      L.push({ name, tracks: [] });
+      k = L.length - 1;
+      $('#mPlName').value = '';
+      $('#mPlNew').classList.add('hide');
+    }
+    const p = L[+k];
+    if (!p) return;
+    if (!p.tracks.some(x => x.src === t.src)) p.tracks.push(mPick(t));
+    p.tracks = p.tracks.slice(-500);
+    store.set('musicLists', L.slice(0, 50));
+    radioNote(`Added to ${p.name}`);
+    mRender();
+  }
   async function radioList() {
     if (RADIO.list) return RADIO.list;
     RADIO.loading = true;
@@ -177,13 +321,17 @@ const music = (() => {
       RADIO.hist.push(t);
       if (RADIO.hist.length > 50) RADIO.hist.shift();
     }
+    radioPlay(t);
+  }
+  function radioPlay(t) {
+    const list = RADIO.list || [];
     RADIO.cur = t;
     el.loop = false;
     el.src = t.src;
     $('#mTitle').textContent = t.title;
     $('#mArtist').textContent = t.artist;
     $('#mArt').style.backgroundImage = '';
-    $('#mList').innerHTML = `<li class="on">${hesc(t.title)}<span>${hesc(t.artist)}</span></li>`;
+    mRender();
     radioNote(
       `${list.length} tracks, shuffled. Streamed from the Infinity Loops free-to-use collection on archive.org; rights remain with the artists.`
     );
@@ -194,8 +342,11 @@ const music = (() => {
     RADIO.on = on;
     store.set('radio', on);
     RADIO.fails = 0;
-    if (on) radioNext();
-    else {
+    if (on) {
+      MQ.src = 'radio';
+      store.set('musicSrc', 'radio');
+      radioNext();
+    } else {
       RADIO.cur = null;
       radioNote('');
       load(idx, wantPlay);
@@ -237,6 +388,11 @@ const music = (() => {
     $('#mList').innerHTML = tracks
       .map((x, k) => `<li class="${k === idx ? 'on' : ''}" data-track="${k}">${hesc(x.title)}<span>${hesc(x.artist || '')}</span></li>`)
       .join('');
+    if (MQ.src !== 'radio') {
+      MQ.src = 'radio';
+      store.set('musicSrc', 'radio');
+    }
+    mRender();
     if (autoplay) play();
     nowPlaying(t);
   }
@@ -276,6 +432,7 @@ const music = (() => {
   el.addEventListener('pause', render);
   el.addEventListener('ended', () => {
     if (RADIO.on) radioNext();
+    else if (MQ.src !== 'radio') qPlay(MQ.i + 1);
     else load(idx + 1, true);
   });
   el.addEventListener('timeupdate', () => {
@@ -285,13 +442,61 @@ const music = (() => {
   const kick = () => {
     if (!started) {
       started = true;
-      if (RADIO.on && wantPlay) radioNext();
+      if (MQ.src !== 'radio' && wantPlay) qPlay(MQ.i);
+      else if (RADIO.on && wantPlay) radioNext();
       else if (wantPlay) play();
     }
   };
   addEventListener('pointerdown', kick, { capture: true });
   addEventListener('keydown', kick, { capture: true });
   ui.addEventListener('click', e => {
+    const fv = e.target.closest('[data-mfav]'),
+      rm = e.target.closest('[data-mrm]'),
+      row = e.target.closest('[data-src]');
+    if (fv && row) {
+      e.stopPropagation();
+      const t = (RADIO.list || []).concat(mQueue() || [], mFavs(), RADIO.cur ? [RADIO.cur] : []).find(x => x.src === row.dataset.src);
+      favToggle(t);
+      return;
+    }
+    if (rm) {
+      e.stopPropagation();
+      const k = +rm.dataset.mrm;
+      if (MQ.src === 'fav') {
+        const f = mFavs();
+        f.splice(k, 1);
+        store.set('musicFav', f);
+      } else {
+        const L = mLists(),
+          p = L[+MQ.src.slice(3)];
+        if (p) p.tracks.splice(k, 1);
+        store.set('musicLists', L);
+      }
+      if (MQ.i > k) MQ.i--;
+      mRender();
+      return;
+    }
+    if (row && !e.target.closest('[data-m]')) {
+      e.stopPropagation();
+      started = true;
+      const q = mQueue(),
+        k = q && !MQ.find ? q.findIndex(x => x.src === row.dataset.src) : -1;
+      if (k >= 0) qPlay(k);
+      else {
+        const t = (RADIO.list || []).find(x => x.src === row.dataset.src);
+        if (t) {
+          if (MQ.src !== 'radio') {
+            MQ.src = 'radio';
+            store.set('musicSrc', 'radio');
+          }
+          RADIO.on = true;
+          store.set('radio', true);
+          RADIO.hist.push(t);
+          radioPlay(t);
+        }
+      }
+      return;
+    }
     const b = e.target.closest('[data-m]');
     const tr = e.target.closest('[data-track]');
     if (tr) {
@@ -304,7 +509,10 @@ const music = (() => {
     const a = b.dataset.m;
     if (a === 'play') {
       started = true;
-      if (el.paused && RADIO.on && !RADIO.cur) {
+      if (el.paused && MQ.src !== 'radio' && !el.getAttribute('src')) {
+        wantPlay = true;
+        qPlay(MQ.i);
+      } else if (el.paused && RADIO.on && !RADIO.cur) {
         wantPlay = true;
         store.set('musicOn', true);
         radioNext();
@@ -320,10 +528,31 @@ const music = (() => {
       else radioNext(a === 'prev');
       return;
     }
+    if (MQ.src !== 'radio' && (a === 'next' || a === 'prev')) {
+      if (a === 'prev' && el.currentTime > 3) el.currentTime = 0;
+      else qPlay(MQ.i + (a === 'prev' ? -1 : 1), !el.paused || wantPlay);
+      return;
+    }
     if (a === 'next') load(idx + 1, !el.paused || wantPlay);
     if (a === 'prev') {
       if (el.currentTime > 3) el.currentTime = 0;
       else load(idx - 1, !el.paused || wantPlay);
+    }
+    if (a === 'fav') favToggle(mCur());
+    if (a === 'pldel') {
+      const k = +MQ.src.slice(3),
+        L = mLists();
+      if (L[k] && performance.now() - (MQ.delAsk || -1e9) > 3000) {
+        MQ.delAsk = performance.now();
+        b.textContent = `Delete "${L[k].name}"? Click again`;
+        setTimeout(() => (b.textContent = 'Delete this playlist'), 3000);
+      } else if (L[k]) {
+        MQ.delAsk = 0;
+        b.textContent = 'Delete this playlist';
+        L.splice(k, 1);
+        store.set('musicLists', L);
+        mSrcSet('radio');
+      }
     }
     if (a === 'list') ui.classList.toggle('open');
     if (a === 'mini') {
@@ -350,15 +579,50 @@ const music = (() => {
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if (e.code === 'KeyM') {
-      el.paused && RADIO.on && !RADIO.cur ? ((wantPlay = true), radioNext()) : el.paused ? play() : pause();
+      if (el.paused && MQ.src !== 'radio' && !el.getAttribute('src')) qPlay(MQ.i);
+      else el.paused && RADIO.on && !RADIO.cur ? ((wantPlay = true), radioNext()) : el.paused ? play() : pause();
     }
     if (e.code === 'KeyN') {
-      if (RADIO.on) radioNext();
+      if (MQ.src !== 'radio') qPlay(MQ.i + 1);
+      else if (RADIO.on) radioNext();
       else load(idx + 1, true);
     }
   });
-  if (RADIO.on) radioIdle();
+  // the panel's own controls
+  $('#mSrc').addEventListener('change', e => mSrcSet(e.target.value));
+  $('#mFind').addEventListener('input', e => mFindSet(e.target.value));
+  $('#mFind').addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.target.value = '';
+      mFindSet('');
+    }
+    e.stopPropagation();
+  });
+  $('#mPlName').addEventListener('keydown', e => {
+    if (e.key === 'Enter') plAdd('new', mCur());
+    e.stopPropagation();
+  });
+  $('#mAddTo').addEventListener('change', e => {
+    const v = e.target.value;
+    e.target.value = '';
+    if (v === 'new') {
+      $('#mPlNew').classList.remove('hide');
+      $('#mPlName').focus();
+    } else if (v !== '') plAdd(v, mCur());
+  });
+  $('#mPlMake').addEventListener('click', e => {
+    e.stopPropagation();
+    plAdd('new', mCur());
+  });
+  if (MQ.src !== 'radio' && !(mQueue() || []).length) MQ.src = 'radio';
+  if (MQ.src !== 'radio') {
+    RADIO.on = false;
+    const t = mQueue()[0];
+    $('#mTitle').textContent = t.title;
+    $('#mArtist').textContent = t.artist || '';
+  } else if (RADIO.on) radioIdle();
   else load(0, false);
+  mRender();
   render();
   radioNote('');
   return { el, play, pause, load };
