@@ -2481,3 +2481,6 @@ louder score reveal, a rotating Trick of the Week, the "My tricks" list, and wee
   A star on every Tricktionary row adds a trick; a new medal gets a call-out in flight. Proposed counting: calls the game graded CLEAN, any
   mode, official maps; Bronze 5, Silver 15, Gold 30, then a level every 25. The dashboard reads a small per-run record kept in the browser
   (no trace), not the Review Hub's 12 kept runs. Open: the medal steps, whether a pilot's yes is needed, Sessions only or Free Fly too.
+- **bob's answers, same day** ("double the numbers. no, the game confirmation is fine for now. both count."): medals at **Bronze 10,
+  Silver 30, Gold 60, then a level every 50**; the game's CLEAN call is enough (no pilot yes, for now); **Free Fly and 2:00 Sessions both
+  count**. Not asked to build yet.
