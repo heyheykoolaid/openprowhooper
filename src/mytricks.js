@@ -204,6 +204,35 @@ function mtChart(S2) {
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" class="mtChartSvg"><line x1="0" y1="${H - 8}" x2="${W}" y2="${H - 8}" stroke="#fff3"/><polyline fill="none" stroke="#46d4f0" stroke-width="2" points="${line}"/><polyline fill="none" stroke="#d7f23a" stroke-width="2.5" opacity=".75" points="${avg}"/><circle cx="${x(bi)}" cy="${y(top)}" r="5" fill="#ff4d2e" stroke="#111" stroke-width="2"/></svg><div class="mtLegend"><span style="color:#46d4f0">— each session</span><span style="color:#d7f23a">— average of 10</span><span style="color:#ff4d2e">● best ${top.toLocaleString()}</span></div>`;
 }
 
+// ---- the pause menu (bob, 2026-12-10: "add 3 tricks selected in my tricks to the pause menu … to show the progress") ----------
+// the three pinned tricks; with fewer than three pinned, the rest from the practice list, closest to their next badge first. Each
+// row: its badge, the bar toward the next tier, and the clean landings this flight (`score._mt`, counted by mtCount).
+function mtPauseTricks() {
+  const out = MT.st.pins.slice(0, 3);
+  for (const n of mtSorted()) {
+    if (out.length >= 3) break;
+    if (!out.includes(n)) out.push(n);
+  }
+  return out;
+}
+function mtPauseRender() {
+  const p = $('#pauseMt');
+  if (!p) return;
+  const L = mode === 'paused' && !race.on ? mtPauseTricks() : [];
+  p.classList.toggle('hide', !L.length);
+  if (!L.length) return;
+  const run = (score && score._mt && score._mt.tr) || {};
+  p.innerHTML =
+    `<small>MY TRICKS</small>` +
+    L.map(n => {
+      const r = mtRec(n),
+        t = S.badgeTier(r.n || 0),
+        got = (run[n] && run[n][0]) || 0,
+        left = t.next - (r.n || 0);
+      return `<div class="mtPz">${mtBadge(n, t.i, t.lvl, 's')}<div><div class="mtPzN">${esc(n)}${MT.st.pins.includes(n) ? ' <span title="pinned">📌</span>' : ''}${got ? `<b class="up">+${got} this flight</b>` : ''}</div><div class="mtBar"><i style="width:${Math.round(100 * Math.min(1, t.frac || 0))}%"></i></div><div class="mtPzM">${t.i ? esc(t.name.toUpperCase()) + ' · ' : ''}${r.n || 0} clean · ${left} to ${esc(t.nextName)}</div></div></div>`;
+    }).join('');
+}
+
 // ---- the screen ------------------------------------------------------------------------------------------------------------------
 function openMyTricks() {
   show('#mtScreen');
@@ -335,4 +364,4 @@ document.addEventListener('change', e => {
   }
 });
 window.__pw = window.__pw || {};
-window.__pw.mt = { MT, mtCount, mtLogRun, mtRender, mtStats, mtPinsPosted, openMyTricks };
+window.__pw.mt = { MT, mtCount, mtLogRun, mtRender, mtStats, mtPinsPosted, openMyTricks, mtPauseRender, mtPauseTricks };
