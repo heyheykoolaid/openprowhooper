@@ -271,6 +271,7 @@ function show(id) {
     }
     try {
       kwadMenus();
+      mtPauseRender();
     } catch {
       /* not ready at start-up */
     }
@@ -1541,7 +1542,7 @@ function openTricks() {
     nDet = all.filter(t => det.has(t.name.trim())).length,
     nDraft = all.filter(t => dr.has(t.name.trim())).length;
   $('#tBody').innerHTML =
-    `<p class="note">${nDet} of ${all.length} tricks have detection rules. <b>●</b> tested rule · <b>◐</b> new draft rule written from the TPW description — fly it in Trick Training so it can be confirmed. Points and execution rules come from the TPW calculator. Trick of the Week: Split S, Powerloop, Matty Flip (×2, ×2, ×1.5, ×1). The tricks, their names and demos are from <a class="pwHome" href="${PW_SITE}/" target="_blank" rel="noopener">Tyrantt's Pro Whooper Tricktionary ↗</a>: <b>↗ prowhooper.com</b> by a trick opens that trick's page there.</p>` +
+    `<p class="note">${nDet} of ${all.length} tricks have detection rules. <b>●</b> tested rule · <b>◐</b> new draft rule written from the TPW description — fly it in Trick Training so it can be confirmed. Points and execution rules come from the TPW calculator. Tricks of the Week (★, new every Monday 00:00 UTC; ×2, ×2, ×1.5, ×1): ${esc(totwNow().tricks.join(', '))}. The tricks, their names and demos are from <a class="pwHome" href="${PW_SITE}/" target="_blank" rel="noopener">Tyrantt's Pro Whooper Tricktionary ↗</a>: <b>↗ prowhooper.com</b> by a trick opens that trick's page there.</p>` +
     (trainOk ? coachLadderHtml() : '') +
     Object.entries(cats)
       .map(

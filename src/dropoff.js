@@ -1097,7 +1097,7 @@ function lbResultsBox() {
             ? 'Leaderboard names use letters, numbers, spaces and _ . - (2 to 24). Change yours in Options.'
             : '';
   el.innerHTML = `<h3>TODAY'S LEADERBOARD <small>${esc(lbMapTitle(L.map))} · resets 00:00 UTC</small></h3>
-    ${bdBeatNote(L)}${runs.length ? `<table class="lbT">${lbRows(runs, 5, name)}</table>` : `<p class="note">${esc(LB.msg || 'No runs posted on this map yet today. Yours could be first.')}</p>`}
+    ${bdBeatNote(L)}${typeof bdEventNote === 'function' ? bdEventNote(L) : ''}${runs.length ? `<table class="lbT">${lbRows(runs, 5, name)}</table>` : `<p class="note">${esc(LB.msg || 'No runs posted on this map yet today. Yours could be first.')}</p>`}
     <div class="row">${done ? `<span class="note">✓ ${esc(done)}</span>` : can && !why ? `<button data-lb="post" class="primary">Post this run as ${esc(name)}</button>` : ''}<button data-lb="open">Full leaderboard</button></div>
     <p class="note">${done ? '' : why || 'Posting puts your pilot name, score, scoring sheet and the replay of this run on the public board for the day.'}</p>`;
 }
@@ -1203,6 +1203,7 @@ function lbRender() {
     <div class="lbCar"><button class="mapArrow" data-lb="prev" aria-label="previous map">‹</button><div class="lbHead" ${th ? `style="background-image:url('${th}')"` : ''}><b>${esc(lbMapTitle(V))}</b><small>${LB.runs || BD.data ? `${n} pilot${n === 1 ? '' : 's'} ${BD.tab === 'records' || BD.tab === 'me' ? 'today' : when}` : LB.msg ? 'board not reachable' : 'loading…'}${V === MAP_ID ? ' · you are here' : ''}</small></div><button class="mapArrow" data-lb="next" aria-label="next map">›</button></div>
     <div class="mapDots">${ids.map(id => `<button data-lbmap="${id}" class="${id === V ? 'on' : ''}" title="${esc(lbMapTitle(id))} · ${bdCount(id)}" aria-label="${esc(lbMapTitle(id))}"></button>`).join('')}<button data-lb="refresh" class="lbRefresh" title="Refresh">↻</button></div>
     ${(k => (k ? `<div class="kwadBox"><small>TODAY'S K.W.A.D. ON ${esc(lbMapTitle(V)).toUpperCase()} · ALL FOUR +3,000</small>${kwadHtml(k)}</div>` : ''))(S.dailyKwad(V, kwadDay()))}
+    <div class="kwadBox">${totwHtml()}</div>
     ${bdTabsHtml()}<div class="lbCols"><div>${BD.tab === 'today' && !LB.runs && !BD.data ? `<p class="note">${esc(LB.msg || 'Loading…')}</p>` : bdBoardHtml(V)}</div>
     <div id="lbRun">${R ? lbRunHtml(R) : '<p class="note">Pick a run.</p>'}</div></div>
     <div class="row"><button data-lb="close" class="primary">Back</button></div>`;

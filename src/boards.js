@@ -18,6 +18,7 @@ const BD_TABS = [
   ['today', 'Today'],
   ['yday', 'Yesterday'],
   ['week', 'This week'],
+  ['event', 'Event'],
   ['month', 'Season'],
   ['all', 'All time'],
   ['records', 'Records'],
@@ -153,11 +154,12 @@ function bdChips(c) {
   return out.join('');
 }
 function bdRows(cards, me, T) {
+  const E = bdEventMedals();
   return cards
     .slice(0, 100)
     .map((c, i) => {
       const podium = i < 3 ? ' pod pod' + (i + 1) : '';
-      return `<tr data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}" class="${me && (c.p === me.id || c.n === me.name) ? 'me' : ''}${podium}" title="Click for the scoring sheet and the replay"><td>${i < 3 ? BD_MEDAL[i] : i + 1}</td><td>${badgeHtml(c.n)}${esc(c.n)}${c.bg && c.bg.length ? `<span class="mtPinRow">${mtPinsHtml(c.bg, 's')}</span>` : ''}${bdTrophyHtml(c.n, T)}<span class="bdChips">${bdChips(c)}</span>${BD.tab !== 'today' && BD.tab !== 'yday' ? `<small class="bdWhen">${esc(c.d.slice(5))}</small>` : ''}</td><td>${Number(c.s).toLocaleString()}</td><td class="lbPlayC"><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></td></tr>`;
+      return `<tr data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}" class="${me && (c.p === me.id || c.n === me.name) ? 'me' : ''}${podium}" title="Click for the scoring sheet and the replay"><td>${i < 3 ? BD_MEDAL[i] : i + 1}</td><td>${badgeHtml(c.n)}${esc(c.n)}${c.bg && c.bg.length ? `<span class="mtPinRow">${mtPinsHtml(c.bg, 's')}</span>` : ''}${bdTrophyHtml(c.n, T)}${bdEventMedalHtml(c.n, E)}<span class="bdChips">${bdChips(c)}</span>${BD.tab !== 'today' && BD.tab !== 'yday' ? `<small class="bdWhen">${esc(c.d.slice(5))}</small>` : ''}</td><td>${Number(c.s).toLocaleString()}</td><td class="lbPlayC"><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></td></tr>`;
     })
     .join('');
 }
@@ -243,9 +245,91 @@ function bdMe(T) {
       return `<tr data-lbrun="${esc(pb.id)}" data-lbday="${esc(pb.d)}"><td>${esc(lbMapTitle(m))}</td><td>${pb.s.toLocaleString()} <span class="bdChips">${bdChips(pb)}</span></td><td>#${rank || '—'} all time</td><td><small>${L.length} run${L.length > 1 ? 's' : ''} · ${esc(pb.d)}</small></td></tr>`;
     })
     .join('');
-  const tr = (T || {})[String(me.name).toLowerCase()] || [];
+  const tr = (T || {})[String(me.name).toLowerCase()] || [],
+    em = bdEventMedals()[String(me.name).toLowerCase()] || [];
   return `<table class="lbT bdRec"><tr><th>Map</th><th>Personal best</th><th></th><th></th></tr>${rows}</table>
-    <h3>Trophies</h3>${tr.length ? `<div class="bdFirsts">${tr.map(x => `<span>${BD_MEDAL[x.place - 1]} <b>${esc(lbMapTitle(x.map))}</b> ${esc(x.mo)}</span>`).join('')}</div>` : '<p class="note">None yet. The top three on each map when a month (a season) ends keep a trophy.</p>'}`;
+    <h3>Trophies</h3>${tr.length ? `<div class="bdFirsts">${tr.map(x => `<span>${BD_MEDAL[x.place - 1]} <b>${esc(lbMapTitle(x.map))}</b> ${esc(x.mo)}</span>`).join('')}</div>` : '<p class="note">None yet. The top three on each map when a month (a season) ends keep a trophy.</p>'}
+    <h3>Event medals</h3>${em.length ? `<div class="bdFirsts">${em.map(x => `<span>${BD_MEDAL[x.place - 1]} <b>${esc(x.name)}</b>${x.map ? ' ' + esc(lbMapTitle(x.map)) : ''} ${esc(x.week)}</span>`).join('')}</div>` : '<p class="note">None yet. The top three of each weekly event keep a 🎖.</p>'}`;
+}
+// ============================================================ Weekly events (bob, 2026-12-10; S.weeklyEvent / eventStandings in sim.js)
+// One event a week (Monday 00:00 UTC to Sunday), judged from the same cards as the boards: posted 2:00 Sessions only. The Event tab
+// shows this week's standings and the last weeks' winners; the top three of each finished event keep a 🎖 by their name.
+const bdEventMaps = () => Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden && !S.MAPS[k].owner);
+const bdEventNow = t => (S.weeklyEvent ? S.weeklyEvent(t == null ? lbToday() : t, bdEventMaps()) : null);
+function bdEventVal(ev, v) {
+  if (ev.id === 'totw') return `${v} of 3`;
+  if (ev.id === 'kwad') return `${v} letter${v === 1 ? '' : 's'}`;
+  if (ev.id === 'combo') return `${Number(v).toLocaleString()} combo`;
+  return Number(v).toLocaleString();
+}
+function bdEventLeft(ev) {
+  const left = Math.max(0, Date.parse(ev.week + 'T00:00:00Z') + 7 * 864e5 - Date.now()),
+    d = Math.floor(left / 864e5),
+    h = Math.floor((left % 864e5) / 36e5);
+  return `${d ? d + 'd ' : ''}${h}h left`;
+}
+// the finished events' top three, by pilot name: { name: [{ week, name, place }] }
+function bdEventMedals() {
+  const out = {},
+    cards = bdCards(),
+    now = bdEventNow();
+  if (!now) return out;
+  for (let k = now.k - 1; k >= 0 && k >= now.k - 52; k--) {
+    const ev = bdEventNow(new Date(Date.parse(now.week + 'T00:00:00Z') - (now.k - k) * 6048e5));
+    if (!ev) continue;
+    S.eventStandings(ev, cards)
+      .slice(0, 3)
+      .forEach((x, i) =>
+        (out[x.c.n.toLowerCase()] = out[x.c.n.toLowerCase()] || []).push({ week: ev.week, name: ev.name, map: ev.map, place: i + 1 })
+      );
+  }
+  return out;
+}
+function bdEventMedalHtml(name, E) {
+  const L = (E || {})[String(name).toLowerCase()];
+  if (!L || !L.length) return '';
+  const tip = L.map(x => `${BD_MEDAL[x.place - 1]} ${x.name}${x.map ? ' (' + lbMapTitle(x.map) + ')' : ''}, week of ${x.week}`).join('\n');
+  return `<span class="bdTrophy" title="${esc(tip)}">🎖${L.length > 1 ? '×' + L.length : ''}</span>`;
+}
+function bdEventHead(ev) {
+  return `<div class="bdEvent"><small>THIS WEEK'S EVENT · ${esc(ev.week.slice(5))} TO ${esc(ev.end.slice(5))} (UTC) · ${bdEventLeft(ev)}</small><b>🏁 ${esc(ev.name)}</b><p>${esc(S.eventWhat(ev, ev.map ? lbMapTitle(ev.map) : ''))}</p>${ev.id === 'totw' ? `<p><small>This week's tricks: ${ev.totw.map(esc).join(' · ')}</small></p>` : ''}<p><small>Only 2:00 Sessions posted from the results screen count. The top three keep a 🎖.</small></p></div>`;
+}
+function bdEventHtml() {
+  const ev = bdEventNow();
+  if (!ev) return '<p class="note">No event this week.</p>';
+  const me = { id: telPilot(), name: pilotName() },
+    E = bdEventMedals(),
+    T = bdTrophies(),
+    L = S.eventStandings(ev, bdCards());
+  const rows = L.slice(0, 50)
+    .map(({ v, c }, i) => {
+      const podium = i < 3 ? ' pod pod' + (i + 1) : '';
+      return `<tr data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}" class="${c.p === me.id || (me.name && c.n === me.name) ? 'me' : ''}${podium}" title="Click for the scoring sheet and the replay"><td>${i < 3 ? BD_MEDAL[i] : i + 1}</td><td>${badgeHtml(c.n)}${esc(c.n)}${bdTrophyHtml(c.n, T)}${bdEventMedalHtml(c.n, E)}<small class="bdWhen">${esc(lbMapTitle(c.m))} · ${esc(c.d.slice(5))}</small></td><td>${bdEventVal(ev, v)}${ev.id !== 'map' && ev.id !== 'clean' ? `<small class="bdWhen">${Number(c.s).toLocaleString()} pts</small>` : ''}</td><td class="lbPlayC"><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></td></tr>`;
+    })
+    .join('');
+  const past = [];
+  for (let j = 1; j <= 4 && ev.k - j >= 0; j++) {
+    const p = bdEventNow(new Date(Date.parse(ev.week + 'T00:00:00Z') - j * 6048e5));
+    if (!p) continue;
+    const top = S.eventStandings(p, bdCards()).slice(0, 3);
+    past.push(
+      `<p><small>${esc(p.week.slice(5))}</small> <b>${esc(p.name)}</b>${p.map ? ` on ${esc(lbMapTitle(p.map))}` : ''}: ${top.length ? top.map((x, i) => `${BD_MEDAL[i]} ${esc(x.c.n)} ${bdEventVal(p, x.v)}`).join(' · ') : 'nobody posted'}</p>`
+    );
+  }
+  return (
+    bdEventHead(ev) +
+    (L.length
+      ? `<table class="lbT"><tr><th>#</th><th>Pilot</th><th>${ev.id === 'totw' ? 'Tricks' : ev.id === 'kwad' ? 'Letters' : ev.id === 'combo' ? 'Combo' : 'Score'}</th><th></th></tr>${rows}</table>`
+      : `<p class="note">Nobody has entered yet. Fly a 2:00 Session${ev.map ? ` on ${esc(lbMapTitle(ev.map))}` : ''} and post it from the results screen.</p>`) +
+    (past.length ? `<h3>Last weeks</h3><div class="bdPast">${past.join('')}</div>` : '')
+  );
+}
+// after a session: this week's event, one line
+function bdEventNote(L) {
+  const ev = bdEventNow();
+  if (!ev || !L) return '';
+  if (ev.map && ev.map !== L.map) return `<p class="note">🏁 This week's event, ${esc(ev.name)}, is on ${esc(lbMapTitle(ev.map))}.</p>`;
+  return `<p class="note">🏁 This week's event: <b>${esc(ev.name)}</b>. Post this run to enter (Leaderboards → Event).</p>`;
 }
 // the board screen's body for map V
 function bdBoardHtml(V) {
@@ -258,6 +342,7 @@ function bdBoardHtml(V) {
   if (BD.tab !== 'today' && !BD.data) return beat + `<p class="note">${esc(BD.msg || 'Loading…')}</p>`;
   if (BD.tab === 'records') return beat + bdRecords(V, T);
   if (BD.tab === 'me') return beat + bdMe(T);
+  if (BD.tab === 'event') return beat + bdEventHtml();
   const cards = bdBest(V, bdPeriod(BD.tab)),
     when = { today: 'today', yday: 'yesterday', week: 'this week', month: 'this season', all: 'yet' }[BD.tab],
     head =
@@ -278,7 +363,7 @@ function bdBoardHtml(V) {
 const bdTabsHtml = () =>
   `<div class="bdTabs">${BD_TABS.map(([k, t]) => `<button data-bdtab="${k}" class="${BD.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 function bdCount(V) {
-  return bdBest(V, bdPeriod(BD.tab === 'records' || BD.tab === 'me' ? 'today' : BD.tab)).length;
+  return bdBest(V, bdPeriod(BD.tab === 'records' || BD.tab === 'me' || BD.tab === 'event' ? 'today' : BD.tab)).length;
 }
 // a "beat this" link: the game opens on the board with that run picked
 function bdBeatLink(day, id) {
@@ -329,14 +414,21 @@ function bdBeatNote(L) {
 // yesterday's champions, for the main menu's news box
 async function bdChampions() {
   const d = await bdLoad();
-  if (!d) return;
   const y = bdDay(lbToday(), -1),
     ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden);
-  const L = ids.map(m => [m, bdBest(m, c => c.d === y)[0]]).filter(x => x[1]);
+  const L = d ? ids.map(m => [m, bdBest(m, c => c.d === y)[0]]).filter(x => x[1]) : [];
   const el = $('#menuNews'),
-    box = $('#menuChamps');
-  if (!el || !L.length) return;
-  const html = `<b>Yesterday's champions</b> ${L.map(([m, c]) => `<span>🥇 ${esc(lbMapTitle(m))}: ${esc(c.n)} ${c.s.toLocaleString()}</span>`).join(' · ')}`;
+    box = $('#menuChamps'),
+    ev = bdEventNow(),
+    lead = ev && d ? S.eventStandings(ev, bdCards())[0] : null;
+  if (!el || (!L.length && !ev)) return;
+  const html =
+    (ev
+      ? `<span class="bdEvLine">🏁 <b>This week: ${esc(ev.name)}</b>${ev.map ? ` on ${esc(lbMapTitle(ev.map))}` : ''} · ${lead ? `${esc(lead.c.n)} leads with ${bdEventVal(ev, lead.v)}` : d ? 'nobody yet' : 'standings on the Leaderboards'} · ${bdEventLeft(ev)}</span><br>`
+      : '') +
+    (L.length
+      ? `<b>Yesterday's champions</b> ${L.map(([m, c]) => `<span>🥇 ${esc(lbMapTitle(m))}: ${esc(c.n)} ${c.s.toLocaleString()}</span>`).join(' · ')}`
+      : '');
   if (box) box.innerHTML = html;
   else el.insertAdjacentHTML('beforeend', `<p id="menuChamps">${html}</p>`);
   el.classList.remove('hide');
