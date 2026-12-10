@@ -2509,3 +2509,16 @@ louder score reveal, a rotating Trick of the Week, the "My tricks" list, and wee
 - **Built, same day** (bob: "let er rip"): as mocked up and decided above (CLAUDE.md "My tricks and trick badges"). Counting starts from
   this build: earlier runs carry no per-trick record, so everyone starts at zero. Pins reach the board cards once the relay is redeployed;
   older runs and cards are unchanged. Shown to bob as a preview before going live.
+
+## 2026-12-10: a rotating Trick of the Week and weekly events
+bob: "Rotating Trick of the Week, weekly events" (the roadmap's cheapest gaps, 2026-12-09). Built on the picks below, put to bob as
+proposals; **open, bob's to change**: how the three are picked, the pools, the event formats, how long an event lasts.
+- **Trick of the Week** changes every Monday 00:00 UTC (the boards' week), the same for everyone: one Beginner, one Novice, one
+  Intermediate-or-harder trick (`TOTW_POOLS` in sim.js: confirmed tricks only, flyable on any official map; True Barani left out while
+  its rule is reworked). Each pool walks its own fixed shuffled order, so no trick comes back the next week. **totw.txt** sets a week by
+  hand (e.g. to match a real Pro Whooper week); this week keeps the old Split S / Powerloop / Matty Flip, so the rotation starts
+  2026-12-14. The multipliers are unchanged (×2 ×2 ×1.5 ×1).
+- **Weekly events**: Monday to Sunday UTC, five formats taking turns: Map of the Week (best score on one map, walking the maps), Trick
+  of the Week Hunt (most of the week's three in one run), Clean Sweep (best no-bump run), Combo King (biggest combo), K.W.A.D. Hunt
+  (most letters). Judged from the board cards of posted 2:00 Sessions, so no new relay code, but the standings need GET /boards, i.e.
+  the relay redeployed (the deploy workflow has never deployed: the repo has no Cloudflare secrets). Top three keep a 🎖.

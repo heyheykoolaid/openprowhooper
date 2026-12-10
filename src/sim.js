@@ -9557,6 +9557,146 @@
       dD = fD && (!has || has(fD.obj)) ? { trick: fD.trick, obj: fD.obj } : { trick: D, obj: oD };
     return { day, map, K: { trick: K }, W: { trick: Wt }, A: { trick: A, obj: oA }, D: dD };
   }
+  // Rotating Trick of the Week (bob, 2026-12-10): three tricks a week, the same for everyone, from Monday 00:00 UTC (the boards' week):
+  // one from each pool (Beginner, Novice, Intermediate or harder), confirmed tricks only, that can be flown on any official map. Each
+  // pool is walked in its own fixed shuffled order, one step a week, so a trick never comes back the next week and every trick in a pool
+  // comes round before any comes twice. A week set by hand (totw.txt -> setTotwWeeks) wins. Week 0 = TOTW_EPOCH.
+  const TOTW_POOLS = [
+    ['Split S', 'Maverick Loop', 'Double Flip', 'Double Roll', 'Inverted Rewind', 'Vanny Roll', 'Beginner Matty', 'Wall Tap', 'Wall Ride'],
+    ['Powerloop', 'Matty Flip', 'Juicy Flick', 'Snapback', 'Immelmann', 'Mavvy Roll', 'Anti Matty', '540 Split S', 'Slide Disarm'],
+    [
+      "Rubik's Cube",
+      'Half Matty',
+      'Power Flip',
+      'Matty Twister',
+      'Splitback',
+      'Split Yaw',
+      'Blind Loop',
+      "Cubik's Rube",
+      'Power Matty',
+      'Trippy Spin',
+      'Inverted Yaw Spin',
+      'Matty 360',
+      'Power Roll',
+      'Barani'
+    ]
+  ];
+  const TOTW_FIXED = ['Split S', 'Powerloop', 'Matty Flip']; // the set before the rotation, and the Node tests' default
+  const TOTW_EPOCH = Date.UTC(2026, 11, 7); // Monday 2026-12-07
+  let TOTW_WEEKS = {}; // { 'YYYY-MM-DD' (a Monday): [names] } set by hand
+  function weekOf(t) {
+    // the Monday (UTC) of the week holding time t (ms, a Date or 'YYYY-MM-DD'), as 'YYYY-MM-DD'
+    const d = new Date(typeof t === 'string' ? t + (t.length === 10 ? 'T00:00:00Z' : '') : t == null ? Date.now() : t);
+    if (!Number.isFinite(d.getTime())) return null;
+    const day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
+      dow = (new Date(day).getUTCDay() + 6) % 7;
+    return new Date(day - dow * 864e5).toISOString().slice(0, 10);
+  }
+  function totwPerm(n, seed) {
+    let z = seed >>> 0;
+    const r = () => {
+        z = (z + 0x6d2b79f5) | 0;
+        let t = Math.imul(z ^ (z >>> 15), 1 | z);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      },
+      a = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1)) % (i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const TOTW_PERMS = TOTW_POOLS.map((P, i) => totwPerm(P.length, 0x70740 + i * 7919));
+  function weeklyTotw(t) {
+    const week = weekOf(t);
+    if (!week) return { week: null, tricks: TOTW_FIXED.slice(), by: 'fixed' };
+    if (TOTW_WEEKS[week] && TOTW_WEEKS[week].length) return { week, tricks: TOTW_WEEKS[week].slice(), by: 'hand' };
+    const k = Math.round((Date.parse(week + 'T00:00:00Z') - TOTW_EPOCH) / 6048e5);
+    if (k < 0) return { week, tricks: TOTW_FIXED.slice(), by: 'fixed' };
+    return { week, tricks: TOTW_POOLS.map((P, i) => P[TOTW_PERMS[i][k % P.length]]), by: 'auto' };
+  }
+  function setTotwWeeks(v) {
+    // { week: [names] } or the text of totw.txt ("2026-12-14: Split S, Powerloop, Matty Flip", '#' starts a comment); names are
+    // checked against the book (old names through canonTrick), at most 3 a week; anything else is dropped
+    const out = {},
+      known = new Set(TRICK_DATA.map(x => x.name.trim()));
+    const add = (wk, names) => {
+      const w = weekOf(String(wk).trim());
+      if (!w || w !== String(wk).trim()) return;
+      const N = [...new Set((names || []).map(n => canonTrick(String(n).trim())).filter(n => known.has(n)))].slice(0, 3);
+      if (N.length) out[w] = N;
+    };
+    if (typeof v === 'string') {
+      for (const line of v.split(/\r?\n/)) {
+        const m = line.replace(/#.*/, '').match(/^\s*(\d{4}-\d\d-\d\d)\s*:\s*(.+)$/);
+        if (m) add(m[1], m[2].split(','));
+      }
+    } else if (v && typeof v === 'object') for (const k in v) add(k, Array.isArray(v[k]) ? v[k] : []);
+    TOTW_WEEKS = out;
+    return out;
+  }
+  // Weekly events (bob, 2026-12-10): one a week, Monday 00:00 UTC to the next Monday, the same for everyone, judged from the board's
+  // cards of posted 2:00 Sessions (tools/dropoff-worker.mjs `scoreCard`: s score, m map, nb no bumps, cb biggest combo, k K.W.A.D.
+  // letters, tr tricks that paid). The formats take turns; a map event walks the maps in the rotation. `key` ranks a card (higher is
+  // better, ties to the higher score, then the earlier run); null = the card does not count.
+  const EVENT_FORMATS = [
+    { id: 'map', name: 'Map of the Week', what: m => `Best 2:00 Session score on ${m}.`, unit: 'pts' },
+    {
+      id: 'totw',
+      name: 'Trick of the Week Hunt',
+      what: () => 'Land the most Tricks of the Week in one 2:00 Session, any map. Ties go to the higher score.',
+      unit: 'of 3'
+    },
+    { id: 'clean', name: 'Clean Sweep', what: () => 'Best 2:00 Session with not one bump or crash, any map.', unit: 'pts' },
+    { id: 'combo', name: 'Combo King', what: () => 'Biggest single combo in a posted 2:00 Session, any map.', unit: 'pts' },
+    {
+      id: 'kwad',
+      name: 'K.W.A.D. Hunt',
+      what: () => "Most of the day's K.W.A.D. letters in one 2:00 Session, any map. Ties go to the higher score.",
+      unit: 'letters'
+    }
+  ];
+  function weeklyEvent(t, maps) {
+    const week = weekOf(t);
+    if (!week) return null;
+    const k = Math.round((Date.parse(week + 'T00:00:00Z') - TOTW_EPOCH) / 6048e5);
+    if (k < 0) return null;
+    const F = EVENT_FORMATS[k % EVENT_FORMATS.length],
+      M = (maps || []).filter(Boolean),
+      map = F.id === 'map' && M.length ? M[Math.floor(k / EVENT_FORMATS.length) % M.length] : null;
+    const end = new Date(Date.parse(week + 'T00:00:00Z') + 6 * 864e5).toISOString().slice(0, 10); // the Sunday
+    return { week, end, k, id: F.id, name: F.name, unit: F.unit, map, totw: weeklyTotw(week).tricks };
+  }
+  function eventWhat(ev, title) {
+    const F = ev && EVENT_FORMATS.find(f => f.id === ev.id);
+    return F ? F.what(title || ev.map || '') : '';
+  }
+  function eventKey(ev, c) {
+    if (!ev || !c || typeof c.d !== 'string' || c.d < ev.week || c.d > ev.end) return null;
+    const s = +c.s || 0;
+    if (ev.id === 'map') return c.m === ev.map ? s : null;
+    if (ev.id === 'clean') return c.nb && Array.isArray(c.tr) && c.tr.length ? s : null;
+    if (ev.id === 'combo') return +c.cb > 0 ? +c.cb : null;
+    if (ev.id === 'kwad') return +c.k > 0 ? +c.k : null;
+    if (ev.id === 'totw') {
+      const n = (ev.totw || []).filter(x => Array.isArray(c.tr) && c.tr.includes(x)).length;
+      return n ? n : null;
+    }
+    return null;
+  }
+  // the standings: each pilot NAME's best card (as the boards do), best first
+  function eventStandings(ev, cards) {
+    const best = new Map();
+    for (const c of cards || []) {
+      const v = eventKey(ev, c);
+      if (v == null) continue;
+      const k = String(c.n).toLowerCase(),
+        b = best.get(k);
+      if (!b || v > b.v || (v === b.v && (+c.s || 0) > (+b.c.s || 0))) best.set(k, { v, c });
+    }
+    return [...best.values()].sort((a, b) => b.v - a.v || (+b.c.s || 0) - (+a.c.s || 0) || (a.c.at || 0) - (b.c.at || 0));
+  }
   // Owner's chain bonuses (2026-11-20, not in the TPW calculator; kept apart from the trick score like K.W.A.D.): every 5th of the
   // same trick in a row in one combo is a set: INFINITY LOOPS for Powerloops, BIG BEN for Matty Flips, worth 2000 × the set's
   // number (5 → 2000, 10 → 4000 more, 15 → 6000 more…). Another trick, a crash, a miss or the combo banking starts over.
@@ -9754,7 +9894,7 @@
   }
   class ScoreKeeper {
     constructor(totw, kwad) {
-      this.totw = totw || ['Split S', 'Powerloop', 'Matty Flip'];
+      this.totw = totw || TOTW_FIXED.slice();
       this.kw = kwad || null;
       this.reset();
     } // kwad: the day's set (dailyKwad); none = the book's fixed four
@@ -10808,6 +10948,16 @@
     InvertedTimer,
     STREAK_MAX,
     TOTW_MULT,
+    TOTW_POOLS,
+    TOTW_FIXED,
+    weekOf,
+    weeklyTotw,
+    EVENT_FORMATS,
+    weeklyEvent,
+    eventWhat,
+    eventKey,
+    eventStandings,
+    setTotwWeeks,
     REPEAT_MULT,
     EXEC_MULT,
     setWitness,

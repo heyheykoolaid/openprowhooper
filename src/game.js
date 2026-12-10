@@ -192,8 +192,29 @@ function kwadFor(map, w) {
   const names = w ? new Set(w.objs.map(o => o.name)) : null;
   return S.dailyKwad(map, kwadDay(), names ? n => names.has(n) : null);
 }
+// Rotating Trick of the Week (bob, 2026-12-10): three tricks a week from Monday 00:00 UTC, the same for everyone (S.weeklyTotw);
+// weeks set by hand in totw.txt (build.py -> PW_TOTW) win
+if (S.setTotwWeeks) S.setTotwWeeks(window.PW_TOTW || '');
+const totwNow = t => S.weeklyTotw(t == null ? Date.now() : t);
 function newScore() {
-  return new S.ScoreKeeper(null, kwadFor(MAP_ID, world));
+  return new S.ScoreKeeper(totwNow().tricks, kwadFor(MAP_ID, world));
+}
+function totwHtml(set, small) {
+  // the week's tricks as K.W.A.D.-style rows (click one for what it is); `set` from weeklyTotw
+  const s = set || totwNow(),
+    end = s.week ? new Date(Date.parse(s.week + 'T00:00:00Z') + 7 * 864e5) : null,
+    left = end ? Math.max(0, end - Date.now()) : 0,
+    d = Math.floor(left / 864e5),
+    h = Math.floor((left % 864e5) / 36e5);
+  return (
+    `<small>TRICKS OF THE WEEK · ×2 ×2 ×1.5 ×1${!small && end ? ` · ${d ? d + 'd ' : ''}${h}h left` : ''}</small>` +
+    s.tricks
+      .map(
+        nm =>
+          `<div class="kwRow" data-kwt="${esc(nm)}" title="What is a ${esc(nm)}? Click for the trick"><b>★</b><span>${esc(nm)}</span></div>`
+      )
+      .join('')
+  );
 }
 function kwadHtml(set, got) {
   // the four as rows; `got` = the letters already taken this run (object names are the maps' own)
@@ -315,6 +336,12 @@ function kwadMenus() {
     const on = mode === 'paused' && !race.on;
     p.classList.toggle('hide', !on);
     if (on) p.innerHTML = `<small>${score.kw ? "TODAY'S K.W.A.D." : 'K.W.A.D.'}</small>` + kwadHtml(score.kw, score.kwad);
+  }
+  const w = $('#pauseTotw');
+  if (w) {
+    const on = mode === 'paused' && !race.on;
+    w.classList.toggle('hide', !on);
+    if (on) w.innerHTML = totwHtml({ week: S.weekOf(Date.now()), tricks: score.totw || totwNow().tricks });
   }
 }
 let mode = 'menu'; // menu | fly | paused

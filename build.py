@@ -41,6 +41,9 @@ t = t.replace('<script>/*DROPOFF_URL*/</script>', '<script>window.PW_DROPOFF=' +
 # the main menu's News box: one plain-text file (news.txt), shown escaped; empty or missing = no box
 news = (root / 'news.txt').read_text().strip() if (root / 'news.txt').exists() else ''
 t = t.replace('<script>/*NEWS*/</script>', '<script>window.PW_NEWS=' + json.dumps(news).replace('</', '<\\/') + ';</script>')
+# totw.txt: Trick of the Week weeks set by hand (bob, 2026-12-10); weeks not listed rotate on their own
+totw = (root / 'totw.txt').read_text() if (root / 'totw.txt').exists() else ''
+t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_TOTW=' + json.dumps(totw).replace('</', '<\\/') + ';</script><script>/*MOVED*/</script>', 1)
 # moved.txt: the game's new home (2026-11-20, openprowhooper.com). When set, a copy served from any OTHER address offers to
 # move the pilot there with their saved data (dropoff.js `moveOffer`); empty or missing = off
 moved = (root / 'moved.txt').read_text().strip() if (root / 'moved.txt').exists() else ''
