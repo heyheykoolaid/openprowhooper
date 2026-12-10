@@ -16,9 +16,11 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    the owner's look at the pools.
 3. ~~More Warehouse: moving conveyor and the detail pass~~ done 2026-11-21 (gapcheck 25/25, floatcheck 0). Open: parcels riding the belt.
 3b. **TC Warehouse** (in the rotation; **rebuilt 2026-12-08** from the owner's HD walk-through to docs/warehouse-plan.json draft 3, the rack corner doorway by the green door built in detail from his screenshot): the owner flies it and says what is off; open: what "the gap over top" of the doorway means if not the tubes on its shelf, the hall's true size (no top-down view), denser stock on the racks.
-4. **Community learner re-run**: done 2026-11-23 (PR community-2026-11-22: 7 confidence floors, the Rubik's Cube fix). Next from its
-   to-do list: Rubik's Cubes whose roll is split between roll and yaw (an attitude witness), missed open Rolls and Trippy Spins, Split-S
-   still missed in open air, Mavvy Roll read as Mavvelmann (3, RodFPV), Flip vs Powerloop on bars. Treat the custom name "Rubiks Cube"
+4. **Community learner re-run**: done 2026-11-23 (PR community-2026-11-22: 7 confidence floors, the Rubik's Cube fix). 2026-12-10: Mavvy
+   Roll vs True Barani / Mavvelmann fixed (3 of Rod's found); the roll-split cubes were done by the picture rule. Still open: MoPenguinz's
+   open-air back-flip cubes (going over through the sky; a first try added 38 unchecked calls, dropped), missed open Rolls / Trippy
+   Spins / open-air Split S (mostly label timing, rolls in pieces, toasty's yaw-then-Split-S read as Stall Half Matty Rewind), Flip vs
+   Powerloop on bars. Treat the custom name "Rubiks Cube"
    as Rubik's Cube.
 
 5a. **Detection follow-ups from the condition chart** (2026-12-02): bands, the 0.4 s top and sloped helpers are done. Left: a weekly
