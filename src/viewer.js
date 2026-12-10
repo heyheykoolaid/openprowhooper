@@ -58,7 +58,7 @@ function fvScore() {
     day = /^\d{4}-\d\d-\d\d$/.test(O.day || '') ? O.day : new Date(O.started || O.at || Date.now()).toISOString().slice(0, 10),
     names = new Set(world.objs.map(o => o.name));
   return new S.ScoreKeeper(
-    null,
+    S.weeklyTotw ? S.weeklyTotw(day).tricks : null, // the Tricks of the Week of the week it was flown
     S.dailyKwad(MAP_ID, day, n => names.has(n))
   );
 }

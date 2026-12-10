@@ -2830,3 +2830,17 @@ flight or pagehide; no trace): best session and streak, averages of the last 10 
 share, last 15 runs against the 15 before), K.W.A.D. completions and fastest, a chart of the last 30 sessions, recent runs. Nothing is sent.
 Checked in a headless browser (screen, star, a CLEAN call taking a trick to Silver with its call-out, pins on board rows and a board run);
 **not flown by hand**.
+
+## Rotating Trick of the Week and weekly events (bob, 2026-12-10; `TOTW_POOLS`, `weeklyTotw`, `setTotwWeeks`, `weeklyEvent`, `eventStandings` in sim.js; `totwHtml` in game.js; the Event tab in boards.js; test/weekly.js)
+**This replaces the fixed Trick of the Week** (Split S, Powerloop, Matty Flip, now `TOTW_FIXED`: the Node default and the weeks before
+2026-12-07). Three tricks a week from Monday 00:00 UTC, the same for everyone: one from each pool (Beginner, Novice, harder; confirmed
+tricks only), each pool walked in its own fixed shuffled order (`TOTW_PERMS`), so none repeats the next week. **totw.txt** (build.py ->
+`window.PW_TOTW` -> `S.setTotwWeeks`; "2026-12-14: Split S, Powerloop, Matty Flip", Mondays only, book names, at most 3) sets a week by
+hand; it wins. `newScore()` scores a flight with the week's set; the flight viewer with the week the run was flown. Shown in the pause
+menu (`#pauseTotw`), on the board screen beside K.W.A.D., in the Tricktionary note and on How scoring works.
+**Weekly events**: `weeklyEvent(t, maps)`: Monday to Sunday UTC, formats in turn (`EVENT_FORMATS`: map, totw, clean, combo, kwad), a map
+event walking the maps in the rotation (`bdEventMaps`: not hidden, not owner). `eventStandings` ranks each pilot NAME's best board card
+of the week (posted 2:00 Sessions only). Leaderboards → **Event** tab (standings, the last four weeks' top three), a line in the main
+menu's News box (`bdChampions`), a line on the results screen (`bdEventNote`), 🎖 by the names of each finished event's top three
+(`bdEventMedals`, rows and Me). Standings need GET /boards: **redeploy the relay** (no relay code changed). Checked in a headless browser
+with fake cards; not flown.
