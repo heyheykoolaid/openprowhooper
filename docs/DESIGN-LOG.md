@@ -2552,3 +2552,6 @@ proposals; **open, bob's to change**: how the three are picked, the pools, the e
 
 ## 2026-12-10: the dip rack's bottom shelf raised
 TC More (via bob): the gap under the bottom shelf of the rack in the dip needs to be at least twice as high. The Dip Rack's 1.15 m beam is taken out; its lowest shelf is now 2.35 m up (about twice). Cubbies and the Red Rack unchanged.
+
+## 2026-12-10: the dip's east side solid again, the red rack to the corner
+bob, on a screenshot of the dip: "remove the door behind the shelf in the dip … it's like we got rid of the angled side on the right. it should be all solid wall and angled, like the other side … make the red shelf a bit longer, so it's closer to the edge of the wall in the dip". Read as: the small hallway and the graphics door (bob's sketch of 2026-12-09) go; the slant runs full height to the corner of the hall's south wall and the saw room wall; the Red Rack runs on to that corner; the back office's door seen under the dip rack's shelf goes too. Open: whether "like the other side" also wanted the dip's west side (straight, with the passage under it) angled.
