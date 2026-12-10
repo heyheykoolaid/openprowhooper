@@ -2509,3 +2509,30 @@ louder score reveal, a rotating Trick of the Week, the "My tricks" list, and wee
 - **Built, same day** (bob: "let er rip"): as mocked up and decided above (CLAUDE.md "My tricks and trick badges"). Counting starts from
   this build: earlier runs carry no per-trick record, so everyone starts at zero. Pins reach the board cards once the relay is redeployed;
   older runs and cards are unchanged. Shown to bob as a preview before going live.
+
+## 2026-12-10: the community learner's misses, and True Barani by the book
+bob: "detection misses. also, check the rule for true barani, make sure what the game is looking for matches the rules in the description."
+**True Barani** checked against the Tricktionary text (over the object, a Juicy Flick, a 180 inverted yaw, the second half of a powerloop
+under it): the witness read only the version bob and toasty labelled on 2026-12-02 (the flick mostly a roll, any yaw over 80, a pitch back
+out refused, no check on flying forward out), so the book's version could never be called. bob chose **"add the book version, keep
+yours"**. Built: the book way in (a pitch forward of `TB_BOOK_FLICK` 120+ onto its back, roll under `TB_BOOK_ROLL` 90), a `TB_BOOK_YAW`
+120-260 yaw on its back, out by a pitch BACK of `TB_BOOK_OUT` 100+ with little roll, under the object flying forward; the rolled version's
+yaw is capped at `TB_YAW_MAX` 270. Neither version is called after a maverick's way up (`tbMavEntry`: under something flying forward, then
+over it or a neighbour travelling backward).
+**Mavvy Roll vs Mavvelmann** (the to-do's "Mavvy Roll read as Mavvelmann", RodFPV): re-flown, the game no longer called those Mavvelmann;
+the True Barani witness (2026-12-02) had taken them. Three were True Barani, one nothing. Fixed by the maverick guard above, and a Mavvy
+Roll's 360 at the top is also read about the camera's line of sight (`mavvyView`, `MAVVY_VIEW` 290-430: Rod's 35 deg camera splits it as
+roll 248 + yaw 175-269). Rod labels near-identical moves Mavvelmann elsewhere (one of them P-139, roll 301 + yaw 134 is "Mavvelmann"): the
+two cannot be told apart from his labels alone.
+**Rubik's Cube**: the "roll split between roll and yaw" was solved by the picture rule (2026-12-09). What is still missed is MoPenguinz's
+back-flip cubes in open air, which go over up through the sky (the picture rule refuses that: a Power Roll's way). Tried allowing the sky
+route when nothing is passed over: it found none of the labelled cubes and added 38 unchecked Rubik's calls (18 on one pilot's flight from
+nothing), so it was dropped.
+**Open Rolls, Trippy Spins, open-air Split S**: looked at every miss. Mostly label timing (a call just after the label's end), slow rolls
+flown in pieces round a loop, crashes, and toasty's "yaw, then Split S" read as Stall Half Matty Rewind (the rule has no object or
+rewind-past check). No clean rule change found; left for bob.
+**Result** (every labelled flight re-flown whole, 311 flights, 1118 confirmed / 529 rejected): found 748 -> 751, rejected calls still made
+190 -> 190; low camera 153 -> 153, mid 279 -> 279 (wrong 82 -> 81), high 316 -> 319 (wrong 85 -> 86). Gained: RodFPV's Mavvy Roll x3.
+Lost: none. Wrong gone: toasty's rejected True Barani (now Flip). New wrong: one of Rod's, a True Barani he rejected now reads Split Stall
+Matty Rewind (he rejected that too). Over whole flights: True Barani 43 -> 24 (13 of them Rod's maverick moves), Mavvy Roll 59 -> 70, Matty
+Twister 138 -> 125; the book version made no call in the data (nobody has labelled one).

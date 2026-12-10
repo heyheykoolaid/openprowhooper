@@ -1680,6 +1680,13 @@ True Barani: the game now says True Barani), rejected calls still made 142 -> 13
 2 -> 26, 17 of them unlabelled (Clappy's Footbridge and rail, the power lines, a race gate): watch them. Toasty's fourth (mx59ad5cln0k 429.8)
 stalled on the track and never passed under it: not called.
 
+**The book version too, and no maverick entry** (bob, 2026-12-10: "add the book version, keep yours"; `TB_BOOK_*`, `TB_YAW_MAX`, `tbMavEntry`,
+`mavvyView` / `MAVVY_VIEW` in sim.js; test/truebarani.js): besides the rolled flick above, a pitch flick of 120+ onto its back (roll under 90),
+a 120-260 inverted yaw and a pitch back of 100+ out under the object flying forward is a True Barani; the rolled version's yaw is at most
+270. Neither is called after under-something-flying-forward then over-it-backward (a maverick's way up: RodFPV's Mavvy Rolls on the
+footbridge had read True Barani), and a Mavvy Roll's top roll may be read about the camera's line of sight (290-430). Re-flown on every
+labelled flight: 748 -> 751 found (Rod's Mavvy Rolls), nothing lost, rejected calls 190 -> 190 (one swapped), True Barani calls 43 -> 24.
+
 ## Burrito Roll by the book (owner, 2026-11-23: "#1"; the Burrito branch of `matchObstacle`, `BURRITO_JR`; test/phase2.js)
 The site: "begin with one Jump Rope, then, as you initiate … another … before you cross over the object, do a roll in the opposite
 direction and rewind back down the same side and finish by going under". The rule now needs the **Jump Rope first** (a sideways,

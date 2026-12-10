@@ -2333,10 +2333,16 @@
     // the object; then an inverted yaw of TB_YAW deg or more (it may run on as the quad comes upright; at least half as much as the roll
     // turned then), and out under the same object the other way within TB_UNDER s. Replaces the readings it was cut into (TB_OVER).
     TB_UNDER = 3,
+    MAVVY_VIEW = [290, 430], // a Mavvy Roll's roll about the camera's line of sight, deg
     TB_FLICK_P = 20,
     TB_FLICK_R = 100, // the flick's roll, deg
     TB_FLICK_X = 1.8, // and at least this many times its pitch
     TB_YAW = 80,
+    TB_YAW_MAX = 270, // the rolled version's inverted yaw at most (bob, 2026-12-10)
+    TB_BOOK_FLICK = 120, // the book version: the Juicy Flick's forward pitch onto its back, deg at least
+    TB_BOOK_ROLL = 90, // and roll at most (in the flick, and on the way out)
+    TB_BOOK_YAW = [120, 260], // its 180 inverted yaw
+    TB_BOOK_OUT = 100, // the powerloop's second half: pitch back to upright, deg at least
     TB_OVER = new Set([
       'Beginner Matty',
       'Mavvy Roll',
@@ -4023,6 +4029,7 @@
           let ok = true;
           if (need === 'UOU' && !(part[0].dir !== part[1].dir && part[1].dir !== part[2].dir)) ok = false;
           if ((need === 'OU' || need === 'UO') && part[0].dir === part[1].dir) ok = false;
+          if (tr.name === 'True Barani' && tbMavEntry(this.crossLog, part[0])) ok = false; // a maverick's way up: not "flying over an object"
           if (!ok) continue;
           if (!endOK(tr, part[part.length - 1])) continue;
           if (!tr.lateral && part.every(c => c.latDot > 0.7)) continue; // sideways passes = jump-rope family
@@ -4103,7 +4110,10 @@
             (part[1].spd ?? 9) >= (r1 ? 0 : 0.8)
           ) {
             // a Mavvy Roll nearly stops over the top to roll (the 360 roll rules out drift)
-            const nm = rolls.length === 1 && Math.abs(rolls[0].raw - 360) < 60 ? 'Mavvy Roll' : rolls.length === 0 ? 'Maverick Loop' : null;
+            let nm = rolls.length === 1 && Math.abs(rolls[0].raw - 360) < 60 ? 'Mavvy Roll' : rolls.length === 0 ? 'Maverick Loop' : null;
+            // a tilted camera splits the top's 360 roll between roll and yaw (RodFPV's on Clappy's footbridge: roll 248 + yaw 175-269):
+            // read the turn about the camera's line of sight over that roll instead
+            if (!nm && r1 && this.mavvyView && this.mavvyView(r1, part)) nm = 'Mavvy Roll';
             const cand = { name: nm, toks, err: 0.1, obstacle: seq[0].name, obj: +id, clen: 3, part, ct1: part[2].t };
             if (nm && better(cand, best)) best = cand;
           }
@@ -4468,6 +4478,17 @@
       }
       return best;
     }
+    // a Mavvy Roll's roll read about the camera's line of sight (attLog col 6): from the roll token's start to its end, MAVVY_VIEW deg
+    // give or take, over the top (above the pass over to before the pass back under)
+    mavvyView(r1, part) {
+      const H = this.attLog;
+      if (!H || !H.length || H[0].length < 8 || !this.attAt) return false;
+      const a = this.attAt(r1.t0 - 0.05),
+        b = this.attAt(r1.t1 + 0.15);
+      if (!a || !b) return false;
+      const net = Math.abs(b[6] - a[6]);
+      return net >= MAVVY_VIEW[0] && net <= MAVVY_VIEW[1] && r1.t0 >= part[0].t && r1.t1 <= part[2].t;
+    }
     trueBaraniWitness(byObj, given = []) {
       const H = this.attLog;
       if (!H || !H.length || H[0].length < 6) return null;
@@ -4488,6 +4509,9 @@
         if (pos < 0) continue;
         const [O, U] = seq.slice(pos, pos + 2);
         if (O.dir === U.dir || !(topUp(O) < UP_INV) || !(U.upY > TWIST_OUT_UP) || U.t - O.t > TB_UNDER || U.t - O.t < 0.3) continue;
+        // the book: "flying over an object", into the flick. Under it first and then over it travelling backward is a maverick's way up
+        // (a Mavvy Roll or Mavvelmann: RodFPV's corrections, 2026-12-10), never a True Barani
+        if (tbMavEntry(this.crossLog, O)) continue;
         // the flick: the last time it was upright before going over upside down, to the first time it was well on its back
         let tb = null;
         for (const h of H)
@@ -4505,8 +4529,11 @@
         tb = at(tb[0] + 0.15); // the rest of the half turn
         const fP = tb[4] - ta[4],
           fR = tb[3] - ta[3];
-        // a half turn over, the nose going forward with it, mostly ROLL (a Mavani / Donkey Loop's pitch-down flick is all pitch)
-        if (fP > -TB_FLICK_P || Math.abs(fR) < TB_FLICK_R || Math.abs(fR) < TB_FLICK_X * Math.abs(fP)) continue;
+        // two ways in (bob, 2026-12-10: "add the book version, keep yours"): the rolled flick he and toasty.fpv labelled (a half turn
+        // over, the nose going forward with it, mostly ROLL), or the book's Juicy Flick (a pitch forward onto its back, little roll)
+        const rolled = !(fP > -TB_FLICK_P || Math.abs(fR) < TB_FLICK_R || Math.abs(fR) < TB_FLICK_X * Math.abs(fP));
+        const book = !rolled && fP <= -TB_BOOK_FLICK && Math.abs(fR) <= TB_BOOK_ROLL;
+        if (!rolled && !book) continue;
         // the inverted yaw: from the flick to upright again (by the pass under)
         let tu = null;
         for (const h of H)
@@ -4518,7 +4545,18 @@
         const iY = tu[5] - tb[5],
           iR = tu[3] - tb[3],
           iP = tu[4] - tb[4];
-        if (Math.abs(iY) < TB_YAW || Math.abs(iY) < 0.5 * Math.abs(iR) || iP > 120) continue; // a turn about the top, not a roll or a loop back
+        if (rolled && (Math.abs(iY) < TB_YAW || Math.abs(iY) > TB_YAW_MAX || Math.abs(iY) < 0.5 * Math.abs(iR) || iP > 120)) continue; // a turn about the top, not a roll or a loop back
+        // the book's way out: a 180 inverted yaw, then the second half of a powerloop (a pitch BACK to upright), out under the object
+        // flying forward (a Forani / Barani comes out by a Matty: pitching forward, flying backward)
+        if (
+          book &&
+          (Math.abs(iY) < TB_BOOK_YAW[0] ||
+            Math.abs(iY) > TB_BOOK_YAW[1] ||
+            iP < TB_BOOK_OUT ||
+            Math.abs(iR) > TB_BOOK_ROLL ||
+            !((U.fwdDot ?? 0) > MAV_OVER_BACK))
+        )
+          continue;
         if (
           this.watcher &&
           (this.vetoedFor('True Barani', ta[0]) || !this.watcher.pre('True Barani', { toks: [], part: [O, U], obj: +id, t0: ta[0] }))
@@ -4539,7 +4577,8 @@
           clen: 2,
           part: [O, U],
           ct1: U.t,
-          trueBaraniWitness: true
+          trueBaraniWitness: true,
+          notes: [book ? 'the book version: a pitch flick, a half yaw on its back, a powerloop half out' : 'the rolled flick']
         };
       }
       return null;
@@ -6052,6 +6091,22 @@
     OVER_ABOVE_K = 0.3;
   const IYT_BACK = -0.8; // Inverted Yaw Tracking's 'held on its back' (the shared UP_BACK let barrel rolls round poles in: test/feedback.js)
   const topUp = c => c.upMin ?? c.upY;
+  // under something flying forward and then over it (or a neighbour) travelling backward: a maverick's way up (a Mavvy Roll or Mavvelmann),
+  // never a True Barani's "flying over an object" (RodFPV's corrections; 2026-12-10). The pass under may be logged on a neighbour
+  // (the footbridge's two rails)
+  const tbMavEntry = (log, O) =>
+    !!(
+      O &&
+      O.kind === 'O' &&
+      (log || []).some(
+        c =>
+          c.kind === 'U' &&
+          c.t < O.t &&
+          O.t - c.t < TB_UNDER &&
+          (c.fwdDot ?? 0) > MAV_OVER_BACK &&
+          log.some(o => o.kind === 'O' && o.t > c.t && o.t <= O.t && (o.fwdDot ?? 0) < -MAV_OVER_BACK)
+      )
+    );
   const AIR_OPEN = 1.0;
   function rawAt(tok, tt) {
     const tl = tok.tl;
