@@ -272,6 +272,8 @@ function show(id) {
     try {
       kwadMenus();
       mtPauseRender();
+      const pi = $('#pause .pauseInfo'); // the left box only when something is in it
+      if (pi) pi.classList.toggle('hide', !pi.querySelector('.kwadBox:not(.hide)'));
     } catch {
       /* not ready at start-up */
     }
