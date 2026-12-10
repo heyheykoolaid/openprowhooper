@@ -2549,3 +2549,6 @@ proposals; **open, bob's to change**: how the three are picked, the pools, the e
   of the Week Hunt (most of the week's three in one run), Clean Sweep (best no-bump run), Combo King (biggest combo), K.W.A.D. Hunt
   (most letters). Judged from the board cards of posted 2:00 Sessions, so no new relay code, but the standings need GET /boards, i.e.
   the relay redeployed (the deploy workflow has never deployed: the repo has no Cloudflare secrets). Top three keep a 🎖.
+
+## 2026-12-10: the dip rack's bottom shelf raised
+TC More (via bob): the gap under the bottom shelf of the rack in the dip needs to be at least twice as high. The Dip Rack's 1.15 m beam is taken out; its lowest shelf is now 2.35 m up (about twice). Cubbies and the Red Rack unchanged.

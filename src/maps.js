@@ -11138,7 +11138,8 @@
               );
             }
           }
-          for (const y of [1.15, 2.35, 3.5, 4.35]) {
+          // TC More via bob (2026-12-10): the opening under the lowest shelf needed to be at least twice as high (was 1.15 m)
+          for (const y of [2.35, 3.5, 4.35]) {
             for (const z of [z0, z1]) box(o, v3((x0 + x1) / 2, y, z), v3((x1 - x0) / 2 - 0.04, 0.06, 0.035), 'tcTeal', 0, 0, 0, trim);
             for (const [a, b] of [
               [x0, xs[1]],
