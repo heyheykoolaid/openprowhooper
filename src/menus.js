@@ -271,6 +271,7 @@ function show(id) {
     }
     try {
       kwadMenus();
+      mtPauseRender();
     } catch {
       /* not ready at start-up */
     }
