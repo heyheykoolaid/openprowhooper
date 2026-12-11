@@ -1085,6 +1085,9 @@ with `newScore()` at each flight start (objects missing from the pilot's own lay
 letters for the whole flight (`#kwadList`; owner, 2026-11-27: it used to fade after 9 s, 4.5 s after each letter), the pause menu, and per map on the daily board (not on
 the main menu: owner, 2026-11-21, "i don't like kwad being on the main screen"); K.W.A.D. COMPLETE call-out; the results line names the letters. The posted sheet is unchanged
 (`totals.kwad`), so the relay needs no redeploy. Add an object: put it in `CAND` in tools/kwadspots.js, run it, paste the table.
+**Room for the loop** (bob, 2026-12-11, after a Split S on Haunt's Tower Roof; tools/kwadroom.js `roomFor`, `ROOM`; test/kwad.js): the bot's
+flights fly through things, so a spot also needs open air under it, 1.2 m over its top and 1.5 m both sides along some 0.8 m of it (`ROOM.MIN`
+3 places 0.2 m apart); kwadspots.js drops objects without it. The table changed that day (DESIGN-LOG 2026-12-11).
 
 ## INFINITY LOOPS and BIG BEN (owner, 2026-11-20; `CHAIN_BONUS` in sim.js, test/chains.js)
 Not in the TPW calculator; kept apart from the trick score like K.W.A.D. (`ScoreKeeper.chainBonus`, added to `total`; the

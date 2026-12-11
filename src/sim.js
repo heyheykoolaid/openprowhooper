@@ -9518,18 +9518,45 @@
   // a call on a part of the named object counts for it: "Footbridge Rail" / "Footbridge Stairs" are the Footbridge (owner, 2026-11-27: pilots'
   // powerloops round the bridge are mostly called on its rail, which sits over the deck, so today's Powerloop on the Footbridge never lit)
   const kwadOn = (obs, ob) => !!obs && (obs === ob || obs.startsWith(ob + ' '));
+  // bob, 2026-12-11: "sometimes the game picks pieces that are impossible to do the trick on, or give little clearance" (a Split S on
+  // Haunt's Tower Roof, with the tower under it). Every spot now has to leave a pilot room to loop round it: open air under it, over
+  // it and both sides (tools/kwadroom.js), on top of the bot's flights being called there (tools/kwadspots.js). Out: Haunt's Tower Roof
+  // and Pink Ring, the playground's Swing Set (trees round it), the ship's Lifeboats, Sawhorses and Crime Scene Tape, TC's Corner Rack
+  // Shelf, Clappy's Alley Walkway (a loop in a narrow alley); in: roomy ones on each map. Earlier (2026-12-08, TC) gone: the Dust Trunk and Dust Duct, the Roof Beams, the rack's beams.
   const KWAD_SPOTS = {
-    'playground': { 'Test Bar 1.6 m': [], 'Test Bar 2.2 m': [], 'Swing Set': [], 'Monkey Bars': [], 'Jungle Gym': [], 'Power Lines': [] },
+    'playground': {
+      'Test Bar 1.6 m': [],
+      'Test Bar 2.2 m': [],
+      'Monkey Bars': [],
+      'Jungle Gym': [],
+      'Power Lines': [],
+      'Scaffold Deck': [],
+      'Covered Walkway': []
+    },
     'moose': { 'Swing Set': [], 'Climbing Bars': [], 'Power Lines': [] },
-    'clappy': { 'Footbridge': [], 'Alley Walkway': [], 'Overhead Wires': [], 'Test Bar 2.2 m': [] },
-    // bob, 2026-12-08: "fix the kwad objectives": only spots a pilot can loop round. Gone: the Dust Trunk and Dust Duct (along the
-    // saw room's east wall), the Roof Beams (1.2 m under the joists) and the pallet rack's beams (against the west wall)
-    'tcwarehouse': { 'Scoreboard': [], 'Flag Line': [], 'Dust Pipe Arch': [], 'Corner Rack Shelf': [] },
-    'warehouse': { 'Rack Beam': [], 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
-    'ship': { 'Sawhorse Barricade': [], 'Lifeboat': [], 'Crime Scene Tape': [] },
-    'slackvegan': { 'Bakery Low Gate': [], 'Water Tower': [], 'Laundry Line': [] },
-    'murderdome': { 'Blood Oath Gantry': [], 'Witness Me Finish': [], 'Ring Truss': [] },
-    'haunt': { 'Swing Set': [], 'Pink Bridge': [], 'Overhead Beam': [], 'Track Beam': [], 'Pink Ring': [], 'Tower Roof': [] }
+    'clappy': {
+      'Footbridge': [],
+      'Overhead Wires': [],
+      'Test Bar 2.2 m': [],
+      'Race Gate': [],
+      'Footbridge Tower Beam': [],
+      'Campus Arch': []
+    },
+    'tcwarehouse': { 'Scoreboard': [], 'Flag Line': [], 'Dust Pipe Arch': [] },
+    'warehouse': { 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
+    'ship': { 'DJ Truss': [], 'Crane Boom': [], 'Diving Platform': [] },
+    'slackvegan': { 'Water Tower': [] },
+    'murderdome': { 'Blood Oath Gantry': [], 'Witness Me Finish': [], 'Ring Truss': [], 'Rebar Gate 1': [], 'War Rig Trailer': [] },
+    'haunt': {
+      'Swing Set': [],
+      'Pink Bridge': [],
+      'Overhead Beam': [],
+      'Track Beam': [],
+      'Hauntland Gate': [],
+      'Bowl Beam': [],
+      'Shade Beam': [],
+      'Coaster Tunnel Roof': []
+    }
   };
   // a letter fixed on a map, every day (bob, 2026-12-09: the rack corner doorway with the tubes on top "should be known as the barani
   // door, and should be where kwad objective D is, you have to barani this 'doorway'"). Not checked by the bot (its Barani loops too
