@@ -2573,3 +2573,12 @@ the playground's Scaffold Deck and Covered Walkway; the Murderdome's Rebar Gate 
 Diving Platform. TC's Barani Door stays fixed (bob's pick). Open: the margins are first picks, not flown by hand.
 ## 2026-12-11: the hallway and graphics door back, the dip rack wider
 bob asked what happened to the little hallway and the door by the red shelf: they had gone with his 2026-12-10 "remove the door behind the shelf" (read then as the graphics door; he likely meant the back office door seen under the dip rack). Restored them (slant to ZH 8.6, hallway to the roof, the door on the saw room wall's hall face, the Red Rack back to z 5.45), kept the back office door removed and the west slant. The dip rack ('the red shelf' in his picture) gets a third bay west so its back corner touches the west slant.
+
+## 2026-12-11: one rack along the dip's back wall
+
+bob marked a screenshot: white blocks jutting out of the dip's wall (the office ceiling strips behind the west slant poking through it),
+the Christmas lights stopping short (they ended in mid-air where the west slant began), and seams. From the real footage he says the
+shelf along the dip is one shelf along its back wall, likely because the wall before the dip sits further out. Built: the west slant
+is gone; the dip's west side is a straight wall at XS (x ~7.25), the back wall runs on west to it, and the Dip Rack is one five-bay rack
+from that wall to the east slant (x 7.37..14.6). Lights run on along the rack's top to the saw room corner; the south wall's teal rack
+stops at x 7 (it poked into the dip). Open: whether the wall west of the dip should also step out further into the offices.
