@@ -2558,3 +2558,16 @@ bob, on a screenshot of the dip: "remove the door behind the shelf in the dip â€
 
 ## 2026-12-11: the dip's west side angled to match
 bob: "angled to match." The dip's west side, straight before with a passage under it to the cubicles, is now a solid full-height slant mirroring the east one: from the back corner at x 9.6 it splays out to the hall's south wall at about x 7.25, so the recess opens wider toward the hall. Angling it inward instead would have run into the Dip Rack and left a 1 m back wall over the dive, so it goes outward. Open: whether the real west side splays outward like this.
+
+## 2026-12-11: K.W.A.D. only on objects a pilot can loop round
+bob: "we need to use kwad on better objects, sometimes the game picks pieces that are impossible to do the trick on, or give little
+clearance â€¦ it just doesn't make sense sometimes" (his screenshot: A was a Split S on Haunt's Tower Roof, with the tower, rails and
+slides right under it). Why it happened: tools/kwadspots.js only checked that the bot's flights were called on the object, and the bot's
+flights are kinematic: they fly straight through things. Decided: every K.W.A.D. obstacle trick is a loop round the object, so a spot now
+also needs room for one (tools/kwadroom.js): somewhere along it, a 0.8 m wide stretch with open air under it (0.45 m tall at least), over
+it (1.2 m above its top) and 1.5 m deep on both sides, 12 cm clear of every collider; what stands on the object (rails, a sign) is flown
+over, its legs and posts are in the way. Out: Haunt's Tower Roof and Pink Ring, the playground's Swing Set (trees), the ship's Lifeboats,
+Sawhorse Barricades and Crime Scene Tape, TC's Corner Rack Shelf, Clappy's Alley Walkway (just passes: a loop in a narrow alley, left out
+by hand). In: Haunt's Hauntland Gate, Bowl Beam, Shade Beam, Coaster Tunnel Roof; Clappy's Race Gate, Footbridge Tower Beam, Campus Arch;
+the playground's Scaffold Deck and Covered Walkway; the Murderdome's Rebar Gate and War Rig Trailer; the ship's DJ Truss, Crane Boom and
+Diving Platform. TC's Barani Door stays fixed (bob's pick). Open: the margins are first picks, not flown by hand.
