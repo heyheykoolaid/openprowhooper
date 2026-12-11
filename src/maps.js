@@ -10115,13 +10115,33 @@
     // the hall's south wall: the offices behind it, a door into the cubicles, and the dip (TC More's photo, 2026-12-09): east of a
     // white block the wall steps back into a red-floored recess open to the roof (x `XD`..XT, z ZS..10), the passage under it
     const dipZ = x => 10 + T / 2 - ((x - DX) * (10 - ZH)) / (XT + T / 2 - DX); // the slant's z at x
+    // bob, 2026-12-11: "angled to match": the west side splays out to the hall at the same angle as the east one, from the back
+    // corner at XD to the hall's south wall at XS (no passage under it any more)
+    const XS = XD - (XT + T / 2 - DX),
+      dipXW = z => XD - ((10 + T / 2 - z) * (XD - XS)) / (10 - ZS); // the west slant's x at z
     wallRun('Hall South Wall', 'x', ZS + T / 2, XK + T, XT, H, 'tcWall', v3(0, 0, -1), [
       [-15.9, 0.9, 2.03, 'Kitchen Back Door'],
       [0, 0.9, 2.03, 'Office Door'],
-      [(XD + XT) / 2, XT - XD, H]
+      [(XS + XT) / 2, XT - XS, H]
     ]);
     // the dip's own walls above the office ceiling (the passage runs on under them, west to the cubicles and east behind the print room)
-    wallRun('Dip Wall', 'z', XD - T / 2, ZS + T, 10, H, 'tcWall', v3(1, 0, 0), [[(ZS + T + 10) / 2, 10 - ZS - T, OW]]);
+    {
+      const dw = O('Dip Wall', 'wall', { wallNormal: v3(0.787, 0, -0.617) }),
+        ax = XD,
+        az = 10 + T / 2,
+        bx = XS,
+        bz = ZS + T / 2;
+      const len = Math.hypot(bx - ax, bz - az);
+      box(dw, v3((ax + bx) / 2, H / 2, (az + bz) / 2), v3(len / 2 + T / 2, H / 2, T / 2), 'tcWall', Math.atan2(az - bz, bx - ax));
+      // the office ceiling behind it, in strips
+      const cb = O('Office Ceiling', 'deco');
+      for (let i = 0; i < 8; i++) {
+        const z0 = ZS + T + ((10 - ZS - T) * i) / 8,
+          z1 = ZS + T + ((10 - ZS - T) * (i + 1)) / 8,
+          x1 = dipXW(z1) + 0.1;
+        box(cb, v3((XS + x1) / 2, OH + 0.15, (z0 + z1) / 2), v3((x1 - XS) / 2, 0.15, (z1 - z0) / 2), 'tcCeil');
+      }
+    }
     // bob, 2026-12-09, outlining TC More's photo: the dip's back runs straight from the block to x `DX`, then its east side angles
     // forward to the hall's south wall at the saw room wall (no straight east side); the tall rack stands in front of the slant
     wallRun('Dip Wall', 'x', 10 + T / 2, XD, DX, H, 'tcWall', v3(0, 0, -1), [[(XD + DX) / 2, DX - XD, OW]]);
@@ -10164,7 +10184,7 @@
     // glass offices south of it (2.7 m ceilings)
     wallRun('Office Partition', 'z', -15 - T / 2, ZS + T, ZO, OW, 'tcOffice', v3(1, 0, 0), [[15, 0.9, 2.03, 'Kitchen Doorway']]);
     wallRun('Kitchen Wall', 'x', 19, XK + T, -15 - T, OW, 'tcOffice', v3(0, 0, -1));
-    wallRun('Office Partition', 'z', 8, ZS + T, ZC0, OW, 'tcOffice', v3(-1, 0, 0));
+    wallRun('Office Partition', 'z', 8, 10 + T / 2 - ((XD - 8) * (10 - ZS)) / (XD - XS), ZC0, OW, 'tcOffice', v3(-1, 0, 0));
     wallRun('Back Office Wall', 'x', ZC0 + T / 2, 8 + T / 2, XR, OW, 'tcOffice', v3(0, 0, 1), [[18, 0.9, 2.03, 'Back Office Door']]);
     wallRun('Office South Wall', 'x', ZO + T / 2, XK, XR + T, OW, 'tcWall', v3(0, 0, -1));
     {
@@ -10203,10 +10223,11 @@
       box(r, v3((XW + XK) / 2, H + 0.15, (ZS + ZB) / 2), v3((XK - XW) / 2 + T, 0.15, (ZB - ZS) / 2 + T), 'tcDeck');
       const c = O('Office Ceiling', 'deco');
       // no ceiling over the dip (x XD..XT, z ZS..10): it is open to the roof
-      box(c, v3((XK + XD) / 2, OH + 0.15, (ZS + ZO) / 2), v3((XD - XK) / 2, 0.15, (ZO - ZS) / 2), 'tcCeil');
+      box(c, v3((XK + XS) / 2, OH + 0.15, (ZS + ZO) / 2), v3((XS - XK) / 2, 0.15, (ZO - ZS) / 2), 'tcCeil');
+      box(c, v3((XS + XD) / 2, OH + 0.15, (10 + ZO) / 2), v3((XD - XS) / 2, 0.15, (ZO - 10) / 2), 'tcCeil');
       box(c, v3((XT + XR) / 2, OH + 0.15, (ZS + T + ZO) / 2), v3((XR - XT) / 2, 0.15, (ZO - ZS - T) / 2), 'tcCeil');
       box(c, v3((XD + XT) / 2, OH + 0.15, (10 + ZO) / 2), v3((XT - XD) / 2, 0.15, (ZO - 10) / 2), 'tcCeil');
-      box(r, v3((XD + XT) / 2, H + 0.15, (ZS + 10) / 2), v3((XT - XD) / 2, 0.15, (10 - ZS) / 2), 'tcDeck');
+      box(r, v3((XS + XT) / 2, H + 0.15, (ZS + 10) / 2), v3((XT - XS) / 2, 0.15, (10 - ZS) / 2), 'tcDeck');
       box(c, v3((XR + XE) / 2, OH + 0.15, (10 + 20) / 2), v3((XE - XR) / 2, 0.15, 5), 'tcCeil');
       box(c, v3((XL + XE) / 2, OH + 0.15, (ZL + 10) / 2), v3((XE - XL) / 2, 0.15, 5), 'tcCeil');
       box(c, v3((XR + XL) / 2, OH + 0.15, (ZS + 10) / 2), v3((XL - XR) / 2, 0.15, 1.5), 'tcCeil');
@@ -10223,7 +10244,8 @@
         box(j, v3((XW + XK) / 2, 7.12, z), v3((XK - XW) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
       for (const z of [8.1, 9.5]) {
         const x1 = DX + ((10 + T / 2 - z) * (XT + T / 2 - DX)) / (10 - ZS) - 0.1; // up to the slant
-        box(j, v3((XD + x1) / 2, 7.12, z), v3((x1 - XD) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
+        const x0 = dipXW(z) + 0.1; // from the west slant
+        box(j, v3((x0 + x1) / 2, 7.12, z), v3((x1 - x0) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
       }
       for (const [x, z0, z1] of [
         [-23, ZN, ZS],
@@ -11297,7 +11319,7 @@
       // office lights
       const ol = O('Ceiling Panel', 'deco');
       for (let x = -19; x <= 18; x += 4)
-        for (let z = 9; z <= 22; z += 4) if (!(x > XD && x < XR && z < 10)) neon(ol, v3(x, OH - 0.02, z), v3(0.3, 0.015, 0.6), 'tcLight');
+        for (let z = 9; z <= 22; z += 4) if (!(x > XS && x < XR && z < 10)) neon(ol, v3(x, OH - 0.02, z), v3(0.3, 0.015, 0.6), 'tcLight');
       for (let x = 24; x <= 31; x += 4) for (let z = 2; z <= 19; z += 4) neon(ol, v3(x, OH - 0.02, z), v3(0.3, 0.015, 0.6), 'tcLight');
       for (const [x, z] of [
         [-18, 15.5],
@@ -11737,7 +11759,7 @@
         box(pa, v3(XW + 0.04, 1.45, 0 + 0.5 * k), v3(0.02, 0.25, 0.09), 'tcCrate', 0, 0, 0, seen);
       }
       for (let x = -15; x < 3; x += 6) sign(pa, v3(x + 3, 5.2, ZS - 0.014), 6, 0.6, 'n', 'tcKnit');
-      sign(pa, v3((3 + XD) / 2, 5.2, ZS - 0.014), XD - 3, 0.6, 'n', 'tcKnit'); // stops at the dip
+      sign(pa, v3((3 + XS) / 2, 5.2, ZS - 0.014), XS - 3, 0.6, 'n', 'tcKnit'); // stops at the dip
       for (let x = -10; x < 2; x += 6) sign(pa, v3(x + 3, 3.55, ZN + 0.016), 6, 0.6, 's', 'tcKnit');
       // the glass offices, each made a room of its own (owner, 2026-12-08: "a few office rooms with nothing in them, what can we fill
       // them with to make them super ultra canadian?"): the Penalty Box, the Cabin, the Sugar Shack, the Curling Club; a name board over

@@ -2555,3 +2555,6 @@ TC More (via bob): the gap under the bottom shelf of the rack in the dip needs t
 
 ## 2026-12-10: the dip's east side solid again, the red rack to the corner
 bob, on a screenshot of the dip: "remove the door behind the shelf in the dip … it's like we got rid of the angled side on the right. it should be all solid wall and angled, like the other side … make the red shelf a bit longer, so it's closer to the edge of the wall in the dip". Read as: the small hallway and the graphics door (bob's sketch of 2026-12-09) go; the slant runs full height to the corner of the hall's south wall and the saw room wall; the Red Rack runs on to that corner; the back office's door seen under the dip rack's shelf goes too. Open: whether "like the other side" also wanted the dip's west side (straight, with the passage under it) angled.
+
+## 2026-12-11: the dip's west side angled to match
+bob: "angled to match." The dip's west side, straight before with a passage under it to the cubicles, is now a solid full-height slant mirroring the east one: from the back corner at x 9.6 it splays out to the hall's south wall at about x 7.25, so the recess opens wider toward the hall. Angling it inward instead would have run into the Dip Rack and left a 1 m back wall over the dive, so it goes outward. Open: whether the real west side splays outward like this.
