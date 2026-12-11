@@ -2558,3 +2558,6 @@ bob, on a screenshot of the dip: "remove the door behind the shelf in the dip â€
 
 ## 2026-12-11: the dip's west side angled to match
 bob: "angled to match." The dip's west side, straight before with a passage under it to the cubicles, is now a solid full-height slant mirroring the east one: from the back corner at x 9.6 it splays out to the hall's south wall at about x 7.25, so the recess opens wider toward the hall. Angling it inward instead would have run into the Dip Rack and left a 1 m back wall over the dive, so it goes outward. Open: whether the real west side splays outward like this.
+
+## 2026-12-11: the hallway and graphics door back, the dip rack wider
+bob asked what happened to the little hallway and the door by the red shelf: they had gone with his 2026-12-10 "remove the door behind the shelf" (read then as the graphics door; he likely meant the back office door seen under the dip rack). Restored them (slant to ZH 8.6, hallway to the roof, the door on the saw room wall's hall face, the Red Rack back to z 5.45), kept the back office door removed and the west slant. The dip rack ('the red shelf' in his picture) gets a third bay west so its back corner touches the west slant.
