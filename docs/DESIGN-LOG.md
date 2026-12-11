@@ -2582,3 +2582,10 @@ shelf along the dip is one shelf along its back wall, likely because the wall be
 is gone; the dip's west side is a straight wall at XS (x ~7.25), the back wall runs on west to it, and the Dip Rack is one five-bay rack
 from that wall to the east slant (x 7.37..14.6). Lights run on along the rack's top to the saw room corner; the south wall's teal rack
 stops at x 7 (it poked into the dip). Open: whether the wall west of the dip should also step out further into the offices.
+
+## 2026-12-11: My profile on the main menu
+bob asked to bring My tricks "to the front as 'my profile' as a new block". A first mockup put a My profile panel (you, three stats,
+the last 30 sessions, three tricks) between the logo box and the buttons; bob: "nah, just a button to my profile, which is the my
+tricks page". Built: a **My profile ▸** button under Review Hub opens the My tricks screen, whose heading now reads MY PROFILE; the
+★ My tricks entry left Training ▸. Mockups in the project files (roadmap/my-profile-*.png). Not changed: the pause menu's MY TRICKS
+box, the Tricktionary's ☆, code and store names.
