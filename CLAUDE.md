@@ -2830,7 +2830,7 @@ the hall. `Dip Rack` (x 10..13, z 7.6..8.7) is now a 4.45 m pallet rack with red
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.
 
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
-Main menu → Training ▸ → **★ My tricks** (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or
+Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or
 the screen's add box) with a badge per trick, and a dashboard. **Badges** are cosmetic only (never a score, label weight or detector input):
 CLEAN calls of a book trick, **Bronze 10, Silver 30, Gold 60, Hall of Fame 110, Legend 160**, then Legend II, III… every 50 (`BADGE_STEP`).
 Counted in `mtCount` from `onTrick` (play.js): Free Fly and 2:00 Sessions, official maps only (not the pilot's own or community maps, owner-only
