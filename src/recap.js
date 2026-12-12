@@ -66,7 +66,7 @@ function recapRow(row) {
 function recapEvent(ev) {
   if (mode !== 'fly' || race.on || ev.name === 'near' || ev.name === 'Crash') return;
   const toks = ev.toks || [],
-    t = drone.time,
+    t = Number.isFinite(ev.t) && ev.t <= detector.time ? drone.time - (detector.time - ev.t) : drone.time, // the call's own moment (a worker's answer can come a little after it)
     t0 = toks.length ? t - (detector.time - Math.min(...toks.map(k => k.t0))) : t - (ev.laps ? ev.laps * 4 : 1.5);
   recap.events.push({
     t: +t.toFixed(3),
@@ -2289,6 +2289,16 @@ function quickLabels() {
   for (const b of document.querySelectorAll('[data-act="quick"]')) {
     b.classList.toggle('hide', !n);
     b.innerHTML = `Quick check<small>${n} call${n === 1 ? '' : 's'} · about 20 s · ${goal}</small>`;
+  }
+  const hq = $('#homeQuick'); // the main menu's Review Hub button carries today's quick checks
+  if (hq) {
+    hq.textContent = q.n >= QUICK_GOAL ? '✓' : `${q.n}/${QUICK_GOAL}`;
+    hq.title =
+      q.n >= QUICK_GOAL
+        ? `Today's ${QUICK_GOAL} quick checks done: thanks`
+        : `Quick checks today: ${q.n} of ${QUICK_GOAL} (after a run, press Quick check)`;
+    hq.classList.toggle('ok', q.n >= QUICK_GOAL);
+    hq.classList.remove('hide');
   }
   const m = $('#quickGoal');
   if (m)

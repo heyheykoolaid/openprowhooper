@@ -278,6 +278,12 @@ function show(id) {
       /* not ready at start-up */
     }
   }
+  if (id === '#mainMenu')
+    try {
+      homeRefresh();
+    } catch {
+      /* not ready at start-up */
+    }
   if (id === '#mainMenu') {
     try {
       hubBadge();

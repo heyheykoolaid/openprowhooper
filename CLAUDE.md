@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -525,7 +525,7 @@ onArmChange, camTilt, world) are routed to it and its replies mirror calls, mayb
 Trick Calibration) tokens and debug rows; a rebuilt world (Map Editor: `world.__v`) is sent on the next reset; any error falls
 back to the in-page detector (`dwStop`). **A worker that falls behind** (bob, 2026-12-12: birdy's calls came 15-90 s late and were lost at a session's end) hands
 detection back to the page once `DW_LAG` 1 s of steps waits `DW_LAG_T` 2 s (`dwSlow`; the old worker finishes its backlog,
-`DW.late`); replies about steps from before a reset are dropped (`DW.gen`). The worker gets the witness too (`S.witnessSrc`). `window.__pwDW.shadowOn()` / `feed()` compare it with an in-page copy.
+`DW.late`); replies about steps from before a reset are dropped (`DW.gen`). The page's detector carries on the worker's clock (a clock restarted at 0 had put the late calls' review spans tens of seconds off), and its reset keeps dropping waiting late calls after the old worker is done (they had scored in the next run); `recapEvent` places a call at its own time (`ev.t`), not when the answer came. **The 2:00 buzzer** (bob, 2026-12-12: "Tricks at the buzzer should not be lost"; `buzzStart` / `buzzTick` / `buzzLate`, `BUZZ_FLY` 3 s, `BUZZ_WAIT` 2.5 s in play.js): at 0:00 the clock stops (TIME!) and the pilot flies on until the detector has judged every step up to the buzzer and is not busy (or `BUZZ_FLY` s, then a disarm so live laps bank and up to `BUZZ_WAIT` s for the answers); only calls whose move began by the buzzer score (earliest token, `watch.t0`, lap `dur`); gaps, INVERTED, goals and community tricks after it do not. `window.__pwBuzz` for tests. The worker gets the witness too (`S.witnessSrc`). `window.__pwDW.shadowOn()` / `feed()` compare it with an in-page copy.
 
 ## First start (src/dropoff.js `pilotAsk`, `pilotWarmAsk`)
 Every pilot picks a name before the menu (`store 'pilotName'`, editable in Options) and says yes or no to sharing, or
@@ -1245,7 +1245,7 @@ dropoff.js; `POST /review` in tools/dropoff-worker.mjs; test/dropoff.js): any na
 same day, after seeing an empty queue as a second pilot: "drop it. the review queue only shows brief moments in flights"): the first
 build served only flights whose pilot had opted in; now only a pilot who unticks "Let other pilots review moments from my shared runs"
 (Options, `store 'reviewOk'` false -> `summary.reviewOk: false` on their flights) is left out. The first-start prompt says so. A guest never gets their own runs in the queue. Their verdicts are reviewer labels without the owner's
-signature, so tools/evidence.js counts them as votes, pooled three deep. `REVIEW=0` on the relay closes it; an older relay answers
+signature, so tools/evidence.js counts them as votes, pooled three deep. **60 days back** (bob, 2026-12-12: 30 days, then "a flight older than 60 days should leave the review queue for good"; `DESK_DAYS` 60, `deskQPick`, `deskList`, `DESK_Q_DAY` in dropoff.js, `REVIEW_DAYS` 60 in the relay): the queue reads the 24 newest flights plus 36 older ones a day at a time, skips flights older than three days with nothing left to answer for `DESK_RECHECK` 7 days, then reads them again in case other pilots labelled them since (`store 'deskQEmpty'` [file, when]), caches old day listings (`store 'deskDirs'`), ages a moment 3 points a day for three days then half a point, and takes at most 6 rows from one day while others wait. **Redeploy the relay.** `REVIEW=0` on the relay closes it; an older relay answers
 /review as a bad upload and the hub says the queue opens once the relay is updated. **Redeploy the relay.** Not checked end to end
 against a live relay with real flights (the relay's rules and the hub's rendering are tested separately).
 
@@ -2866,3 +2866,35 @@ of the week (posted 2:00 Sessions only). Leaderboards → **Event** tab (standin
 menu's News box (`bdChampions`), a line on the results screen (`bdEventNote`), 🎖 by the names of each finished event's top three
 (`bdEventMedals`, rows and Me). Standings need GET /boards: **redeploy the relay** (no relay code changed). Checked in a headless browser
 with fake cards; not flown.
+
+## The main menu's home panel (bob, 2026-12-12: "the main screen is becoming cluttered … a lot of open space next to the logo … make leaderboards better on the main screen … people seeing their high score"; src/menuhome.js after mytricks.js, `HOME`, `homeRender`, `homeRefresh`)
+**This replaces the main-menu layout described above** (pilot card, News box with the event line, one column of buttons, credits in the
+left box). Left box: the logo, and beside it **your best** (`#homeBest`, `homeHeroHtml`): your best 2:00 Session on the map you are on
+(`homeBestOn`: this browser's run log, `store 'runLog'`, and your own posted board cards, whichever is higher; "No session yet"), your
+place today (of how many) / this week / all time on that map (`bdBest`), your best anywhere (`homeBestAny`, with `store 'best'`), the
+pilot to pass next on today's board with a bar and **Beat it ▸** (starts a 2:00 Session), your pinned badges and a line of your last ten
+sessions with the last five against the five before. The pilot line (`#menuPilot`, badgeLine) sits on top of it. Under it **the board**
+(`#homeBoard`, `homeBoardHtml`) for the current map: tabs Today / Week / Event / All time (`store 'homeTab'`), the top five and your own
+row (with a ⋮ gap when you are further down), chips, ▶ watch; a row opens the Leaderboards on that tab; the footer is this week's event
+with your place and time left, and **All leaderboards ▸**. Then **News** on one line (`more ▾` opens it and yesterday's champions,
+`bdChampions` no longer writes the event line; with no news the champions are the line). Right box: 2:00 Session (its line names the
+Tricks of the Week, `#homeTotw`), Free Fly, the map card, a 2 x 2 grid Leaderboards / Review Hub (today's quick checks as a chip,
+`#homeQuick` from `quickLabels`; the old `#quickGoal` line is gone) / My profile / Training ▸, Settings (and the owner's RaceGOW,
+Tools & labs) at the foot. Credits are one footer line under both boxes. Under 960 px the buttons come first. The boards are read again
+when the menu shows (`homeRefresh`: at most every 30 s, `lbLoad` today + `bdLoad`). Checked in a headless browser with a mocked relay
+(1500, 1280 x 720 and 900 px wide; a new pilot with no name and no runs; the Event tab); **not used by hand**.
+
+## The Leaderboards page and pilot profiles (bob, 2026-12-12: "the all leaderboards page needs a bit of a refresh", then "push it live … click on another pilot and view their profile page"; `bdPage`, `bdPilotOpen` in boards.js; `lbRender` calls `bdPage`)
+**This replaces the board screen's layout described in "The boards" above** (banner carousel, dots, a K.W.A.D. and Tricks of the Week box
+on top, "Pick a run"). `bdPage`: a strip of map pictures (`bdMapsHtml`, pilots on each board for the tab's period; ← → still change map),
+a "how scores work" chip (`BD.info`) instead of the paragraph, your best for the tab's period with today / week / season / all-time places
+and the pilot to pass (`bdYouHtml`; Beat it starts a session only when the board is the loaded map), the tabs in one row (`bdTabs2`; Event,
+Records, Me after a divider; time left on the right), a podium and rows with a bar against #1 (`bdBoardHtml`), and a side column:
+`bdRunCard` (the picked run, or the period's #1 until one is picked, from its board card: tricks landed, best trick, a "you're N behind,
+they landed X" line, ▶ Watch through `lbPlay`, 🔗 Beat this link, the scoring sheet fetched by `lbPick` on demand), the week's event, the
+map's K.W.A.D., the Tricks of the Week. `lbRunHtml` is gone. **Every pilot name** (`bdName`: `data-pilot`, a capture click handler so a
+row's own click does not fire) on the boards, records, event rows, the main menu's board and rival line opens `#pilotScreen`
+(`bdPilotHtml`): made only from that NAME's posted board cards (stats, a chart of posted scores, best and ranks per map (a click opens it
+on the board), trophies and event medals, tricks landed most, head to head with you, recent runs with ▶); your own adds "My profile ▸".
+Back / Esc return to the screen it came from (`BD.pilotFrom`). Nothing new is sent or stored. Checked in a headless browser with a mocked
+relay (week board, a picked run with its sheet, Records, a profile from the podium and from the main menu, back); **not used by hand**.

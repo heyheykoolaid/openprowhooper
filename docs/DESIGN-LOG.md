@@ -2603,6 +2603,28 @@ those calls still come, and a note in the error log that rides with shared fligh
 dropped (`DW.gen`: a backlog's calls had spilled into the next run). The worker now gets the learned witness too, as the page does.
 Open: making the detector cheaper on maps with many poles (Moose costs about twice Haunt).
 
+## 2026-12-12: sessions stay in the review queue for 30 days
+bob asked whether user640kFPV flies (he does: 27 sessions, 3 posted, all on Moose on 11-24) and whether other pilots were missing from
+the boards (a dozen fly with sharing on and never post: Free Fly can't post, and posting a session is a click each time). Auto-posting
+to the boards was considered and dropped (bob: "not post, but rather, we just keep the data in the review queue"); no backfill of old
+runs onto the boards. Decided (bob picked 30 days over "every flight" and "keep 7"): the queue reaches back 30 days (`DESK_DAYS`; the
+relay's `REVIEW_DAYS` 7 -> 30), reads the 24 newest flights plus 36 older ones taken a day at a time (`deskQPick`), skips flights older
+than three days with nothing left to answer (`store 'deskQEmpty'`), caches the listings of day folders older than three days
+(`store 'deskDirs'`), takes age off at 3 points a day for three days then half a point, and shows at most 6 rows from one day's flights
+while other days have rows waiting (`DESK_Q_DAY`). Open: pilots with sharing off still never reach the queue (their choice).
+
+## 2026-12-12 · The Leaderboards page laid out again, and pilot profiles
+bob: "the all leaderboards page needs a bit of a refresh, can you mock up a better UI?", then on the mockup "looks awesome. push it live /
+can we make it so that you can also click on another pilot and view their profile page?". Built as mocked (in the style of the new main
+menu): a strip of map pictures with each board's pilot count instead of the banner, arrows and dots; the rules paragraph behind a small
+"how scores work" chip; your best on the map for the tab's period with your places and the pilot to pass; the tabs in one row (time tabs,
+then Event / Records / Me, with the time left); a podium and rows with a bar against #1; on the right the picked run, the board's #1 until
+one is picked (what it landed, how far you are behind and which of its tricks your run lacked, watch, beat-this link, the scoring sheet
+on demand), this week's event, K.W.A.D. and the Tricks of the Week. **Pilot profiles**: every name on the boards and the main menu's board
+opens that pilot's profile, made only from their posted board cards (best session, runs, K.W.A.D. completes, biggest combo, best trick,
+trophies, a chart of posted scores, best and rank on each map, tricks landed most, head to head with you, recent runs to watch). A pilot's
+badges' progress, practice list and unposted runs stay in their own browser, so they are not on it (only the three pinned badges, which
+travel with posted runs). One profile per pilot NAME, as on the boards. Open: nothing.
 ## 2026-12-12: high cameras, trick by trick; Power Roll read from its loop
 
 bob asked whether the picture-based reading built for birdy should go to every trick. Re-flying all 338 labelled flights by camera

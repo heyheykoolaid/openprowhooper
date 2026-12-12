@@ -763,7 +763,7 @@ const FEEL_NAMES = {
   sagFeel: 'Battery sag',
   groundFeel: 'Ground effect'
 };
-// The Review queue is open to every pilot (owner, 2026-11-21) and shows moments from every shared run of the last 7 days, except
+// The Review queue is open to every pilot (owner, 2026-11-21) and shows moments from every shared run of the last 60 days (DESK_DAYS; 7 until 2026-12-12, then 30), except
 // a pilot's who unticked "Let other pilots review…" in Options (store 'reviewOk' false -> summary.reviewOk false on their flights).
 const reviewOkOn = () => store.get('reviewOk', null) !== false; // on unless the pilot unticks it in Options (owner, 2026-11-21: no asking; the queue only shows brief moments)
 document.addEventListener('change', e => {
@@ -1190,36 +1190,7 @@ function lbOpen(from) {
   bdLoad().then(lbRender);
 }
 function lbRender() {
-  const el = $('#lbPanel');
-  if (!el) return;
-  const ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden),
-    V = S.MAPS[LB.view] ? LB.view : MAP_ID,
-    R = LB.open,
-    th = (window.PW_MAPTHUMBS || {})[V],
-    n = bdCount(V),
-    when = { today: 'today', yday: 'yesterday', week: 'this week', month: 'this season', all: 'all time' }[BD.tab] || 'today';
-  el.innerHTML = `<h2>LEADERBOARDS</h2>
-    <p class="note">Best 2:00 Session per pilot. Days start at 00:00 UTC, weeks on Monday, seasons on the 1st. Scores are what each player's game reported; ✓ verified means the weekly check re-flew the replay and got the same tricks. Click a run to see how it was scored and watch it.</p>
-    <div class="lbCar"><button class="mapArrow" data-lb="prev" aria-label="previous map">‹</button><div class="lbHead" ${th ? `style="background-image:url('${th}')"` : ''}><b>${esc(lbMapTitle(V))}</b><small>${LB.runs || BD.data ? `${n} pilot${n === 1 ? '' : 's'} ${BD.tab === 'records' || BD.tab === 'me' ? 'today' : when}` : LB.msg ? 'board not reachable' : 'loading…'}${V === MAP_ID ? ' · you are here' : ''}</small></div><button class="mapArrow" data-lb="next" aria-label="next map">›</button></div>
-    <div class="mapDots">${ids.map(id => `<button data-lbmap="${id}" class="${id === V ? 'on' : ''}" title="${esc(lbMapTitle(id))} · ${bdCount(id)}" aria-label="${esc(lbMapTitle(id))}"></button>`).join('')}<button data-lb="refresh" class="lbRefresh" title="Refresh">↻</button></div>
-    ${(k => (k ? `<div class="kwadBox"><small>TODAY'S K.W.A.D. ON ${esc(lbMapTitle(V)).toUpperCase()} · ALL FOUR +3,000</small>${kwadHtml(k)}</div>` : ''))(S.dailyKwad(V, kwadDay()))}
-    <div class="kwadBox">${totwHtml()}</div>
-    ${bdTabsHtml()}<div class="lbCols"><div>${BD.tab === 'today' && !LB.runs && !BD.data ? `<p class="note">${esc(LB.msg || 'Loading…')}</p>` : bdBoardHtml(V)}</div>
-    <div id="lbRun">${R ? lbRunHtml(R) : '<p class="note">Pick a run.</p>'}</div></div>
-    <div class="row"><button data-lb="close" class="primary">Back</button></div>`;
-}
-function lbRunHtml(R) {
-  if (R.loading) return '<p class="note">Loading the run…</p>';
-  if (R.error) return `<p class="note">${esc(R.error)}</p>`;
-  const p = R.run,
-    T = p.totals || {},
-    sheet = Array.isArray(p.sheet) ? p.sheet.slice(0, 400) : [],
-    canWatch = p.trace && p.map === MAP_ID && !MAP_EDITS,
-    num = v => (Number.isFinite(+v) ? (+v).toLocaleString() : '—');
-  return `<h3>${esc(p.name)} · ${num(p.score)}</h3>
-    <p class="note">${esc(lbMapTitle(p.map))}${p.m3d ? ' · flown in 3D mode' : ''}${T.trick != null ? ` · trick score ${num(T.trick)} × switch ${esc(T.switchMult)} + K.W.A.D. ${num(T.kwad)}` : ''}${T.streak != null ? ` · max streak ×${esc(T.streak)}` : ''}${T.obstacles != null ? ` · obstacles ${esc(T.obstacles)}` : ''}</p>
-    <div class="row">${R.day || LB.day ? `<button class="bdBeatBtn" data-bdbeat="${esc(R.id)}" data-bdday="${esc(R.day || LB.day)}" title="A link that opens this run on the board, for someone to beat">🔗 Beat this link</button>` : ''}${canWatch ? '<button data-lb="watch" class="primary">▶ Watch the run</button>' : `<span class="note">${p.trace && p.map === MAP_ID && MAP_EDITS ? 'A community map is loaded: pick the official map in Maps to watch runs.' : p.trace ? 'Flown on ' + esc(lbMapTitle(p.map)) + ': switch to that map (Maps) to watch it.' : 'No replay was posted with this run.'}</span>`}</div>
-    <ol class="lbSheet">${sheet.map(x => `<li>${esc(x.name)}${x.obstacle ? ' <small>' + esc(x.obstacle) + '</small>' : ''} <span class="${/^[A-Z]+$/.test(x.exec) ? x.exec : ''}">${esc(x.exec)}</span> +${num(x.net)}</li>`).join('') || '<li>no scoring sheet</li>'}</ol>`;
+  bdPage(); // boards.js: the board screen, laid out again 2026-12-12
 }
 async function lbPick(id, day) {
   if (!/^[A-Za-z0-9_-]{10,140}$/.test(id) || !lbBase()) return;
@@ -1812,6 +1783,44 @@ function deskOpen() {
     if (!desk.fb && deskVia()) deskFeedback();
   } else if (!desk.list && deskVia()) deskLoad();
 }
+// The queue reaches back DESK_DAYS days (bob, 2026-12-12: "we just keep the data in the review queue": it read only the 60 newest
+// flights, about a day's worth, so most sessions never had a turn). Day folders older than two days no longer change, so their
+// listings are kept here (store 'deskDirs'); the queue reads the DESK_NEW newest flights plus DESK_OLD older ones taken a day at a
+// time, and a flight older than two days that has nothing left to answer is left out for `DESK_RECHECK` days (store 'deskQEmpty':
+// [file, when]), then read again: other pilots may have labelled it since (a second-pilot or disagreement row). bob, 2026-12-12: only
+// a flight older than 60 days leaves the queue for good (`DESK_DAYS`, the relay's REVIEW_DAYS).
+const DESK_DAYS = 60,
+  DESK_RECHECK = 7,
+  DESK_NEW = 24,
+  DESK_OLD = 36;
+const deskOldDay = day => Date.now() - Date.parse(day + 'T00:00:00Z') > 3 * 86400000;
+async function deskList(path, day) {
+  const C = store.get('deskDirs', {});
+  if (day && deskOldDay(day) && Array.isArray(C[path])) return C[path].map(([name, size]) => ({ name, size, type: 'file' }));
+  const L = await deskGet(path);
+  if (day && deskOldDay(day)) {
+    C[path] = L.filter(f => f.type === 'file').map(f => [f.name, f.size || 0]);
+    const cut = new Date(Date.now() - (DESK_DAYS + 10) * 86400000).toISOString().slice(0, 10);
+    for (const k of Object.keys(C)) if ((k.match(/\d{4}-\d\d-\d\d/) || [''])[0] < cut) delete C[k];
+    store.set('deskDirs', C);
+  }
+  return L;
+}
+// the flights still left out (entries older than DESK_RECHECK days, and the plain names of the first build, are read again)
+function deskQEmptyNow() {
+  const cut = Date.now() - DESK_RECHECK * 86400000;
+  return store.get('deskQEmpty', []).filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[1] > cut);
+}
+function deskQPick(list) {
+  const empty = new Set(deskQEmptyNow().map(e => e[0])),
+    pick = list.slice(0, DESK_NEW),
+    byDay = {};
+  for (const it of list.slice(DESK_NEW)) if (!empty.has(it.file)) (byDay[it.day] = byDay[it.day] || []).push(it);
+  const days = Object.keys(byDay).sort().reverse();
+  for (let k = 0; pick.length < DESK_NEW + DESK_OLD && days.some(d => byDay[d].length > k); k++)
+    for (const d of days) if (byDay[d][k] && pick.length < DESK_NEW + DESK_OLD) pick.push(byDay[d][k]);
+  return pick;
+}
 async function deskLoad() {
   if (desk.busy) return;
   desk.busy = true;
@@ -1823,14 +1832,16 @@ async function deskLoad() {
         .map(x => x.name)
         .sort()
         .reverse()
-        .slice(0, 5),
+        .slice(0, DESK_DAYS),
       list = [];
     for (const day of days)
-      for (const f of await deskGet('telemetry/inbox/flight/' + day))
+      for (const f of await deskList('telemetry/inbox/flight/' + day, day))
         if (f.type === 'file' && /^\d+-[0-9a-f]+\.json$/.test(f.name))
           list.push({ day, file: f.name, size: f.size, at: +f.name.split('-')[0] });
     list.sort((a, b) => b.at - a.at);
-    desk.list = list.slice(0, 120);
+    desk.pick = deskQPick(list).map(it => it.file);
+    const keep = new Set(desk.pick);
+    desk.list = list.filter((it, i) => i < 120 || keep.has(it.file)); // newest first; the owner's sections read the first 120
     desk.msg = '';
   } catch (err) {
     desk.list = null;
@@ -1848,7 +1859,9 @@ const deskHub = () => {
   if (!$('#hubScreen').classList.contains('hide')) hubRender();
 };
 async function deskDetails(n = 60) {
-  const todo = (desk.list || []).slice(0, n).filter(it => !desk.info[it.file]);
+  const L = desk.list || [],
+    P = new Set(desk.pick || []),
+    todo = (n > 60 ? L.slice(0, n) : desk.pick ? L.filter(it => P.has(it.file)) : L.slice(0, n)).filter(it => !desk.info[it.file]);
   for (let i = 0; i < todo.length; i += 20) {
     if (deskAway()) return;
     const part = todo.slice(i, i + 20);
@@ -1901,7 +1914,7 @@ async function deskLabels() {
   for (const day of [...days].sort().reverse()) {
     if (desk.labDays[day]) continue;
     try {
-      const L = await deskGet('telemetry/inbox/labels/' + day);
+      const L = await deskList('telemetry/inbox/labels/' + day, day);
       desk.labDays[day] = true;
       for (const f of L)
         if (f.type === 'file' && /^\d+-[0-9a-f]+\.json$/.test(f.name) && !desk.labs[f.name]) want.push({ day, file: f.name });
@@ -1944,8 +1957,9 @@ async function deskLabels() {
       };
     }
     const keys = Object.keys(desk.labs);
-    if (keys.length > 900)
-      for (const k of keys.sort((a, b) => (desk.labs[a].at || 0) - (desk.labs[b].at || 0)).slice(0, keys.length - 900)) delete desk.labs[k];
+    if (keys.length > 3000)
+      for (const k of keys.sort((a, b) => (desk.labs[a].at || 0) - (desk.labs[b].at || 0)).slice(0, keys.length - 3000))
+        delete desk.labs[k];
     store.set('deskLabs3', desk.labs);
     deskRender();
     deskHub();
@@ -1958,6 +1972,7 @@ const deskLabsFor = id => (id ? Object.values(desk.labs).filter(x => x && x.f ==
 // little higher, at most 3 moments per flight so one run cannot fill it, 40 in all. A moment counts as answered when any label
 // (the pilot's or a reviewer's) covers it, or once you have judged it here (store 'deskQDone').
 const DESK_Q = 40,
+  DESK_Q_DAY = 6,
   deskQKey = (file, t) => `${file}@${(+t).toFixed(1)}`;
 function deskQueue() {
   const done = store.get('deskQDone', {}),
@@ -1982,7 +1997,8 @@ function deskQueue() {
             .toLowerCase()
         );
       }
-  const guestQ = deskVia() === 'guest';
+  const guestQ = deskVia() === 'guest',
+    empty = [];
   for (const it of desk.list || []) {
     const i = desk.info[it.file];
     if (!i || i.bad) continue;
@@ -1991,7 +2007,8 @@ function deskQueue() {
       spans = deskLabsFor(i.id).flatMap(x => x.T || []);
     const near = (t, T) => t >= T[0] - 1.5 && t <= T[1] + 2.5,
       answered = t => spans.some(T => near(t, T) && !(T[2] && !mine(T[4]))),
-      age = Math.max(0, (Date.now() - it.at) / 86400000),
+      days = Math.max(0, (Date.now() - it.at) / 86400000),
+      age = Math.min(days, 3) + Math.max(0, days - 3) / 6, // 3 points a day for three days, then half a point a day: older moments stay in reach
       per = [];
     const boost = n => {
       const k = others[n] ? others[n].size : 0;
@@ -2162,15 +2179,31 @@ function deskQueue() {
           (k ? `only ${k} pilot${k === 1 ? ' has' : 's have'} labelled one so far` : 'nobody has labelled one yet')
       });
     }
-    out.push(
-      ...per
-        .filter(q => (q.isVote || q.second || q.many || !answered(q.t)) && !done[deskQKey(q.file, q.t)])
-        .sort((a, b) => b.score - a.score)
-        .filter((q, i, A) => A.findIndex(r => Math.abs(r.t - q.t) < 1) === i)
-        .slice(0, 3)
-    );
+    const open = per
+      .filter(q => (q.isVote || q.second || q.many || !answered(q.t)) && !done[deskQKey(q.file, q.t)])
+      .sort((a, b) => b.score - a.score)
+      .filter((q, i, A) => A.findIndex(r => Math.abs(r.t - q.t) < 1) === i);
+    if (!open.length && days > 3 && desk.labDays[it.day]) empty.push(it.file);
+    out.push(...open.slice(0, 3));
   }
-  return out.sort((a, b) => b.score - a.score).slice(0, DESK_Q);
+  if (empty.length) {
+    const now = Date.now(),
+      E = deskQEmptyNow(),
+      had = new Set(E.map(e => e[0]));
+    const add = empty.filter(f => !had.has(f)).map(f => [f, now]);
+    store.set('deskQEmpty', E.concat(add).slice(-4000)); // also drops the entries whose week is up
+  }
+  // at most DESK_Q_DAY rows from one day's flights while other days have rows waiting, so older sessions show up (bob, 2026-12-12)
+  out.sort((a, b) => b.score - a.score);
+  const dayOf = q => ((desk.list || []).find(x => x.file === q.file) || {}).day,
+    perDay = {},
+    take = [];
+  for (const q of out) {
+    const d = dayOf(q);
+    if ((perDay[d] = (perDay[d] || 0) + 1) <= DESK_Q_DAY) take.push(q);
+  }
+  for (const q of out) if (take.length < DESK_Q && !take.includes(q)) take.push(q);
+  return take.sort((a, b) => b.score - a.score).slice(0, DESK_Q);
 }
 async function deskQOpen(q) {
   const it = (desk.list || []).find(x => x.file === q.file),
