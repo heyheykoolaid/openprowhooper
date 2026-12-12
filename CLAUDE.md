@@ -2878,3 +2878,18 @@ Tricks of the Week, `#homeTotw`), Free Fly, the map card, a 2 x 2 grid Leaderboa
 Tools & labs) at the foot. Credits are one footer line under both boxes. Under 960 px the buttons come first. The boards are read again
 when the menu shows (`homeRefresh`: at most every 30 s, `lbLoad` today + `bdLoad`). Checked in a headless browser with a mocked relay
 (1500, 1280 x 720 and 900 px wide; a new pilot with no name and no runs; the Event tab); **not used by hand**.
+
+## The Leaderboards page and pilot profiles (bob, 2026-12-12: "the all leaderboards page needs a bit of a refresh", then "push it live … click on another pilot and view their profile page"; `bdPage`, `bdPilotOpen` in boards.js; `lbRender` calls `bdPage`)
+**This replaces the board screen's layout described in "The boards" above** (banner carousel, dots, a K.W.A.D. and Tricks of the Week box
+on top, "Pick a run"). `bdPage`: a strip of map pictures (`bdMapsHtml`, pilots on each board for the tab's period; ← → still change map),
+a "how scores work" chip (`BD.info`) instead of the paragraph, your best for the tab's period with today / week / season / all-time places
+and the pilot to pass (`bdYouHtml`; Beat it starts a session only when the board is the loaded map), the tabs in one row (`bdTabs2`; Event,
+Records, Me after a divider; time left on the right), a podium and rows with a bar against #1 (`bdBoardHtml`), and a side column:
+`bdRunCard` (the picked run, or the period's #1 until one is picked, from its board card: tricks landed, best trick, a "you're N behind,
+they landed X" line, ▶ Watch through `lbPlay`, 🔗 Beat this link, the scoring sheet fetched by `lbPick` on demand), the week's event, the
+map's K.W.A.D., the Tricks of the Week. `lbRunHtml` is gone. **Every pilot name** (`bdName`: `data-pilot`, a capture click handler so a
+row's own click does not fire) on the boards, records, event rows, the main menu's board and rival line opens `#pilotScreen`
+(`bdPilotHtml`): made only from that NAME's posted board cards (stats, a chart of posted scores, best and ranks per map (a click opens it
+on the board), trophies and event medals, tricks landed most, head to head with you, recent runs with ▶); your own adds "My profile ▸".
+Back / Esc return to the screen it came from (`BD.pilotFrom`). Nothing new is sent or stored. Checked in a headless browser with a mocked
+relay (week board, a picked run with its sheet, Records, a profile from the podium and from the main menu, back); **not used by hand**.

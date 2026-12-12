@@ -96,7 +96,7 @@ function homeHeroHtml() {
     if (i > 0) {
       const up = L[i - 1],
         pct = Math.max(4, Math.min(100, Math.round((100 * mine) / Math.max(1, up.s))));
-      rival = `<div class="hbRival"><span>Next up today: <b>${esc(up.n)}</b>, ${homeN(up.s - mine + 1)} more to pass</span><div class="bar"><i style="width:${pct}%"></i></div>${beat}</div>`;
+      rival = `<div class="hbRival"><span>Next up today: <b>${bdName(up.n)}</b>, ${homeN(up.s - mine + 1)} more to pass</span><div class="bar"><i style="width:${pct}%"></i></div>${beat}</div>`;
     } else if (i === 0)
       rival = `<div class="hbRival"><span>You're on top of today's board${L.length > 1 ? `, ${homeN(L[0].s - L[1].s)} ahead of <b>${esc(L[1].n)}</b>` : ''}.</span>${beat.replace('Beat it', 'Go again')}</div>`;
     else if (L.length) {
@@ -134,7 +134,7 @@ function homeBoardHtml() {
   const head = `<div class="hbdH"><h3>${{ today: "Today's board", week: "This week's board", event: "This week's event", all: 'All-time board' }[tab]}</h3><small>${sub}</small>${tabs}</div>`;
   let rows = '';
   const row = (c, i, val, sub2) =>
-    `<div class="hbdRow g${i + 1}${homeIsMe(c, me) ? ' me' : ''}" data-hometo="${tab}" title="Open the leaderboards"><span class="p">${i + 1}</span><span class="n">${badgeHtml(c.n)}${esc(c.n)}${homeIsMe(c, me) ? ' <small>· you</small>' : ''}${c.bg && c.bg.length ? `<span class="mtPinRow">${mtPinsHtml(c.bg, 's')}</span>` : ''}</span><span class="c">${bdChips(c)}</span><span class="s">${val}${sub2 ? `<small>${sub2}</small>` : ''}</span><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></div>`;
+    `<div class="hbdRow g${i + 1}${homeIsMe(c, me) ? ' me' : ''}" data-hometo="${tab}" title="Open the leaderboards"><span class="p">${i + 1}</span><span class="n">${badgeHtml(c.n)}${bdName(c.n)}${homeIsMe(c, me) ? ' <small>· you</small>' : ''}${c.bg && c.bg.length ? `<span class="mtPinRow">${mtPinsHtml(c.bg, 's')}</span>` : ''}</span><span class="c">${bdChips(c)}</span><span class="s">${val}${sub2 ? `<small>${sub2}</small>` : ''}</span><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></div>`;
   const list = (L, val, sub2) => {
     const i = L.findIndex(c => homeIsMe(c, me));
     let out = L.slice(0, 5)

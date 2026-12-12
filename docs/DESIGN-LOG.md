@@ -2612,3 +2612,16 @@ relay's `REVIEW_DAYS` 7 -> 30), reads the 24 newest flights plus 36 older ones t
 than three days with nothing left to answer (`store 'deskQEmpty'`), caches the listings of day folders older than three days
 (`store 'deskDirs'`), takes age off at 3 points a day for three days then half a point, and shows at most 6 rows from one day's flights
 while other days have rows waiting (`DESK_Q_DAY`). Open: pilots with sharing off still never reach the queue (their choice).
+
+## 2026-12-12 · The Leaderboards page laid out again, and pilot profiles
+bob: "the all leaderboards page needs a bit of a refresh, can you mock up a better UI?", then on the mockup "looks awesome. push it live /
+can we make it so that you can also click on another pilot and view their profile page?". Built as mocked (in the style of the new main
+menu): a strip of map pictures with each board's pilot count instead of the banner, arrows and dots; the rules paragraph behind a small
+"how scores work" chip; your best on the map for the tab's period with your places and the pilot to pass; the tabs in one row (time tabs,
+then Event / Records / Me, with the time left); a podium and rows with a bar against #1; on the right the picked run, the board's #1 until
+one is picked (what it landed, how far you are behind and which of its tricks your run lacked, watch, beat-this link, the scoring sheet
+on demand), this week's event, K.W.A.D. and the Tricks of the Week. **Pilot profiles**: every name on the boards and the main menu's board
+opens that pilot's profile, made only from their posted board cards (best session, runs, K.W.A.D. completes, biggest combo, best trick,
+trophies, a chart of posted scores, best and rank on each map, tricks landed most, head to head with you, recent runs to watch). A pilot's
+badges' progress, practice list and unposted runs stay in their own browser, so they are not on it (only the three pinned badges, which
+travel with posted runs). One profile per pilot NAME, as on the boards. Open: nothing.

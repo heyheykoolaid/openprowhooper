@@ -1190,36 +1190,7 @@ function lbOpen(from) {
   bdLoad().then(lbRender);
 }
 function lbRender() {
-  const el = $('#lbPanel');
-  if (!el) return;
-  const ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden),
-    V = S.MAPS[LB.view] ? LB.view : MAP_ID,
-    R = LB.open,
-    th = (window.PW_MAPTHUMBS || {})[V],
-    n = bdCount(V),
-    when = { today: 'today', yday: 'yesterday', week: 'this week', month: 'this season', all: 'all time' }[BD.tab] || 'today';
-  el.innerHTML = `<h2>LEADERBOARDS</h2>
-    <p class="note">Best 2:00 Session per pilot. Days start at 00:00 UTC, weeks on Monday, seasons on the 1st. Scores are what each player's game reported; ✓ verified means the weekly check re-flew the replay and got the same tricks. Click a run to see how it was scored and watch it.</p>
-    <div class="lbCar"><button class="mapArrow" data-lb="prev" aria-label="previous map">‹</button><div class="lbHead" ${th ? `style="background-image:url('${th}')"` : ''}><b>${esc(lbMapTitle(V))}</b><small>${LB.runs || BD.data ? `${n} pilot${n === 1 ? '' : 's'} ${BD.tab === 'records' || BD.tab === 'me' ? 'today' : when}` : LB.msg ? 'board not reachable' : 'loading…'}${V === MAP_ID ? ' · you are here' : ''}</small></div><button class="mapArrow" data-lb="next" aria-label="next map">›</button></div>
-    <div class="mapDots">${ids.map(id => `<button data-lbmap="${id}" class="${id === V ? 'on' : ''}" title="${esc(lbMapTitle(id))} · ${bdCount(id)}" aria-label="${esc(lbMapTitle(id))}"></button>`).join('')}<button data-lb="refresh" class="lbRefresh" title="Refresh">↻</button></div>
-    ${(k => (k ? `<div class="kwadBox"><small>TODAY'S K.W.A.D. ON ${esc(lbMapTitle(V)).toUpperCase()} · ALL FOUR +3,000</small>${kwadHtml(k)}</div>` : ''))(S.dailyKwad(V, kwadDay()))}
-    <div class="kwadBox">${totwHtml()}</div>
-    ${bdTabsHtml()}<div class="lbCols"><div>${BD.tab === 'today' && !LB.runs && !BD.data ? `<p class="note">${esc(LB.msg || 'Loading…')}</p>` : bdBoardHtml(V)}</div>
-    <div id="lbRun">${R ? lbRunHtml(R) : '<p class="note">Pick a run.</p>'}</div></div>
-    <div class="row"><button data-lb="close" class="primary">Back</button></div>`;
-}
-function lbRunHtml(R) {
-  if (R.loading) return '<p class="note">Loading the run…</p>';
-  if (R.error) return `<p class="note">${esc(R.error)}</p>`;
-  const p = R.run,
-    T = p.totals || {},
-    sheet = Array.isArray(p.sheet) ? p.sheet.slice(0, 400) : [],
-    canWatch = p.trace && p.map === MAP_ID && !MAP_EDITS,
-    num = v => (Number.isFinite(+v) ? (+v).toLocaleString() : '—');
-  return `<h3>${esc(p.name)} · ${num(p.score)}</h3>
-    <p class="note">${esc(lbMapTitle(p.map))}${p.m3d ? ' · flown in 3D mode' : ''}${T.trick != null ? ` · trick score ${num(T.trick)} × switch ${esc(T.switchMult)} + K.W.A.D. ${num(T.kwad)}` : ''}${T.streak != null ? ` · max streak ×${esc(T.streak)}` : ''}${T.obstacles != null ? ` · obstacles ${esc(T.obstacles)}` : ''}</p>
-    <div class="row">${R.day || LB.day ? `<button class="bdBeatBtn" data-bdbeat="${esc(R.id)}" data-bdday="${esc(R.day || LB.day)}" title="A link that opens this run on the board, for someone to beat">🔗 Beat this link</button>` : ''}${canWatch ? '<button data-lb="watch" class="primary">▶ Watch the run</button>' : `<span class="note">${p.trace && p.map === MAP_ID && MAP_EDITS ? 'A community map is loaded: pick the official map in Maps to watch runs.' : p.trace ? 'Flown on ' + esc(lbMapTitle(p.map)) + ': switch to that map (Maps) to watch it.' : 'No replay was posted with this run.'}</span>`}</div>
-    <ol class="lbSheet">${sheet.map(x => `<li>${esc(x.name)}${x.obstacle ? ' <small>' + esc(x.obstacle) + '</small>' : ''} <span class="${/^[A-Z]+$/.test(x.exec) ? x.exec : ''}">${esc(x.exec)}</span> +${num(x.net)}</li>`).join('') || '<li>no scoring sheet</li>'}</ol>`;
+  bdPage(); // boards.js: the board screen, laid out again 2026-12-12
 }
 async function lbPick(id, day) {
   if (!/^[A-Za-z0-9_-]{10,140}$/.test(id) || !lbBase()) return;
