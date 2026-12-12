@@ -520,7 +520,7 @@ const DESK_RUN = new RegExp(`^leaderboard/${DESK_DAY}/\\d{8}-[a-z0-9-]{1,24}-[A-
 // to read: only shared flights and review labels (never feedback), only the last REVIEW_DAYS days, not the flights of a pilot who
 // opted out (`summary.reviewOk: false`, the Options checkbox), without the flight's error log, and
 // REVIEW_PER_HOUR requests an address. Read-only like the desk; every file cleaned again. REVIEW=0 closes it.
-const REVIEW_DAYS = 7, REVIEW_PER_HOUR = 240;
+const REVIEW_DAYS = 30, REVIEW_PER_HOUR = 240;   // 30 days (bob, 2026-12-12: keep sessions in the review queue; was 7)
 const REVIEW_LIST = new RegExp(`^telemetry/inbox/(flight|labels)(/(${DESK_DAY}))?$`), REVIEW_FILE = new RegExp(`^telemetry/inbox/(flight|labels)/(${DESK_DAY})/\\d{10,16}-[0-9a-f]{8,32}\\.json$`);
 const reviewDayOk = day => { const t = Date.parse(day + 'T00:00:00Z'); return Number.isFinite(t) && Date.now() - t < (REVIEW_DAYS + 1) * 86400000 && t - Date.now() < 2 * 86400000; };
 async function deskApi(request, env, fetchImpl, reply, origin, allowed, guest) {

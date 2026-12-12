@@ -2602,3 +2602,13 @@ every run since 12-08 22:35 UTC). Decided: the game counts the steps the worker 
 those calls still come, and a note in the error log that rides with shared flights. Answers about steps from before a reset are
 dropped (`DW.gen`: a backlog's calls had spilled into the next run). The worker now gets the learned witness too, as the page does.
 Open: making the detector cheaper on maps with many poles (Moose costs about twice Haunt).
+
+## 2026-12-12: sessions stay in the review queue for 30 days
+bob asked whether user640kFPV flies (he does: 27 sessions, 3 posted, all on Moose on 11-24) and whether other pilots were missing from
+the boards (a dozen fly with sharing on and never post: Free Fly can't post, and posting a session is a click each time). Auto-posting
+to the boards was considered and dropped (bob: "not post, but rather, we just keep the data in the review queue"); no backfill of old
+runs onto the boards. Decided (bob picked 30 days over "every flight" and "keep 7"): the queue reaches back 30 days (`DESK_DAYS`; the
+relay's `REVIEW_DAYS` 7 -> 30), reads the 24 newest flights plus 36 older ones taken a day at a time (`deskQPick`), skips flights older
+than three days with nothing left to answer (`store 'deskQEmpty'`), caches the listings of day folders older than three days
+(`store 'deskDirs'`), takes age off at 3 points a day for three days then half a point, and shows at most 6 rows from one day's flights
+while other days have rows waiting (`DESK_Q_DAY`). Open: pilots with sharing off still never reach the queue (their choice).

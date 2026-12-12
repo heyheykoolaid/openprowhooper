@@ -1245,7 +1245,7 @@ dropoff.js; `POST /review` in tools/dropoff-worker.mjs; test/dropoff.js): any na
 same day, after seeing an empty queue as a second pilot: "drop it. the review queue only shows brief moments in flights"): the first
 build served only flights whose pilot had opted in; now only a pilot who unticks "Let other pilots review moments from my shared runs"
 (Options, `store 'reviewOk'` false -> `summary.reviewOk: false` on their flights) is left out. The first-start prompt says so. A guest never gets their own runs in the queue. Their verdicts are reviewer labels without the owner's
-signature, so tools/evidence.js counts them as votes, pooled three deep. `REVIEW=0` on the relay closes it; an older relay answers
+signature, so tools/evidence.js counts them as votes, pooled three deep. **30 days back** (bob, 2026-12-12; `DESK_DAYS`, `deskQPick`, `deskList`, `DESK_Q_DAY` in dropoff.js, `REVIEW_DAYS` 30 in the relay): the queue reads the 24 newest flights plus 36 older ones a day at a time, skips flights older than three days with nothing left to answer (`store 'deskQEmpty'`), caches old day listings (`store 'deskDirs'`), ages a moment 3 points a day for three days then half a point, and takes at most 6 rows from one day while others wait. **Redeploy the relay.** `REVIEW=0` on the relay closes it; an older relay answers
 /review as a bad upload and the hub says the queue opens once the relay is updated. **Redeploy the relay.** Not checked end to end
 against a live relay with real flights (the relay's rules and the hub's rendering are tested separately).
 
