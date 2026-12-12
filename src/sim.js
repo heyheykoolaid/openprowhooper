@@ -3302,6 +3302,8 @@
   const SPLIT_WAIT = 1.8; // s after the pull ends
   const SPLIT_LEVEL = 140; // deg of nose-down pitch after an open Split S's pull that is only levelling out to fly away
   const CAM_ROLL_TILT = 25; // deg of camera tilt from which a yaw riding inside a roll is read as part of it
+  const POWER_ROLL_TURN = [250, 460],
+    POWER_ROLL_VIEW_MIN = 150;
   const POWER_ROLL_SPAN = 4.5,
     POWER_ROLL_OVER = new Set(['Immelmann', 'Split S', "Rubik's Cube", 'Roll']); // s from the first pass under to the last; what a Power Roll replaces
   const SPLIT_LOOK = 4; // s from the half roll's start to the pass under (the attitude Split-S)
@@ -4681,14 +4683,7 @@
         const p0 = Math.min(...P.map(k => k.t0)),
           p1 = Math.max(...P.map(k => k.t1));
         const R = T.find(
-          k =>
-            k.ax === 'R' &&
-            k.raw >= 250 &&
-            k.raw <= 460 &&
-            (k.t0 + k.t1) / 2 > p0 &&
-            (k.t0 + k.t1) / 2 < p1 &&
-            o.t > k.t0 - 0.7 &&
-            o.t < k.t1 + 0.7
+          k => k.ax === 'R' && this.prRoll(k) && (k.t0 + k.t1) / 2 > p0 && (k.t0 + k.t1) / 2 < p1 && o.t > k.t0 - 0.7 && o.t < k.t1 + 0.7
         );
         if (!R) continue;
         if (T.some(k => k.ax === 'P' && k.dir < 0 && k.raw > 120 && k.t1 > p0 && k.t0 < p1)) continue; // a flip the other way inside it: not a loop with a roll
@@ -4713,6 +4708,17 @@
         };
       }
       return null;
+    }
+    // a Power Roll's roll: 250-460 deg on the roll axis, or (owner, 2026-12-12, high cameras) a roll of 150+ that turned the picture
+    // 250-460 deg about the camera's line of sight (attLog col 6; at 35 deg a roll flown round the lens reads as roll plus the other way's yaw)
+    prRoll(k) {
+      if (k.raw >= POWER_ROLL_TURN[0] && k.raw <= POWER_ROLL_TURN[1]) return true;
+      if (k.raw < POWER_ROLL_VIEW_MIN || k.t1 == null || !this.attAt) return false;
+      const a = this.attAt(k.t0 - 0.05),
+        b = this.attAt(k.t1 + 0.15);
+      if (!a || !b || a.length < 8) return false;
+      const net = Math.abs(b[6] - a[6]);
+      return net >= POWER_ROLL_TURN[0] && net <= POWER_ROLL_TURN[1];
     }
     nearMiss(toks, crosses) {
       const objs = [...new Set(crosses.filter(c => c.kind !== 'G').map(c => c.obj))];
@@ -8576,7 +8582,9 @@
             pSum = P.reduce((s, k) => s + k.raw, 0);
           if (
             pSum >= 120 &&
-            [...this.toks, ...this.cur.filter(Boolean)].some(k => k.ax === 'R' && k.raw >= 250 && (k.t1 == null || k.t1 > u0.t))
+            [...this.toks, ...this.cur.filter(Boolean)].some(
+              k => k.ax === 'R' && (k.raw >= 250 || (k.t1 != null && this.prRoll(k))) && (k.t1 == null || k.t1 > u0.t)
+            )
           )
             return true;
         }
