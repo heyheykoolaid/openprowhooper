@@ -411,7 +411,7 @@ function bdBeatNote(L) {
     return `<p class="bdBeat won">🎯 You beat ${esc(B.name)}'s ${Number(B.score).toLocaleString()}! Post it and send them a link back.</p>`;
   return `<p class="bdBeat">🎯 ${esc(B.name)}'s ${Number(B.score).toLocaleString()} still stands: ${(B.score - L.total + 1).toLocaleString()} more.</p>`;
 }
-// yesterday's champions, for the main menu's news box
+// yesterday's champions, for the main menu's news box (this week's event has its own line under the menu's board since 2026-12-12)
 async function bdChampions() {
   const d = await bdLoad();
   const y = bdDay(lbToday(), -1),
@@ -419,18 +419,12 @@ async function bdChampions() {
   const L = d ? ids.map(m => [m, bdBest(m, c => c.d === y)[0]]).filter(x => x[1]) : [];
   const el = $('#menuNews'),
     box = $('#menuChamps'),
-    ev = bdEventNow(),
-    lead = ev && d ? S.eventStandings(ev, bdCards())[0] : null;
-  if (!el || (!L.length && !ev)) return;
-  const html =
-    (ev
-      ? `<span class="bdEvLine">🏁 <b>This week: ${esc(ev.name)}</b>${ev.map ? ` on ${esc(lbMapTitle(ev.map))}` : ''} · ${lead ? `${esc(lead.c.n)} leads with ${bdEventVal(ev, lead.v)}` : d ? 'nobody yet' : 'standings on the Leaderboards'} · ${bdEventLeft(ev)}</span><br>`
-      : '') +
-    (L.length
-      ? `<b>Yesterday's champions</b> ${L.map(([m, c]) => `<span>🥇 ${esc(lbMapTitle(m))}: ${esc(c.n)} ${c.s.toLocaleString()}</span>`).join(' · ')}`
-      : '');
-  if (box) box.innerHTML = html;
-  else el.insertAdjacentHTML('beforeend', `<p id="menuChamps">${html}</p>`);
+    txt = $('#menuNewsText');
+  if (!el || !L.length) return;
+  const html = `<b>Yesterday's champions</b> ${L.map(([m, c]) => `<span>🥇 ${esc(lbMapTitle(m))}: ${esc(c.n)} ${c.s.toLocaleString()}</span>`).join(' · ')}`;
+  if (txt && !txt.textContent.trim())
+    txt.innerHTML = html.replace('<b>', '<i>').replace('</b>', '</i>'); // no news: the champions are the line
+  else if (box) box.innerHTML = html;
   el.classList.remove('hide');
 }
 setTimeout(bdChampions, 2500);

@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -2861,3 +2861,20 @@ of the week (posted 2:00 Sessions only). Leaderboards → **Event** tab (standin
 menu's News box (`bdChampions`), a line on the results screen (`bdEventNote`), 🎖 by the names of each finished event's top three
 (`bdEventMedals`, rows and Me). Standings need GET /boards: **redeploy the relay** (no relay code changed). Checked in a headless browser
 with fake cards; not flown.
+
+## The main menu's home panel (bob, 2026-12-12: "the main screen is becoming cluttered … a lot of open space next to the logo … make leaderboards better on the main screen … people seeing their high score"; src/menuhome.js after mytricks.js, `HOME`, `homeRender`, `homeRefresh`)
+**This replaces the main-menu layout described above** (pilot card, News box with the event line, one column of buttons, credits in the
+left box). Left box: the logo, and beside it **your best** (`#homeBest`, `homeHeroHtml`): your best 2:00 Session on the map you are on
+(`homeBestOn`: this browser's run log, `store 'runLog'`, and your own posted board cards, whichever is higher; "No session yet"), your
+place today (of how many) / this week / all time on that map (`bdBest`), your best anywhere (`homeBestAny`, with `store 'best'`), the
+pilot to pass next on today's board with a bar and **Beat it ▸** (starts a 2:00 Session), your pinned badges and a line of your last ten
+sessions with the last five against the five before. The pilot line (`#menuPilot`, badgeLine) sits on top of it. Under it **the board**
+(`#homeBoard`, `homeBoardHtml`) for the current map: tabs Today / Week / Event / All time (`store 'homeTab'`), the top five and your own
+row (with a ⋮ gap when you are further down), chips, ▶ watch; a row opens the Leaderboards on that tab; the footer is this week's event
+with your place and time left, and **All leaderboards ▸**. Then **News** on one line (`more ▾` opens it and yesterday's champions,
+`bdChampions` no longer writes the event line; with no news the champions are the line). Right box: 2:00 Session (its line names the
+Tricks of the Week, `#homeTotw`), Free Fly, the map card, a 2 x 2 grid Leaderboards / Review Hub (today's quick checks as a chip,
+`#homeQuick` from `quickLabels`; the old `#quickGoal` line is gone) / My profile / Training ▸, Settings (and the owner's RaceGOW,
+Tools & labs) at the foot. Credits are one footer line under both boxes. Under 960 px the buttons come first. The boards are read again
+when the menu shows (`homeRefresh`: at most every 30 s, `lbLoad` today + `bdLoad`). Checked in a headless browser with a mocked relay
+(1500, 1280 x 720 and 900 px wide; a new pilot with no name and no runs; the Event tab); **not used by hand**.

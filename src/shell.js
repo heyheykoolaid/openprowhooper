@@ -10,7 +10,7 @@
   buildScene();
   buildDroneMesh();
   resize();
-  $('#best').textContent = store.get('best', 0).toLocaleString();
+  homeRender(); // the main menu's "your best" card (menuhome.js; it replaced the old best score line)
   $('#vol').value = store.get('vol', 0.25);
   updateMenuDevice();
   setInterval(updateMenuDevice, 2000);
