@@ -3303,6 +3303,7 @@
   const SPLIT_LEVEL = 140; // deg of nose-down pitch after an open Split S's pull that is only levelling out to fly away
   const CAM_ROLL_TILT = 25; // deg of camera tilt from which a yaw riding inside a roll is read as part of it
   const POWER_ROLL_TURN = [250, 460],
+    POWER_ROLL_LOOP = [280, 480],
     POWER_ROLL_VIEW_MIN = 150;
   const POWER_ROLL_SPAN = 4.5,
     POWER_ROLL_OVER = new Set(['Immelmann', 'Split S', "Rubik's Cube", 'Roll']); // s from the first pass under to the last; what a Power Roll replaces
@@ -4679,9 +4680,11 @@
         if (!(u1.upY > UP_UPRIGHT) || !(u1.fwdDot > 0.2)) continue;
         const P = T.filter(k => k.ax === 'P' && k.dir > 0 && k.t1 > u0.t - 0.8 && k.t0 < u1.t + 0.3),
           pSum = P.reduce((s, k) => s + k.raw, 0);
-        if (pSum < 300 || pSum > 460) continue;
-        const p0 = Math.min(...P.map(k => k.t0)),
-          p1 = Math.max(...P.map(k => k.t1));
+        const byAtt = (pSum < 300 || pSum > 460) && this.prLoop(u0, u1);
+        if ((pSum < 300 || pSum > 460) && !byAtt) continue;
+        // read from the attitude, the loop may still be going at the pass back under (its token not closed yet): it spans the passes
+        const p0 = Math.min(...P.map(k => k.t0), byAtt ? u0.t : Infinity),
+          p1 = Math.max(...P.map(k => k.t1), byAtt ? u1.t : -Infinity);
         const R = T.find(
           k => k.ax === 'R' && this.prRoll(k) && (k.t0 + k.t1) / 2 > p0 && (k.t0 + k.t1) / 2 < p1 && o.t > k.t0 - 0.7 && o.t < k.t1 + 0.7
         );
@@ -4694,7 +4697,11 @@
           continue;
         // the call takes the detector's own pieces of these rotations (so they are used up and no Rubik's Cube / Roll is read from them too)
         const own = given.filter(x => x.ax !== 'Y' && x.t1 > p0 - 0.15 && x.t0 < p1 + 0.15);
-        if (!own.some(x => x.ax === 'R' && x.raw >= 200) || own.filter(x => x.ax === 'P').reduce((s, x) => s + x.raw, 0) < 250) continue;
+        if (
+          !own.some(x => x.ax === 'R' && x.raw >= 200) ||
+          own.filter(x => x.ax === 'P').reduce((s, x) => s + x.raw, 0) < (byAtt ? 120 : 250)
+        )
+          continue;
         return {
           name: 'Power Roll',
           toks: own,
@@ -4711,6 +4718,16 @@
     }
     // a Power Roll's roll: 250-460 deg on the roll axis, or (owner, 2026-12-12, high cameras) a roll of 150+ that turned the picture
     // 250-460 deg about the camera's line of sight (attLog col 6; at 35 deg a roll flown round the lens reads as roll plus the other way's yaw)
+    // a Power Roll's loop read from the attitude (owner, 2026-12-12): the pitch turned between the two passes under, POWER_ROLL_LOOP deg
+    // (its tokens break up over a slow top, or run on from a loop just before; the gyro's pitch round a loop with a roll in it is over 360)
+    prLoop(u0, u1) {
+      if (!this.attAt) return false;
+      const a = this.attAt(u0.t),
+        b = this.attAt(u1.t);
+      if (!a || !b || a.length < 6 || a === b) return false;
+      const p = b[4] - a[4];
+      return p >= POWER_ROLL_LOOP[0] && p <= POWER_ROLL_LOOP[1];
+    }
     prRoll(k) {
       if (k.raw >= POWER_ROLL_TURN[0] && k.raw <= POWER_ROLL_TURN[1]) return true;
       if (k.raw < POWER_ROLL_VIEW_MIN || k.t1 == null || !this.attAt) return false;
