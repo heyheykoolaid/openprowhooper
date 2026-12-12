@@ -250,7 +250,8 @@ async function chHit(h) {
   const c = chById(h.chal);
   if (h.live) {
     // a confirmed community trick
-    if (!score || !drone.armed || drone.crashed || race.on || MAP_ID === 'training') return;
+    if (!score || drone.crashed || race.on || MAP_ID === 'training') return;
+    if (buzzOn() ? buzzLate(h) : !drone.armed) return; // at the 2:00 buzzer: only a move begun before it (the quad may be disarmed by then)
     const r = score.community(h.name, h.pts);
     combo.names.push(`${h.name}${r.repeat ? ' ×' + (r.repeat + 1) : ''}`);
     combo.pts += r.pts;

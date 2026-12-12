@@ -346,7 +346,7 @@ function catHit() {
 const GOAL = { slideT: -9, last: -9 };
 function goalTick() {
   const G = world.goals;
-  if (!G || !drone || drone.crashed) return;
+  if (!G || !drone || drone.crashed || buzzOn()) return;
   const now = performance.now() / 1000,
     P = drone.pos,
     hs = Math.hypot(drone.vel.x, drone.vel.z);
@@ -526,6 +526,7 @@ const combo = { names: [], pts: 0, lastT: 0, active: false };
 // halve) and keeps the combo alive like a trick; its own line on the sheet. Not while racing, in a review or on a crash.
 function gapScore(c, now) {
   if (mode !== 'fly' || race.on || !score || !drone.armed || drone.crashed) return;
+  if (buzzOn() && !(c.t <= session.buzz.detT + BUZZ_SLACK)) return; // after the 2:00 buzzer
   const p = drone.p || params,
     qW = p && p.arm ? 2 * (p.arm + (p.rDuct || 0.018)) : 0.09,
     r = score.gap(c, qW);
@@ -671,7 +672,7 @@ function invTick(dt) {
   const was = invT.on,
     up = S.qrot(drone.q, S.v3(0, 1, 0));
   const got =
-    mode === 'fly' && !race.on && score
+    mode === 'fly' && !race.on && score && !buzzOn()
       ? invT.step(dt, {
           mode3d: tune.flightMode === '3d',
           armed: drone.armed,
@@ -878,7 +879,7 @@ function onTrick(ev) {
   trainOnEvent(ev);
   recapEvent(ev);
   coachEvent(ev);
-  if (bumpWait && ev.name !== 'near') {
+  if (bumpWait && ev.name !== 'near' && !buzzOn()) {
     if (TOUCH_TRICKS.has(ev.name) || ev.exec === 'BUMP' || ev.exec === 'CRASH') bumpWait = null;
     else betweenBumpApply();
   }
@@ -886,6 +887,7 @@ function onTrick(ev) {
     flash(`<b>SO CLOSE</b><small>${ev.near}</small>`, 'near');
     return;
   }
+  if (buzzLate(ev)) return; // begun after the 2:00 buzzer: in the replay, not the score
   const r = score.add(ev);
   if (r && ev.inv3d) r.inv3d = true;
   if (ev.exec === 'CRASH') {
@@ -1549,6 +1551,63 @@ function dwOldDone() {
   // dwSlow's reset stays: calls the old worker sent while the game was paused or on its results (a session that ended while it
   // caught up) wait in DW.late, and the next flight's reset must drop them, not score them in that flight
 }
+// The 2:00 buzzer (bob, 2026-12-12: "Tricks at the buzzer should not be lost"). A trick is called a moment after it is flown: the
+// detector waits to see how it ends (up to ~1.4 s), and with the detector worker its answer comes a frame or more later still. The
+// session used to end the instant the clock hit 0, so a trick landed at the buzzer, and any call still on its way, never scored.
+// Now the clock stops at 0 (TIME!) and the pilot flies on for up to `BUZZ_FLY` s while the detector finishes what was started; a
+// trick whose move began by the buzzer (`buzzLate`: its earliest token, judged window or lap time) scores, anything begun after it
+// is only in the replay. If the detector is still busy then (a trippy still spinning), the quad is disarmed so live laps bank, and
+// the session ends once the detector has judged the steps after that (at most `BUZZ_WAIT` s more). Gaps, INVERTED, goals and community
+// tricks after the buzzer do not score either.
+const BUZZ_FLY = 3,
+  BUZZ_WAIT = 2.5,
+  BUZZ_SLACK = 0.05;
+function buzzStart(now) {
+  detFlush(now);
+  session.timeLeft = 0;
+  session.buzz = { detT: (+detector.time || 0) + (DW.on ? dwLag() : 0), at: now, phase: 'fly', waitAt: 0 };
+  flash('<b>TIME!</b><small>finishing your last trick…</small>', 'near');
+}
+// when the move behind a call began, on the detector's clock
+function buzzMoveStart(ev) {
+  let a = Number.isFinite(ev.t) ? ev.t : Infinity;
+  if (ev.toks && ev.toks.length) for (const k of ev.toks) if (Number.isFinite(k.t0)) a = Math.min(a, k.t0);
+  if (ev.watch && Number.isFinite(ev.watch.t0)) a = Math.min(a, ev.watch.t0);
+  if (Number.isFinite(ev.dur) && Number.isFinite(ev.t)) a = Math.min(a, ev.t - ev.dur);
+  if (Number.isFinite(ev.t0)) a = Math.min(a, ev.t0);
+  return a;
+}
+// begun after the 2:00 buzzer: not scored
+function buzzLate(ev) {
+  const B = session && session.buzz;
+  return !!B && buzzMoveStart(ev) > B.detT + BUZZ_SLACK;
+}
+function buzzOn() {
+  return !!(session && session.buzz);
+}
+function buzzTick(now) {
+  const B = session.buzz,
+    upTo = T => (+detector.time || 0) >= T - 1e-6 && !DW.old; // the detector has judged every step up to T (the worker answered them)
+  if (B.phase === 'fly') {
+    if (upTo(B.detT) && !detector.busy()) {
+      detFlush(now);
+      endSession();
+      return;
+    }
+    if (now - B.at < BUZZ_FLY * 1000) return;
+    // still busy: a lap trick still going banks its whole laps on a disarm; then a few more steps and every answer
+    if (drone.armed) setArmed(false);
+    B.phase = 'wait';
+    B.waitAt = now;
+    B.armT = (+detector.time || 0) + (DW.on ? dwLag() : 0) + (detQ.length + 10) * DT;
+    return;
+  }
+  if (!upTo(B.armT) && now - B.waitAt < BUZZ_WAIT * 1000) return;
+  detFlush(now);
+  endSession();
+}
+// tests: the session and its score, to drive the buzzer from a headless browser
+window.__pwBuzz = { get: () => ({ session, score, mode, armed: drone.armed }), late: buzzLate };
 function detFlush(now) {
   if (detQ.length && DW.on) {
     const items = detQ.splice(0);
@@ -1676,11 +1735,10 @@ function frame(now) {
     autoArmTick();
     if (drone.armed) flightTime += dt;
     if (session && session.started) {
-      session.timeLeft -= dt;
-      if (session.timeLeft <= 0) {
-        detFlush(now);
-        endSession();
-      }
+      if (!session.buzz) {
+        session.timeLeft -= dt;
+        if (session.timeLeft <= 0) buzzStart(now);
+      } else buzzTick(now);
     }
     updateAudio();
     hud();
