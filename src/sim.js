@@ -3306,6 +3306,9 @@
     POWER_ROLL_LOOP = [280, 480],
     POWER_ROLL_VIEW_MIN = 150;
   const POWER_ROLL_SPAN = 4.5,
+    IMMEL_PITCH = [100, 260], // an Immelmann read from the attitude (bob, 2026-12-12): the half loop's pitch from the pass under to the pass over
+    IMMEL_ROLL = [130, 240], // its half roll about the camera's line of sight
+    IMMEL_SPAN = 2.5, // s from the pass under to the pass over
     POWER_ROLL_OVER = new Set(['Immelmann', 'Split S', "Rubik's Cube", 'Roll']); // s from the first pass under to the last; what a Power Roll replaces
   const SPLIT_LOOK = 4; // s from the half roll's start to the pass under (the attitude Split-S)
   // Split S read from what the camera sees (owner, 2026-12-09: "with higher camera angle, it's less about the position of the drone, and more
@@ -4455,6 +4458,8 @@
       if (tw && (!best || TWIST_OVER.has(best.name) || TWIST_ALSO.has(best.name))) best = tw;
       const tb = !pr && !tw && this.trueBaraniWitness && this.trueBaraniWitness(byObj, toks);
       if (tb && (!best || TB_OVER.has(best.name))) best = tb;
+      const im = !best && this.immelWitness && this.immelWitness(byObj, toks);
+      if (im) best = im;
       return best;
     }
     // Matty Twister as pilots fly it (owner's labels, 2026-12-02: six on Clappy's Crane Jib, none called). Read from what the move is,
@@ -4713,6 +4718,72 @@
           ct1: u1.t,
           powerRollWitness: true
         };
+      }
+      return null;
+    }
+    // Immelmann read from the attitude (bob, 2026-12-12, high cameras: RodFPV's on the Swing Set and the race gates were missed). A high
+    // camera reads the half loop short (pitch tokens of 109-154 deg) and splits the half roll at the top into roll and the other way's yaw,
+    // so the table's P+180 Ra180 does not fit. Here: under then over one object within IMMEL_SPAN; the pitch turned from just before the
+    // pass under to the pass over IMMEL_PITCH; a roll or yaw token starting after the pass under that turned the picture IMMEL_ROLL deg
+    // about the line of sight (and mostly about it: a flat yaw upside down is only sin(tilt) of it); upside down before the roll ends, upright
+    // within 0.6 s after it, heading the other way; no more than a half loop in all (a Power Roll's loop goes on). Only where no rule fitted.
+    immelWitness(byObj, given = []) {
+      const T = this.toks;
+      if (!Array.isArray(T) || !this.fbIn || !this.attAt) return null;
+      for (const id in byObj) {
+        const seq = byObj[id];
+        for (let i = seq.length - 2; i >= 0; i--) {
+          const u = seq[i],
+            o = seq[i + 1];
+          if (u.kind !== 'U' || o.kind !== 'O' || u.dir === o.dir || o.t - u.t > IMMEL_SPAN || !(u.upY > UP_UPRIGHT)) continue;
+          const a = this.attAt(u.t - 0.3),
+            b = this.attAt(o.t);
+          if (!a || !b || a.length < 8 || a === b) continue;
+          const pit = b[4] - a[4];
+          if (pit < IMMEL_PITCH[0] || pit > IMMEL_PITCH[1]) continue;
+          const R = T.find(k => {
+            if ((k.ax !== 'R' && k.ax !== 'Y') || k.raw < 50 || k.t1 == null || k.t0 < u.t + 0.1 || k.t0 > o.t + 0.8) return false;
+            const x = this.attAt(k.t0 - 0.05),
+              y = this.attAt(k.t1 + 0.15);
+            if (!x || !y) return false;
+            const net = Math.abs(y[6] - x[6]);
+            return net >= IMMEL_ROLL[0] && net <= IMMEL_ROLL[1] && net >= (y[7] - x[7]) * TWIST_VIEW;
+          });
+          if (!R) continue;
+          if (T.some(k => k !== R && k.ax === 'Y' && k.raw >= 200 && k.t1 > u.t && k.t0 < R.t1)) continue; // a yaw spin in it: an Inverted Yaw Spin's
+          const e = this.attAt(R.t1 + 0.6);
+          if (!e || e[4] - a[4] > 270) continue; // the loop went on: a Power Roll's or a Powerloop's
+          const W = this.fbIn(u.t - 0.3, R.t1 + 0.6);
+          if (W.length < 4) continue;
+          const pre = W.filter(x => x.t <= R.t1),
+            post = W.filter(x => x.t >= R.t1);
+          if (!pre.length || !post.length || Math.min(...pre.map(x => x.up.y)) > -0.5 || Math.max(...post.map(x => x.up.y)) < UP_UPRIGHT)
+            continue;
+          const f0 = W[0].f,
+            f1 = post[post.length - 1].f,
+            h0 = Math.hypot(f0.x, f0.z),
+            h1 = Math.hypot(f1.x, f1.z);
+          if (h0 < 0.3 || h1 < 0.3 || (f0.x * f1.x + f0.z * f1.z) / (h0 * h1) > -0.4) continue;
+          const t0 = u.t - 0.3;
+          if (
+            this.watcher &&
+            (this.vetoedFor('Immelmann', t0) || !this.watcher.pre('Immelmann', { toks: [R], part: [u, o], obj: +id, t0 }))
+          )
+            continue;
+          const own = given.filter(x => x.t1 > t0 && x.t0 < R.t1 + 0.15);
+          if (!own.length) continue;
+          return {
+            name: 'Immelmann',
+            toks: own,
+            err: 0.4,
+            obstacle: seq[0].name,
+            obj: +id,
+            clen: 2,
+            part: [u, o],
+            ct1: o.t,
+            immelWitness: true
+          };
+        }
       }
       return null;
     }
