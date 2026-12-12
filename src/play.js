@@ -1299,8 +1299,22 @@ const DW = {
   sentWorld: null,
   sentV: -1,
   pending: 0,
-  wantDbg: false
+  wantDbg: false,
+  q: [], // steps in each message the worker has not answered yet, oldest first
+  gen: 0, // bumped by every reset: answers about steps from before it are dropped
+  lagT: 0,
+  old: null, // a worker that fell behind, left to finish the steps it was given
+  late: [] // its calls, maybes and challenge hits, handed on by detFlush
 };
+// A worker that falls behind (bob, 2026-12-12: birdy's calls came 15-90 s late and the ones still queued when the 2:00
+// session ended were lost) hands detection back to the page: `DW_LAG` s of steps waiting for `DW_LAG_T` ms.
+const DW_LAG = 1,
+  DW_LAG_T = 2000;
+function dwLag() {
+  let n = 0;
+  for (const k of DW.q) n += k;
+  return n * DT;
+}
 function dwStart() {
   if (DW.on || DW.dead || !store.get('detWorker', true) || typeof Worker === 'undefined') return;
   try {
@@ -1319,7 +1333,7 @@ function dwStart() {
   const plain = x => { try { return structuredClone(x); } catch (e) { return JSON.parse(JSON.stringify(x, (k, v) => typeof v === 'function' ? undefined : v)); } };
   const rehydrate = s => Object.setPrototypeOf(s, S.Drone.prototype);
   self.onmessage = e => { const m = e.data;
-    if (m.t === 'init') { if (m.community) S.setCommunity(m.community); if (m.library) S.setLibrary(m.library); if (m.chal) S.setChallenges(m.chal); det = new S.TrickDetector(m.world); det.camTilt = m.camTilt; if (m.pilot) det.setPilot(m.pilot); return; }
+    if (m.t === 'init') { if (m.community) S.setCommunity(m.community); if (m.library) S.setLibrary(m.library); if (m.witness) S.setWitness(m.witness); if (m.chal) S.setChallenges(m.chal); det = new S.TrickDetector(m.world); det.camTilt = m.camTilt; if (m.pilot) det.setPilot(m.pilot); return; }
     if (!det) return;
     if (m.t === 'world') { det.world = m.world; det.reset(); return; }
     if (m.t === 'reset') { det.reset(); return; }
@@ -1327,8 +1341,9 @@ function dwStart() {
     if (m.t === 'camTilt') { det.camTilt = m.v; return; }
     if (m.t === 'pilot') { det.setPilot(m.p); return; }
     if (m.t === 'debug') { det.debug = m.v; return; }
+    if (m.t === 'stall') { const end = performance.now() + m.ms; while (performance.now() < end); return; }
     if (m.t === 'steps') { if (m.want && !Array.isArray(det.debug)) det.debug = []; for (const s of m.items) { if (s.arm !== undefined) { det.onArmChange(rehydrate(s.s), s.arm); continue; } rehydrate(s); det.update(s, DTS, s.rc); det.postStep(s); }
-      const r = { t: 'out', events: det.drain(), maybes: det.drainMaybes ? det.drainMaybes() : [], chals: det.drainChallenges ? det.drainChallenges() : [], busy: det.busy(), time: det.time, prov: det.provisional(), live: det.liveState ? det.liveState() : [],
+      const r = { t: 'out', g: m.g, events: det.drain(), maybes: det.drainMaybes ? det.drainMaybes() : [], chals: det.drainChallenges ? det.drainChallenges() : [], busy: det.busy(), time: det.time, prov: det.provisional(), live: det.liveState ? det.liveState() : [],
         cross: fresh(det.crossLog, 40), passes: fresh(det.passes, 40) };
       if (m.want) { r.toks = (det.toks || []).slice(-40); r.cur = (det.cur || []).filter(Boolean); r.debug = (det.debug || []).slice(-8); }
       self.postMessage(plain(r)); } };
@@ -1340,6 +1355,8 @@ function dwStart() {
       const r = e.data;
       if (!r || r.t !== 'out') return;
       DW.pending = Math.max(0, DW.pending - 1);
+      DW.q.shift();
+      if (r.g !== DW.gen) return; // about steps from before a reset
       DW.events.push(...r.events);
       if (DW.workerEv) for (const x of r.events) DW.workerEv.push(x.name + '@' + x.t.toFixed(3));
       DW.maybes.push(...r.maybes);
@@ -1373,6 +1390,7 @@ function dwStart() {
       camTilt: tilt,
       community: S.community || null,
       library: S.library || null,
+      witness: S.witnessSrc || null,
       chal: chList || null,
       pilot: store.get('pilot', null)
     });
@@ -1395,6 +1413,8 @@ function dwStart() {
     });
     D.reset = () => {
       orig.reset();
+      DW.gen++;
+      DW.lagT = 0;
       detQ.length = 0;
       DW.events.length = 0;
       DW.maybes.length = 0;
@@ -1420,7 +1440,10 @@ function dwStart() {
       return r;
     };
     D.onArmChange = (d, on) => {
-      if (DW.on) DW.w.postMessage({ t: 'steps', items: [{ arm: on, s: detSnap(d, lastRC) }], want: DW.wantDbg });
+      if (!DW.on) return;
+      DW.pending++;
+      DW.q.push(0);
+      DW.w.postMessage({ t: 'steps', g: DW.gen, items: [{ arm: on, s: detSnap(d, lastRC) }], want: DW.wantDbg });
     };
     D.drain = () => DW.events.splice(0);
     D.drainMaybes = () => DW.maybes.splice(0);
@@ -1441,6 +1464,7 @@ function dwStart() {
 // tests: window.__pwDW.shadowOn() runs an in-page copy alongside to compare the calls
 window.__pwDW = {
   DW,
+  det: () => detector,
   feed: snaps => {
     for (const x of snaps) {
       Object.setPrototypeOf(x, S.Drone.prototype);
@@ -1457,14 +1481,16 @@ window.__pwDW = {
   }
 };
 setTimeout(dwStart, 0);
-function dwStop(dead) {
-  if (DW.w)
+function dwStop(dead, keep) {
+  if (DW.w && !keep)
     try {
       DW.w.terminate();
     } catch {
       /* gone already */
     }
   DW.w = null;
+  DW.q.length = 0;
+  DW.pending = 0;
   DW.dead = DW.dead || dead;
   if (!DW.on) return;
   DW.on = false;
@@ -1481,6 +1507,42 @@ function dwStop(dead) {
   D.passes = [];
   D.reset();
 }
+// The worker fell behind: the page detects from here on (for this page load), and the worker is left to finish the
+// steps it already has, so their calls still come (late) instead of being lost; a reset drops them.
+function dwSlow(lag) {
+  const w = DW.w,
+    g = DW.gen;
+  let left = DW.q.length;
+  DW.old = w;
+  w.onmessage = e => {
+    const r = e.data;
+    if (!r || r.t !== 'out') return;
+    if (r.g === g && DW.gen === g)
+      DW.late.push(...r.events.map(x => ({ ev: x })), ...r.maybes.map(x => ({ m: x })), ...(r.chals || []).map(x => ({ h: x })));
+    if (--left <= 0) dwOldDone();
+  };
+  w.onerror = () => dwOldDone();
+  dwStop(true, true);
+  const D = detector;
+  D.reset = function () {
+    DW.gen++;
+    DW.late.length = 0;
+    return S.TrickDetector.prototype.reset.call(this);
+  };
+  if (!left) dwOldDone();
+  console.warn('trick detector worker fell behind by ' + lag.toFixed(1) + ' s: detecting on the page');
+  if (typeof errNote === 'function') errNote('trick detector worker fell behind ' + lag.toFixed(1) + ' s', 'play.js dwSlow');
+}
+function dwOldDone() {
+  if (!DW.old) return;
+  try {
+    DW.old.terminate();
+  } catch {
+    /* gone already */
+  }
+  DW.old = null;
+  if (Object.prototype.hasOwnProperty.call(detector, 'reset')) delete detector.reset;
+}
 function detFlush(now) {
   if (detQ.length && DW.on) {
     const items = detQ.splice(0);
@@ -1491,7 +1553,8 @@ function detFlush(now) {
       (typeof coach !== 'undefined' && coach.on)
     );
     DW.pending++;
-    DW.w.postMessage({ t: 'steps', items, want: DW.wantDbg });
+    DW.q.push(items.length);
+    DW.w.postMessage({ t: 'steps', g: DW.gen, items, want: DW.wantDbg });
     if (DW.shadow)
       for (const s of items) {
         if (s.arm !== undefined) DW.shadow.onArmChange(s.s, s.arm);
@@ -1502,6 +1565,12 @@ function detFlush(now) {
         for (const e of DW.shadow.drain()) DW.shadowEv.push(e.name + '@' + e.t.toFixed(3));
       }
   } // test hook: the same steps in the page too
+  if (DW.on) {
+    const lag = dwLag();
+    if (lag < DW_LAG) DW.lagT = 0;
+    else if (!DW.lagT) DW.lagT = now;
+    else if (now - DW.lagT > DW_LAG_T) dwSlow(lag);
+  }
   if (detQ.length) {
     for (const s of detQ) {
       if (s.arm !== undefined) {
@@ -1514,6 +1583,12 @@ function detFlush(now) {
     detQ.length = 0;
   }
   if (mode !== 'fly' || race.on) return;
+  if (DW.late.length)
+    for (const x of DW.late.splice(0)) {
+      if (x.ev) onTrick(x.ev);
+      else if (x.m) recapMaybe(x.m);
+      else if (x.h) chHit(x.h);
+    }
   for (const ev of detector.drain()) onTrick(ev);
   if (detector.maybes && detector.maybes.length)
     for (const m of detector.drainMaybes()) {
@@ -1540,7 +1615,7 @@ function frame(now) {
   let tPh = 0,
     tDe = 0,
     tR = 0;
-  if (pf) ((renderer.info.autoReset = false), renderer.info.reset());
+  if (pf) (renderer.info.autoReset = false), renderer.info.reset();
   if (mode === 'fly') {
     const rc = getRC(dt);
     lastRC = rc;

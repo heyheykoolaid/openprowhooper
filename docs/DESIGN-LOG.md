@@ -2589,3 +2589,16 @@ the last 30 sessions, three tricks) between the logo box and the buttons; bob: "
 tricks page". Built: a **My profile ▸** button under Review Hub opens the My tricks screen, whose heading now reads MY PROFILE; the
 ★ My tricks entry left Training ▸. Mockups in the project files (roadmap/my-profile-*.png). Not changed: the pause menu's MY TRICKS
 box, the Tricktionary's ☆, code and store names.
+
+## 2026-12-12: calls lost when the detector worker falls behind
+
+bob: "tricks with high camera angle aren't being called properly on recent runs anymore", suspecting the trippy change. Re-flying
+every run of 12-10..12 with and without it: the trippy change makes no difference, and live calls match the re-fly within ~10 % for
+every pilot but birdy (47 deg camera). His live calls were the right ones arriving 15-90 s late, the lag growing through each run:
+the detector worker on his computer ran slower than real time, nothing noticed, and what was still queued when the 2:00 session
+ended was never called (0-5 calls live against 5-24 re-flown on his 12-11 sessions; off and on from 12-08, before the trippy change,
+every run since 12-08 22:35 UTC). Decided: the game counts the steps the worker has not answered; more than `DW_LAG` 1 s of them for
+`DW_LAG_T` 2 s hands detection back to the page for the rest of that page load (`dwSlow`), the old worker finishing what it holds so
+those calls still come, and a note in the error log that rides with shared flights. Answers about steps from before a reset are
+dropped (`DW.gen`: a backlog's calls had spilled into the next run). The worker now gets the learned witness too, as the page does.
+Open: making the detector cheaper on maps with many poles (Moose costs about twice Haunt).

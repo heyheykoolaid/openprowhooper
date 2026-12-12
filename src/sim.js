@@ -2733,9 +2733,11 @@
   // confirmed examples (with noisy copies of each), read here as plain arrays. For a move the rules called X it gives the share of
   // trees' votes for X: one more soft vote in the Watcher (`votes.learned`), only for the tricks it has shown it knows (`vote`)
   // and only when the model is marked `live` (not yet: see the Watcher), never a veto, never a namer. Absent (Node tests) = no vote. `witFeats` must match `feats` in tools/witness.py (test/witness.js).
-  let WITNESS = null;
+  let WITNESS = null,
+    WITNESS_SRC = null; // the model as given, so the game can hand the same one to its detector worker
   function setWitness(M) {
     WITNESS = null;
+    WITNESS_SRC = null;
     if (
       !M ||
       M.format !== 'pro-whooper-witness/1' ||
@@ -2782,6 +2784,7 @@
       stats: M.stats && typeof M.stats === 'object' ? M.stats : {},
       updated: String(M.updated || '').slice(0, 20)
     };
+    WITNESS_SRC = M;
     return WITNESS;
   }
   function witFeats(sig) {
@@ -11091,6 +11094,9 @@
     mergeProfiles,
     get community() {
       return COMMUNITY;
+    },
+    get witnessSrc() {
+      return WITNESS_SRC;
     },
     surveyObstacles,
     trickSpots,
