@@ -66,7 +66,7 @@ function recapRow(row) {
 function recapEvent(ev) {
   if (mode !== 'fly' || race.on || ev.name === 'near' || ev.name === 'Crash') return;
   const toks = ev.toks || [],
-    t = drone.time,
+    t = Number.isFinite(ev.t) && ev.t <= detector.time ? drone.time - (detector.time - ev.t) : drone.time, // the call's own moment (a worker's answer can come a little after it)
     t0 = toks.length ? t - (detector.time - Math.min(...toks.map(k => k.t0))) : t - (ev.laps ? ev.laps * 4 : 1.5);
   recap.events.push({
     t: +t.toFixed(3),

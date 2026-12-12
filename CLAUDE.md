@@ -525,7 +525,7 @@ onArmChange, camTilt, world) are routed to it and its replies mirror calls, mayb
 Trick Calibration) tokens and debug rows; a rebuilt world (Map Editor: `world.__v`) is sent on the next reset; any error falls
 back to the in-page detector (`dwStop`). **A worker that falls behind** (bob, 2026-12-12: birdy's calls came 15-90 s late and were lost at a session's end) hands
 detection back to the page once `DW_LAG` 1 s of steps waits `DW_LAG_T` 2 s (`dwSlow`; the old worker finishes its backlog,
-`DW.late`); replies about steps from before a reset are dropped (`DW.gen`). The worker gets the witness too (`S.witnessSrc`). `window.__pwDW.shadowOn()` / `feed()` compare it with an in-page copy.
+`DW.late`); replies about steps from before a reset are dropped (`DW.gen`). The page's detector carries on the worker's clock (a clock restarted at 0 had put the late calls' review spans tens of seconds off), and its reset keeps dropping waiting late calls after the old worker is done (they had scored in the next run); `recapEvent` places a call at its own time (`ev.t`), not when the answer came. The worker gets the witness too (`S.witnessSrc`). `window.__pwDW.shadowOn()` / `feed()` compare it with an in-page copy.
 
 ## First start (src/dropoff.js `pilotAsk`, `pilotWarmAsk`)
 Every pilot picks a name before the menu (`store 'pilotName'`, editable in Options) and says yes or no to sharing, or

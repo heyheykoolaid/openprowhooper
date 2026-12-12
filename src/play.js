@@ -1522,8 +1522,13 @@ function dwSlow(lag) {
     if (--left <= 0) dwOldDone();
   };
   w.onerror = () => dwOldDone();
+  // the page's detector carries on the worker's clock from the step after the ones the worker still has: the late calls,
+  // maybes and their tokens are in that clock, and recapEvent / recapMaybe place them by detector.time (a page clock restarted
+  // at 0 put their review spans tens of seconds off, start after end)
+  const tGo = (+detector.time || 0) + dwLag();
   dwStop(true, true);
   const D = detector;
+  D.time = tGo;
   D.reset = function () {
     DW.gen++;
     DW.late.length = 0;
@@ -1541,7 +1546,8 @@ function dwOldDone() {
     /* gone already */
   }
   DW.old = null;
-  if (Object.prototype.hasOwnProperty.call(detector, 'reset')) delete detector.reset;
+  // dwSlow's reset stays: calls the old worker sent while the game was paused or on its results (a session that ended while it
+  // caught up) wait in DW.late, and the next flight's reset must drop them, not score them in that flight
 }
 function detFlush(now) {
   if (detQ.length && DW.on) {
