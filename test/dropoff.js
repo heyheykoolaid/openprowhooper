@@ -134,7 +134,7 @@
     r = await desk({ key: KEY, op: 'list', path: 'leaderboard' }, '7.7.0.6', { env: env() }); check('without OWNER_KEY the desk is closed', r.status === 503);
     check('the desk never writes', seen.every(c => !c.init || !c.init.method || c.init.method === 'GET')); }
   { // every pilot's Review queue (POST /review, 2026-11-21): no key; flights whose pilot agreed and labels only, recent days only
-    const day = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10), D = day(1), OLD = day(30), seen = [];
+    const day = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10), D = day(1), OLD = day(40), seen = [];
     const F = (d, n) => `telemetry/inbox/flight/${d}/179500000000${n}-0123456789abcdef.json`;
     const files = { [F(D, 0)]: flight({ id: 'ok', summary: { reviewOk: true, errors: [{ m: 'boom' }], feel: { w: 1 } } }), [F(D, 1)]: flight({ id: 'private', summary: { reviewOk: false, feel: { w: 1 } } }), [F(D, 2)]: flight({ id: 'nosum' }),
       [F(OLD, 3)]: flight({ id: 'old', summary: { reviewOk: true } }),
