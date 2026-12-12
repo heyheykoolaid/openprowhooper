@@ -2639,3 +2639,6 @@ broke up over a slow top or ran on from the loop before. The loop may now be rea
 (280-480 deg, `prLoop`), the roll from the turn round the camera's line of sight (`prRoll`). High camera 358 -> 364 found, rejected
 calls still made 99 -> 95, low and mid unchanged, nothing lost; 12 new Power Roll calls at unlabelled moments, most replacing an
 Immelmann + Split S pair. Next: Immelmann.
+
+## 2026-12-12: Immelmann read from the attitude at high cameras
+At 35 deg the half loop reads 109-154 deg and the half roll splits into roll plus the other way's yaw, so `P+180 Ra180` missed RodFPV's Immelmanns. `immelWitness` reads it from the attitude and the line-of-sight roll where no rule fits. Re-flown on 340 labelled flights: high 364 -> 366 found (+5 Immelmann, -3 of Rod's Immelloops on mx2lkxn8jwa6), mid +1, low unchanged; rejected made 95 -> 97 (the Immelloop moments). A wait for the Immelloop's pass back under cost another Immelmann and was dropped. bob: push it live.
