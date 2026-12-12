@@ -763,7 +763,7 @@ const FEEL_NAMES = {
   sagFeel: 'Battery sag',
   groundFeel: 'Ground effect'
 };
-// The Review queue is open to every pilot (owner, 2026-11-21) and shows moments from every shared run of the last 30 days (DESK_DAYS; 7 until 2026-12-12), except
+// The Review queue is open to every pilot (owner, 2026-11-21) and shows moments from every shared run of the last 60 days (DESK_DAYS; 7 until 2026-12-12, then 30), except
 // a pilot's who unticked "Let other pilots review…" in Options (store 'reviewOk' false -> summary.reviewOk false on their flights).
 const reviewOkOn = () => store.get('reviewOk', null) !== false; // on unless the pilot unticks it in Options (owner, 2026-11-21: no asking; the queue only shows brief moments)
 document.addEventListener('change', e => {
@@ -1786,8 +1786,11 @@ function deskOpen() {
 // The queue reaches back DESK_DAYS days (bob, 2026-12-12: "we just keep the data in the review queue": it read only the 60 newest
 // flights, about a day's worth, so most sessions never had a turn). Day folders older than two days no longer change, so their
 // listings are kept here (store 'deskDirs'); the queue reads the DESK_NEW newest flights plus DESK_OLD older ones taken a day at a
-// time, and a flight older than two days that has nothing left to answer is not read again (store 'deskQEmpty').
-const DESK_DAYS = 30,
+// time, and a flight older than two days that has nothing left to answer is left out for `DESK_RECHECK` days (store 'deskQEmpty':
+// [file, when]), then read again: other pilots may have labelled it since (a second-pilot or disagreement row). bob, 2026-12-12: only
+// a flight older than 60 days leaves the queue for good (`DESK_DAYS`, the relay's REVIEW_DAYS).
+const DESK_DAYS = 60,
+  DESK_RECHECK = 7,
   DESK_NEW = 24,
   DESK_OLD = 36;
 const deskOldDay = day => Date.now() - Date.parse(day + 'T00:00:00Z') > 3 * 86400000;
@@ -1803,8 +1806,13 @@ async function deskList(path, day) {
   }
   return L;
 }
+// the flights still left out (entries older than DESK_RECHECK days, and the plain names of the first build, are read again)
+function deskQEmptyNow() {
+  const cut = Date.now() - DESK_RECHECK * 86400000;
+  return store.get('deskQEmpty', []).filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[1] > cut);
+}
 function deskQPick(list) {
-  const empty = new Set(store.get('deskQEmpty', [])),
+  const empty = new Set(deskQEmptyNow().map(e => e[0])),
     pick = list.slice(0, DESK_NEW),
     byDay = {};
   for (const it of list.slice(DESK_NEW)) if (!empty.has(it.file)) (byDay[it.day] = byDay[it.day] || []).push(it);
@@ -2179,10 +2187,11 @@ function deskQueue() {
     out.push(...open.slice(0, 3));
   }
   if (empty.length) {
-    const E = store.get('deskQEmpty', []),
-      had = new Set(E);
-    const add = empty.filter(f => !had.has(f));
-    if (add.length) store.set('deskQEmpty', E.concat(add).slice(-4000));
+    const now = Date.now(),
+      E = deskQEmptyNow(),
+      had = new Set(E.map(e => e[0]));
+    const add = empty.filter(f => !had.has(f)).map(f => [f, now]);
+    store.set('deskQEmpty', E.concat(add).slice(-4000)); // also drops the entries whose week is up
   }
   // at most DESK_Q_DAY rows from one day's flights while other days have rows waiting, so older sessions show up (bob, 2026-12-12)
   out.sort((a, b) => b.score - a.score);
