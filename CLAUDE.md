@@ -2328,6 +2328,11 @@ pieces of those rotations (so nothing else is read from them). An Immelmann / Sp
 over one object, 120+ deg of P+ so far and a 250+ deg roll) up to 2.2 s for the pass back under. Re-flown: all 4 of the owner's Power
 Roll labels called (0 before), Rubik's Cube labels unchanged; one label the owner confirmed as an Immelmann (same run, same shape: P+381
 loop, 330 roll at the top, UOU) now reads Power Roll: a slip (owner, 2026-11-27: "segments of tricks can kinda join together"; disregard it); bench 96.7 % and stress unchanged.
+**Read from its loop at high cameras** (bob, 2026-12-12; `prLoop`, `prRoll`, `POWER_ROLL_LOOP` 280-480, `POWER_ROLL_TURN` in sim.js): when
+the pitch tokens miss 300-460 (broken over a slow top, or one token running on from the loop before) the loop is the pitch turned between
+the two passes under, and the roll may be 250-460 deg round the camera's line of sight (a roll token of 150+). High camera +6 found, -4
+rejected calls; low and mid unchanged. **tools/tiltbench.js** replays the Tricktionary clips at 0-50 deg of camera tilt (same picture / same
+gyro): a check for picture-based rules; the blurred clips (Power Roll, Juicy Flick, Flip, Powerloop, Matty) cannot test those tricks.
 **Telling look-alikes apart** (`TELL_APART`, `tellApart` in game.js, `.tellApart`): a short note for Rubik's Cube / Power Roll (the
 owner's words), Immelmann / Power Roll, Powerloop / Flip, Matty Flip / Powerloop, Trippy Spin / Orbits, Jump Rope / Side Loop, shown
 under the picked call in SKITTLES mode and the Review Hub's player, in Quick check, and under each trick in the Tricktionary.

@@ -2602,3 +2602,18 @@ every run since 12-08 22:35 UTC). Decided: the game counts the steps the worker 
 those calls still come, and a note in the error log that rides with shared flights. Answers about steps from before a reset are
 dropped (`DW.gen`: a backlog's calls had spilled into the next run). The worker now gets the learned witness too, as the page does.
 Open: making the detector cheaper on maps with many poles (Moose costs about twice Haunt).
+
+## 2026-12-12: high cameras, trick by trick; Power Roll read from its loop
+
+bob asked whether the picture-based reading built for birdy should go to every trick. Re-flying all 338 labelled flights by camera
+band: found 76 % low / 70 % mid / 63 % high, but 72 % of the high band's labels are RodFPV's at 35 deg, and other high-camera pilots
+are found as often as low and mid ones (71 vs 72 %). Decided: convert one trick at a time, worst first (Immelmann + Power Roll, Juicy
+Flick, Yaw Spin), each with a before/after by camera band. bob's idea to use the Tricktionary clips as "the same trick at other camera
+angles": built as a test bench (tools/tiltbench.js: each clip replayed at 0-50 deg as the same picture or the same gyro), not as
+training data (the library and witness cannot make a missed call). Immelmann, Roll, Yaw Spin, Rubik's Cube and Inverted Yaw Spin read
+from their clips break somewhere from 30 to 50 deg; the Power Roll, Juicy Flick, Flip and Powerloop clips are too blurred to test with.
+Power Roll (bob: "that's essentially what a power roll is", push): Rod's were cut into Immelmann + Split S because the loop's pitch
+broke up over a slow top or ran on from the loop before. The loop may now be read from the pitch turned between the two passes under
+(280-480 deg, `prLoop`), the roll from the turn round the camera's line of sight (`prRoll`). High camera 358 -> 364 found, rejected
+calls still made 99 -> 95, low and mid unchanged, nothing lost; 12 new Power Roll calls at unlabelled moments, most replacing an
+Immelmann + Split S pair. Next: Immelmann.
