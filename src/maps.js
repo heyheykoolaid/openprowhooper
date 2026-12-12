@@ -12018,10 +12018,10 @@
 
     // 03 — Tower (north-east): an open cylindrical landmark with a broad central aperture and orbit rails.
     const tx = 39, tz = -22, R = 8.5;
-    const tower = O('Tower Support Structure', 'pole');
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2, x = tx + Math.cos(a) * R, z = tz + Math.sin(a) * R;
-      pipe(tower, v3(x, 0, z), v3(x, 15, z), 0.16, i % 3 ? beam : blue);
+      const support = O('Tower Support ' + (i + 1), 'pole');
+      pipe(support, v3(x, 0, z), v3(x, 15, z), 0.16, i % 3 ? beam : blue);
     }
     const ring = O('Tower Orbit Rings', 'overunder', {
       obstacle: { a: v3(tx - R, 0, tz), b: v3(tx + R, 0, tz), under: 7.7, over: 8.3 }
