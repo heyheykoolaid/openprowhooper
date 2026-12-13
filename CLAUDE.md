@@ -2950,20 +2950,23 @@ the hall. `Dip Rack` (x 10..13, z 7.6..8.7) is now a 4.45 m pallet rack with red
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.
 
 ## Mainframe: The Machine (`mainframe`, `buildMainframe` in maps.js, theme 'machine'; bob, 2026-12-13; owner-only: hidden + owner)
-An original map inside a giant computer from bob's brief (docs/DESIGN-LOG.md 2026-12-13; plan https://claude.ai/artifact/2oa58D5tYsxnNso8FgMK3V).
-x east, z south: chassis x -110..110, z -90..90, lid 64 m (`noShadow` on its drawn pieces: `buildObjects` skips their shadows); the
-motherboard x -78..58, z -66..46 raised 3 m on standoffs (poles) with a crawlspace and five via holes (flat gaps "Down the …"). The
-data core at (0, -8): a 'building' to 52 m, eight pylons, three round over/under rings (16 / 28 / 40 m) and an overlook. CPU at (-44,
--38) (socket, retention lever, fin tower with gaps, heat pipes, guarded fan); RAM DIMMs at x 18-54, z -60..-28 ('wall'); cooling east
-(radiator, three wall fans, the stopped Maintenance Fan with five gaps between its blades into the maintenance tunnel behind the east
-wall, the cooling duct); server canyons south (three rows of 10 m modules, drive-bay gaps, cable tray over/unders); the PSU (open east
-side) and bus bars south-west; the fibre junction, arches and loop north-west; the graphics card over the plains. A drawn-only neon
-block (`Neon`, `float`) at the end: holo signs (`mfSign*`, `signTex` clear), neon edges (`mfNeon*`), the core's light field (`mfBeam`).
-**Moving things are drawn only**: `fans` and `coreRings` on the world, drawn and turned by `machineBuild` / `machineTick` in
-worldview.js (one line in play.js); `MACH_STATES` IDLE / LOAD / BURST / COOL DOWN on a 50 s cycle scale fan speed, pulses and glow.
-Materials `mf*` in `machineMats`. Checks: gapcheck 47/47, floatcheck 0, clipcheck 0; the bot's Powerloop, Matty Flip and Split S 3/3
-on every hand-made over/under (traces, core rings, lever, RAM bracket, cable tray, bus bars, fibre arches); test/maps.js. Not in
-K.W.A.D., not on a board. **Not flown by hand.**
+An original map from bob's brief (docs/DESIGN-LOG.md 2026-12-13). **Laid out again the same day as cyberspace** (bob: "the design plan was
+taken too literally for the layout … let er rip … imagine it like... cyberspace"): no chassis, lid or motherboard floor plan any more; the
+glowing grid floor (`mfFloor`) is a data sea under the violet void, with districts made of the machine's parts at building size, planned
+from the lines a pilot flies. x east, z south: the **Data Core** at (0, 0) (a 'building' to 58 m with a crown, three round over/under
+rings 16 / 30 / 44 m on spokes); the **Packet Spiral**, 12 floating hex gates at r 28 climbing 6..48 m round it ("Through Packet Gate");
+four **Packet Highways** (fibre arches, over/unders) out to the districts; north the **Firewall** (z -72, x -66..66, 38 m, kind 'wall',
+`mfFirewall`, tiled round seven breaches incl. a 0.3 m knife slot, three turbines behind solid guards); east **Data City** (server-stack
+towers on a 16 m grid, x 44-92, z -34..30, 8 m canyons, four floating blocks with "Under the Floating Block" gaps, skybridge over/unders,
+two turbines); south the **Motherboard Plaza** (deck top 13 m, x -44..44, z 38..86, three vias down, edge over/unders, the processor with
+a Heatsink of eight fins (an over/under and seven gaps), two flat exhaust fans, the spawn at (0, 13, 44) facing the core) over the
+**Undercity** of pillar poles; west the **Fractal Garden** (a 24 m floating cube frame round a turned 12 m cube and a seed cube, every
+face a gap, every level edge an over/under; three torus gates; the vortex fan in the floor; glitch cubes). A far ring of light towers is
+drawn only. Signs `mfSign*` (new: Fire, City, Spiral, Under, Fractal). **Moving things are drawn only**: `fans` (8) and `coreRings` (3),
+drawn and turned by `machineBuild` / `machineTick` in worldview.js; `MACH_STATES` IDLE / LOAD / BURST / COOL DOWN on a 50 s cycle.
+Checks: gapcheck 44/44, floatcheck 0 solid floaters (6 floor decals), clipcheck 0; the bot's Powerloop, Matty Flip and Split S 9/9 on
+every hand-made over/under but the core rings (round, round the core: the bot cannot fly those); test/maps.js. Check shots
+`tools/map_thumbs.py --extra --only=mf`. Not in K.W.A.D., not on a board. **Not flown by hand.**
 
 ## House of Giants (`house`, `buildHouse` in maps.js, theme 'house'; bob, 2026-12-13; owner-only)
 "The world didn't get bigger. You got smaller." An ordinary family home flown at bug scale, from bob's brief (original: nothing from the

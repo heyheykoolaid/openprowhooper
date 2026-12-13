@@ -10450,32 +10450,23 @@
       bounds: { x: [-X, X], z: [-Z, Z] }
     });
   }
-  // =============================================================== Mainframe: The Machine (bob, 2026-12-13, his long brief)
-  // An original map: the whoop flies INSIDE a giant working computer. One chassis (x east, z south, metres), its floor y 0 and its lid
-  // y LID, holds eight regions joined by the motherboard and by ducts, bus bars, trays and fibre arches: A the Motherboard Plains (the
-  // hub, a board raised on standoffs with a crawlspace under it), B the Processor Core (socket, package, a tower cooler with heat pipes
-  // and fins to fly between), C the Memory Forest (rows of DIMMs), D the Cooling Complex (a radiator, wall fans behind guards, one fan
-  // stopped for maintenance), E the Server Rack Canyons, F the Power Distribution Grid (the PSU, bus bars, a capacitor bank, cable
-  // loops), G the Fibre-Optic Network (a junction tower and glowing arches) and H the Data Core (the tall glowing heart in the middle).
-  // Nothing moves in the physics: what turns (fans, the core's rings, pulses, lights) is drawn only, by worldview.js (machineTick), and
-  // every turning thing is either behind a solid guard or round about its own axis, so its collider never changes.
+  // =============================================================== Mainframe: The Machine (bob, 2026-12-13, his long brief; laid out again
+  // the same day: "the design plan was taken too literally … imagine it like … cyberspace"). Not a computer's floor plan any more: the
+  // inside of the machine as a place, a glowing grid sea under a violet void with districts built out of the machine's parts at the size
+  // of buildings, planned from the lines a pilot flies. x east, z south, metres. The Data Core stands in the middle (three turning rings
+  // round it); the Packet Spiral, twelve floating hex gates, climbs round it; four Packet Highways (glowing fibre arches) run out from it to
+  // the districts: north the Firewall (a 132 m wall of breaches, turbines and a knife slot), east Data City (server-stack towers, canyons,
+  // skybridges, floating blocks), south the Motherboard Plaza (a raised deck with the processor and its heatsink, vias down into the
+  // Undercity of pillars below), west the Fractal Garden (nested cube frames, torus gates, glitch cubes, the vortex fan). Nothing moves in
+  // the physics: what turns (fans, the core's rings, pulses, lights) is drawn only, by worldview.js (machineTick); every fan has a solid
+  // guard in front of it.
   function buildMainframe() {
     const K = kit(),
-      { O, box, pipe, ball } = K,
+      { O, box, pipe } = K,
       zones = [];
-    const NS = { noSurvey: true };
-    const LID = 64, // the chassis lid
-      CX0 = -110,
-      CX1 = 110,
-      CZ0 = -90,
-      CZ1 = 90,
-      BT = 3, // the board's top
-      BB = 2.2, // its underside: the crawlspace is 0..2.2 m
-      BX0 = -78,
-      BX1 = 58,
-      BZ0 = -66,
-      BZ1 = 46,
-      CORE = v3(0, 0, -8); // the data core's axis
+    const NS = { noSurvey: true },
+      FL = { float: true };
+    const CORE = v3(0, 0, 0);
     const B = (o, x0, x1, y0, y1, z0, z1, mat, opts = {}) =>
       box(o, v3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), v3((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2), mat, 0, 0, 0, opts);
     const Bc = (o, cx, cy, cz, hx, hy, hz, mat, ry = 0, rx = 0, rz = 0, opts = {}) =>
@@ -10488,7 +10479,6 @@
         c.leaf = !opts.pole;
         o.prims.push(c);
         if (opts.fill && y1 - y0 > 2 * rr) {
-          // a fat short drum: a box inside the round as well, so its flat top is flat
           const b = makeBox(v3(x, (y0 + y1) / 2, z), v3(r * 0.7, (y1 - y0) / 2, r * 0.7));
           b.leaf = true;
           o.prims.push(b);
@@ -10502,582 +10492,525 @@
       Z = v3(0, 0, 1);
     const lamp = (name, at, col, pw, rg) => O(name, 'deco', { light: at, lightColor: col, lightPower: pw, lightRange: rg });
     const glowBox = (o, x0, x1, y0, y1, z0, z1, mat) => B(o, x0, x1, y0, y1, z0, z1, mat, { noCollide: true, glow: true });
-    const fans = []; // drawn turning by worldview.js: { c, n (axis), r, blades, rpm, stopped }
+    // neon round the top of an axis-aligned block, 5 cm off its faces
+    const rim = (o, x0, x1, y, z0, z1, mat) => {
+      const e = 0.03,
+        t = 0.12;
+      glowBox(o, x0 - e - t, x1 + e + t, y - 0.3, y, z0 - e - t, z0 - e, mat);
+      glowBox(o, x0 - e - t, x1 + e + t, y - 0.3, y, z1 + e, z1 + e + t, mat);
+      glowBox(o, x0 - e - t, x0 - e, y - 0.3, y, z0 - e, z1 + e, mat);
+      glowBox(o, x1 + e, x1 + e + t, y - 0.3, y, z0 - e, z1 + e, mat);
+    };
+    // a ring of pipe segments in the plane of the unit vectors u and w round c
+    const ringPipes = (o, c, u, w, r, tube, mat, N = 24, opts = NS) => {
+      for (let k = 0; k < N; k++) {
+        const a0 = (k / N) * Math.PI * 2,
+          a1 = ((k + 1) / N) * Math.PI * 2;
+        const p = a =>
+          v3(
+            c.x + (u.x * Math.cos(a) + w.x * Math.sin(a)) * r,
+            c.y + (u.y * Math.cos(a) + w.y * Math.sin(a)) * r,
+            c.z + (u.z * Math.cos(a) + w.z * Math.sin(a)) * r
+          );
+        pipe(o, p(a0), p(a1), tube, mat, opts);
+      }
+    };
+    const fans = []; // drawn turning by worldview.js: { c, n (axis), r, blades, rpm }
     const rings = []; // the core's turning rings: { c, r, tube, speed }
     let seed = 7177;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-    // ---------------------------------------------------------------- the chassis: floor, four walls, the lid
+    // ---------------------------------------------------------------- the grid sea: data pools glowing on the floor
     {
-      const wallX = (name, x, n, holes) => {
-        const w = O(name, 'wall', { wallNormal: n, tall: LID });
-        let z = CZ0;
-        for (const h of holes || []) {
-          B(w, x - 0.6, x + 0.6, 0, LID, z, h.z0, 'mfChassis', NS);
-          B(w, x - 0.6, x + 0.6, 0, h.y0, h.z0, h.z1, 'mfChassis', NS);
-          B(w, x - 0.6, x + 0.6, h.y1, LID, h.z0, h.z1, 'mfChassis', NS);
-          z = h.z1;
-        }
-        B(w, x - 0.6, x + 0.6, 0, LID, z, CZ1, 'mfChassis', NS);
-      };
-      wallX('West Chassis Wall', CX0, X);
-      // the east wall carries the three cooling fans (square openings, the round fans drawn in them) and the maintenance hatch
-      wallX('East Chassis Wall', CX1, v3(-1, 0, 0), [
-        { z0: -62, z1: -54, y0: 2, y1: 8 }, // the hatch back from the maintenance tunnel
-        { z0: -46, z1: -24, y0: 9, y1: 31 },
-        { z0: -11, z1: 11, y0: 9, y1: 31 },
-        { z0: 24, z1: 46, y0: 9, y1: 31 }
-      ]);
-      const n1 = O('North Chassis Wall', 'wall', { wallNormal: Z, tall: LID });
-      B(n1, CX0, CX1, 0, LID, CZ0 - 0.6, CZ0 + 0.6, 'mfChassis', NS);
-      const s1 = O('South Chassis Wall', 'wall', { wallNormal: v3(0, 0, -1), tall: LID });
-      B(s1, CX0, CX1, 0, LID, CZ1 - 0.6, CZ1 + 0.6, 'mfChassis', NS);
-      const lid = O('Chassis Lid', 'deco');
-      B(lid, CX0, CX1 + 10, LID, LID + 1.2, CZ0, CZ1, 'mfLid', { noSurvey: true, noShadow: true });
-      // the lid's ribs and its light panels (the "sky" of the machine)
-      for (let x = -100; x <= 100; x += 20)
-        B(lid, x - 0.5, x + 0.5, LID - 1.2, LID, CZ0, CZ1, 'mfChassisDark', { noCollide: true, noShadow: true });
-      for (let x = -90; x <= 90; x += 40)
-        for (let z = -70; z <= 70; z += 35) glowBox(lid, x - 5, x + 5, LID - 0.1, LID, z - 1.2, z + 1.2, 'mfPanelLight');
+      const sea = O('Data Pools', 'deco');
+      for (const [x, z, w, d] of [
+        [-20, -40, 10, 6],
+        [22, 30, 8, 8],
+        [-30, 22, 6, 12],
+        [96, -60, 12, 8],
+        [-96, 60, 10, 10],
+        [60, 70, 14, 6]
+      ])
+        glowBox(sea, x - w / 2, x + w / 2, 0.01, 0.04, z - d / 2, z + d / 2, 'mfNeonViolet');
     }
 
-    // ---------------------------------------------------------------- A: the motherboard, raised on standoffs
-    // tiled round its holes (vias down into the crawlspace)
-    const holes = [
-      { x0: -6, x1: 2, z0: 22, z1: 30, name: 'Via Shaft South' },
-      { x0: -62, x1: -54, z0: -10, z1: -2, name: 'Via Shaft West' },
-      { x0: -46, x1: -38, z0: -66, z1: -58, name: 'Behind the Cooler' },
-      { x0: 42, x1: 50, z0: -10, z1: -2, name: 'Via Shaft East' },
-      { x0: -46, x1: -38, z0: 30, z1: 38, name: 'Via Shaft Power' }
+    // ---------------------------------------------------------------- H: the Data Core, the middle of everything
+    {
+      const c = O('Data Core', 'building', { tall: 62 });
+      Cyl(c, CORE.x, CORE.z, 0, 58, 6, 'mfCoreShell', { fill: true });
+      // the crown: a cone of shell and a glowing tip
+      c.vis.push({ shape: 'pipe', a: v3(CORE.x, 58, CORE.z), b: v3(CORE.x, 64, CORE.z), r: 6, mat: 'mfCoreShell', cone: true });
+      c.prims.push(Object.assign(makeCapsule(v3(CORE.x, 58, CORE.z), v3(CORE.x, 60.5, CORE.z), 2.4), { leaf: true }));
+      // glowing slits all the way up
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2,
+          x = CORE.x + Math.cos(a) * 6.02,
+          z = CORE.z + Math.sin(a) * 6.02;
+        Bc(c, x, 29, z, 0.06, 27, 0.35, 'mfCoreGlow', -a, 0, 0, { noCollide: true, glow: true });
+      }
+      // a plinth
+      Cyl(c, CORE.x, CORE.z, 0, 1.2, 11, 'mfSteelDark', { fill: true });
+      // three rings round it on spokes, turning about the core's axis (drawn turning; their colliders do not change)
+      for (const [y, r, n] of [
+        [16, 14, 6],
+        [30, 19, 8],
+        [44, 12, 5]
+      ]) {
+        const ro = O(`Core Ring ${y} m`, 'overunder', { round: { c: v3(CORE.x, 0, CORE.z), r, under: y - 0.7, over: y + 0.7 } });
+        ringPipes(ro, v3(CORE.x, y, CORE.z), X, Z, r, 0.7, 'mfRing', 32, { noDraw: true, noSurvey: true });
+        rings.push({ c: v3(CORE.x, y, CORE.z), r, tube: 0.7, speed: 0.25 * (n % 2 ? 1 : -1) });
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2 + 0.2;
+          pipe(
+            ro,
+            v3(CORE.x + Math.cos(a) * 5.8, y, CORE.z + Math.sin(a) * 5.8),
+            v3(CORE.x + Math.cos(a) * (r - 0.7), y, CORE.z + Math.sin(a) * (r - 0.7)),
+            0.3,
+            'mfSteel',
+            NS
+          );
+        }
+      }
+      lamp('Core Light', v3(0, 8, 14), 0x4ff0ff, 22, 40);
+      lamp('Core Light', v3(0, 36, -24), 0xff2ad0, 22, 44);
+    }
+
+    // ---------------------------------------------------------------- the Packet Spiral: twelve floating hex gates climbing round the core
+    {
+      const R = 28,
+        HR = 4,
+        T = 0.28;
+      for (let k = 0; k < 12; k++) {
+        const th = ((15 + 30 * k) * Math.PI) / 180,
+          y = 6 + 3.8 * k,
+          c = v3(CORE.x + Math.cos(th) * R, y, CORE.z + Math.sin(th) * R),
+          rad = v3(Math.cos(th), 0, Math.sin(th)), // across the gate, level
+          tan = v3(-Math.sin(th), 0, Math.cos(th)); // the way through: round the core
+        const o = O(`Packet Gate ${k + 1}`, 'deco', FL);
+        for (let i = 0; i < 6; i++) {
+          const a0 = (i * Math.PI) / 3,
+            a1 = ((i + 1) * Math.PI) / 3,
+            p = a => v3(c.x + rad.x * Math.cos(a) * HR, c.y + Math.sin(a) * HR, c.z + rad.z * Math.cos(a) * HR);
+          pipe(o, p(a0), p(a1), T, 'mfSteelDark', NS);
+          pipe(o, p(a0), p(a1), T + 0.06, k % 2 ? 'mfNeonCyan' : 'mfNeonPink', { noCollide: true, glow: true });
+        }
+        GAP(`Through Packet Gate ${k + 1}`, c, tan, 2.2, 2.2, rad);
+      }
+    }
+
+    // ---------------------------------------------------------------- N: the Firewall, a 132 m wall of breaches
+    {
+      const z = -72,
+        t = 0.6,
+        x0 = -66,
+        x1 = 66,
+        H = 38;
+      const holes = [
+        { x0: -48, x1: -42, y0: 4, y1: 10, name: 'Firewall Breach West' },
+        { x0: -60, x1: -56, y0: 26, y1: 30, name: 'Firewall Breach High West' },
+        { x0: -22, x1: -14, y0: 18, y1: 26, name: 'Firewall Breach' },
+        { x0: -4, x1: 6, y0: 0, y1: 10, name: 'Firewall Gate' },
+        { x0: 16, x1: 20, y0: 28, y1: 32, name: 'Firewall Breach High' },
+        { x0: 36, x1: 44, y0: 8, y1: 16, name: 'Firewall Breach East' },
+        { x0: 54.85, x1: 55.15, y0: 4, y1: 12, name: 'Firewall Slot' }
+      ];
+      const w = O('Firewall', 'wall', { wallNormal: Z, tall: H });
+      // tile the wall round its holes: between every pair of hole edges, the stretches of wall not in a hole
+      const xs = [...new Set([x0, x1, ...holes.flatMap(h => [h.x0, h.x1])])].sort((a, b) => a - b);
+      for (let i = 0; i + 1 < xs.length; i++) {
+        const a = xs[i],
+          b = xs[i + 1],
+          inn = holes.filter(h => h.x0 <= a && h.x1 >= b).sort((p, q) => p.y0 - q.y0);
+        let y = 0;
+        for (const h of inn) {
+          if (h.y0 > y) B(w, a, b, y, h.y0, z - t, z + t, 'mfFirewall', NS);
+          y = h.y1;
+        }
+        if (y < H) B(w, a, b, y, H, z - t, z + t, 'mfFirewall', NS);
+      }
+      const ne = O('Firewall Neon', 'deco', FL);
+      glowBox(ne, x0, x1, H, H + 0.25, z - t - 0.05, z + t + 0.05, 'mfNeonPink');
+      for (const h of holes) {
+        const e = 0.06;
+        if (h.x1 - h.x0 > 1) {
+          glowBox(ne, h.x0 - 0.2, h.x1 + 0.2, h.y1, h.y1 + 0.2, z + t, z + t + e, 'mfNeonCyan');
+          if (h.y0 > 0) glowBox(ne, h.x0 - 0.2, h.x1 + 0.2, h.y0 - 0.2, h.y0, z + t, z + t + e, 'mfNeonCyan');
+          glowBox(ne, h.x0 - 0.2, h.x0, h.y0, h.y1, z + t, z + t + e, 'mfNeonCyan');
+          glowBox(ne, h.x1, h.x1 + 0.2, h.y0, h.y1, z + t, z + t + e, 'mfNeonCyan');
+        } else {
+          glowBox(ne, h.x0 - 0.12, h.x0 - 0.02, h.y0, h.y1, z + t, z + t + e, 'mfNeonGreen');
+          glowBox(ne, h.x1 + 0.02, h.x1 + 0.12, h.y0, h.y1, z + t, z + t + e, 'mfNeonGreen');
+        }
+        const hw = (h.x1 - h.x0) / 2 - (h.x1 - h.x0 > 1 ? 0.15 : 0.05),
+          hh = (h.y1 - h.y0) / 2 - 0.15;
+        GAP('Through the ' + h.name, v3((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, z), Z, hw, hh, X);
+      }
+      // turbines set in its south face behind solid guards
+      for (const [fx, fy] of [
+        [-34, 22],
+        [28, 18],
+        [52, 28]
+      ]) {
+        const f = O('Firewall Turbine', 'deco');
+        const r = 5.5;
+        B(f, fx - r - 0.4, fx + r + 0.4, fy - r - 0.4, fy + r + 0.4, z + t, z + t + 0.5, 'mfFanHousing', NS);
+        B(f, fx - r, fx + r, fy - r, fy + r, z + t + 0.5, z + t + 1.3, 'mfGrate', { noDraw: true, noSurvey: true });
+        fans.push({ c: v3(fx, fy, z + t + 0.75), n: Z, r, blades: 7, rpm: 70, guard: true });
+      }
+      lamp('Firewall Light', v3(-30, 12, -64), 0xff2a60, 20, 40);
+      lamp('Firewall Light', v3(30, 12, -64), 0xff2a60, 20, 40);
+    }
+
+    // ---------------------------------------------------------------- E: Data City, server-stack towers with canyons and skybridges
+    const towers = [];
+    {
+      const HS = [
+        [34, 22, 46, 18, 28],
+        [52, 0, 38, 24, 56],
+        [26, 44, 0, 30, 20],
+        [40, 18, 32, 0, 36]
+      ]; // per column x (rows z), 0 = a floating block
+      const xs = [44, 60, 76, 92],
+        zs = [-34, -18, -2, 14, 30],
+        hw = 4;
+      xs.forEach((x, i) =>
+        zs.forEach((z, j) => {
+          const h = HS[i][j];
+          if (h) {
+            const o = O('Server Stack', 'building', { tall: h });
+            B(o, x - hw, x + hw, 0, h, z - hw, z + hw, 'mfRack', NS);
+            B(o, x - hw - 0.3, x + hw + 0.3, h, h + 0.4, z - hw - 0.3, z + hw + 0.3, 'mfSteelDark', NS);
+            rim(o, x - hw - 0.3, x + hw + 0.3, h + 0.4, z - hw - 0.3, z + hw + 0.3, (i + j) % 2 ? 'mfNeonCyan' : 'mfNeonPink');
+            towers.push({ x, z, h });
+          } else {
+            // a floating block: a server module hung in the air, a gap under it each way
+            const y0 = 9,
+              y1 = 22,
+              o = O('Floating Block', 'deco', FL);
+            B(o, x - hw, x + hw, y0, y1, z - hw, z + hw, 'mfRack', NS);
+            rim(o, x - hw, x + hw, y1, z - hw, z + hw, 'mfNeonViolet');
+            glowBox(o, x - hw, x + hw, y0 - 0.12, y0 - 0.04, z - hw, z + hw, 'mfNeonViolet');
+            GAP('Under the Floating Block', v3(x, y0 / 2, z), X, hw - 0.3, y0 / 2 - 0.3, Z);
+            towers.push({ x, z, h: 0, y0, y1 });
+          }
+        })
+      );
+      // skybridges between towers (and floating blocks): over/unders across the canyon
+      const T = (x, z) => towers.find(t => t.x === x && t.z === z);
+      const top = t => (t.h ? t.h : t.y1);
+      const bot = t => (t.h ? 0 : t.y0);
+      const bridge = (a, b, y) => {
+        const o = O('Skybridge', 'overunder');
+        if (a.z === b.z) {
+          const x0 = a.x + hw,
+            x1 = b.x - hw;
+          B(o, x0, x1, y - 0.5, y + 0.5, a.z - 1.5, a.z + 1.5, 'mfSteelDark', NS);
+          glowBox(o, x0, x1, y - 0.6, y - 0.53, a.z - 0.25, a.z + 0.25, 'mfPulseX');
+          o.obstacle = { a: v3(x0, 0, a.z), b: v3(x1, 0, a.z), under: y - 0.5, over: y + 0.5 };
+        } else {
+          const z0 = a.z + hw,
+            z1 = b.z - hw;
+          B(o, a.x - 1.5, a.x + 1.5, y - 0.5, y + 0.5, z0, z1, 'mfSteelDark', NS);
+          glowBox(o, a.x - 0.25, a.x + 0.25, y - 0.6, y - 0.53, z0, z1, 'mfPulseZ');
+          o.obstacle = { a: v3(a.x, 0, z0), b: v3(a.x, 0, z1), under: y - 0.5, over: y + 0.5 };
+        }
+      };
+      for (const [ax, az, bx, bz, y] of [
+        [44, -34, 60, -34, 14],
+        [44, -2, 60, -2, 12],
+        [60, -34, 60, -18, 30],
+        [60, 14, 76, 14, 20],
+        [76, -18, 92, -18, 24],
+        [76, -34, 76, -18, 16],
+        [92, -2, 92, 14, 14],
+        [44, 14, 44, 30, 15],
+        [60, 30, 76, 30, 15],
+        [44, -18, 60, -18, 16]
+      ]) {
+        const a = T(ax, az),
+          b = T(bx, bz);
+        if (!a || !b || y + 1 > Math.min(top(a), top(b)) || y - 1 < Math.max(bot(a), bot(b))) continue;
+        bridge(a, b, y);
+      }
+      // two turbines on stack faces facing the canyon
+      for (const [x, z, y] of [
+        [60, -2, 30],
+        [76, 14, 24]
+      ]) {
+        const f = O('Stack Turbine', 'deco'),
+          r = 3.2,
+          fx = x - hw;
+        B(f, fx - 0.5, fx, y - r - 0.3, y + r + 0.3, z - r - 0.3, z + r + 0.3, 'mfFanHousing', NS);
+        B(f, fx - 1.2, fx - 0.5, y - r, y + r, z - r, z + r, 'mfGrate', { noDraw: true, noSurvey: true });
+        fans.push({ c: v3(fx - 0.75, y, z), n: X, r, blades: 7, rpm: 90, guard: true });
+      }
+      lamp('City Light', v3(52, 10, -10), 0x20e8ff, 20, 40);
+      lamp('City Light', v3(68, 14, 22), 0xff2ad0, 20, 40);
+      lamp('City Light', v3(84, 18, -26), 0x9a4aff, 20, 40);
+    }
+
+    // ---------------------------------------------------------------- S: the Motherboard Plaza, raised over the Undercity
+    const PY = 13, // the deck's top
+      PB = 12, // its underside
+      PX0 = -44,
+      PX1 = 44,
+      PZ0 = 38,
+      PZ1 = 86;
+    const vias = [
+      { x0: -28, x1: -20, z0: 54, z1: 62, name: 'Via West' },
+      { x0: 12, x1: 20, z0: 70, z1: 78, name: 'Via East' },
+      { x0: -4, x1: 4, z0: 78, z1: 86, name: 'Via South' }
     ];
     {
-      const pb = O('Motherboard', 'deco');
+      const pb = O('Motherboard Plaza', 'deco');
       const CS = 8;
-      for (let z = BZ0; z < BZ1; z += CS) {
+      for (let z = PZ0; z < PZ1; z += CS) {
         let run = null;
-        for (let x = BX0; x <= BX1; x += CS) {
-          const hole = x < BX1 && holes.some(h => x >= h.x0 && x < h.x1 && z >= h.z0 && z < h.z1);
-          if (x < BX1 && !hole) {
+        for (let x = PX0; x <= PX1; x += CS) {
+          const hole = x < PX1 && vias.some(h => x >= h.x0 && x < h.x1 && z >= h.z0 && z < h.z1);
+          if (x < PX1 && !hole) {
             if (run == null) run = x;
           } else if (run != null) {
-            B(pb, run, x, BB, BT, z, z + CS, 'mfPcb', NS);
+            B(pb, run, x, PB, PY, z, z + CS, 'mfPcb', NS);
             run = null;
           }
         }
       }
-      // the board's edge trim (gold plated) and the hole rims
-      for (const h of holes) {
+      for (const h of vias) {
         const r = O(h.name + ' Rim', 'deco');
         for (const [x0, x1, z0, z1] of [
           [h.x0, h.x1, h.z0, h.z0 + 0.4],
           [h.x0, h.x1, h.z1 - 0.4, h.z1],
-          [h.x0, h.x0 + 0.4, h.z0, h.z1],
-          [h.x1 - 0.4, h.x1, h.z0, h.z1]
+          [h.x0, h.x0 + 0.4, h.z0 + 0.4, h.z1 - 0.4],
+          [h.x1 - 0.4, h.x1, h.z0 + 0.4, h.z1 - 0.4]
         ])
-          B(r, x0, x1, BT, BT + 0.06, z0, z1, 'mfGold', { noCollide: true, decal: 1 });
+          B(r, x0, x1, PY, PY + 0.06, z0, z1, 'mfGold', { noCollide: true, decal: 1 });
         GAP(
           'Down the ' + h.name,
-          v3((h.x0 + h.x1) / 2, BB + 0.4, (h.z0 + h.z1) / 2),
+          v3((h.x0 + h.x1) / 2, PB + 0.5, (h.z0 + h.z1) / 2),
           Y,
           (h.x1 - h.x0) / 2 - 0.2,
           (h.z1 - h.z0) / 2 - 0.2,
           X
         );
       }
-      // standoffs (brass), every 16 m: poles in the crawlspace
-      for (let x = BX0 + 8; x < BX1; x += 16)
-        for (let z = BZ0 + 8; z < BZ1; z += 16) {
-          if (holes.some(h => x > h.x0 - 1 && x < h.x1 + 1 && z > h.z0 - 1 && z < h.z1 + 1)) continue;
-          const s = O('Standoff', 'pole');
-          pipe(s, v3(x, 0, z), v3(x, BB, z), 0.55, 'mfBrass');
-          Cyl(s, x, z, BT, BT + 0.25, 0.9, 'mfSolder', { noCollide: true });
+      // the deck's edges are over/unders (loop round them, out over the Undercity)
+      const edge = (name, a, b) => O(name, 'overunder', { obstacle: { a, b, under: PB, over: PY } });
+      edge('Plaza Edge North', v3(PX0, 0, PZ0), v3(PX1, 0, PZ0));
+      edge('Plaza Edge South', v3(PX0, 0, PZ1), v3(PX1, 0, PZ1));
+      edge('Plaza Edge West', v3(PX0, 0, PZ0), v3(PX0, 0, PZ1));
+      edge('Plaza Edge East', v3(PX1, 0, PZ0), v3(PX1, 0, PZ1));
+      const ne = O('Plaza Neon', 'deco', FL);
+      glowBox(ne, PX0, PX1, PB - 0.15, PB - 0.05, PZ0 - 0.12, PZ0 - 0.04, 'mfNeonCyan');
+      glowBox(ne, PX0, PX1, PB - 0.15, PB - 0.05, PZ1 + 0.04, PZ1 + 0.12, 'mfNeonCyan');
+      glowBox(ne, PX0 - 0.12, PX0 - 0.04, PB - 0.15, PB - 0.05, PZ0, PZ1, 'mfNeonPink');
+      glowBox(ne, PX1 + 0.04, PX1 + 0.12, PB - 0.15, PB - 0.05, PZ0, PZ1, 'mfNeonPink');
+      // the Undercity: pillars (poles) holding the deck up, hanging lights
+      for (const x of [-38, -22, -6, 10, 26, 38])
+        for (const z of [44, 60, 76]) {
+          if (vias.some(h => x > h.x0 - 1 && x < h.x1 + 1 && z > h.z0 - 1 && z < h.z1 + 1)) continue;
+          const s = O('Undercity Pillar', 'pole');
+          pipe(s, v3(x, 0, z), v3(x, PB, z), 0.5, 'mfBrass');
+          Cyl(s, x, z, 0.02, 0.4, 1.1, 'mfSolder', { noCollide: true });
+          glowBox(s, x - 0.56, x + 0.56, 6, 6.3, z - 0.56, z + 0.56, (x + z) % 3 ? 'mfNeonViolet' : 'mfNeonCyan');
         }
-      // the crawlspace's own lights
-      lamp('Crawlspace Light', v3(-30, 1.2, 0), 0x46e0ff, 10, 26);
-      lamp('Crawlspace Light', v3(30, 1.2, 10), 0x46e0ff, 10, 26);
-    }
-    // traces: raised copper strips with a glowing data line on top (gPulseX / gPulseZ scroll in machineTick)
-    const trace = (x0, z0, x1, z1, w = 1.2) => {
-      const o = O('Circuit Trace', 'deco');
-      if (z0 === z1) {
-        B(o, Math.min(x0, x1), Math.max(x0, x1), BT, BT + 0.22, z0 - w / 2, z0 + w / 2, 'mfCopper', NS);
-        glowBox(o, Math.min(x0, x1), Math.max(x0, x1), BT + 0.22, BT + 0.25, z0 - w * 0.15, z0 + w * 0.15, 'mfPulseX');
-      } else {
-        B(o, x0 - w / 2, x0 + w / 2, BT, BT + 0.22, Math.min(z0, z1), Math.max(z0, z1), 'mfCopper', NS);
-        glowBox(o, x0 - w * 0.15, x0 + w * 0.15, BT + 0.22, BT + 0.25, Math.min(z0, z1), Math.max(z0, z1), 'mfPulseZ');
-      }
-    };
-    // a bus of traces from the core out to each region
-    for (const dz of [-3, 0, 3]) trace(-26, -8 + dz, -74, -8 + dz);
-    for (const dx of [-3, 0, 3]) trace(dx + 10, 14, dx + 10, 44);
-    for (const dz of [-2, 2]) trace(22, -12 + dz, 56, -12 + dz);
-    for (const dx of [-2, 2]) trace(-14 + dx, -26, -14 + dx, -50);
-    trace(-30, 18, -70, 18);
-    trace(-70, 18, -70, 40);
-    // two elevated trace highways on pillars: over/unders
-    const highway = (name, x0, z0, x1, z1, y) => {
-      const o = O(name, 'overunder');
-      const L = Math.hypot(x1 - x0, z1 - z0),
-        ux = (x1 - x0) / L,
-        uz = (z1 - z0) / L,
-        ry = Math.atan2(-uz, ux);
-      Bc(o, (x0 + x1) / 2, y, (z0 + z1) / 2, L / 2, 0.3, 1.4, 'mfPcbDark', ry);
-      Bc(o, (x0 + x1) / 2, y + 0.33, (z0 + z1) / 2, L / 2, 0.03, 0.35, 'mfPulseX', ry, 0, 0, { noCollide: true, glow: true });
-      for (let s = 4; s < L - 2; s += 12) {
-        const px = x0 + ux * s,
-          pz = z0 + uz * s;
-        Cyl(o, px, pz, BT, y - 0.3, 0.45, 'mfSolder');
-      }
-      o.obstacle = { a: v3(x0 - uz * 1.4, 0, z0 + ux * 1.4), b: v3(x0 + uz * 1.4, 0, z0 - ux * 1.4), under: y - 0.3, over: y + 0.3 };
-      // the over/under line runs across the highway at its middle
-      const mx = (x0 + x1) / 2,
-        mz = (z0 + z1) / 2;
-      o.obstacle = { a: v3(mx - uz * 1.4, 0, mz + ux * 1.4), b: v3(mx + uz * 1.4, 0, mz - ux * 1.4), under: y - 0.3, over: y + 0.3 };
-    };
-    highway('Trace Highway North', -20, -30, 20, -30, 9);
-    highway('Trace Highway South', -30, 12, 30, 12, 7.5);
-    // capacitors: clusters of cans with a cross on top
-    const cap = (x, z, r, h, mat) => {
-      const o = O('Capacitor', 'deco');
-      Cyl(o, x, z, BT, BT + h, r, mat, { fill: true });
-      B(o, x - r * 0.9, x + r * 0.9, BT + h, BT + h + 0.04, z - 0.08, z + 0.08, 'mfSolder', { noCollide: true });
-      B(o, x - 0.08, x + 0.08, BT + h, BT + h + 0.04, z - r * 0.9, z + r * 0.9, 'mfSolder', { noCollide: true });
-    };
-    for (const [x, z] of [
-      [-26, 24],
-      [-22, 30],
-      [-18, 24],
-      [-30, 32],
-      [16, 26],
-      [22, 30],
-      [26, 24],
-      [-30, -22],
-      [-24, -26],
-      [20, -26],
-      [26, -30],
-      [-60, 4],
-      [-66, 10],
-      [36, 6],
-      [40, 14]
-    ])
-      cap(x, z, 1.4 + rnd() * 0.8, 4 + rnd() * 3.5, rnd() < 0.5 ? 'mfCapBlue' : 'mfCapBlack');
-    // ICs on their leads: a low gap under every one (the Surveyor finds it)
-    const ic = (x, z, w, d, name) => {
-      const o = O(name, 'deco');
-      B(o, x - w, x + w, BT + 1.0, BT + 2.2, z - d, z + d, 'mfChip');
-      for (let i = -w + 0.8; i < w - 0.4; i += 1.6)
-        for (const s of [-1, 1])
-          B(o, x + i - 0.2, x + i + 0.2, BT, BT + 1.1, z + s * (d + 0.15) - 0.15, z + s * (d + 0.15) + 0.15, 'mfSolder', NS);
-      glowBox(o, x - w + 0.6, x - w + 1.0, BT + 2.2, BT + 2.24, z - d + 0.6, z - d + 1.0, 'mfLedAmber');
-    };
-    ic(-10, 32, 4, 3, 'Chipset');
-    ic(30, -2, 3, 2.5, 'Controller Chip');
-    ic(-40, 6, 3.5, 3, 'BIOS Chip');
-    ic(8, -38, 3, 3, 'Clock Chip');
-    // the chipset's heatsink: a block of fins
-    {
-      const o = O('Chipset Heatsink', 'deco');
-      for (let x = -13.5; x <= -6.5; x += 1.4) B(o, x - 0.12, x + 0.12, BT + 2.2, BT + 5.2, 29.5, 34.5, 'mfAlu', NS);
-    }
-    // the GPU: an expansion card standing on edge, south of the plains, lifted clear of the board either side of its slot
-    {
-      const o = O('Graphics Card', 'wall', { wallNormal: v3(0, 0, -1), tall: 20 });
-      B(o, -46, 14, 5.2, 20, 38, 39.2, 'mfPcbDark', NS); // the card
-      B(o, -46, 14, 5.2, 20, 39.2, 42.4, 'mfShroud', NS); // its shroud, facing south
-      B(o, -22, -8, BT, 5.2, 37.6, 39.6, 'mfBlack', NS); // the slot, only under the middle: gaps either side
-      glowBox(o, -46, 14, 19.4, 19.6, 42.4, 42.5, 'mfStripCyan');
-      B(o, 14, 15, 3, 22, 36.5, 43, 'mfSteel', NS); // the bracket
-      for (const fx of [-34, -2]) fans.push({ c: v3(fx, 12.6, 42.5), n: Z, r: 6.4, blades: 9, rpm: 60 });
-      for (const fx of [-34, -2]) {
-        // the guard over each fan: solid, see-through bars drawn
-        const g = makeBox(v3(fx, 12.6, 42.7), v3(6.8, 6.8, 0.1));
-        g.leaf = true;
-        o.prims.push(g);
-      }
-      GAP('Under the Graphics Card West', v3(-34, 4.1, 39), Z, 11.8, 1.0, X);
-      GAP('Under the Graphics Card East', v3(3, 4.2, 39), Z, 10.3, 0.85, X);
-    }
-    // the 24-pin power connector on the west edge
-    {
-      const o = O('Power Connector', 'deco');
-      B(o, -78, -72, BT, BT + 5, 0, 14, 'mfBlack', NS);
-      for (let z = 1; z < 14; z += 2)
-        for (const x of [-76.5, -73.5])
-          B(o, x - 0.6, x + 0.6, BT + 5, BT + 5.05, z - 0.6, z + 0.6, 'mfGold', { noCollide: true, decal: 1 });
-    }
-
-    // ---------------------------------------------------------------- H: the data core
-    {
-      const o = O('Data Core', 'building', { wallNormal: v3(0, 0, 1), tall: 52 });
-      const cx = CORE.x,
-        cz = CORE.z;
-      Cyl(o, cx, cz, BT, BT + 4, 11, 'mfChassisDark', { fill: true }); // the plinth
-      Cyl(o, cx, cz, BT + 4, 52, 6.5, 'mfCoreShell', { fill: true });
-      for (let y = BT + 8; y < 50; y += 6) Cyl(o, cx, cz, y, y + 0.6, 6.7, 'mfCoreGlow', { noCollide: true, glow: true });
-      Cyl(o, cx, cz, 52, 56, 4, 'mfCoreGlow', { noCollide: true, glow: true });
-      Cyl(o, cx, cz, 56, LID, 2.2, 'mfChassisDark');
-      lamp('Data Core Light', v3(cx, 30, cz + 14), 0x5ae6ff, 40, 70);
-      lamp('Data Core Light', v3(cx, 12, cz - 14), 0x5ae6ff, 26, 50);
-      // eight pylons round it to the lid, a ring beam at the top
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + Math.PI / 8,
-          px = cx + Math.cos(a) * 24,
-          pz = cz + Math.sin(a) * 24;
-        const p = O('Core Pylon', 'building', { wallNormal: v3(-Math.cos(a), 0, -Math.sin(a)), tall: LID });
-        Bc(p, px, (BT + LID) / 2, pz, 1.4, (LID - BT) / 2, 1.4, 'mfSteelDark', -a, 0, 0, NS);
-        Bc(p, px - Math.cos(a) * 1.45, 26, pz - Math.sin(a) * 1.45, 0.05, 20, 0.35, 'mfStripCyan', -a, 0, 0, {
-          noCollide: true,
-          glow: true
-        });
-      }
-      // three rings round the core on spokes, turning about the core's axis (drawn turning; their colliders do not change)
-      for (const [y, r, n] of [
-        [16, 13, 6],
-        [28, 16, 8],
-        [40, 11, 5]
-      ]) {
-        const ro = O(`Core Ring ${y} m`, 'overunder', { round: { c: v3(cx, 0, cz), r, under: y - 0.7, over: y + 0.7 } });
-        const N = 32;
-        for (let k = 0; k < N; k++) {
-          const a0 = (k / N) * Math.PI * 2,
-            a1 = ((k + 1) / N) * Math.PI * 2;
-          pipe(
-            ro,
-            v3(cx + Math.cos(a0) * r, y, cz + Math.sin(a0) * r),
-            v3(cx + Math.cos(a1) * r, y, cz + Math.sin(a1) * r),
-            0.7,
-            'mfRing',
-            {
-              noDraw: true,
-              noSurvey: true
-            }
-          );
-        }
-        rings.push({ c: v3(cx, y, cz), r, tube: 0.7, speed: 0.25 * (n % 2 ? 1 : -1) });
-        for (let k = 0; k < n; k++) {
-          const a = (k / n) * Math.PI * 2;
-          pipe(
-            ro,
-            v3(cx + Math.cos(a) * 6.5, y, cz + Math.sin(a) * 6.5),
-            v3(cx + Math.cos(a) * (r - 0.7), y, cz + Math.sin(a) * (r - 0.7)),
-            0.35,
-            'mfSteel',
-            NS
-          );
-        }
-      }
-      // the overlook: a service platform high on the north-east pylon
-      const ov = O('Core Overlook', 'deco');
-      const a = -Math.PI / 4 + Math.PI / 8,
-        px = cx + Math.cos(a) * 27,
-        pz = cz + Math.sin(a) * 27;
-      Bc(ov, px, 44, pz, 3, 0.2, 3, 'mfGrate', -a);
-      for (const s of [-1, 1]) Bc(ov, px, 45, pz, 3, 0.05, 0.05, 'mfAmberRail', -a, 0, 0, { noCollide: true, glow: true });
-      lamp('Overlook Light', v3(px, 46, pz), 0xffb347, 6, 12);
-    }
-
-    // ---------------------------------------------------------------- B: the processor core
-    {
-      const cx = -44,
-        cz = -38;
-      const s = O('CPU Socket', 'deco');
-      for (const [x0, x1, z0, z1] of [
-        [cx - 19, cx + 19, cz - 19, cz - 16],
-        [cx - 19, cx + 19, cz + 16, cz + 19],
-        [cx - 19, cx - 16, cz - 16, cz + 16],
-        [cx + 16, cx + 19, cz - 16, cz + 16]
-      ])
-        B(s, x0, x1, BT, BT + 1.4, z0, z1, 'mfBlack', NS);
-      B(s, cx - 16, cx + 16, BT, BT + 0.05, cz - 16, cz + 16, 'mfPins', { noCollide: true, decal: 1 });
-      // the retention lever: an arm along the east side, raised on its hinge: an over/under
-      const lv = O('Retention Lever', 'overunder');
-      pipe(lv, v3(cx + 21, BT + 3.5, cz - 18), v3(cx + 21, BT + 3.5, cz + 14), 0.45, 'mfSteel');
-      pipe(lv, v3(cx + 21, BT + 3.5, cz + 14), v3(cx + 25, BT + 3.5, cz + 14), 0.45, 'mfSteel');
-      Cyl(lv, cx + 21, cz - 18, BT, BT + 3.5, 0.7, 'mfSteel');
-      lv.obstacle = { a: v3(cx + 19.5, 0, cz), b: v3(cx + 22.5, 0, cz), under: BT + 3.05, over: BT + 3.95 };
-      // the package and its heat spreader
-      const pk = O('CPU Package', 'deco');
-      B(pk, cx - 15, cx + 15, BT, BT + 1.2, cz - 15, cz + 15, 'mfPcb', NS);
-      B(pk, cx - 13, cx + 13, BT + 1.2, BT + 3, cz - 13, cz + 13, 'mfIhs', NS);
-      // the cooler: copper base, heat pipes, a tower of fins with slots to fly through, a fan on its west face
-      const co = O('CPU Cooler', 'deco');
-      B(co, cx - 9, cx + 9, BT + 3, BT + 5, cz - 9, cz + 9, 'mfCopper', NS);
-      const fy0 = 14,
-        fy1 = 40,
-        step = 2.0;
-      const fins = O('Heatsink Fins', 'deco');
-      for (let y = fy0; y <= fy1; y += step) B(fins, cx - 14, cx + 14, y - 0.09, y + 0.09, cz - 10, cz + 10, 'mfAlu', NS);
-      for (let y = fy0 + step / 2; y < fy1 - 4; y += step * 3) GAP('Between the Heatsink Fins', v3(cx, y, cz), X, 9.5, step / 2 - 0.2, Z);
-      // heat pipes: U-shapes from the base up into the fins
-      for (const dz of [-6, -2, 2, 6]) {
-        const hp = O('Heat Pipe', 'overunder');
-        pipe(hp, v3(cx - 6, BT + 5, cz + dz), v3(cx - 12, 12, cz + dz), 0.55, 'mfCopper');
-        pipe(hp, v3(cx - 12, 12, cz + dz), v3(cx - 12, fy1 + 0.5, cz + dz), 0.55, 'mfCopper');
-        pipe(hp, v3(cx + 6, BT + 5, cz + dz), v3(cx + 12, 12, cz + dz), 0.55, 'mfCopper');
-        pipe(hp, v3(cx + 12, 12, cz + dz), v3(cx + 12, fy1 + 0.5, cz + dz), 0.55, 'mfCopper');
-      }
-      // the fan on the west face (guarded) and the mounting bracket arch over it
-      fans.push({ c: v3(cx - 15.2, (fy0 + fy1) / 2, cz), n: X, r: 11, blades: 7, rpm: 45 });
-      const fg = makeBox(v3(cx - 16, (fy0 + fy1) / 2, cz), v3(0.15, 13, 12));
-      fg.leaf = true;
-      co.prims.push(fg);
-      B(co, cx - 16.6, cx - 15.0, BT + 1.4, fy1 + 2, cz - 12.5, cz - 11.5, 'mfBlack', NS);
-      B(co, cx - 16.6, cx - 15.0, BT + 1.4, fy1 + 2, cz + 11.5, cz + 12.5, 'mfBlack', NS);
-      // the back plate (north): a 1.4 m slot between it and the fins, open at the top and bottom: the maintenance passage
-      B(co, cx - 14, cx + 14, fy0 - 1, fy1 + 1, cz - 12.2, cz - 11.4, 'mfSteelDark', NS);
-      GAP('Behind the Cooler', v3(cx, fy1 + 0.5, cz - 10.7), Y, 12, 0.5, X);
-      lamp('Processor Light', v3(cx + 18, 26, cz + 14), 0xffa040, 30, 46);
-    }
-
-    // ---------------------------------------------------------------- C: the memory forest
-    {
-      const dimm = (x, z0, z1, h, mat, name) => {
-        const o = O(name, 'wall', { wallNormal: X, tall: BT + 1.2 + h });
-        B(o, x - 0.9, x + 0.9, BT, BT + 1.2, z0 - 1, z1 + 1, 'mfBlack', NS); // the slot
-        B(o, x - 0.25, x + 0.25, BT + 1.2, BT + 1.2 + h, z0, z1, 'mfPcb', NS);
-        for (let z = z0 + 1.5; z < z1 - 2; z += 3.6)
-          for (const s of [-1, 1]) B(o, x + s * 0.4 - 0.15, x + s * 0.4 + 0.15, BT + 3, BT + 6.2, z, z + 2.8, 'mfChip');
-        // a heat spreader with a light bar on top
-        for (const s of [-1, 1]) B(o, x + s * 0.65 - 0.1, x + s * 0.65 + 0.1, BT + 7, BT + 1.2 + h, z0 + 0.5, z1 - 0.5, mat, NS);
-        glowBox(o, x - 0.6, x + 0.6, BT + 1.2 + h, BT + 1.5 + h, z0 + 1, z1 - 1, 'mfRgbBar');
-        for (const zz of [z0 - 1, z1 + 1]) B(o, x - 0.6, x + 0.6, BT + 1.2, BT + 3.6, zz - 0.4, zz + 0.4, 'mfLatch', NS);
-      };
-      let k = 0;
-      for (const x of [18, 22.5, 27, 31.5]) dimm(x, -60, -28, 11 + (k++ % 2) * 2, 'mfAnodRed', 'Memory Module');
-      for (const x of [40, 44.5, 49, 53.5]) dimm(x, -60, -28, 13 - (k++ % 2) * 2, 'mfAnodBlue', 'Memory Module');
-      // the RAM fan bracket over the east bank: an over/under
-      const fb = O('RAM Fan Bracket', 'overunder');
-      B(fb, 38, 56, 22, 23, -46, -42, 'mfSteelDark');
-      for (const x of [38.5, 55.5]) B(fb, x - 0.5, x + 0.5, BT, 22, -45, -43, 'mfSteelDark', NS);
-      fb.obstacle = { a: v3(47, 0, -46.5), b: v3(47, 0, -41.5), under: 22, over: 23 };
-      lamp('Memory Light', v3(36, 22, -44), 0xd060ff, 26, 40);
-    }
-
-    // ---------------------------------------------------------------- D: the cooling complex (east of the board, on the chassis floor)
-    {
-      // the radiator: vertical fins with slots to fly through, headers on top and bottom
-      const rd = O('Radiator', 'deco');
-      for (let z = -60; z <= -20; z += 1.8) B(rd, 72, 82, 3, 30, z - 0.08, z + 0.08, 'mfAlu', NS);
-      B(rd, 71, 83, 0, 3, -61, -19, 'mfSteelDark', NS);
-      B(rd, 71, 83, 30, 33, -61, -19, 'mfSteelDark', NS);
-      GAP('Through the Radiator', v3(77, 16, -40), X, 1.4, 12, Z);
-      // three fans in the east wall, behind guards; the south one is stopped for maintenance and open between its blades
-      for (const [z, stopped] of [
-        [-35, false],
-        [0, false],
-        [35, true]
-      ]) {
-        const f = O(stopped ? 'Maintenance Fan' : 'Exhaust Fan', 'deco');
-        const c = v3(CX1 - 1.5, 20, z);
-        // the housing: a square frame proud of the wall
-        B(f, CX1 - 3, CX1 - 0.6, 7, 9, z - 13, z + 13, 'mfFanHousing', NS);
-        B(f, CX1 - 3, CX1 - 0.6, 31, 33, z - 13, z + 13, 'mfFanHousing', NS);
-        B(f, CX1 - 3, CX1 - 0.6, 9, 31, z - 13, z - 11, 'mfFanHousing', NS);
-        B(f, CX1 - 3, CX1 - 0.6, 9, 31, z + 11, z + 13, 'mfFanHousing', NS);
-        pipe(f, v3(CX1 - 2.6, 20, z), v3(CX1 - 0.6, 20, z), 2.2, 'mfBlack', { noCollide: true });
-        B(f, CX1 - 0.9, CX1 - 0.6, 21, 31, z - 0.25, z + 0.25, 'mfFanHousing', NS); // the motor's strut up to the housing
-        if (!stopped) {
-          const g = makeBox(v3(CX1 - 3.2, 20, z), v3(0.1, 11, 11));
-          g.leaf = true;
-          f.prims.push(g);
-          fans.push({ c, n: X, r: 10.5, blades: 7, rpm: 70, guard: true });
+      lamp('Undercity Light', v3(-20, 6, 50), 0x46e0ff, 14, 28);
+      lamp('Undercity Light', v3(20, 6, 66), 0xff2ad0, 14, 28);
+      lamp('Undercity Light', v3(-12, 6, 80), 0x9a4aff, 14, 28);
+      // traces with pulses on the deck
+      const trace = (x0, z0, x1, z1, w = 1.2) => {
+        const o = O('Circuit Trace', 'deco');
+        if (z0 === z1) {
+          B(o, Math.min(x0, x1), Math.max(x0, x1), PY, PY + 0.22, z0 - w / 2, z0 + w / 2, 'mfCopper', NS);
+          glowBox(o, Math.min(x0, x1), Math.max(x0, x1), PY + 0.22, PY + 0.25, z0 - w * 0.15, z0 + w * 0.15, 'mfPulseX');
         } else {
-          // the stopped fan: five blades as solid boards, the gaps between them flown through to the tunnel behind
-          const hub = makeCapsule(v3(CX1 - 2.4, 20, z), v3(CX1 - 0.8, 20, z), 2.2);
-          hub.leaf = true;
-          f.prims.push(hub);
-          for (let i = 0; i < 5; i++) {
-            const a = (i / 5) * Math.PI * 2 + 0.3;
-            const bc = v3(CX1 - 1.6, 20 + Math.sin(a) * 6.3, z + Math.cos(a) * 6.3);
-            Bc(f, bc.x, bc.y, bc.z, 0.12, 4.2, 1.1, 'mfFanBlade', 0, -a - Math.PI / 2, 0.2);
-          }
-          fans.push({ c, n: X, r: 10.5, blades: 0, rpm: 0, stopped: true });
-          for (let i = 0; i < 5; i++) {
-            const a = (i / 5) * Math.PI * 2 + 0.3 + Math.PI / 5;
-            GAP('Through the Maintenance Fan', v3(CX1 - 1.6, 20 + Math.sin(a) * 7, z + Math.cos(a) * 7), X, 1.5, 1.5, Z);
-          }
-          const sign = O('Maintenance Sign', 'deco');
-          glowBox(sign, CX1 - 3.2, CX1 - 3.0, 33, 34.2, z - 6, z + 6, 'mfHazard');
-        }
-      }
-      // the maintenance tunnel behind the east wall: from the stopped fan north to a hatch back in
-      const tn = O('Maintenance Tunnel', 'wall', { wallNormal: v3(-1, 0, 0), tall: 34 });
-      B(tn, CX1 + 7, CX1 + 8, 0, 34, -64, 48, 'mfChassisDark', NS); // outer wall
-      B(tn, CX1, CX1 + 8, 33, 34, -64, 48, 'mfChassisDark', NS); // roof
-      B(tn, CX1, CX1 + 8, 0, 0.3, -64, 48, 'mfGrate', NS); // floor
-      B(tn, CX1, CX1 + 8, 0, 34, 47, 48, 'mfChassisDark', NS); // ends
-      B(tn, CX1, CX1 + 8, 0, 34, -64, -63, 'mfChassisDark', NS);
-      for (let z = -50; z < 44; z += 30) lamp('Tunnel Light', v3(CX1 + 4, 30, z), 0x7ab8ff, 6, 14);
-      GAP('Out of the Maintenance Tunnel', v3(CX1, 5, -58), X, 3.6, 2.6, Z);
-      // the big duct: from the radiator's top, west over the memory forest to the CPU cooler's east face (a flown route, B to D)
-      const dz0 = -49,
-        dz1 = -41,
-        dy0 = 26,
-        dy1 = 34;
-      const du = O('Cooling Duct', 'deco');
-      const dx0 = -29,
-        dx1 = 72;
-      B(du, dx0, dx1, dy0 - 0.4, dy0, dz0, dz1, 'mfDuct', NS);
-      B(du, dx0, dx1, dy1, dy1 + 0.4, dz0, dz1, 'mfDuct', NS);
-      // its sides, with hatches open in them
-      const side = (z0, z1) => {
-        let x = dx0;
-        for (const hx of [0, 30]) {
-          B(du, x, hx - 3, dy0, dy1, z0, z1, 'mfDuct', NS);
-          B(du, hx - 3, hx + 3, dy0, dy0 + 1, z0, z1, 'mfDuct', NS);
-          B(du, hx - 3, hx + 3, dy1 - 1, dy1, z0, z1, 'mfDuct', NS);
-          x = hx + 3;
-        }
-        B(du, x, dx1, dy0, dy1, z0, z1, 'mfDuct', NS);
-      };
-      side(dz0 - 0.4, dz0);
-      side(dz1, dz1 + 0.4);
-      for (const hx of [0, 30]) {
-        GAP('Into the Cooling Duct', v3(hx, (dy0 + dy1) / 2, dz0 - 0.2), Z, 2.8, 2.8, X);
-        GAP('Into the Cooling Duct', v3(hx, (dy0 + dy1) / 2, dz1 + 0.2), Z, 2.8, 2.8, X);
-      }
-      GAP('Through the Cooling Duct', v3(dx0 + 1, (dy0 + dy1) / 2, (dz0 + dz1) / 2), X, 3.6, 3.6, Z);
-      // its hangers from the lid
-      for (let x = dx0 + 10; x < dx1; x += 20)
-        for (const z of [dz0 - 0.6, dz1 + 0.6]) pipe(du, v3(x, dy1 + 0.4, z), v3(x, LID, z), 0.18, 'mfSteel', NS);
-      // airflow arrows inside the duct (drawn; machineTick scrolls them)
-      glowBox(du, dx0, dx1, dy0 + 0.02, dy0 + 0.06, -45.6, -44.4, 'mfAirX');
-      lamp('Cooling Light', v3(95, 20, -18), 0x9fd8ff, 30, 50);
-      lamp('Cooling Light', v3(80, 34, -40), 0x9fd8ff, 16, 30);
-    }
-
-    // ---------------------------------------------------------------- E: the server rack canyons (south, on the chassis floor)
-    {
-      const row = (z0, z1, x0, x1, h, idx) => {
-        for (let x = x0; x < x1; x += 10) {
-          const name = 'Server Module';
-          const o = O(name, 'wall', { wallNormal: v3(0, 0, -1), tall: h });
-          const open = (Math.floor(x / 10) + idx) % 3 === 0;
-          const by = 4 + (((x / 10) | 0) % 3) * 5;
-          if (!open) B(o, x, x + 9.6, 0, h, z0, z1, 'mfRack', NS);
-          else {
-            // an open bay through the module: a gap
-            B(o, x, x + 9.6, 0, by, z0, z1, 'mfRack', NS);
-            B(o, x, x + 9.6, by + 3.2, h, z0, z1, 'mfRack', NS);
-            B(o, x, x + 3.2, by, by + 3.2, z0, z1, 'mfRack', NS);
-            B(o, x + 6.4, x + 9.6, by, by + 3.2, z0, z1, 'mfRack', NS);
-            GAP('Through the Drive Bay', v3(x + 4.8, by + 1.6, (z0 + z1) / 2), Z, 1.5, 1.5, X);
-          }
-          // status lights on both faces
-          for (const zf of [z0 - 0.03, z1 + 0.03])
-            for (let y = 2; y < h - 1; y += 2.5)
-              glowBox(o, x + 0.6, x + 1.0, y, y + 0.25, zf - 0.02, zf + 0.02, rnd() < 0.3 ? 'mfLedAmber' : 'mfLedGreen');
-          B(o, x + 9.6, x + 10, 0, h, z0, z1, 'mfSteelDark', NS);
+          B(o, x0 - w / 2, x0 + w / 2, PY, PY + 0.22, Math.min(z0, z1), Math.max(z0, z1), 'mfCopper', NS);
+          glowBox(o, x0 - w * 0.15, x0 + w * 0.15, PY + 0.22, PY + 0.25, Math.min(z0, z1), Math.max(z0, z1), 'mfPulseZ');
         }
       };
-      row(52, 58, -60, 100, 22, 0);
-      row(64, 70, -60, 100, 26, 1);
-      row(76, 82, -60, 100, 22, 2);
-      // cable trays across the canyons: over/unders
-      for (const x of [-30, 10, 50, 85]) {
-        for (const [za, zb, y] of [
-          [58, 64, 18],
-          [70, 76, 20]
-        ]) {
-          const t = O('Cable Tray', 'overunder');
-          B(t, x - 2.5, x + 2.5, y - 0.15, y + 0.15, za, zb, 'mfGrate');
-          for (const s of [-1, 1]) B(t, x + s * 2.5 - 0.1, x + s * 2.5 + 0.1, y, y + 0.8, za, zb, 'mfSteel', NS);
-          glowBox(t, x - 1.6, x + 1.6, y + 0.15, y + 0.35, za, zb, 'mfFiberZ');
-          t.obstacle = { a: v3(x - 2.6, 0, (za + zb) / 2), b: v3(x + 2.6, 0, (za + zb) / 2), under: y - 0.15, over: y + 0.15 };
-        }
-      }
-      lamp('Canyon Light', v3(-20, 24, 61), 0x8ad0ff, 24, 46);
-      lamp('Canyon Light', v3(40, 24, 73), 0x8ad0ff, 24, 46);
+      for (const dx of [-3, 3]) trace(dx, 39, dx, 49);
+      for (const dz of [52, 64]) trace(-42, dz, -10, dz);
+      for (const dz of [52, 64]) trace(10, dz, 42, dz);
+      trace(-36, 66, -36, 84);
+      trace(30, 66, 30, 84);
     }
-
-    // ---------------------------------------------------------------- F: the power distribution grid (south-west)
+    // the processor on the plaza: a socket, the chip, and a heatsink of fins to fly between
     {
-      // the PSU: a steel box against the west wall, open on its east side
-      const ps = O('Power Supply', 'building', { wallNormal: X, tall: 18 });
-      const x0 = CX0 + 0.6,
-        x1 = -82,
-        z0 = 20,
-        z1 = 60;
-      B(ps, x0, x1, 17, 18, z0, z1, 'mfPsu', NS);
-      B(ps, x0, x1, 0, 18, z0, z0 + 1, 'mfPsu', NS);
-      B(ps, x0, x1, 0, 18, z1 - 1, z1, 'mfPsu', NS);
-      B(ps, x1 - 1, x1, 0, 4, z0, z1, 'mfPsu', NS); // a low sill on the open side
-      // inside: transformers, a bank of big capacitors, the PSU fan in the roof
-      for (const [tx, tz] of [
-        [-100, 28],
-        [-100, 44]
+      const cx = 0,
+        cz = 58;
+      const s = O('Processor Socket', 'deco');
+      B(s, cx - 9, cx + 9, PY, PY + 1.2, cz - 9, cz + 9, 'mfBlack', NS);
+      B(s, cx - 7, cx + 7, PY + 1.2, PY + 2, cz - 7, cz + 7, 'mfIhs', NS);
+      rim(s, cx - 9, cx + 9, PY + 1.2, cz - 9, cz + 9, 'mfNeonCyan');
+      const hs = O('Heatsink', 'overunder', {
+        obstacle: { a: v3(cx - 7, 0, cz), b: v3(cx + 7, 0, cz), under: PY + 13.2, over: PY + 14.2 }
+      });
+      const y0 = PY + 2,
+        y1 = PY + 14;
+      for (let i = 0; i <= 7; i++) {
+        const fx = cx - 7 + i * 2;
+        B(hs, fx - 0.1, fx + 0.1, y0, y1, cz - 6, cz + 6, 'mfAlu', NS);
+        glowBox(hs, fx - 0.1, fx + 0.1, y1, y1 + 0.08, cz - 6, cz + 6, i % 2 ? 'mfNeonPink' : 'mfNeonCyan');
+        if (i < 7) GAP('Through the Heatsink', v3(fx + 1, (y0 + y1) / 2, cz), Z, 0.75, (y1 - y0) / 2 - 0.4, X);
+      }
+      lamp('Processor Light', v3(cx, PY + 16, cz), 0xffa040, 16, 30);
+      // two exhaust fans lying flat in the deck, behind guards
+      for (const [fx, fz] of [
+        [-30, 76],
+        [30, 46]
       ]) {
-        const t = O('Transformer', 'deco');
-        B(t, tx - 4, tx + 4, 0, 10, tz - 4, tz + 4, 'mfFerrite', NS);
-        Cyl(t, tx, tz, 2, 9, 4.6, 'mfCopperWind', { noCollide: true });
+        const f = O('Exhaust Fan', 'deco'),
+          r = 4;
+        B(f, fx - r - 0.5, fx + r + 0.5, PY, PY + 0.6, fz - r - 0.5, fz - r, 'mfFanHousing', NS);
+        B(f, fx - r - 0.5, fx + r + 0.5, PY, PY + 0.6, fz + r, fz + r + 0.5, 'mfFanHousing', NS);
+        B(f, fx - r - 0.5, fx - r, PY, PY + 0.6, fz - r, fz + r, 'mfFanHousing', NS);
+        B(f, fx + r, fx + r + 0.5, PY, PY + 0.6, fz - r, fz + r, 'mfFanHousing', NS);
+        B(f, fx - r, fx + r, PY, PY + 0.6, fz - r, fz + r, 'mfGrate', { noDraw: true, noSurvey: true });
+        fans.push({ c: v3(fx, PY + 0.2, fz), n: Y, r, blades: 7, rpm: 80, guard: true });
       }
-      for (const z of [26, 33, 40, 47, 54]) {
-        const c = O('PSU Capacitor', 'deco');
-        Cyl(c, -90, z, 0, 12, 2.2, 'mfCapBlack', { fill: true });
-      }
-      fans.push({ c: v3(-96, 17.5, 40), n: Y, r: 8, blades: 7, rpm: 55 });
-      GAP('Through the Power Supply', v3(x1 + 0.3, 10.5, 40), X, 15, 5.8, Z);
-      lamp('Power Light', v3(-92, 14, 40), 0xff8a30, 16, 30);
-      // bus bars: copper bars on insulators from the PSU over the board toward the core and the CPU: over/unders
-      const bus = (name, ax, az, bx, bz, y) => {
-        const o = O(name, 'overunder');
-        const L = Math.hypot(bx - ax, bz - az),
-          ux = (bx - ax) / L,
-          uz = (bz - az) / L,
-          ry = Math.atan2(-uz, ux);
-        Bc(o, (ax + bx) / 2, y, (az + bz) / 2, L / 2, 0.45, 0.35, 'mfCopper', ry);
-        for (let s = 6; s < L - 2; s += 14) {
-          const px = ax + ux * s,
-            pz = az + uz * s;
-          const base = px > BX0 && px < BX1 && pz > BZ0 && pz < BZ1 ? BT : 0;
-          Cyl(o, px, pz, base, y - 0.45, 0.4, 'mfCeramic');
-        }
-        const mx = (ax + bx) / 2,
-          mz = (az + bz) / 2;
-        o.obstacle = { a: v3(mx - uz * 0.5, 0, mz + ux * 0.5), b: v3(mx + uz * 0.5, 0, mz - ux * 0.5), under: y - 0.45, over: y + 0.45 };
-      };
-      bus('Bus Bar', -80, 30, -20, 6, 10);
-      bus('Bus Bar', -80, 36, -20, 12, 11.5);
-      bus('Bus Bar', -80, 24, -48, -18, 12.5);
-      // the capacitor bank on the board's south-west corner
-      for (let x = -72; x <= -52; x += 5) for (const z of [26, 31]) cap(x, z, 1.8, 8, 'mfCapBlack');
-      // heavy cable loops from the PSU to the board: arches standing up to fly through
-      const loop = (ax, az, bx, bz, h, r) => {
-        const o = O('Power Cable Loop', 'deco');
-        const N = 14;
-        let prev = null;
-        for (let i = 0; i <= N; i++) {
-          const t = i / N,
-            p = v3(ax + (bx - ax) * t, Math.sin(t * Math.PI) * h, az + (bz - az) * t);
-          if (prev) pipe(o, prev, p, r, 'mfCable', NS);
-          prev = p;
-        }
-        GAP('Through the Power Cable Loop', v3((ax + bx) / 2, h * 0.35, (az + bz) / 2), v3(0, 0, 1), Math.abs(bx - ax) * 0.22, h * 0.22, X);
-      };
-      loop(-80, 64, -60, 64, 14, 0.8);
-      loop(-76, 73, -54, 73, 10, 0.8);
     }
 
-    // ---------------------------------------------------------------- G: the fibre-optic network (north-west)
+    // ---------------------------------------------------------------- W: the Fractal Garden, cubes in cubes, torus gates, glitches
     {
-      const hx = -94,
-        hz = -64;
-      const hub = O('Fiber Junction', 'building', { wallNormal: X, tall: 36 });
-      // the tower, with a tunnel through it (the secret route)
-      B(hub, hx - 8, hx + 8, 0, 14, hz - 8, hz + 8, 'mfSteelDark', NS);
-      B(hub, hx - 8, hx + 8, 18, 36, hz - 8, hz + 8, 'mfSteelDark', NS);
-      B(hub, hx - 8, hx + 8, 14, 18, hz - 8, hz - 2, 'mfSteelDark', NS);
-      B(hub, hx - 8, hx + 8, 14, 18, hz + 2, hz + 8, 'mfSteelDark', NS);
-      GAP('Through the Fiber Junction', v3(hx, 16, hz), X, 1.8, 1.8, Z);
-      for (let y = 3; y < 34; y += 3)
-        for (let z = hz - 6; z <= hz + 6; z += 3)
-          if (y < 13 || y > 18 || Math.abs(z - hz) > 2)
-            glowBox(hub, hx + 8, hx + 8.1, y, y + 0.6, z - 0.4, z + 0.4, rnd() < 0.5 ? 'mfFiberPort' : 'mfLedViolet');
-      lamp('Fiber Light', v3(hx + 14, 20, hz), 0xb070ff, 26, 46);
-      // glowing bundles arching from the junction to the core's pylons
+      const cx = -66,
+        cy = 22,
+        cz = -10;
+      // the outer cube frame (24 m), floating; every face a gap, every level edge an over/under
+      const A = 12,
+        tube = 0.5;
+      const fr = O('Fractal Cube', 'deco', FL);
+      const corner = (sx, sy, sz) => v3(cx + sx * A, cy + sy * A, cz + sz * A);
+      for (const sy of [-1, 1]) {
+        const y = cy + sy * A;
+        for (const [a, b, name] of [
+          [corner(-1, sy, -1), corner(1, sy, -1), 'Fractal Cube Beam North'],
+          [corner(-1, sy, 1), corner(1, sy, 1), 'Fractal Cube Beam South'],
+          [corner(-1, sy, -1), corner(-1, sy, 1), 'Fractal Cube Beam West'],
+          [corner(1, sy, -1), corner(1, sy, 1), 'Fractal Cube Beam East']
+        ]) {
+          const o = O(name, 'overunder', {
+            obstacle: { a: v3(a.x, 0, a.z), b: v3(b.x, 0, b.z), under: y - tube, over: y + tube },
+            float: true
+          });
+          pipe(o, a, b, tube, 'mfSteelDark', NS);
+          pipe(o, a, b, tube + 0.06, sy > 0 ? 'mfNeonCyan' : 'mfNeonPink', { noCollide: true, glow: true });
+        }
+      }
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) {
+          pipe(fr, corner(sx, -1, sz), corner(sx, 1, sz), tube, 'mfSteelDark', NS);
+          pipe(fr, corner(sx, -1, sz), corner(sx, 1, sz), tube + 0.06, 'mfNeonViolet', { noCollide: true, glow: true });
+        }
+      const g = A - 0.9;
+      GAP('Through the Fractal Cube', v3(cx, cy, cz - A), Z, g, g, X);
+      GAP('Through the Fractal Cube', v3(cx, cy, cz + A), Z, g, g, X);
+      GAP('Through the Fractal Cube', v3(cx - A, cy, cz), X, g, g, Z);
+      GAP('Through the Fractal Cube', v3(cx + A, cy, cz), X, g, g, Z);
+      GAP('Down the Fractal Cube', v3(cx, cy + A, cz), Y, g, g, X);
+      // the middle cube (12 m), turned 45 degrees
+      const m = 6,
+        q = Math.SQRT1_2;
+      const mc = O('Fractal Cube Inner', 'deco', FL);
+      const mp = (sx, sy, sz) => v3(cx + (sx - sz) * m * q, cy + sy * m, cz + (sx + sz) * m * q);
+      for (const sy of [-1, 1])
+        for (const [a, b] of [
+          [mp(-1, sy, -1), mp(1, sy, -1)],
+          [mp(1, sy, -1), mp(1, sy, 1)],
+          [mp(1, sy, 1), mp(-1, sy, 1)],
+          [mp(-1, sy, 1), mp(-1, sy, -1)]
+        ]) {
+          pipe(mc, a, b, 0.35, 'mfSteelDark', NS);
+          pipe(mc, a, b, 0.41, 'mfNeonGreen', { noCollide: true, glow: true });
+        }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) pipe(mc, mp(sx, -1, sz), mp(sx, 1, sz), 0.35, 'mfSteelDark', NS);
+      // its four side faces: gaps facing out on the diagonals
+      for (const [sx, sz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1]
+      ]) {
+        // face centres of the turned cube
+        const lx = sx,
+          lz = sz,
+          c = v3(cx + (lx - lz) * m * q, cy, cz + (lx + lz) * m * q),
+          n = v3((lx - lz) * q, 0, (lx + lz) * q),
+          u = v3(-n.z, 0, n.x);
+        GAP('Through the Inner Cube', c, n, m - 0.7, m - 0.7, u);
+      }
+      // the seed: a solid glowing cube in the middle
+      const sd = O('Seed Cube', 'deco', FL);
+      Bc(sd, cx, cy, cz, 2.2, 2.2, 2.2, 'mfCoreShell', Math.PI / 4, 0.6, 0, NS);
+      Bc(sd, cx, cy, cz, 2.3, 2.3, 2.3, 'mfCoreGlow', Math.PI / 4, 0.6, 0, { noCollide: true, glow: true });
+      lamp('Garden Light', v3(cx, cy, cz + 8), 0x40ff80, 18, 36);
+      // torus gates: big standing rings to loop through
+      for (const [x, y, z, axis, r, name] of [
+        [-88, 14, 26, 'x', 7, 'Torus Gate West'],
+        [-48, 18, 26, 'z', 6, 'Torus Gate'],
+        [-92, 24, -38, 'z', 8, 'Torus Gate North']
+      ]) {
+        const n = axis === 'x' ? X : Z,
+          u = axis === 'x' ? Z : X;
+        const o = O(name, 'overunder', {
+          obstacle: { a: v3(x - u.x * r, 0, z - u.z * r), b: v3(x + u.x * r, 0, z + u.z * r), under: y + r - 0.5, over: y + r + 0.5 },
+          float: true
+        });
+        ringPipes(o, v3(x, y, z), u, Y, r, 0.5, 'mfSteelDark', 28);
+        ringPipes(o, v3(x, y, z), u, Y, r, 0.56, 'mfFiberPulse', 28, { noCollide: true, glow: true });
+        GAP('Through the ' + name, v3(x, y, z), n, (r - 0.5) * 0.68, (r - 0.5) * 0.68, u);
+      }
+      // the vortex fan in the floor
+      {
+        const f = O('Vortex Fan', 'deco'),
+          fx = -66,
+          fz = 28,
+          r = 8;
+        B(f, fx - r - 0.8, fx + r + 0.8, 0, 0.8, fz - r - 0.8, fz - r, 'mfFanHousing', NS);
+        B(f, fx - r - 0.8, fx + r + 0.8, 0, 0.8, fz + r, fz + r + 0.8, 'mfFanHousing', NS);
+        B(f, fx - r - 0.8, fx - r, 0, 0.8, fz - r, fz + r, 'mfFanHousing', NS);
+        B(f, fx + r, fx + r + 0.8, 0, 0.8, fz - r, fz + r, 'mfFanHousing', NS);
+        B(f, fx - r, fx + r, 0, 0.8, fz - r, fz + r, 'mfGrate', { noDraw: true, noSurvey: true });
+        fans.push({ c: v3(fx, 0.35, fz), n: Y, r, blades: 9, rpm: 50, guard: true });
+      }
+      // glitch cubes: solid, hung in the air, outlined in neon
+      for (let i = 0; i < 12; i++) {
+        const s = 1 + rnd() * 1.8,
+          x = -102 + rnd() * 34,
+          z = -56 + rnd() * 106,
+          y = 5 + rnd() * 32,
+          ry = rnd() * Math.PI;
+        if (Math.abs(x - cx) < A + s + 3 && Math.abs(z - cz) < A + s + 3) continue;
+        if (Math.hypot(x + 88, z - 26) < 12 || Math.hypot(x + 92, z + 38) < 13 || Math.hypot(x + 66, z - 28) < 12) continue;
+        const o = O('Glitch Cube', 'deco', FL);
+        Bc(o, x, y, z, s, s, s, 'mfBlack', ry, 0, 0, NS);
+        const c = Math.cos(ry),
+          sn = Math.sin(ry),
+          P = (a, b, h) => v3(x + (a * c + b * sn) * (s + 0.06), y + h * (s + 0.06), z + (-a * sn + b * c) * (s + 0.06)),
+          mat = i % 2 ? 'mfNeonPink' : 'mfNeonCyan',
+          G = { noCollide: true, glow: true };
+        for (const h of [-1, 1])
+          for (const [a0, b0, a1, b1] of [
+            [-1, -1, 1, -1],
+            [1, -1, 1, 1],
+            [1, 1, -1, 1],
+            [-1, 1, -1, -1]
+          ])
+            pipe(o, P(a0, b0, h), P(a1, b1, h), 0.06, mat, G);
+        for (const [a, b] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1]
+        ])
+          pipe(o, P(a, b, -1), P(a, b, 1), 0.06, mat, G);
+      }
+    }
+
+    // ---------------------------------------------------------------- the Packet Highways: glowing fibre arches out from the core
+    {
       const arch = (ax, ay, az, bx, by, bz, peak, name) => {
         const o = O(name, 'overunder');
-        const N = 18;
+        const N = 22;
         let prev = null;
         for (let i = 0; i <= N; i++) {
           const t = i / N,
@@ -11088,7 +11021,6 @@
           }
           prev = p;
         }
-        // its over/under across the top of the arch
         const mx = (ax + bx) / 2,
           mz = (az + bz) / 2,
           my = (ay + by) / 2 + peak,
@@ -11097,93 +11029,56 @@
           uz = (bz - az) / L;
         o.obstacle = { a: v3(mx - uz * 1.2, 0, mz + ux * 1.2), b: v3(mx + uz * 1.2, 0, mz - ux * 1.2), under: my - 0.9, over: my + 0.9 };
       };
-      arch(hx + 8, 28, hz + 4, -22, 30, -17, 10, 'Fiber Arch');
-      arch(hx + 8, 22, hz - 4, -14, 34, -26, 14, 'Fiber Arch');
-      arch(hx + 8, 32, hz + 6, -24, 24, 2, 8, 'Fiber Arch');
-      // a standing fibre loop to fly through, west of the CPU
-      {
-        const o = O('Fiber Loop', 'deco');
-        const cx = -76,
-          cz = -40,
-          r = 9,
-          cy = BT + r + 1;
-        const N = 20;
-        for (let i = 0; i < N; i++) {
-          const a0 = (i / N) * Math.PI * 2,
-            a1 = ((i + 1) / N) * Math.PI * 2;
-          const p0 = v3(cx, cy + Math.sin(a0) * r, cz + Math.cos(a0) * r),
-            p1 = v3(cx, cy + Math.sin(a1) * r, cz + Math.cos(a1) * r);
-          pipe(o, p0, p1, 0.8, 'mfFiberSheath', NS);
-          pipe(o, p0, p1, 0.45, 'mfFiberPulse', { noCollide: true, glow: true });
-        }
-        for (const dz of [-3, 3]) pipe(o, v3(cx, BT, cz + dz), v3(cx, cy - r + 0.2 + (dz * dz) / (2 * r), cz + dz), 0.35, 'mfSteel', NS);
-        GAP('Through the Fiber Loop', v3(cx, cy, cz), X, (r - 0.8) * 0.68, (r - 0.8) * 0.68, Z);
+      arch(5.6, 37, 0, 39.7, 30, -2, 6, 'Packet Highway East');
+      arch(-5.6, 37, 0, -53.5, 34, -10, 8, 'Packet Highway West');
+      arch(0, 23, -5.6, 0, 30, -71.3, 4, 'Packet Highway North');
+      arch(0, 8, 5.6, 0, 12.5, 38.2, 3, 'Packet Highway South');
+    }
+
+    // ---------------------------------------------------------------- the far grid: towers of light out in the void, drawn only
+    {
+      const fg = O('Far Grid', 'deco', FL);
+      for (let i = 0; i < 46; i++) {
+        const a = (i / 46) * Math.PI * 2 + rnd() * 0.08,
+          d = 175 + rnd() * 70,
+          x = Math.cos(a) * d,
+          z = Math.sin(a) * d,
+          w = 5 + rnd() * 9,
+          h = 25 + rnd() * 90;
+        B(fg, x - w, x + w, 0, h, z - w, z + w, 'mfRack', { noCollide: true, noSurvey: true, noShadow: true });
+        glowBox(
+          fg,
+          x - w - 0.4,
+          x + w + 0.4,
+          h,
+          h + 0.6,
+          z - w - 0.4,
+          z + w + 0.4,
+          i % 3 ? 'mfNeonViolet' : i % 2 ? 'mfNeonCyan' : 'mfNeonPink'
+        );
       }
     }
 
-    // ---------------------------------------------------------------- the neon pass (bob: "think cyberpunk!"): drawn only, nothing collides
+    // ---------------------------------------------------------------- signs (holo letters, drawn only)
     {
-      const ne = O('Neon', 'deco', { float: true });
-      const nb = (x0, x1, y0, y1, z0, z1, mat) => glowBox(ne, x0, x1, y0, y1, z0, z1, mat);
+      const ne = O('Signs', 'deco', FL);
       const sign = (mat, x, y, z, w, ry = 0) => ne.vis.push({ shape: 'sign', c: v3(x, y, z), w, h: w / 6.4, ry, mat, glow: true });
-      // the server rows: a neon line along every top edge, a violet seam every other module
-      [
-        [52, 58, 22, 'mfNeonPink'],
-        [64, 70, 26, 'mfNeonCyan'],
-        [76, 82, 22, 'mfNeonPink']
-      ].forEach(([z0, z1, h, m]) => {
-        for (const z of [z0 - 0.08, z1 + 0.02]) nb(-60, 100, h - 0.25, h, z, z + 0.06, m);
-        for (let x = -60; x < 100; x += 20)
-          for (const z of [z0 - 0.08, z1 + 0.02]) nb(x + 9.7, x + 9.9, 0.4, h - 0.4, z, z + 0.06, 'mfNeonViolet');
-      });
-      // the CPU: a cyan rim on the socket, a pink edge round the heat spreader, every fin's east edge lit
-      {
-        const cx = -44,
-          cz = -38;
-        nb(cx - 19, cx + 19, BT + 1.4, BT + 1.5, cz - 19, cz - 18.8, 'mfNeonCyan');
-        nb(cx - 19, cx + 19, BT + 1.4, BT + 1.5, cz + 18.8, cz + 19, 'mfNeonCyan');
-        nb(cx - 19, cx - 18.8, BT + 1.4, BT + 1.5, cz - 19, cz + 19, 'mfNeonCyan');
-        nb(cx + 18.8, cx + 19, BT + 1.4, BT + 1.5, cz - 19, cz + 19, 'mfNeonCyan');
-        nb(cx - 13.05, cx + 13.05, BT + 2.85, BT + 3.0, cz + 13, cz + 13.05, 'mfNeonPink');
-        nb(cx + 13, cx + 13.05, BT + 2.85, BT + 3.0, cz - 13.05, cz + 13.05, 'mfNeonPink');
-        let k = 0;
-        for (let y = 14; y <= 40; y += 2)
-          nb(cx + 14, cx + 14.06, y - 0.07, y + 0.07, cz - 10, cz + 10, k++ % 2 ? 'mfNeonPink' : 'mfNeonCyan');
-        sign('mfSignCpu', cx, 45, cz + 8, 20);
-      }
-      // the memory bank's sign, the radiator's headers
-      sign('mfSignRam', 36, 21, -25, 18);
-      for (const y of [3, 30]) {
-        nb(71, 83, y - 0.06, y + 0.06, -19.06, -19, 'mfNeonCyan');
-        nb(83, 83.06, y - 0.06, y + 0.06, -61, -19, 'mfNeonCyan');
-      }
-      sign('mfSignCool', 77, 35.2, -18.9, 12);
-      // the cooling duct: pink lines down its lower edges
-      for (const z of [-49.45, -40.55]) nb(-29, 72, 25.5, 25.62, z - 0.03, z + 0.03, 'mfNeonPink');
-      // the graphics card: a pink underglow
-      nb(-46, 14, 5.15, 5.25, 39.1, 42.4, 'mfNeonPink');
-      // the data core: its name on four sides and a field of light round it
+      sign('mfSignMain', 0, 46, -72, 48);
+      sign('mfSignFire', -34, 32.5, -71.2, 16);
       for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 2;
-        sign('mfSignCore', CORE.x + Math.sin(a) * 6.9, 47, CORE.z + Math.cos(a) * 6.9, 10, a);
+        sign('mfSignCore', CORE.x + Math.sin(a) * 6.9, 52, CORE.z + Math.cos(a) * 6.9, 10, a);
       }
-      ne.vis.push({ shape: 'pipe', a: v3(CORE.x, BT + 4, CORE.z), b: v3(CORE.x, LID, CORE.z), r: 8.5, mat: 'mfBeam' });
-      ne.vis.push({ shape: 'pipe', a: v3(CORE.x, BT + 4, CORE.z), b: v3(CORE.x, LID, CORE.z), r: 18, mat: 'mfBeam' });
-      // the rest of the signs
-      sign('mfSignMain', 0, 58, CZ0 + 1, 56);
-      sign('mfSignRack', -62, 27, 67, 26, Math.PI / 2);
-      sign('mfSignPwr', -81.9, 20.6, 40, 22, Math.PI / 2);
-      sign('mfSignWarn', -81.85, 2, 30, 6, Math.PI / 2);
-      sign('mfSignFiber', -94, 38.5, -56, 14);
-      // neon along the chassis floor's edges
-      nb(CX0 + 0.6, CX1 - 0.6, 0.05, 0.25, CZ0 + 0.6, CZ0 + 0.75, 'mfNeonViolet');
-      nb(CX0 + 0.6, CX1 - 0.6, 0.05, 0.25, CZ1 - 0.75, CZ1 - 0.6, 'mfNeonViolet');
-      // magenta and cyan fill
-      lamp('Neon Light', v3(-24, 14, 22), 0xff2ad0, 22, 44);
-      lamp('Neon Light', v3(30, 16, 14), 0x20e8ff, 20, 40);
-      lamp('Neon Light', v3(20, 14, 61), 0xff2ad0, 22, 44);
-      lamp('Neon Light', v3(-60, 20, -10), 0x9a4aff, 22, 44);
+      sign('mfSignCity', 37, 34, -2, 18, -Math.PI / 2);
+      sign('mfSignSpiral', 0, 54, 26, 16);
+      sign('mfSignCpu', 0, PY + 18, 58, 14);
+      sign('mfSignUnder', 0, 8, 37.9, 12, Math.PI);
+      sign('mfSignFractal', -52, 38, -10, 20, Math.PI / 2);
+      ne.vis.push({ shape: 'pipe', a: v3(CORE.x, 1.2, CORE.z), b: v3(CORE.x, 70, CORE.z), r: 8.5, mat: 'mfBeam' });
+      lamp('Neon Light', v3(-24, 18, -40), 0xff2ad0, 22, 44);
+      lamp('Neon Light', v3(24, 24, 20), 0x20e8ff, 20, 40);
     }
+
     return K.done({
       id: 'mainframe',
       title: 'Mainframe: The Machine',
@@ -11191,8 +11086,8 @@
       zones,
       fans,
       coreRings: rings,
-      spawn: { pos: v3(14, BT + 0.03, 34), yaw: 0 },
-      bounds: { x: [CX0, CX1 + 8], z: [CZ0, CZ1] }
+      spawn: { pos: v3(0, PY + 0.03, 44), yaw: 0 },
+      bounds: { x: [-104, 100], z: [-76, 90] }
     });
   }
   // =============================================================== The Empty Lot (bob, 2026-12-13: "yes" to a blank base for the Map Editor)
