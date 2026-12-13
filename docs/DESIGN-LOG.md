@@ -4,6 +4,15 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-13: Mainframe laid out again as cyberspace
+
+After it went live bob said the layout took the plan too literally ("rather than trying to make something that looks like a big
+computer"), then "let er rip, get freak with it, imagine it like... cyberspace". Decided: keep the theme, materials, neon, fans and
+operating states; throw away the motherboard floor plan. The new layout is built from routes first: a spiral of gates round the core, four
+highways out to four districts (Firewall wall of breaches for dives and gaps, Data City canyons and skybridges, the Plaza over an
+Undercity of pillars, the Fractal Garden of nested cube frames and torus gates). Still owner-only. Open: whether it goes into the
+rotation, K.W.A.D. spots, fans pushing air (the field hook exists), a second pass after bob flies it.
+
 ## 2026-12-13: My tricks on the OSD (toasty via bob)
 
 toasty asked for "an option to pin up to 3 of your my tricks to the osd kinda like the kwad is displayed … right under it … like a

@@ -6243,6 +6243,37 @@ function machineMats() {
   MAT.mfSignPwr = holo('PWR GRID 12V', '#ffaa40', '#ff5a00');
   MAT.mfSignFiber = holo('UPLINK', '#c88aff', '#8a2aff');
   MAT.mfSignWarn = holo('⚠ HIGH VOLTAGE', '#ffe040', '#ff8a00');
+  // the cyberspace layout (bob, 2026-12-13: "imagine it like... cyberspace"): its district signs and the firewall
+  MAT.mfSignFire = holo('FIREWALL', '#ff6a8a', '#ff1a40');
+  MAT.mfSignCity = holo('DATA CITY', '#7af4ff', '#00c8ff');
+  MAT.mfSignSpiral = holo('PACKET SPIRAL', '#ff6ae0', '#ff1ab8');
+  MAT.mfSignUnder = holo('UNDERCITY', '#c49aff', '#8a3aff');
+  MAT.mfSignFractal = holo('FRACTAL GARDEN', '#7affa8', '#20ff70');
+  {
+    const fw = T(256, 256, (g, w, h) => {
+      g.fillStyle = '#0c0410';
+      g.fillRect(0, 0, w, h);
+    });
+    const fwE = T(256, 256, (g, w, h) => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#ff1a50';
+      g.lineWidth = 3;
+      for (let i = 0; i <= 256; i += 64) {
+        g.beginPath();
+        g.moveTo(i, 0);
+        g.lineTo(i, h);
+        g.moveTo(0, i);
+        g.lineTo(w, i);
+        g.stroke();
+      }
+      g.fillStyle = '#ff2a70';
+      for (let k = 0; k < 10; k++) g.fillRect(Math.floor(R() * 4) * 64 + 8, Math.floor(R() * 4) * 64 + 28, 20 + R() * 30, 4);
+    });
+    fw.repeat.set(1 / 4, 1 / 4);
+    fwE.repeat.set(1 / 4, 1 / 4);
+    MAT.mfFirewall = S2({ map: fw, emissiveMap: fwE, emissive: 0xffffff, emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.35 });
+  }
   MAT.mfNeonPink = G(0xff2ad0);
   MAT.mfNeonCyan = G(0x20e8ff);
   MAT.mfNeonViolet = G(0x9a4aff);

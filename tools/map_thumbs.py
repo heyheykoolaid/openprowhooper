@@ -18,7 +18,7 @@ VIEWS = {
     'house':      ([64, 10.4, -1.6], [12, 3.2, 25.6]),
     'ship':       ([-52, 17, -34], [4, 9, 2]),
     'murderdome': ([30, 13, 44], [-4, 1, 8]),
-    'mainframe':  ([60, 34, 60], [-6, 16, -10]),   # the plains and the data core from over the canyons (2026-12-13)
+    'mainframe':  ([30, 30, 64], [0, 22, -10]),   # the core and the packet spiral from over the plaza (cyberspace layout, 2026-12-13)
     'slackvegan': ([-34, 9, 15], [20, 9, 8]),   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
 }
 EXTRA = {
@@ -163,6 +163,13 @@ EXTRA = {
     'wh-racks':  ('warehouse', [-3, 4, -11.5], [-25, 3, -9]),
     'wh-yard':   ('warehouse', [-4, 7, 44], [8, 1.5, 24]),
     'wh-top':    ('warehouse', [0, 11, 19], [0, 5, -10]),
+    'mf-hero':   ('mainframe', [30, 30, 64], [0, 22, -10]),
+    'mf-spawn':  ('mainframe', [0, 14.6, 46], [0, 18, 0]),
+    'mf-city':   ('mainframe', [30, 16, -10], [76, 14, -2]),
+    'mf-fire':   ('mainframe', [10, 14, -40], [-10, 14, -72]),
+    'mf-fractal':('mainframe', [-30, 26, 14], [-66, 20, -10]),
+    'mf-under':  ('mainframe', [0, 5, 34], [-10, 4, 70]),
+    'mf-high':   ('mainframe', [70, 90, 110], [0, 10, -5]),
 }
 
 async def shot(b, mid, view, size):
