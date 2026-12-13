@@ -11,6 +11,7 @@ check('upright and backward over the top, a steep dive after (min up 0.0): Maver
 check('the same, upright all the way: Maverick Loop', run({ fwdDot: -0.99, upY: 0.82 }, 0.6) === 'Maverick Loop');
 check('over the top forward (a rejected call): not a Maverick', run({ fwdDot: 0.85, upY: 0.4 }, 0.2) !== 'Maverick Loop', run({ fwdDot: 0.85, upY: 0.4 }, 0.2));
 check('over the top nearly upside-down (a rejected call): not a Maverick', run({ fwdDot: -0.73, upY: -0.32 }, -0.32) !== 'Maverick Loop');
+check('leaning far back over the top, a little past knife-edge after (happyants): Maverick Loop', run({ fwdDot: -0.98, upY: 0.3 }, -0.4) === 'Maverick Loop', run({ fwdDot: -0.98, upY: 0.3 }, -0.4));
 check('on its back on the way round: not a Maverick', run({ fwdDot: -0.99, upY: 0.9 }, -0.6) !== 'Maverick Loop');
 // owner, 2026-12-05 (the site's text): Half Mavvy, Mavik's Loop, Mavani and Donkey Loop start as a Maverick: upright from the pass under to
 // the first flick, and over the top travelling backward when the pass over comes first

@@ -2686,3 +2686,13 @@ bob: "can we add KISS rates to the game?" Added as a third rates type beside ACT
 `superRate`, `rcExpo`; the CLI's `rc_rate`, `srate`, `expo`), so a `diff all` with `rates_type = KISS` and a Blackbox log with
 rates_type 2 (read as Betaflight rates before) now come in as KISS. ACTUAL and BETAFLIGHT give exactly what they did (test/rates.js);
 the default stays ACTUAL. Trick detection reads the gyro, never the rates, so nothing there changes. Open: nothing.
+
+## 2026-12-13: Maverick Loop loosened for steep tops (happyants)
+bob: happyants' Maverick Loops "were having a hard time registering". Re-flown: on Moose's power lines he flew ~16 forward-under,
+backward-over, forward-under loops and 3 were called; over the top his quad leans back to up.y 0.2-0.5 (the rule wanted 0.5) and dips to
+-0.45 on the way round (the rule allowed -0.3). Loosened to 0.15 and -0.5, with the pass back under at least 0.4 s after the over (a guard
+the K.W.A.D. test needed). His calls 7 -> 16 over 23 flights. Every labelled flight by camera band: low unchanged, mid +1 found, high -1
+(a RodFPV Yaw Spin), rejected calls unchanged; 13 new unlabelled Maverick Loops. bob chose "Loosen it and push". Not a camera problem.
+Also tried and NOT shipped (bob has not decided): a Flip reading waiting 3.2 s for a Powerloop's late pass back under (mid +3 / -3,
+all on one of toasty's flights). tools/tiltbench.js ALL=1 runs every Tricktionary clip; only 6 read at all.
+

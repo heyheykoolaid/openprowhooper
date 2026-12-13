@@ -2325,9 +2325,10 @@
     JR_CIN = 3.5; // s a Jump Rope waits while the quad keeps yawing round the object (a Cinnamon Roll under way)
   const CINNAMON_VIEW = 0.35,
     UHUH_SWING = 25; /* the share of a Cinnamon Roll with its object within 40 deg of the camera line (a turn made looking anywhere reads about 0.2; a flown orbit of the object 0.4-0.6) */
-  const MAV_OVER_UP = UP_UPRIGHT,
+  const MAV_OVER_UP = 0.15,
     MAV_OVER_BACK = 0.5,
-    MAV_MIN_UP = UP_INV; // Maverick Loop: up.y and backward travel at the pass over the top; the lowest up.y on the way round
+    MAV_DOWN = 0.4,
+    MAV_MIN_UP = -0.5; // Maverick Loop (loosened 2026-12-13 for happyants' steep tops: over up.y 0.2-0.5, down to -0.45 on the way round; bob: "loosen it and push"): up.y and backward travel at the pass over the top; the lowest up.y on the way round
   const TWIST_BEFORE = 0.6,
     TWIST_AFTER = 1.0,
     TWIST_FLOW = 0.5,
@@ -4134,7 +4135,11 @@
           // (MAV_OVER_UP, MAV_OVER_BACK), and never on its back on the way round (MAV_MIN_UP), so a steep dive down the far side (nose straight
           // down, up.y ~0) still counts; a Mavvy Roll keeps the old "upright apart from its roll"
           const mavTop =
-            !rolls.length && part[1].kind === 'O' && (part[1].upY ?? 1) > MAV_OVER_UP && (part[1].fwdDot ?? -1) < -MAV_OVER_BACK;
+            !rolls.length &&
+            part[1].kind === 'O' &&
+            (part[1].upY ?? 1) > MAV_OVER_UP &&
+            (part[1].fwdDot ?? -1) < -MAV_OVER_BACK &&
+            part[2].t - part[1].t >= MAV_DOWN; // the way down from the top takes time: an over and an under a moment apart are the edge of something beside the loop
           const mavOK = rolls.length
             ? upright
             : mavTop &&

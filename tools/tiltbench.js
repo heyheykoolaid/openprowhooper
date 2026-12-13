@@ -45,6 +45,9 @@ const CASES = [
   ['juicy-flick.json', 'Juicy Flick', false], ['yaw-spin.json', 'Yaw Spin', false], ['roll.json', 'Roll', false], ['flip.json', 'Flip', false],
   ['rubiks-cube.json', "Rubik's Cube", false], ['inverted-yaw-spin.json', 'Inverted Yaw Spin', false], ['matty-flip.json', 'Matty Flip', true],
 ];
+if (process.env.ALL) { const idx = JSON.parse(fs.readFileSync(path.join(DIR, 'index.json'), 'utf8'), S.canonReviver), have = new Set(CASES.map(c => c[0]));
+  const open = new Set(S.OPEN_TRICKS ? S.OPEN_TRICKS.map(t => t.name) : []);
+  for (const d of (idx.demos || idx)) if (!have.has(d.file)) CASES.push([d.file, S.canonTrick ? S.canonTrick(d.trick) : d.trick, !open.has(d.trick) && !/open air/i.test(d.object || '')]); }
 const TILTS = (process.env.TILTS || '0,10,20,30,40,50').split(',').map(Number);
 const only = process.env.ONLY; let tot = {};
 for (const [file, want, obj] of CASES) {

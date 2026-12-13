@@ -2365,6 +2365,13 @@ lowest up.y on the way round above -0.3 (never on its back). Mavvy Roll keeps th
 real ones found 1 -> 2 of 2, rejected calls still made 8 -> 0; bot 20/20, bench 96.7 % unchanged. The owner's two wire Mavericks of
 2026-11-27 (flight mwzgipl4ivz3) had not uploaded yet when this was written: re-fly them when they do.
 
+**Loosened for steep tops** (bob, 2026-12-13: happyants' Maverick Loops "were having a hard time registering"; `MAV_OVER_UP` 0.15 (was 0.5),
+`MAV_MIN_UP` -0.5 (was -0.3), `MAV_DOWN` 0.4 s): his loops (25 deg camera, Moose's power lines, Clappy's footbridge tower, the playground's
+monkey bars) lean back to up.y 0.2-0.5 over the top and dip to -0.45 on the way round, still under forward, over backward, under forward; the
+over and the pass back under must be `MAV_DOWN` apart (the bot's loop round Haunt's Pink Bridge also crossed the Tower Deck's edge: an over and
+an under 0.2 s apart). His Maverick calls 7 -> 16 over 23 flights. Every labelled flight: mid 321 -> 322 found (the owner's Clappy Maverick,
+was Split S), high 371 -> 370 (one of RodFPV's Yaw Spins, mxc6rp0rwsrm 549 s, no longer called), rejected calls unchanged in every band;
+13 new unlabelled Maverick Loops over whole flights.
 ## FLIGHT VIEWER (owner, 2026-11-27; src/viewer.js, the Review Hub's `viewer` section, owner key)
 "a list of all the flights, and i can just watch them back with the hud and scoring as if it was the live flight", "with playback
 controls". The hub lists every shared flight the desk reads (the last 5 days, up to 120; `deskDetails(120)`), and one opens in
