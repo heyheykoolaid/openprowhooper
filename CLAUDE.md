@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -2717,6 +2717,31 @@ a click focuses and picks it. **Test flights** show the overlay round the quad a
 facing / x / z, or a ring), ★ favourite assets and Recent (`store 'meFav'`, `'meRecent'`), and a **History** list (every undo step has a
 name: `mePush(label)`; `ME.undo` holds { s, l, at }; a click goes back to before it). Checked in a headless browser (pick, drag the over
 height and an end, Fly it 3/3 on Moose's swing set, the checks, array, measure, Esc); not used by hand yet.
+
+## The Map Editor's workspace (bob, 2026-12-13: the editor upgrade, phase 1 of 4; src/meshell.js after meimport.js, `MS`; plan https://claude.ai/artifact/FMWk7V8GbMGfnVuiRTda7h)
+**This replaces the editor's old screen** (one side panel, the toolbar at the bottom left, ✕ Exit). Five parts (CSS variables `--meT` /
+`--meL` / `--meR` / `--meB` on `#mapEditUI`, `meViewRect`): **top bar** (`#meTop`: name (click to rename), based on, the state chip
+`meStateOf`: Saved / Unsaved changes · autosaved / Official draft / Read-only, undo / redo, Save (Ctrl+S), File ▾ (Save as a new map, Revert
+to last save, import / export a layout file, copy / paste a map code, share, publish), ?, ▶ FLY, Exit), **tool rail** (`#meRail`: move /
+turn / scale, place, measure, helpers, frame), **inspector** (`#meSide`, `meInspector`: groups kept open or shut in `store 'meGrp'`; one
+piece: position X / Y (height) / Z, turn, scale, ⤓ Drop to ground (`meDrop`), Put back, what the detector reads on it (`meFacts`: over /
+unders, crowns, gaps in whoop widths, poles, walls, what the Surveyor made from it), Duplicate / Copy / Remove, Arrange; several: one field
+sets all, "–" where they differ (`data-mesmulti`); none: the map (mode, own map, publish), layout counts, trick helpers, reference image),
+**bottom panel** (`#meBottom`, tabs in `store 'meTab'`, folds: `store 'meBOff'`: Assets (categories `store 'meCat'` + search, tiles),
+Pieces (groups, added, moved, removed with put back, search any piece; a click picks and frames it), Checks (`meXChecksHtml`), History
+(`meXHistHtml`)), and over the view a **view bar** (`#meVpBar`: perspective / orthographic (O), top / front / side (7 / 1 / 3; they switch
+to orthographic and orbiting switches back), frame selection (F) / map (Home), Show: grid, helpers, selection box, reference image) and a
+**snapping bar** (`#meSnapBar`, `store 'meSnapCfg'`: grid on / step, turn step, scale step, surface snap; Shift forces 0.5 m / 15°, Ctrl
+while dragging turns it off; `meSnapStep` / `meSnapTurn` / `meSnapScale` snap the first piece's absolute position / turn / scale), a 1 m
+grid (`MS.gridObj`, `store 'meGridOn'`) and coordinates (`#meCoord`). **Box select**: drag on empty ground (`meBoxDraw` / `meBoxEnd`;
+pivots inside the box, whole groups). **The camera** (`meCamera`): `meCam` is `meCamP` or the orthographic `meCamO` (near -900, so its
+position and the distance-based sizes stay as in perspective), both with `setViewOffset` so the middle of the free area is the view's
+middle. **Saving**: autosave writes every change to `MY_MAP.E` as before; Save stores a saved point (`MY_MAP.saved`, or for this visit only
+when over 400 KB: models) that the state chip compares with and File → Revert goes back to (undoable); the first visit counts as saved; a
+visit that opens with changes since the last save says they were kept. `meShellOpen` / `meShellClose` from open / closeMapEditor. Keys
+sheet `#meKeys` (?). Tests: `window.__pw.me` (mehelpers.js) gained `ms`, `save`, `revert`, `view`. Checked in a headless browser (open,
+pick from Pieces, type a position, gizmo move on the 0.25 m grid, turn at 45°, save / revert / undo, box select of 118 pieces, side
+orthographic view, Assets tab); **not used by hand**. The editor is still the owner's (`ghMenus()`) until phase 4.
 
 ## Maps: Official / My maps / Community, and imported models (owner, 2026-12-01: "let er rip … plus the extras … import map geometry"; src/mapsui.js, src/meimport.js; test/helpers.js)
 **Maps has three tabs** (`MAPS_UI`, `mapsRender`, `store 'mapsTab'`): **Official** (the carousel; nobody changes these: the editor stays locked on
