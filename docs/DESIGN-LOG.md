@@ -2714,7 +2714,7 @@ the default stays ACTUAL. Trick detection reads the gyro, never the rates, so no
 bob: "the music player has grown a lot … make it work better / flow better / be friendlier?" Mockup first
 (https://claude.ai/artifact/UbnZT7Nc6qUSkrh1qVk8Ue), bob: "looks good big boss, build away." Built as drawn: a small bar while flying
 (spinning disc, song, artist · BPM · style, a thin progress line, prev / play / next / heart; a click on the song opens it), the mini
-button shows a note and the BPM. Open: the song with a seekable bar and times, ＋ to a playlist, volume, and four tabs (Radio, Favorites,
+button shows a note (bob, same day: the BPM there was "not for the tiniest version"). Open: the song with a seekable bar and times, ＋ to a playlist, volume, and four tabs (Radio, Favorites,
 Playlists, My tracks) in place of the source dropdown and the radio on / off button. Radio and Favorites share Style chips (several at
 once, top 8 by count and More…), Tempo chips Chill / Cruise / Fast / Hyper (one at a time) and Play: Shuffle / Slow → fast / Fast → slow;
 the radio and the favorites queue play only what matches. Playlists are cards (swatch, count, Play), opened to edit; ＋ on any song opens

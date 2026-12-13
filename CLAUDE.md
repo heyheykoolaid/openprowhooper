@@ -763,7 +763,7 @@ scan is tools/musicscan-browser.js (paste it on archive.org); half / double temp
 plays in that order. New uploads to the items have no BPM until the scan is run again (`mInfo` gives 0 / Other).
 **The player's look** (bob, 2026-12-13: "make it … friendlier"; the mockup https://claude.ai/artifact/UbnZT7Nc6qUSkrh1qVk8Ue; `music` in
 shell.js, `#music` in index.template.html): a small bar (disc, song, artist · BPM · style, progress, prev / play / next / heart; a click on
-the song opens it), mini = a note and the BPM (`store 'musicMini'`); open = a seekable bar (`#mProgT`), ＋ to a playlist (`#mPop`), volume
+the song opens it), mini = a note only (bob: no BPM there; `store 'musicMini'`); open = a seekable bar (`#mProgT`), ＋ to a playlist (`#mPop`), volume
 (`#mVol`, Options keeps it in step) and tabs (`store 'musicTab'`) Radio / Favorites / Playlists / My tracks. What plays is `store
 'musicSrc'` radio | fav | pl:<n> | mine. Radio and Favorites share Style chips (`store 'musicGenres'`, several; the old `'musicGenre'` is
 read once), Tempo chips (`'musicBpm'`: slow / mid / fast / hyper = Chill / Cruise / Fast / Hyper) and the order (`'musicSort'` shuffle |

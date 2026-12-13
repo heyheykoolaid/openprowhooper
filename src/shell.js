@@ -348,8 +348,7 @@ const music = (() => {
     fb.classList.toggle('is', isFav(cur));
     fb.disabled = !mKeep(cur);
     $('#mAdd').disabled = !mKeep(cur);
-    const b = bpmTxt(withInfo(cur));
-    $('#mMiniBtn').innerHTML = IC.note + (b ? `<span>${b}</span>` : '');
+    $('#mMiniBtn').innerHTML = IC.note;
   }
   function renderTabs() {
     const n = {
