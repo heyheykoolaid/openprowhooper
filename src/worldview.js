@@ -6350,6 +6350,298 @@ const MACH_STATES = [
   { name: 'BURST', pulse: 3.0, fan: 1.6, core: 1.35 },
   { name: 'COOL DOWN', pulse: 0.9, fan: 1.3, core: 0.85 }
 ];
+// Mainframe's atmosphere (bob, 2026-12-13: "use the effect with the processor core more … holographic versions of those throughout the
+// space", "'sun rays' but cyberpunk", "glowing floating 'bits of data'"). All drawn only, built by machineBuild and moved by machineTick:
+// holograms of the Data Core (world.holoCores: a see-through shell, glowing slits, turning rings of light), rings of light (world.holoRings),
+// floating chips (world.holoChips), shafts of light slanting down out of the void with data running down them, and bits of data (0s, 1s
+// and small squares) drifting up round the quad.
+const MH = { holos: [], rings: [], chips: [], rays: null, bits: [] };
+const mhAdd = (m, bloom = true) => {
+  m.material.blending = THREE.AdditiveBlending;
+  m.material.transparent = true;
+  m.material.depthWrite = false;
+  m.material.toneMapped = false;
+  if (bloom) m.layers.enable(1);
+  m.frustumCulled = false;
+  return m;
+};
+function mhScanTex() {
+  if (MH.scan) return MH.scan;
+  const [c, g] = cnv(8, 64);
+  for (let y = 0; y < 64; y++) {
+    const a = 0.25 + 0.75 * (y % 8 < 2 ? 1 : 0.35) * (0.6 + 0.4 * Math.sin(y * 0.4));
+    g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
+    g.fillRect(0, y, 8, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return (MH.scan = t);
+}
+// a ring of light: a faint band and twelve bright dashes riding it
+function mhRing(parent, r, y, col, scale = 1) {
+  const band = mhAdd(
+    new THREE.Mesh(new THREE.TorusGeometry(r, 0.12 * scale, 6, 96), new THREE.MeshBasicMaterial({ color: col, opacity: 0.35, fog: false }))
+  );
+  band.rotation.x = Math.PI / 2;
+  band.position.y = y;
+  const dashes = new THREE.Group();
+  dashes.position.y = y;
+  const dm = new THREE.MeshBasicMaterial({ color: col, opacity: 0.95, fog: false });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2,
+      m = mhAdd(new THREE.Mesh(new THREE.BoxGeometry(0.35 * scale, 0.3 * scale, 2 * scale), dm));
+    m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    m.rotation.y = -a;
+    dashes.add(m);
+  }
+  parent.add(band, dashes);
+  return dashes;
+}
+function mhHolo(h) {
+  const g = new THREE.Group(),
+    { r, col } = h,
+    H = h.h,
+    s = r / 3;
+  g.position.set(h.c.x, h.c.y, h.c.z);
+  const scan = mhScanTex().clone();
+  scan.needsUpdate = true;
+  scan.repeat.set(1, H / 3);
+  const shell = mhAdd(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, H, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: col, map: scan, opacity: 0.16, side: THREE.DoubleSide })
+    ),
+    false
+  );
+  shell.position.y = H / 2;
+  const edges = mhAdd(
+    new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.CylinderGeometry(r, r, H, 8, 4)),
+      new THREE.LineBasicMaterial({ color: col, opacity: 0.55 })
+    )
+  );
+  edges.position.y = H / 2;
+  const crown = mhAdd(
+    new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.ConeGeometry(r, r * 1.1, 8)),
+      new THREE.LineBasicMaterial({ color: col, opacity: 0.7 })
+    )
+  );
+  crown.position.y = H + r * 0.55;
+  const sm = new THREE.MeshBasicMaterial({ color: col, opacity: 0.85 });
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2,
+      m = mhAdd(new THREE.Mesh(new THREE.BoxGeometry(0.08 * s, H * 0.9, 0.4 * s), sm));
+    m.position.set(Math.cos(a) * r * 1.01, H / 2, Math.sin(a) * r * 1.01);
+    m.rotation.y = -a;
+    g.add(m);
+  }
+  g.add(shell, edges, crown);
+  const rings = [
+    [2.3, 0.27, 1],
+    [3.1, 0.52, -1],
+    [2, 0.78, 1]
+  ].map(([k, f, dir]) => ({ g: mhRing(g, r * k, H * f, col, s), dir }));
+  MH.root.add(g);
+  MH.holos.push({ g, rings, shell, edges, scan, ph: h.c.x * 0.37 + h.c.z * 0.11, y0: h.c.y, H });
+}
+function mhChip(c) {
+  const g = new THREE.Group(),
+    S = c.s;
+  g.position.set(c.c.x, c.c.y, c.c.z);
+  const lm = new THREE.LineBasicMaterial({ color: c.col, opacity: 0.8 });
+  const body = mhAdd(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(S, S * 0.12, S)), lm));
+  const die = mhAdd(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(S * 0.45, S * 0.06, S * 0.45)), lm));
+  die.position.y = S * 0.09;
+  const fill = mhAdd(
+    new THREE.Mesh(new THREE.BoxGeometry(S, S * 0.12, S), new THREE.MeshBasicMaterial({ color: c.col, opacity: 0.08, map: mhScanTex() })),
+    false
+  );
+  g.add(body, die, fill);
+  // pins round the edge
+  const pm = new THREE.MeshBasicMaterial({ color: c.col, opacity: 0.7 });
+  for (let i = 0; i < 8; i++)
+    for (const [sx, sz] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ]) {
+      const t = -S * 0.42 + (i * S * 0.84) / 7,
+        m = mhAdd(new THREE.Mesh(new THREE.BoxGeometry(sx ? S * 0.12 : S * 0.04, S * 0.02, sx ? S * 0.04 : S * 0.12), pm));
+      m.position.set(sx ? sx * S * 0.55 : t, -S * 0.04, sz ? sz * S * 0.55 : t);
+      g.add(m);
+    }
+  g.rotation.set(0.35, 0, 0.2);
+  MH.root.add(g);
+  MH.chips.push({ g, ph: c.c.x * 0.21 + c.c.z * 0.07, y0: c.c.y });
+}
+// shafts of light: tall slanted cones out of the void, a soft fall-off down their length and data running down them
+function mhRays() {
+  const [gc, gg] = cnv(4, 128),
+    gr = gg.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.55, 'rgba(255,255,255,0.45)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  gg.fillStyle = gr;
+  gg.fillRect(0, 0, 4, 128);
+  const fade = new THREE.CanvasTexture(gc);
+  const [bc, bg] = cnv(64, 256);
+  let sd = 9091;
+  const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  bg.fillStyle = 'rgba(255,255,255,0.35)';
+  bg.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 90; i++) {
+    bg.fillStyle = `rgba(255,255,255,${(0.5 + rr() * 0.5).toFixed(2)})`;
+    bg.fillRect(Math.floor(rr() * 60), Math.floor(rr() * 256), 2 + Math.floor(rr() * 3), 6 + Math.floor(rr() * 26));
+  }
+  const bits = new THREE.CanvasTexture(bc);
+  bits.wrapS = bits.wrapT = THREE.RepeatWrapping;
+  bits.repeat.set(3, 2);
+  const cols = [0x20e8ff, 0xff2ad0, 0x9a4aff, 0x20e8ff, 0xffa040];
+  const slant = new THREE.Euler(0.32, 0, -0.38); // all shafts lean the same way, as if from one light high in the void
+  const spots = [
+    [-20, -30],
+    [40, 10],
+    [-60, 40],
+    [10, 70],
+    [70, -40],
+    [-80, -40],
+    [-10, 10],
+    [80, 60],
+    [-40, 80],
+    [30, -60],
+    [100, 0],
+    [-100, 10]
+  ];
+  MH.rays = [];
+  spots.forEach(([x, z], i) => {
+    const L = 150,
+      rt = 2 + (i % 3),
+      rb = 9 + (i % 4) * 3;
+    const geo = new THREE.CylinderGeometry(rt, rb, L, 24, 1, true);
+    geo.translate(0, -L / 2, 0); // the top at the origin
+    const m = mhAdd(
+      new THREE.Mesh(
+        geo,
+        new THREE.MeshBasicMaterial({
+          color: cols[i % cols.length],
+          map: bits.clone(),
+          alphaMap: fade,
+          opacity: 0.07,
+          side: THREE.DoubleSide,
+          fog: false
+        })
+      ),
+      false
+    );
+    m.material.map.needsUpdate = true;
+    m.renderOrder = 6;
+    // put the top up in the void so the foot lands near (x, z)
+    const top = new THREE.Vector3(0, -L, 0).applyEuler(slant);
+    m.position.set(x - top.x * 0.8, -top.y * 0.8, z - top.z * 0.8);
+    m.rotation.copy(slant);
+    MH.root.add(m);
+    MH.rays.push({ m, ph: i * 1.7, o: 0.06 + (i % 3) * 0.012 });
+  });
+}
+// bits of data: 0s, 1s and squares drifting up in a box that follows the quad
+function mhBits() {
+  const glyph = ch => {
+    const [c, g] = cnv(32, 32);
+    g.fillStyle = '#fff';
+    if (ch) {
+      g.font = 'bold 28px monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(ch, 16, 17);
+    } else g.fillRect(9, 9, 14, 14);
+    return new THREE.CanvasTexture(c);
+  };
+  let sd = 5150;
+  const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const W = 90,
+    Hh = 60,
+    pal = [
+      [0.13, 0.91, 1],
+      [1, 0.17, 0.82],
+      [0.6, 0.3, 1],
+      [0.19, 1, 0.63]
+    ];
+  for (const [ch, n, size] of [
+    ['0', 700, 0.55],
+    ['1', 700, 0.55],
+    ['', 900, 0.3]
+  ]) {
+    const pos = new Float32Array(n * 3),
+      col = new Float32Array(n * 3),
+      v = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos.set([(rr() - 0.5) * W, rr() * Hh, (rr() - 0.5) * W], i * 3);
+      col.set(pal[Math.floor(rr() * pal.length)], i * 3);
+      v[i] = 0.3 + rr() * 1.1;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const p = new THREE.Points(geo, new THREE.PointsMaterial({ map: glyph(ch), size, vertexColors: true, opacity: 0.8, fog: true }));
+    mhAdd(p);
+    MH.root.add(p);
+    MH.bits.push({ p, v, W, Hh });
+  }
+}
+function mhBuild() {
+  MH.root = MACH.root;
+  MH.holos = [];
+  MH.rings = [];
+  MH.chips = [];
+  MH.bits = [];
+  for (const h of world.holoCores || []) mhHolo(h);
+  for (const r of world.holoRings || []) {
+    const g = new THREE.Group();
+    g.position.set(r.c.x, r.c.y, r.c.z);
+    MH.root.add(g);
+    MH.rings.push({ d: mhRing(g, r.r, 0, r.col, 1.2), speed: r.speed });
+  }
+  for (const c of world.holoChips || []) mhChip(c);
+  mhRays();
+  mhBits();
+}
+function mhTick(dt, st, t) {
+  for (const h of MH.holos) {
+    for (const r of h.rings) r.g.rotation.y += r.dir * 0.5 * st.fan * dt;
+    h.scan.offset.y = (h.scan.offset.y - dt * 0.25 * st.pulse) % 1;
+    // a slow breath, and now and then a glitch: it jumps sideways and flickers for a moment
+    const gl = Math.sin(t * 0.7 + h.ph) > 0.985;
+    h.shell.material.opacity = (0.12 + 0.05 * st.core * (0.5 + 0.5 * Math.sin(t * 1.9 + h.ph))) * (gl ? 0.3 + Math.random() * 1.4 : 1);
+    h.edges.material.opacity = gl ? Math.random() : 0.55;
+    h.g.position.x += (gl ? (Math.random() - 0.5) * 0.25 : 0) - (h.g.position.x - (h.g.userData.x0 ??= h.g.position.x)) * 0.3;
+    h.g.position.y = h.y0 + Math.sin(t * 0.4 + h.ph) * h.H * 0.02;
+  }
+  for (const r of MH.rings) r.d.rotation.y += r.speed * st.fan * dt;
+  for (const c of MH.chips) {
+    c.g.rotation.y += 0.25 * dt;
+    c.g.position.y = c.y0 + Math.sin(t * 0.6 + c.ph) * 0.8;
+  }
+  if (MH.rays)
+    for (const r of MH.rays) {
+      r.m.material.map.offset.y = (r.m.material.map.offset.y + dt * 0.18 * st.pulse) % 1; // data running down the shaft
+      r.m.material.opacity = r.o * (0.7 + 0.3 * st.core) * (0.8 + 0.2 * Math.sin(t * 0.3 + r.ph));
+    }
+  const c = (typeof drone !== 'undefined' && drone && drone.pos) || { x: 0, y: 0, z: 0 };
+  for (const b of MH.bits) {
+    b.p.position.set(c.x, 0, c.z);
+    const a = b.p.geometry.attributes.position.array,
+      n = b.v.length;
+    for (let i = 0; i < n; i++) {
+      const k = i * 3;
+      a[k + 1] += b.v[i] * dt * (0.6 + 0.6 * st.pulse);
+      if (a[k + 1] > b.Hh) a[k + 1] -= b.Hh;
+    }
+    b.p.geometry.attributes.position.needsUpdate = true;
+    b.p.material.opacity = 0.65 + 0.2 * Math.sin(t * 2.3);
+  }
+}
 function machineState(t) {
   const P = 50,
     k = Math.floor(t / P),
@@ -6415,6 +6707,7 @@ function machineBuild() {
     MACH.root.add(t, lights);
     MACH.rings.push({ lights, speed: r.speed });
   }
+  mhBuild();
 }
 function machineTick(dt) {
   if (!MACH.root || MACH.of !== playRoot || !MACH.root.parent) machineBuild();
@@ -6439,6 +6732,7 @@ function machineTick(dt) {
   blink(MAT.mfLedGreen, 0x40ff80, 5.3 * st.pulse, 1.3);
   blink(MAT.mfLedViolet, 0xb070ff, 2.2 * st.pulse, 2.1);
   MAT.mfRgbBar.color.setHSL((0.78 + 0.08 * Math.sin(t * 0.3 * st.pulse)) % 1, 0.8, 0.55);
+  mhTick(dt, st, t);
 }
 function buildScene() {
   const VAPOR = world.theme === 'vapor';

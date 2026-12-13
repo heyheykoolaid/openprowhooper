@@ -4,6 +4,14 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-13: Mainframe: giant parts back in cyberspace, holograms, light shafts, data bits
+bob, after flying the cyberspace layout: "combine the best of both worlds … giant computer components... in cyberspace", "'sun rays' but
+cyberpunk", "glowing floating 'bits of data'", then "use the effect with the processor core more, and even make holographic versions of those
+throughout the space". Read "the effect with the processor core" as the Data Core's turning rings of light and pulsing slits. Built: a floating
+memory bank, a CMOS cell, a graphics card over a power supply, a capacitor forest under a ribbon cable (all trickable); drawn-only holograms of
+the core (some giant, out in the void), rings of light, wireframe chips, slanted light shafts with data running down them, and drifting 0s and
+1s. Fixed on the way: the Packet Highways' over/under lines ran across the arches, so a loop round one counted nothing. Not flown by hand.
+
 ## 2026-12-13: Mainframe laid out again as cyberspace
 
 After it went live bob said the layout took the plan too literally ("rather than trying to make something that looks like a big
