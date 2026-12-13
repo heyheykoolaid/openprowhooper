@@ -2856,3 +2856,11 @@ the dinosaur, through the car loop or in open air (the book's rule wants a pass 
 the half roll and the flip were joined into one Roll. bob: "that kinda half matty should be called as well" (open air and gaps too). Built
 `halfMattyViewTick` (CLAUDE.md). Before/after on every labelled flight: found +1 low, +1 mid, +2 high; rejected calls -1 mid, -1 high; nothing
 lost; ~150 new unlabelled Half Matty calls. Open: whether open-air ones should score like the object version (they do now, named "open air").
+
+## 2026-12-13: Split S from level flight at a high camera (bob: "work on the rest of the high cam tricks")
+Immelmann, Power Roll, Juicy Flick and Yaw Spin were already live. Re-ranked what the high band (35 deg and up) still misses on today's rules:
+most of it is RodFPV's (35 deg) and not a picture problem; among the other high pilots the clearest picture miss was birdy's Split S from
+level flight, which the picture witness turned away because a 47 deg camera looks at the sky when the quad flies level. Now a sky look counts
+against a Split S only with the nose up as well, and a half roll whose pull runs on round a loop is left to the Powerloop. Before -> after on
+every labelled flight by band: low 156 / mid 366 / high 374 -> 376 found, rejected still made 23 / 109 / 97 unchanged, nothing lost.
+

@@ -3327,6 +3327,8 @@
   // already down in the cruise), so the gyro's split is what varies, while the picture does the same thing at any camera angle
   const SV_ROLL = 100,
     SV_SKY = 0.6,
+    SV_NOSE = 0.35,
+    SV_ON = 200,
     SV_DOWN = -0.5,
     SV_PULL = 60,
     SV_HOLD = 3.5,
@@ -5157,6 +5159,10 @@
     }
     // Split S by the picture (SV_* above): a candidate opens when the picture turns upside down having rolled there, and is judged
     // each tick until the picture is upright and the travel has come round (SPLIT_WAIT), or it runs out of time
+    // looking up at the sky with the nose up too (a loop's way up): a high camera sees sky in level flight, and that is no loop
+    svSky(x) {
+      return this.camFwd(x).y > SV_SKY && x.f.y > SV_NOSE;
+    }
     splitViewTick(d, t) {
       if (!this.fb || !this.fb.length || !this.attLog || this.attLog.length < 2 || this.attLog[0].length < 8) return;
       if (this.svT != null && t - this.svT < 0.05 && t >= this.svT) return;
@@ -5195,7 +5201,7 @@
           if (rollFrom(F[j]) > SV_ROLL_MAX) return;
         }
         // from a cruise: not looking up at the sky in the second before or since (a loop's top, a roll at the top of a loop is an Immelmann's or a Power Roll's)
-        if (this.fbIn(a.t - 1, t).some(x => this.camFwd(x).y > SV_SKY)) return;
+        if (this.fbIn(a.t - 1, t).some(x => this.svSky(x))) return;
         S = this.sv = { a, mT: t, mCu: cu, done: false };
         return;
       }
@@ -5231,7 +5237,7 @@
       if (!after.length || Math.min(...after.map(x => this.camFwd(x).y)) > SV_DOWN) return;
       // never looking up at the sky on the way down (a half loop up, an Immelmann's way); a swoop up after the bottom is the way out
       const lowT = after.reduce((m, x) => (this.camFwd(x).y < this.camFwd(m).y ? x : m), after[0]).t;
-      if (Math.max(...W.filter(x => x.t <= lowT).map(x => this.camFwd(x).y)) > SV_SKY) return (this.sv = null);
+      if (W.some(x => x.t <= lowT && this.svSky(x))) return (this.sv = null);
       if (Math.max(...W.filter(x => x.t <= S.mT).map(x => x.p.y)) - Math.min(...W.filter(x => x.t >= S.mT).map(x => x.p.y)) < SPLIT_DROP)
         return; // lower than the top of the roll
       const hA = this.attAt(S.a.t),
@@ -5240,6 +5246,7 @@
       if (!hA || !hM) return;
       if (Math.abs(hB[6] - hM[6]) > 120) return (this.sv = null); // rolled on (an Inverted Yaw Spin's half roll out, a whole roll)
       if (hB[4] - hM[4] < SV_PULL) return; // the pull through
+      if (hB[4] - hM[4] > 180 + SV_ON) return (this.sv = null); // pitched on round a whole loop: a Powerloop's way
       if (this.contacts.some(c => c.t >= S.a.t && c.t <= t && (c.impact || 0) > 0.8)) return (this.sv = null);
       if (Math.abs(hB[6] - hA[6]) > SV_ROLL_MAX) return (this.sv = null); // more than a half roll in all: a roll that came round
       S.done = true;
@@ -5254,6 +5261,13 @@
       const overT = this.crossLog.some(c => c.kind === 'O' && c.t >= S.a.t - 0.6 && c.t <= S.ready);
       if (t - S.ready < (overT ? SV_LATE_OVER : SV_LATE)) return;
       S.said = true;
+      // still pitching on the same way after it came upright: the pull ran on into a loop (a half roll into a Powerloop), not a Split S
+      {
+        const hR = this.attAt(S.ready),
+          hL = this.attAt(S.ready + SV_LATE),
+          hM = this.attAt(S.mT);
+        if ((hR && hL && hL[4] - hR[4] > SV_ON) || (hM && hL && hL[4] - hM[4] > 180 + SV_ON)) return;
+      }
       const a = S.a.t,
         over = (x0, x1) => x1 >= a - 0.2 && x0 <= S.ready;
       if ((this.callLog || []).some(c => c.name && !SV_OVER.has(c.name) && over(c.t0, c.t1))) return;

@@ -31,6 +31,10 @@ for (const tilt of [47, 35, 20]) {
 }
 { const got = fly(47, [cruise(1), rollCam(360, 0.9), cruise(2.5)]); ok(`47 deg: a whole roll round the camera is not a Split S (got ${got})`, !got.includes('Split S')); }
 { const got = fly(47, [cruise(1), pull(-180), rollCam(180), cruise(2.5)]); ok(`47 deg: half loop up then a half roll (Immelmann) is not a Split S (got ${got})`, !got.includes('Split S')); }
+// a high camera from level flight sees sky before the half roll (birdy's 47 deg Split Ss on Haunt; bob, 2026-12-13): still a Split S
+{ const got = fly(47, [cruise(0.5), pull(-47, 0.4), cruise(0.8), rollCam(180), pull(180), cruise(2.5)]); ok(`47 deg from level flight, sky in the picture: Split S (got ${got})`, got.includes('Split S')); }
+// a half roll whose pull runs on round a whole loop: the picture's Split S does not take the loop (alligator man33's Powerloop on the Clappy Bars)
+{ const got = fly(30, [cruise(1), rollCam(180), pull(540, 2.2), cruise(2.5)]); ok(`30 deg: half roll, then pitching on round a loop: the loop is a Powerloop (got ${got})`, got.includes('Powerloop')); }
 { const got = fly(30, [cruise(1), rollCam(180), yaw(360, 1.0), rollCam(180), cruise(2.5)]); ok(`30 deg: an inverted yaw spin is not a Split S (got ${got})`, !got.includes('Split S')); }
 // Rubik's Cube by the picture (owner, 2026-12-09: "let's use the same logic to test against rubik's cubes"; birdy's 10 labelled cubes 6 -> 10):
 // over by a forward half flip, a whole roll round the camera's line of sight while upside down, back up by a half flip the same way

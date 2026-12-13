@@ -410,6 +410,11 @@ at the ground: a high camera's nose-down cruise), never looking at the sky befor
 with a pull, and comes upright looking the other way, flying where the camera looks, lower; at most a half roll in all, no spin on its back.
 Calls of its pieces (`SV_OVER`) wait while one is open; it is said `SV_LATE` 1.2 s later (3 s after an over pass) unless a bigger trick built
 on it was called or waits. birdy 18 -> 21 of 33; every labelled flight 717 -> 730 found, rejected calls 223 -> 219; bench 96.6 % (DESIGN-LOG).
+**From level flight at a high camera** (bob, 2026-12-13: "work on the rest of the high cam tricks"; `svSky`, `SV_NOSE` 0.35, `SV_ON` 200): the
+"never looking at the sky" checks count a sky look only with the nose up too (`f.y` over 0.35: a loop's way up); a 47 deg camera sees sky in
+level flight. A candidate whose pitch runs on `SV_ON` past upright within `SV_LATE`, or 180 + `SV_ON` past its most upside-down moment, is not
+said (a half roll into a Powerloop). Every labelled flight: high 374 -> 376 found (birdy's two on Haunt), low and mid unchanged, nothing lost,
+rejected calls unchanged; over whole flights about 33 new and 15 fewer Split S calls.
 **Rubik's Cube read the same way** (owner, same day; `cubeViewTick`, `cubeViewSay`, `cubeViewComing`, `CV_*`, `CV_OVER`; test/camview.js): over by a pitch down past
 the ground (never up through the sky: a Power Roll's way), 200-500 deg round the line of sight while over, upright by a pitch the same way,
 3.5 s at most; pieces in `CV_OVER` wait while it is open. birdy's cubes 6 -> 10 of 10; every labelled flight 730 -> 735, rejected 219 -> 218.
