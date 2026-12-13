@@ -753,6 +753,14 @@ collection straight from archive.org (items `infinityloops-free-to-use-music-1..
 API at run time, names are parsed from `Artist__<id>__Title.mp3`, shuffled). Nothing from it is stored in the repo or
 the build. The pilot confirmed it is free to use; the player shows artist and title and says rights remain with the
 artists. Track names are remote text: always escaped.
+**BPM and genre** (bob, 2026-12-13: "sort by bpm, and genre"): archive.org carries neither (no genre or tempo in the item, the file
+list or the songs' ID3 tags). `assets/radio-tracks.json` (`tools/musicinfo.js`, shipped as `window.PW_MUSIC`, ~70 KB) holds each
+track's BPM, measured once in a browser from a ~40 s slice of the middle of the MP3 (a Range request straight to the item's `d1` /
+`d2` server: the archive.org/download redirect fails CORS preflights under load; two at a time; whole-number Range ends or a 416 page comes back;
+background tabs throttle timers, so no sleeps), and a genre read from title words (`GENRES`; most titles name none: Other). The
+scan is tools/musicscan-browser.js (paste it on archive.org); half / double tempo mistakes are possible. The player's Genre / BPM band / order selects
+(`MF`, `mMatch`; `store 'musicSort'`, `'musicGenre'`, `'musicBpm'`) filter the list and what the radio plays next; sorted, the radio
+plays in that order. New uploads to the items have no BPM until the scan is run again (`mInfo` gives 0 / Other).
 Credits: the main menu and README thank 8BiT_ and Infinity Loops for the music. `assets/graffiti/` holds the wall art:
 the pilot's own pieces plus the MoPenguinz FPV and ByTe_Me logos (their makers' marks, added at the pilot's request,
 for this game only).

@@ -2672,3 +2672,10 @@ picked), bottom tabs (Assets with categories, Pieces, Checks, History), view bar
 what to show), snapping bar (grid, turn and scale steps, surface; Ctrl turns snapping off while dragging), box select, the 3D view centred
 between the panels, Save marks a point that File → Revert goes back to (autosave still keeps every change between saves), Save as. Only
 the screen changed: every edit still goes through the same layer code.
+
+## 2026-12-13: BPM and genre for byTe_me Radio
+bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
+subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,
+2,446 by 8BiT_, 200 hours, 17.8 GB. Options put to bob: a one-time scan shipped as a table (picked), measuring in each player as songs
+play, or genre words only. BPM measured from a 40 s middle slice per song (~2.5 GB in all) in bob's linked browser; genre from title
+words (about a quarter name a style). Open: a style list from 8BiT_ would tag the rest; half / double tempo reads are not corrected.
