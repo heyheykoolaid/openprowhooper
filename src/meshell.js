@@ -574,7 +574,13 @@ function meBlockHtml(ps) {
       cyl: ['Thickness', 'Height', '–'],
       bar: ['Length', 'Height', 'Thickness'],
       gate: ['Opening width', 'Opening height', 'Bar thickness'],
-      ring: ['Opening across', 'Centre height', 'Tube thickness']
+      ring: ['Opening across', 'Centre height', 'Tube thickness'],
+      wedge: ['Width', 'Height', 'Length'],
+      stairs: ['Width', 'Height', 'Length'],
+      arch: ['Opening width', 'Opening height', 'Thickness'],
+      tube: ['Opening width', 'Opening height', 'Length'],
+      ball: ['Across', '–', '–'],
+      cone: ['Across', 'Height', '–']
     }[one.type],
     num = (k, v, lab, st = 0.05) =>
       lab === '–'
@@ -586,6 +592,7 @@ function meBlockHtml(ps) {
     T.label,
     `<label class="meWide">Name<input data-meblock="name" maxlength="40" value="${esc(one.name || '')}" placeholder="${esc(T.label)}"></label>
     <div class="meFields">${num('d0', one.d[0], labs[0])}${num('d1', one.d[1], labs[1])}${num('d2', one.d[2], labs[2], 0.01)}</div>
+    <p class="note">Or drag the handles on it in the view: white on the sides and top, yellow on the corners.</p>
     ${['cyl', 'box', 'ramp', 'wall', 'deck'].includes(one.type) ? `<div class="meFields"><label>Tilt forward °<input type="number" step="1" min="-89" max="89" data-meblock="rx" value="${one.rx || 0}"></label><label>Tilt sideways °<input type="number" step="1" min="-89" max="89" data-meblock="rz" value="${one.rz || 0}"></label></div>` : ''}
     ${look}
     <label class="meWide">For tricks<select data-meblock="tag">${tags}</select></label>
@@ -828,7 +835,7 @@ function meLibList() {
           .map(([k, l]) => `<button data-me2="two:${k}" class="${ME.place === '@two:' + k ? 'on' : ''}">${l}</button>`)
           .join('')}<span class="note">click one end, then the other; Shift keeps drawing from the last end</span></div>`
       : ''
-  }${html || '<p class="note">Nothing matches.</p>'}`;
+  }${!q && (MS.cat === 'All' || MS.cat === 'Blocks' || MS.cat === 'Shapes') ? '<p class="note meShapeNote">Pick one block or shape and drag the white handles on its sides and top, or the yellow ones on its corners, to reshape it.</p>' : ''}${html || '<p class="note">Nothing matches.</p>'}`;
   if (THUMB.io && THUMB.io.root !== el) {
     THUMB.io.disconnect();
     THUMB.io = null;
@@ -864,9 +871,10 @@ function meShellTick() {
   if (!c) return;
   const f = ME.mouseFloor,
     pv = ME.sel.size ? meGizPivot() : null,
-    t = `${f ? `x ${f.x.toFixed(2)}  z ${f.z.toFixed(2)}` : '—'}${pv ? `   ·   picked ${pv.x.toFixed(2)}, ${pv.y.toFixed(2)}, ${pv.z.toFixed(2)}` : ''}   ·   ${MS.ortho ? 'ortho' : 'persp'}${ME.drag && ME.drag.snapHit ? `   ·   ⇲ against ${ME.drag.snapHit.slice(0, 2).join(', ')}` : ''}`;
+    t = `${f ? `x ${f.x.toFixed(2)}  z ${f.z.toFixed(2)}` : '—'}${pv ? `   ·   picked ${pv.x.toFixed(2)}, ${pv.y.toFixed(2)}, ${pv.z.toFixed(2)}` : ''}   ·   ${MS.ortho ? 'ortho' : 'persp'}${ME.drag && ME.drag.snapHit ? `   ·   ⇲ against ${ME.drag.snapHit.slice(0, 2).join(', ')}` : ''}${SH.txt ? `   ·   ⇔ ${SH.txt}` : ''}`;
   if (c.textContent !== t) c.textContent = t;
   meBuildTick();
+  meShapeTick();
 }
 // set the picked pieces down on what is under them (their lowest drawn point on the surface below, or the ground)
 function meDrop() {

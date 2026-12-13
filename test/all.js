@@ -63,6 +63,7 @@ const checks = [
   ['3D mode: tricks flown from inverted are read in a mirrored frame', () => { const o = run('mode3d.js'); const m = o.match(/(\d+)\/(\d+) 3D mode checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor helpers: set, added, turned off; the relay cleans them alike', () => { const o = run('helpers.js'); const m = o.match(/(\d+)\/(\d+) helper checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor building blocks and the Empty Lot; the relay cleans blocks alike', () => { const o = run('blocks.js'); const m = o.match(/(\d+)\/(\d+) block checks/); return m && m[1] === m[2] ? null : o; }],
+  ['Map Editor shapes: wedge, stairs, arch, tunnel, ball, cone; drag handles to reshape', () => { const o = run('shapes.js'); const m = o.match(/(\d+)\/(\d+) shape checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor building tools: face and edge snapping, My assets', () => { const o = run('build4.js'); const m = o.match(/(\d+)\/(\d+) building checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor layer: move, turn, scale, remove, add; tags and colliders follow', () => { const o = run('mapedit.js'); const m = o.match(/(\d+)\/(\d+) map edit checks/); return m && m[1] === m[2] ? null : o; }],
   ['Maverick Loop judged by its top (upright and backward over it, never on its back)', () => { const o = run('maverick.js'); const m = o.match(/(\d+)\/(\d+) maverick checks/); return m && m[1] === m[2] ? null : o; }],

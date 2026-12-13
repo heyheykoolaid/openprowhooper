@@ -113,6 +113,7 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
   Diagnostics tab, the collision view (K). Phase 3 is live. **Phase 4** (built 2026-12-13, PR with preview): Faces snapping, ★ Save as my
   asset (My assets in the library), groups turn as one, the Checks tab with fixes, the import report, the tour, and the editor opened to
   every pilot. Try building something with Faces on and saving it as an asset.
+  **Shapes** (same PR): wedge, stairs, arch, tunnel, ball, cone, and drag handles on any block's sides, top and corners to reshape it.
 - **Map Editor helpers and tools** (built 2026-12-01; the editor is the owner's again since 2026-12-02; share one changed map to check the live relay end to end): try the overlay, handles, Fly it, the checks,
   snap / measure / array. Redeploy the relay so shared maps keep their helpers. Say if opening it to everyone was too soon.
 - **Camera look, replay cameras, sound** (built 2026-12-01): fly with Analog / HD / Clean and breakup; listen (motor whine, wash,

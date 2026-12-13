@@ -2732,6 +2732,17 @@ Edit, B back from a test flight; official maps stay read-only and Official map m
 a pilot who is not the owner (the button, the base picker, the tour, checks and Fix what is safe, save / place / turn an asset, a real
 drag snapping a block against a wall, an STL import and its report, the start fix); **not used by hand**.
 
+**Shapes to reshape by hand (bob, same day: "okay, last request, can we have a suite of primitive objects where you can drag the
+edges/corners to alter the shapes?").** Six more block types in a **Shapes** group of the library: **Wedge** (a solid slope), **Stairs**
+(steps of 18 cm or so to its height), **Arch** (an opening with a round top, elliptical when lower than wide; a gap and an over/under),
+**Tunnel** (two walls and a roof; a gap through it and an over/under across it), **Ball** and **Cone** (scenery, solid). With one block
+or shape picked, white handles sit on its four sides and its top, yellow ones on its four top corners: dragging one moves that side (a
+corner two) while the far side stays where it is, snapped to the grid step (Shift 0.5 m, Ctrl free), shown live as "⇔ 3.50 × 1.00 ×
+2.00 m" in the coordinates, one undo step ("Reshape block"). A ball stays round, a pole or cone stays round across. The math is pure
+(`S.blockExt`, `S.blockHandles`, `S.blockResize` in maps.js; test/shapes.js). Tilted blocks take handles as if level. The relay's copy of
+`cleanBlock` knows the new types (**redeploy the relay** before sharing a map with them). Checked in a headless browser with real mouse
+drags (a turned block's side, its top, undo, a ball); not used by hand.
+
 ## 2026-12-13: BPM and genre for byTe_me Radio
 bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
 subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,

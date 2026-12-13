@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mebuild.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mebuild.js`, `meshape.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -2783,6 +2783,18 @@ boxes, the over/unders and gaps read on the placed piece, warnings. **The tour**
 `store 'meTourDone'`; from `meShellOpen` unless back from a test flight; ? → Take the tour; Esc, Enter, ← →). `window.__pw.me`: `mb`,
 `faceSnap`, `mineSave`, `minePlace`, `mine`, `checks4`, `checkFix`, `tour`, `tourEnd`, `commit`, `scr`. Checked in a headless browser as a
 pilot who is not the owner; **not used by hand**.
+
+## The Map Editor's shapes and reshaping handles (bob, 2026-12-13: "a suite of primitive objects where you can drag the edges/corners to alter the shapes"; src/meshape.js after mebuild.js, `SH`; test/shapes.js)
+Block types `wedge` (vis shape `wedge`: a triangular prism rising toward +z, `moveObject` turns / scales it; solid as a thin slab on the
+slope and steps under it), `stairs`, `arch` (pipes; legs up to `dy - min(dx/2, dy)`, the top elliptical below that; gap + over/under),
+`tube` (a tunnel along z; gap + over/under), `ball` and `cone` (`T.round` 3 / 2: sizes kept equal); in `ME_ASSETS.Shapes` and the
+relay's `BLOCK_TYPES` (**redeploy the relay**). **Handles** (`meShapeTick` from meShellTick, a capturing mousedown on the canvas):
+one picked block gets `S.blockHandles(a)` (x± / z± at half height, y+ on top, four top corners `c±±`, in the block's ry frame, scale
+`s` counted) from `S.blockExt(type, d)` (outer half sizes and top, per type: a gate's posts, a ring's top…); a drag on the handle's
+plane (level, or upright facing the view for the top; the handle nearest the mouse on screen wins) gives `S.blockResize(a0, h, p, st)`:
+the far side stays, the size rounds to the grid step (`meSnapStep`; Ctrl free), at least 5 cm; the preview stretches the block's meshes;
+mouseup writes the entry ("Reshape …" in History). `#meCoord` shows `SH.txt`. `window.__pw.me.shape()`, `shapeDrag(id, p, st)`.
+Tilt is ignored by the handles. Checked in a headless browser with real drags; **not used by hand**.
 
 ## The Map Editor's building blocks and map settings (bob, 2026-12-13: phase 2 of 4; `BLOCK_TYPES`, `cleanBlock`, `blockOf`, `cleanSettings`, `buildEmptyLot` in maps.js; `meBlockHtml`, `meSettingsHtml`, `meFoldHide` in meshell.js; `mapLookApply` in worldview.js; test/blocks.js)
 **The Empty Lot** (`emptylot`, `hidden` + `blank`): a flat asphalt lot x / z -60..60 with a painted 10 m grid and a low curb; never in the

@@ -27,6 +27,7 @@ const meCamP = new THREE.PerspectiveCamera(55, 1, 0.05, 900),
 let meCam = meCamP; // the camera in use (meCamera); other files read it when they run
 const ME_ASSETS = {
   Blocks: ['block:box', 'block:ramp', 'block:wall', 'block:deck', 'block:cyl', 'block:bar', 'block:gate', 'block:ring'],
+  Shapes: ['block:wedge', 'block:stairs', 'block:arch', 'block:tube', 'block:ball', 'block:cone'],
   Trees: ['Cedar', 'Big Cedar', 'Young Cedar', 'Hemlock', 'Birch', 'Split Birch', 'Maple', 'Sakura Tree'],
   Ground: ['Shrub', 'Bracken', 'Stump', 'Mossy Log', 'Boulder'],
   Park: ['Picnic Table', 'Bench', 'Bear Bin', 'Fence'],
