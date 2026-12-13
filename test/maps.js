@@ -3,7 +3,7 @@
 require('../src/tricks.js'); require('../src/sim.js'); require('../src/maps.js'); require('../src/maneuvers.js');
 const S = globalThis.Sim, MV = globalThis.Maneuvers;
 let ok = 0, n = 0; const check = (name, pass, extra = '') => { n++; if (pass) ok++; console.log(`${pass ? '✓' : '✗'} ${name}${extra ? '  ' + extra : ''}`); };
-const OBJS = { school: ['Test Bar 2.2 m', 'Hall Beam'], playground: ['Test Bar 1.6 m', 'Swing Set', 'Power Lines'], clappy: ['Clappy Bars', 'Footbridge', 'Alley Walkway', 'Overhead Wires'], moose: ['Swing Set', 'Climbing Bars', 'Power Lines'], warehouse: ['Rack Beam', 'Catwalk', 'Crane Bridge'], tcwarehouse: ['Dust Trunk', 'Dust Duct', 'Rack Beam', 'Assembly Bench', 'Boardroom Table'], ship: ['Sawhorse Barricade', 'Lifeboat', 'Crime Scene Tape'], slackvegan: ['Bakery Low Gate', 'Water Tower', 'Laundry Line'], murderdome: ['Blood Oath Gantry', 'Witness Me Finish', 'Chain Gate 1', 'Ring Truss', 'Dome Rib'], mainframe: ['Trace Highway North', 'Core Ring 28 m', 'Cable Tray', 'Bus Bar', 'Fiber Arch'] };
+const OBJS = { school: ['Test Bar 2.2 m', 'Hall Beam'], playground: ['Test Bar 1.6 m', 'Swing Set', 'Power Lines'], clappy: ['Clappy Bars', 'Footbridge', 'Alley Walkway', 'Overhead Wires'], moose: ['Swing Set', 'Climbing Bars', 'Power Lines'], warehouse: ['Rack Beam', 'Catwalk', 'Crane Bridge'], tcwarehouse: ['Dust Trunk', 'Dust Duct', 'Rack Beam', 'Assembly Bench', 'Boardroom Table'], ship: ['Sawhorse Barricade', 'Lifeboat', 'Crime Scene Tape'], slackvegan: ['Bakery Low Gate', 'Water Tower', 'Laundry Line'], murderdome: ['Blood Oath Gantry', 'Witness Me Finish', 'Chain Gate 1', 'Ring Truss', 'Dome Rib'], house: ['Couch', 'Coffee Table', 'Bed', 'Desk'], mainframe: ['Trace Highway North', 'Core Ring 28 m', 'Cable Tray', 'Bus Bar', 'Fiber Arch'] };
 for (const id of Object.keys(S.MAPS)) {
   const w = S.MAPS[id].build(), sv = w.survey || {};
   if (S.MAPS[id].blank) check(`${id}: a blank base (hidden, nothing to trick on yet)`, S.MAPS[id].hidden === true && w.objs.length > 0 && !sv.overUnders, JSON.stringify(sv));   /* the Empty Lot (2026-12-13) */
@@ -66,6 +66,20 @@ for (const id of Object.keys(S.MAPS)) {
   for (const obj of ['Scoreboard', 'Flag Line', 'Dust Pipe Arch', 'Roof Beam', 'Barani Door']) {
     const k = [11, 12, 13].filter(sd => MV.detect(MV.make('Powerloop', w, sd, { object: obj }), w, 30).some(e => e.name === 'Powerloop' && e.obstacle === obj)).length;
     check(`TC Warehouse: bot Powerloop on the ${obj} (${k}/3)`, k >= (obj === 'Barani Door' ? 2 : 3));
+  }
+}
+// House of Giants (bob, 2026-12-13): an 8x house, owner-only; every room has its secrets as named gaps, its furniture as over/unders
+{ const M = S.MAPS.house, w = M.build();
+  check('house: in the rotation in Vessel Night Cruise\'s place, the ship hidden', !M.hidden && !M.owner && S.MAPS.ship.hidden === true && Object.keys(S.MAPS).indexOf('house') < Object.keys(S.MAPS).indexOf('ship'), '');
+  for (const label of ['Under the Couch', 'Through the Slot Behind the Bookshelf', 'Through the Mouse Hole', 'Toe-Kick Tunnel', 'Through the Return Vent', 'Into the Laundry Cave', 'Through the Sleeve', 'Through the Toy Garage', 'Under the Bed', 'Into the Computer Tower', 'Into the Cereal Box', 'Under the Dinosaur', 'Through the Loop', 'Castle Gate'])
+    check(`house: a gap called "${label}"`, w.objs.some(o => o.gap && S.gapLabel(o.name, o.low) === label), '');
+  for (const nm of ['Couch', 'Coffee Table', 'TV', 'Dining Table', 'Dining Chair', 'Bar Stool', 'Faucet', 'Desk', 'Monitor', 'Headphones', 'Bed', 'Hall Table', 'Car Wash', 'Dinosaur', 'Kids Table', 'Curtain Rod'])
+    check(`house: the ${nm} is an over/under`, w.objs.some(o => o.name === nm && o.obstacle), '');
+  for (const nm of ['Coffee Table Leg', 'Table Leg', 'Bed Leg', 'Office Chair Column', 'Coat Rack', 'Garage Post', 'Floor Lamp']) check(`house: the ${nm} is a pole`, w.objs.some(o => o.name === nm && o.kind === 'pole'), '');
+  check('house: soft furnishings never crash you', w.objs.filter(o => ['Couch', 'Bed', 'Laundry Pile'].includes(o.name) && o.prims.length).every(o => o.prims.some(p => p.surf && p.surf.crash === undefined && p.surf.e > 0)), '');
+  for (const obj of ['Dining Table', 'Kids Table', 'Dinosaur', 'Faucet']) {
+    const k = [11, 12, 13].filter(sd => MV.detect(MV.make('Split S', w, sd, { object: obj }), w, 30).some(e => e.name === 'Split S')).length;
+    check(`house: bot Split S on the ${obj} (${k}/3)`, k === 3);
   }
 }
 console.log(`\n${ok}/${n} map checks`);

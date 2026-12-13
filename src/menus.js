@@ -329,7 +329,8 @@ function startFlyGo(withSession) {
   sess3d = tune.flightMode === '3d';
   kwadShow();
   detector.reset();
-  drone.reset(world.spawn);
+  meFlyBegin(); // a test flight from the Map Editor, or not (mediag.js)
+  drone.reset(meFlyStart());
   flightTime = 0;
   updateBreakdown();
   session = withSession ? { timeLeft: 120, started: false } : null;

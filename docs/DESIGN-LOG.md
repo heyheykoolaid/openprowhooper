@@ -2710,6 +2710,22 @@ mirroring only moves and turns a piece, so a piece that is not the same both way
 ground only after the map is reloaded. Not in phase 2: a materials picker for map pieces (only blocks), the old Training / Trick Park
 pieces as blocks.
 
+**Phase 3 built the same day** (bob: "'the word' ;D" after phase 2 merged; src/mediag.js): **fly and come back**: ▶ FLY flies from the map's
+start, its ▾ (or V) from where the view looks (3 m short of the view's middle toward the camera, 1.2 m over what is under it, stepped back and
+up until clear of every collider, facing the way the view looks; R comes back there). B or the pause menu's "Back to Map Editor" returns to
+the editor as it was: the camera, the view mode, what was picked (pieces and the trick helper), the tool, the open tab, the side panel's
+scroll, undo / redo (only when the layer is unchanged), the official draft. A flight not started by the editor ends it (startFlyGo);
+"run it back" during a test flight stays one. **Diagnostics** (a bottom tab): every over/under, round crown, gap and pole the detector
+reads, with its numbers (heights, length, gap size and in whoop widths of the pilot's own quad, Knife Edge / Ninja Star, gap points, low
+gaps, pole thickness), where it came from (the map, the Surveyor, the pilot's helper or piece), filters, "only what you changed", a search;
+a row picks the helper and frames it, so its handles and "Fly it" are a click away. Above it the map's size (colliders, objects, drawn
+pieces, lamps, draw calls, triangles) and the mismatches: drawn with nothing solid, solid with nothing drawn (the pilot's own first; most
+of the map's are trim on purpose). **The collision view** (Show ▾ or K): colliders near the view drawn as lines over the look, solid
+orange, foliage green, solid-and-not-drawn red, drawn-and-not-solid pieces in a cyan box, rebuilt as the view moves or the map changes;
+editor only. Reads the world only: no layer, physics or detector change. Checked in a headless browser (Moose: 505 rows, the collision
+view, fly from the view and back with camera, selection, helper, tab and undo kept, fly from the start, menu then Free Fly is not a test
+flight); **not used by hand**. Left for phase 4: the checks panel with fixes, the import report, the tour, tests, and opening it to everyone.
+
 ## 2026-12-13: BPM and genre for byTe_me Radio
 bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
 subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,
@@ -2717,6 +2733,31 @@ subject only "FPV; drone music…"; files list name / size / length; ID3 has tit
 play, or genre words only. BPM measured from a 40 s middle slice per song (~2.5 GB in all) in bob's linked browser; genre from title
 words (about a quarter name a style). Open: a style list from 8BiT_ would tag the rest; half / double tempo reads are not corrected.
 
+## 2026-12-13: House of Giants (a new map, the owner's for now)
+bob's brief: an original freestyle map where the pilot feels shrunk inside an ordinary family home (inspired by toy-army games, rat
+maps, arena shooters and the shrunk-kids films, nothing copied), six areas (living room hub, kitchen, desk, bedroom, hallway, toy zone),
+secret routes, realistic and warm, not gate-heavy, built with the existing map kit and no changes to physics, detection, scoring or other
+shared systems. The plan (docs/house-of-giants-plan.json, a top-down drawing in the project files) was shown first, with three scales
+(6x, 8x, 10x). **bob decided: 8x (a real house's metres times eight: the couch's 12 cm a 1 m tunnel, a door 16 m tall) and the map is
+owner-only** (hidden, `owner: true`) until he says otherwise. Built as `buildHouse` in src/maps.js with theme 'house' (materials and a
+daylight look in src/worldview.js). Secrets: under the couch, behind the bookshelf (a slot and missing-book holes), the mouse hole from
+the hallway into the toy room under the toy chest, the toe-kick tunnel under the kitchen cabinets, the return-air duct inside the study /
+bedroom wall, the laundry cave with a sleeve tunnel into it, the toy garage's three decks. Limits kept, not worked round: the floor
+cannot be dug (the vent runs inside a thick wall instead), nothing moves (fabric is solid with a soft bounce, the existing `surf` hook),
+keyboard keys are spaced wider than real ones so a whoop fits between them. No shared code changed. Open: whether to open it to every
+pilot, put it in the rotation and give it K.W.A.D. spots; a ceiling fan, open cupboards and more clutter once bob has flown it.
+
+### 2026-12-13 (later): House of Giants, the cozy lo-fi pass
+bob after a first look: the keyboard "a little cursed", the walls "quite barren", the lighting "a bit... stark"; then "think like cozy lo fi
+homework house, can we have some sun shafts and dust motes?" and "heck yeah big jazz". Done: a normal tenkeyless keyboard; wall dressing in
+every room (prints, wallpaper accents, shelves, clock, corkboard, mural, beadboard, crown moulding, fairy and string lights); a lower golden
+sun with a softer warm fill and dimmer ceiling lights; drawn sun shafts through the four sunlit windows and dust motes. Drawn only (two
+shelves and a plant pot collide); every gap, over/under and pole is as before (gapcheck 56/56, floatcheck 0, clipcheck 0).
+
+### 2026-12-13 (later still): House of Giants at 7 pm, into the rotation
+bob: "a bit more like... 7pm ish", "lets lean into that lo-fi", "swap it out with vessel night cruise and push it live". The sun is low and
+orange, the sky dusk, the lamps carry the rooms; a sleeping cat that meows and a mug of tea. The house takes Vessel Night Cruise's place in
+the rotation (the ship hidden, still built for old flights). Open: K.W.A.D. spots for the house (none yet: the book's fixed set).
 ## 2026-12-13: KISS rates
 bob: "can we add KISS rates to the game?" Added as a third rates type beside ACTUAL and BETAFLIGHT, by Betaflight's own `applyKissRates`
 (src/main/fc/rc.c): RC Rate, Rate and RC Curve, kept in the same three numbers Betaflight stores for its own rates (`rcRate`,

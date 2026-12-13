@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -2752,6 +2752,17 @@ sheet `#meKeys` (?). Tests: `window.__pw.me` (mehelpers.js) gained `ms`, `save`,
 pick from Pieces, type a position, gizmo move on the 0.25 m grid, turn at 45°, save / revert / undo, box select of 118 pieces, side
 orthographic view, Assets tab); **not used by hand**. The editor is still the owner's (`ghMenus()`) until phase 4.
 
+## The Map Editor: fly and come back, Diagnostics, the collision view (bob, 2026-12-13: phase 3 of 4; src/mediag.js after meshell.js, `MD`)
+▶ FLY (`data-mefly="start"`) flies from the map's start, its ▾ or V from where the view looks (`meViewSpawn`: 3 m short of the view's middle,
+1.2 m over the surface, clear of every collider; `MD.flyAt`, used by `meFlyStart()` in startFlyGo and input.js `respawn`). `meFly` keeps the
+editor in `MD.keep` (camera, ortho, selection, helper, tool, tab, undo / redo, scroll, official) and `openMapEditor` puts it back after a
+test flight (`meFlyBack`; undo / redo only when the layer is unchanged). `meFlyBegin` (startFlyGo): a flight the editor did not start ends
+the test flight (`ME.flyNext`); a restart while flying or paused keeps it. B while test flying goes back (a capturing keydown). **Diagnostics**
+tab (`meDiagRows` from HV.items, `meDiagHtml`, `meMismatch`: drawn-only and solid-only objects; `store 'meDiagK'`, `'meDiagMine'`). **Collision
+view** (`meColSet`, `mdColBuild`, `store 'meColView'`; Show ▾ or K): line segments of the prims within ~max(25, 1.8 x view distance), rebuilt
+in `meDiagTick` (from meShellTick). `window.__pw.me.testFly`, `md`, `diagRows`, `mismatch`, `col` (`fly` stays "Fly it"). Checked in a headless
+browser; not used by hand.
+
 ## The Map Editor's building blocks and map settings (bob, 2026-12-13: phase 2 of 4; `BLOCK_TYPES`, `cleanBlock`, `blockOf`, `cleanSettings`, `buildEmptyLot` in maps.js; `meBlockHtml`, `meSettingsHtml`, `meFoldHide` in meshell.js; `mapLookApply` in worldview.js; test/blocks.js)
 **The Empty Lot** (`emptylot`, `hidden` + `blank`): a flat asphalt lot x / z -60..60 with a painted 10 m grid and a low curb; never in the
 rotation, on a board (`lbResultsBox` refuses `blank` maps) or in K.W.A.D.; the base picker lists it first. test/maps.js only checks a `blank`
@@ -2913,6 +2924,51 @@ worldview.js (one line in play.js); `MACH_STATES` IDLE / LOAD / BURST / COOL DOW
 Materials `mf*` in `machineMats`. Checks: gapcheck 47/47, floatcheck 0, clipcheck 0; the bot's Powerloop, Matty Flip and Split S 3/3
 on every hand-made over/under (traces, core rings, lever, RAM bracket, cable tray, bus bars, fibre arches); test/maps.js. Not in
 K.W.A.D., not on a board. **Not flown by hand.**
+
+## House of Giants (`house`, `buildHouse` in maps.js, theme 'house'; bob, 2026-12-13; owner-only)
+"The world didn't get bigger. You got smaller." An ordinary family home flown at bug scale, from bob's brief (original: nothing from the
+games and films it names). **Every number in `buildHouse` is the real house in metres** (x east, z south, floor 0, ceiling `HT` 2.5) and
+the helpers multiply by `G` 8 (bob's pick of 6 / 8 / 10): `B` (a box by real bounds), `Bc` (centre, half sizes, turns), `P`, `Ball`,
+`Cyl` (a drawn cylinder, solid as a capsule inside it; `pole: true` for a pole), `OU`, `GAP` (centre, normal, half sizes across / up),
+`pole`, `wall` (two objects per wall, one per face, kind 'wall', holes for doors, windows, arches, the mouse hole; baseboards), `trim`
+(door trim and a "Through the <name>" gap), `windowIn` (solid glass, no gap), `door` (an open leaf), `lamp`, `soft` (the existing
+`surf` hook: cushions, bedding, clothes bounce and never crash). Its own random stream `R` (seed 81321). **Owner-only until 7 pm that day** (see below; now in the rotation). The plan:
+docs/house-of-giants-plan.json (rooms, openings, secrets, objects; real metres). Rooms: **A living room** (x -1.8..8.5, z -0.4..5.5, the
+hub and spawn: couch, coffee table, TV stand, bookshelf 12 cm off the wall, armchair, floor lamp, houseplant, curtains on a rod, dining
+table and four chairs), **B kitchen** (x 3.4..8.5, z -6..-0.4: an L of counters on a toe kick, sink with faucet, dish rack, uppers,
+cooktop, fridge (kind 'wall'), island with three bar stools, fruit bowl, a cereal box on its back to fly into, pendants, trash can),
+**C study** (x -8.5..-3.2, z -0.4..5.5: trestle desk, monitor on a stand, a keyboard of keys on stems spaced so a whoop threads them
+(wider than real), mouse, speakers, headphones lying open as an arch, desk lamp, cables, an open-sided computer tower, office chair,
+bookcase, waste basket), **D bedroom** (x -8.5..-3.2, z -6..-0.4: bed with a cave under it and the duvet to the floor on one side,
+nightstand and dresser with drawers pulled open, mirror, laundry basket, the laundry pile cave and its sleeve tunnel, sneakers), **E
+hallway** (x -3.2..-1.8, z -6..5.5: the shut front door, shoe rack, coat rack (pole), hall table, pictures; one long sightline), **F toy
+room** (x -1.8..3.4, z -6..-0.4: toy chest on feet over the mouse hole's way out, block castle with a gate, the toy garage (three decks,
+ramp, helipad, car wash), a long-necked dinosaur with a tunnel under its belly, a track with a vertical loop, doll house, kids' table,
+bean bag, action figures). **Secrets** (named gaps): Under the Couch, Through the Slot Behind the Bookshelf / Through the Bookshelf,
+Through the Mouse Hole (hall to toy room, 9 cm), Toe-Kick Tunnel (three broken places in the kick plates, round the corner of the L),
+Through the Return Vent (a duct inside the study / bedroom wall, `Wall Chase`: the floor cannot be dug), Into the Laundry Cave /
+Through the Sleeve, Through the Toy Garage. The look (worldview.js `houseMats`, own LCG 60913, materials `h*`; `HOUSE` in
+`buildScene`): a daylight sky and grass outside the windows, warm hemisphere 2.1, the sun through the south windows, light fog; ~16
+point lights (lamps, pendants, monitor, under-cabinet, tower, a phone under the bed). Checks: gapcheck 56/56, floatcheck 0, clipcheck 0,
+the bot's Powerloop / Matty Flip / Split S 3/3 on 19 objects (Couch, Coffee Table, TV, Dining Table and Chair, Bar Stool and its
+Footrest, Faucet, Desk, Desk Stretcher, Monitor, Headphones, Bed, Hall Table, Car Wash, Dinosaur, Kids Table, Curtain Rod); test/maps.js.
+Thumbnail view `house` in tools/map_thumbs.py. **Not flown by hand.** Nothing outside the map, its materials, its thumbnail and its
+tests changed (no physics, detection, scoring or editor code).
+**Cozy lo-fi pass** (bob, same day: the keyboard "a little cursed", "the walls are quite barren, and the lighting is a bit... stark", then
+"think like cozy lo fi homework house, can we have some sun shafts and dust motes?"): the keyboard is a tenkeyless board on a 19 mm pitch;
+the last block of `buildHouse` (`Wall Art`, drawn only but for two wall shelves and the hanging plant's pot) adds crown moulding in every
+room, framed prints (`frame`: a frame, a mat board, the picture as a `sign`), sage leaf wallpaper behind the dining table and starry
+wallpaper round the bed's headboard (decal boxes), shelves by the TV with a salt lamp, a kitchen clock, calendar and chalkboard, a corkboard
+and a space poster in the study with a lava lamp shelf, fairy lights and polaroids in the bedroom, beadboard and a chair rail in the hall,
+and a mural, height chart, bunting, string lights and glow stars in the toy room (pictures drawn in `houseMats`, all original). Light: a
+lower golden sun (`HOUSE_SUN`), a softer warmer sky fill (1.7), the ceiling lights dimmer and warmer, five small warm lamps (21 lights).
+**Sun shafts and dust motes** (`houseShafts` / `houseTick` in worldview.js, from play.js): `world.shafts` (the four sunlit windows' corners
+and the room box each is cut to) become additive beams fading to the floor, ~1700 motes drift in them and ~900 faint ones in the rooms.
+**7 pm, and into the rotation** (bob, same day: "make it feel a bit more like... 7pm ish", "lets lean into that lo-fi", then "swap it out
+with vessel night cruise and push it live"): the sun 10 degrees up in the west-south-west, deep orange, a dusk sky (indigo to peach),
+a dimmer lilac sky fill, every house lamp 1.4 x brighter, orange shafts and motes, the kitchen clock at five to seven, a tabby asleep on
+the bed (`Sleepy Cat`, `cat: true`: it meows) and a mug by the keyboard. **House of Giants is in the rotation in Vessel Night Cruise's
+place** (`ship` is `hidden: true`: it still builds for old flights and board runs). No K.W.A.D. spots on the house yet (the book's fixed set).
 
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or

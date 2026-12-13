@@ -33,6 +33,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    section B, Tyrantt on Orbits / Pole Dance, the Segmented demo in the trick library, the unfound Beginner Matty and Loop to Matty labels.
    Watch the new Jump Rope calls.
 
+3c. **House of Giants** (built 2026-12-13, owner-only, docs/house-of-giants-plan.json): bob flies it and says what is off; then decide
+   whether it opens to every pilot, joins the rotation and gets K.W.A.D. spots.
+
 ## Next
 4b. **RaceGOW from the real layouts** (owner, 2026-11-25): the importer and routes-as-steps are built (all 25 layouts ship;
    test/racegow.js). The click tools (Grid: Pipe / Paint / Lap) and RaceGOW 2 (racing line, guidance, judge, practice, review,
@@ -108,8 +111,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Maps tabs and model import** (built 2026-12-01): try My maps (Edit / Share / Download all), the Community tab once the relay is
   redeployed (models, pictures and /mapmod need it), and Import model… with a real .glb or .stl. Next: textures, multi-piece scenes.
 - **Map Editor upgrade, phase 2: building blocks** (built 2026-12-13, PR with preview): start a map on the Empty Lot, place blocks,
-  draw walls A to B, mirror, folders, set the start, light and haze. **Redeploy the relay** before sharing a map with blocks. Then phase 3
-  (fly and come back where you were, diagnostics, collision view). Phase 1 (the workspace) is live. The editor stays yours until phase 4
+  draw walls A to B, mirror, folders, set the start, light and haze. **Redeploy the relay** before sharing a map with blocks. Phases 1 and 2
+  are live. **Phase 3** (built 2026-12-13, PR with preview): ▶ FLY ▾ from the view (V), B back to the editor as you left it, the
+  Diagnostics tab, the collision view (K). Then phase 4 (checks with fixes, import report, tour, tests). The editor stays yours until phase 4
   is done, then opens to every pilot.
 - **Map Editor helpers and tools** (built 2026-12-01; the editor is the owner's again since 2026-12-02; share one changed map to check the live relay end to end): try the overlay, handles, Fly it, the checks,
   snap / measure / array. Redeploy the relay so shared maps keep their helpers. Say if opening it to everyone was too soon.
