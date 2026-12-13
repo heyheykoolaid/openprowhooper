@@ -6,12 +6,12 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 
 ## 2026-12-13: The licence: AGPL-3.0
 
-bob chose the GNU AGPL, version 3 (`AGPL-3.0-only`, copyright heyheykoolaid) for the game's own code, knowing it allows
+bob chose the GNU AGPL, version 3 or any later version (`AGPL-3.0-or-later`, copyright heyheykoolaid) for the game's own code, knowing it allows
 commercial use as long as the copyright notices stay and anyone running or sharing a changed version publishes its source.
 `LICENSE`, a License section in the README listing what it does not cover (three.js MIT, Tyrantt's trick text and values, the
 Ghostrider track, the streamed radio music, the whoop model files, logos and graffiti, pilots' data) and `license` in
-package.json. **Open**: whether "or later" versions should be allowed (`AGPL-3.0-or-later`); confirming no one else wrote code
-in the repository (git history shows only heyheykoolaid and Claude).
+package.json. **Also**: 640kfpv is credited for the RaceGOW layout JSON files (README, main menu), and those files are left out of the
+licence. **Open**: confirming no one else wrote code in the repository (git history shows only heyheykoolaid and Claude).
 
 ## 2026-12-09
 

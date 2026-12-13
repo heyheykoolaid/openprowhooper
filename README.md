@@ -77,7 +77,8 @@ node test/stress.js 40 --tilt=30 --human=1 --air=0.6 --slow=1.3   # randomised b
 Copyright (C) 2026 heyheykoolaid
 
 Open Pro Whooper's own code is free software: you can redistribute it and/or modify it under the terms of the
-GNU Affero General Public License, version 3 (`AGPL-3.0-only`), as published by the Free Software Foundation. The full
+GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version (`AGPL-3.0-or-later`). The full
 text is in [`LICENSE`](LICENSE). In short: anyone may use, change and share it, commercially too, as long as they keep
 the copyright notices and publish the source of their version under the same licence, including when they only run it
 on a server for others to play.
