@@ -2821,6 +2821,12 @@ baseboards overlapping in inside corners with misaligned texture (now butted), a
 shadow box was square round the map's half size, too small for the house's corners seen from a low sun: now sized by the corner distance).
 Nothing that collides moved more than 12 mm (baseboard ends); every check clean, all suites passing.
 
+### 2026-12-13 (night): House of Giants, solid lamps and the plant's soil
+bob: "the lamps have no collision on the giants map, the dirt in the potted plant looks weird". Lamp shades were `noCollide` cones, or
+`Cyl` drums whose capsule shrinks to half their height; now `Solid` (octagon boxes inside the drawn shape) for every shade, base, pendant
+and ceiling light, and the glowing lamps collide. The soil was a square box level with the round pot's top cap (corners poking out, the
+faces fighting); `Pot` draws a rim and a round soil disc as a decal inside it. Map only; gapcheck 56/56, clipcheck 0, floatcheck 0.
+
 ## 2026-12-13: KISS rates
 bob: "can we add KISS rates to the game?" Added as a third rates type beside ACTUAL and BETAFLIGHT, by Betaflight's own `applyKissRates`
 (src/main/fc/rc.c): RC Rate, Rate and RC Curve, kept in the same three numbers Betaflight stores for its own rates (`rcRate`,
