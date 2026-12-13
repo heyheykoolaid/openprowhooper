@@ -2965,7 +2965,16 @@ a Heatsink of eight fins (an over/under and seven gaps), two flat exhaust fans, 
 face a gap, every level edge an over/under; three torus gates; the vortex fan in the floor; glitch cubes). A far ring of light towers is
 drawn only. Signs `mfSign*` (new: Fire, City, Spiral, Under, Fractal). **Moving things are drawn only**: `fans` (8) and `coreRings` (3),
 drawn and turned by `machineBuild` / `machineTick` in worldview.js; `MACH_STATES` IDLE / LOAD / BURST / COOL DOWN on a 50 s cycle.
-Checks: gapcheck 44/44, floatcheck 0 solid floaters (6 floor decals), clipcheck 0; the bot's Powerloop, Matty Flip and Split S 9/9 on
+**Giant parts and holograms, same day** (bob: "combine the best of both worlds … giant computer components... in cyberspace", "'sun rays' but
+cyberpunk", "glowing floating 'bits of data'", "use the effect with the processor core more … holographic versions of those"): a Memory Bank of
+four floating RAM Sticks (NW, x -44..-18, z -60..-42; over/unders, gaps `Through the Memory Bank`), the CMOS Cell (NE, a round over/under 24 m
+up), a floating Graphics Card with three fans looking down (SE, over/under) over the Power Supply (a brick to fly through, a guarded fan on
+top, the Power Cable arch up to the plaza), the capacitor forest and the Ribbon Cable arching over it from the plaza (SW; `Under the Ribbon
+Cable`). The Packet Highways' over/under lines now run along each arch at its top (they ran across it). **Drawn only** (`MH`, `mhBuild` /
+`mhTick` in worldview.js, from machineBuild / machineTick): `world.holoCores` (see-through copies of the Data Core with turning rings of light,
+glitching now and then; over the processor, the garden, the city, the memory bank, two near the core, four giants in the void),
+`world.holoRings` (rings of light round the real core and the processor), `world.holoChips` (wireframe chips), twelve slanted shafts of
+light out of the void with data running down them, and 0s, 1s and squares drifting up round the quad. Checks: gapcheck 44/44, floatcheck 0 solid floaters (6 floor decals), clipcheck 0; the bot's Powerloop, Matty Flip and Split S 9/9 on
 every hand-made over/under but the core rings (round, round the core: the bot cannot fly those); test/maps.js. Check shots
 `tools/map_thumbs.py --extra --only=mf`. Not in K.W.A.D., not on a board. **Not flown by hand.**
 
