@@ -130,9 +130,12 @@ function workerMain() {
     parentPort.on('message', m => {
       const res = {};
       for (const r of runs) {
-        if (m.cmd === 'full') { const f = fly(r, m.profile, null); r.wins = windowsOf(r, f); res[r.id] = f; }
-        else if (m.cmd === 'fly') res[r.id] = fly(r, m.profile, r.wins);
-        else if (m.cmd === 'custom') res[r.id] = r.ev.filter(e => e.kind === 'custom').map(x => ({ name: x.name, label: x.label, author: x.author, toks: customToks(r, x) }));
+        // one flight the detector throws on is left out of this pass (and said so), never the end of a two-hour run (2026-12-13)
+        try {
+          if (m.cmd === 'full') { const f = fly(r, m.profile, null); r.wins = windowsOf(r, f); res[r.id] = f; }
+          else if (m.cmd === 'fly') res[r.id] = fly(r, m.profile, r.wins);
+          else if (m.cmd === 'custom') res[r.id] = r.ev.filter(e => e.kind === 'custom').map(x => ({ name: x.name, label: x.label, author: x.author, toks: customToks(r, x) }));
+        } catch (e) { console.error(`  flight ${r.id}: the detector threw (${e && e.message}); left out of this pass`); res[r.id] = m.cmd === 'custom' ? [] : { events: [], loose: [] }; }
         parentPort.postMessage({ type: 'prog' });
       }
       parentPort.postMessage({ type: 'done', seq: m.seq, res });
