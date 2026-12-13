@@ -318,6 +318,7 @@ function openOptions() {
       ${optRow('Font size', '', `<input id="osdSize" type=range min=70 max=160 step=5 value="${OSD.size}" data-def="100" oninput="this.nextElementSibling.textContent=this.value+'%'"><b class="gVal">${OSD.size}%</b>`)}`,
     hud: `<h3>HUD & gameplay</h3>
       ${optRow("Highlight today's K.W.A.D. objects", "A soft green cloud and the letter over the objects for today's A and D, until you take the letter.", optChk('optKwGlow', store.get('kwadGlow', true), true), { chk: 1 })}
+      ${optRow('Show My tricks while flying', 'Your three pinned tricks (or the closest to their next badge) under the K.W.A.D. list, with clean landings this flight. Pick them in My profile.', optChk('optMtOsd', store.get('mtOsd', false), false), { chk: 1 })}
       ${optRow('Show what counted while flying', 'Each over, under, gap and pole pass as the game logs it. Key: Z.', optChk('optPass', passUI.on, true), { chk: 1 })}
       ${optRow('Show "maybe" guesses while flying', "The trick library's guesses (never scored). They always wait for you in SKITTLES mode.", optChk('optMaybe', store.get('maybeFlash', false), false), { chk: 1 })}`,
     perf: `<h3>Performance</h3>${gpuBanner}
@@ -420,6 +421,10 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'telOn') telSet(e.target.checked);
   if (e.target.id === 'optKwGlow') store.set('kwadGlow', e.target.checked);
+  if (e.target.id === 'optMtOsd') {
+    store.set('mtOsd', e.target.checked);
+    mtOsdRender();
+  }
   if (e.target.id === 'optPass') {
     passUI.on = e.target.checked;
     store.set('passFeed', passUI.on);
