@@ -3093,3 +3093,15 @@ row's own click does not fire) on the boards, records, event rows, the main menu
 on the board), trophies and event medals, tricks landed most, head to head with you, recent runs with ▶); your own adds "My profile ▸".
 Back / Esc return to the screen it came from (`BD.pilotFrom`). Nothing new is sent or stored. Checked in a headless browser with a mocked
 relay (week board, a picked run with its sheet, Records, a profile from the podium and from the main menu, back); **not used by hand**.
+**Calmer, same weekend** (bob, 2026-12-13: "the leaderboards might be slightly overwhelming", then "push it live" on the mockup; **this replaces the
+layout above**, the data and handlers are the same): `bdPage` is one column (panel 940 px): a map menu (`bdMapsHtml`: the map's picture and name,
+a click opens the list of maps with pilot counts, `BD.mapOpen`; ← → still work), tabs Event / Today / This week / All time with Yesterday, Season,
+Records and Me under **More ▾** (`BD_MAIN_TABS`, `BD.more`; a tab picked from More shows beside them), one line for you (`bdYouHtml`: score, place
+of how many, how much to pass the next pilot, Beat it), then **one ranked list** (`.cbR`: gold / silver / bronze numbers, name, ✓ when verified,
+score, ▶; no podium, chips, dates or bars). A row opens in place (`bdDetail`, from `LB.open`): best trick, combo, K.W.A.D., gaps, when, how far your
+best is, Watch / Profile / Beat link / Scoring sheet (`BD.sheet`); clicking it again closes it (`data-bdclose`). A run picked from a link that is not
+on the list opens above it. Under the list, links (`bdFootHtml`, `BD.foot`): this week's event, today's K.W.A.D., Tricks of the Week, How scores work,
+each opening below. **The profile** (`bdPilotHtml`): a letter avatar, name with badge, "N runs · M maps · last flew …", pinned badges, a sparkline of
+the last 20 posted scores; three stats (best session, biggest combo, best trick); a card per map (picture, best, ranks, "you N behind" in place of the
+head-to-head box; a click opens it on the board); the five signature tricks; the last 3 runs with "All N runs ▾" (`BD.pfAll`); trophies, medals,
+K.W.A.D. completes and verified runs. Checked in a headless browser with a mocked relay; **not used by hand**.

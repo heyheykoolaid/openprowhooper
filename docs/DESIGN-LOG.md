@@ -2856,3 +2856,9 @@ the dinosaur, through the car loop or in open air (the book's rule wants a pass 
 the half roll and the flip were joined into one Roll. bob: "that kinda half matty should be called as well" (open air and gaps too). Built
 `halfMattyViewTick` (CLAUDE.md). Before/after on every labelled flight: found +1 low, +1 mid, +2 high; rejected calls -1 mid, -1 high; nothing
 lost; ~150 new unlabelled Half Matty calls. Open: whether open-air ones should score like the object version (they do now, named "open air").
+
+## 2026-12-13: the Leaderboards page calmed down
+bob: the new page "might be slightly overwhelming". Mocked up a calmer one (one ranked list, a map menu instead of the strip of pictures, four
+tabs and More, one line for you, a row that opens in place, the event / K.W.A.D. / Tricks of the Week / scoring rules as links under it), then the
+profile the same way (three stats, map cards with "you N behind", five signature tricks, three recent runs, trophies). bob: "push it live". Dropped
+from the page: the podium, the side column, chips and dates on rows, the bar against #1, the big score chart on profiles.
