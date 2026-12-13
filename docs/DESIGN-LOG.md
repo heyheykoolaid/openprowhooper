@@ -4,6 +4,20 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-13: Mainframe: The Machine (a new map, owner-only)
+
+bob's brief: an original freestyle map inside a giant working computer, eight regions (motherboard hub, CPU, RAM, cooling, server
+canyons, power, fibre, data core), one connected world with height, secrets and landmarks, an "operating state" that shifts lights,
+pulses and fans, no changes to shared physics, detection, scoring or other maps. Plan and mockup first
+(https://claude.ai/artifact/2oa58D5tYsxnNso8FgMK3V); bob: "it looks a bit dark … more neon cyber futuristic glow … think cyberpunk!"
+**Decided / done**: owner-only like House of Giants (hidden + owner); a 220 x 180 m chassis, 64 m to the lid, the board raised 3 m
+on standoffs (a crawlspace under it, via holes down into it); fans and the core's rings are drawn turning only (fans behind solid
+guards, the rings turn about their own axis so their colliders never move); no air push from fans (visual only, not objected to);
+the look is neon: glowing PCB traces and chassis seams, a violet floor grid, holographic region signs, neon edges on racks, socket,
+fins, radiator, duct, a light field round the core. Operating states IDLE / LOAD / BURST / COOL DOWN on a 50 s cycle (drawn only).
+**Open**: whether it goes into the rotation or K.W.A.D.; a detail pass (a hidden room in a server module, more component detail);
+fan push as a real field (`world.fields`) if bob wants it.
+
 ## 2026-12-13: The licence: AGPL-3.0
 
 bob chose the GNU AGPL, version 3 or any later version (`AGPL-3.0-or-later`, copyright heyheykoolaid) for the game's own code, knowing it allows

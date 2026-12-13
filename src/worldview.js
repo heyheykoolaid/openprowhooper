@@ -4811,45 +4811,72 @@ function machineMats() {
     return tex(c, rep, srgb);
   };
   // the board: dark green solder mask, thin traces at right angles, vias, a little silkscreen
-  const pcb = (base, line) =>
-    T(512, 512, (g, w, h) => {
-      g.fillStyle = base;
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = line;
-      g.lineWidth = 3;
-      for (let i = 0; i < 70; i++) {
-        let x = R() * w,
-          y = R() * h;
-        g.beginPath();
-        g.moveTo(x, y);
-        for (let k = 0; k < 4; k++) {
-          if (R() < 0.5) x += (R() - 0.5) * 220;
-          else y += (R() - 0.5) * 220;
-          if (R() < 0.3) {
-            const d = (R() - 0.5) * 80;
-            x += d;
-            y += d;
-          }
-          g.lineTo(x, y);
+  // the board: dark solder mask, thin traces at right angles, vias, a little silkscreen; the traces also go into a second, emissive
+  // picture so the board's wiring glows (bob, 2026-12-13: "more neon cyber futuristic glow ... think cyberpunk")
+  const pcb = (base, line, glowCols) => {
+    const [c, g] = cnv(512, 512),
+      [ce, ge] = cnv(512, 512);
+    g.fillStyle = base;
+    g.fillRect(0, 0, 512, 512);
+    ge.fillStyle = '#000';
+    ge.fillRect(0, 0, 512, 512);
+    g.strokeStyle = line;
+    g.lineWidth = 3;
+    ge.lineWidth = 2;
+    for (let i = 0; i < 70; i++) {
+      let x = R() * 512,
+        y = R() * 512;
+      const pts = [[x, y]];
+      for (let k = 0; k < 4; k++) {
+        if (R() < 0.5) x += (R() - 0.5) * 220;
+        else y += (R() - 0.5) * 220;
+        if (R() < 0.3) {
+          const d = (R() - 0.5) * 80;
+          x += d;
+          y += d;
         }
-        g.stroke();
+        pts.push([x, y]);
       }
-      g.fillStyle = '#7a8a70';
-      for (let i = 0; i < 90; i++) {
-        g.beginPath();
-        g.arc(R() * w, R() * h, 1.5 + R() * 1.5, 0, Math.PI * 2);
-        g.fill();
+      const lit = R() < 0.55;
+      for (const [cx, col] of [
+        [g, line],
+        [ge, lit ? glowCols[i % glowCols.length] : '#000']
+      ]) {
+        cx.strokeStyle = col;
+        cx.beginPath();
+        cx.moveTo(pts[0][0], pts[0][1]);
+        for (const p of pts.slice(1)) cx.lineTo(p[0], p[1]);
+        cx.stroke();
       }
-      g.fillStyle = '#e8e4d066';
-      g.font = 'bold 14px monospace';
-      for (let i = 0; i < 10; i++) g.fillText(['C', 'R', 'U', 'Q', 'L'][(R() * 5) | 0] + ((R() * 400) | 0), R() * w, R() * h);
-    });
-  const pcbT = pcb('#0f3a26', '#1a5a3a');
+    }
+    g.fillStyle = '#7a8a70';
+    ge.fillStyle = '#36e8ff';
+    for (let i = 0; i < 90; i++) {
+      const x = R() * 512,
+        y = R() * 512,
+        r = 1.5 + R() * 1.5;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+      if (i % 3 === 0) {
+        ge.beginPath();
+        ge.arc(x, y, r, 0, Math.PI * 2);
+        ge.fill();
+      }
+    }
+    g.fillStyle = '#e8e4d066';
+    g.font = 'bold 14px monospace';
+    for (let i = 0; i < 10; i++) g.fillText(['C', 'R', 'U', 'Q', 'L'][(R() * 5) | 0] + ((R() * 400) | 0), R() * 512, R() * 512);
+    return [tex(c, 1), tex(ce, 1)];
+  };
+  const [pcbT, pcbE] = pcb('#0a2a22', '#14503e', ['#20e0ff', '#ff2ad0', '#20e0ff']);
   pcbT.repeat.set(1 / 8, 1 / 8);
-  MAT.mfPcb = S2({ map: pcbT, roughness: 0.55, metalness: 0.15 });
-  const pcbD = pcb('#0c1a14', '#163626');
+  pcbE.repeat.set(1 / 8, 1 / 8);
+  MAT.mfPcb = S2({ map: pcbT, emissiveMap: pcbE, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.45, metalness: 0.2 });
+  const [pcbD, pcbDE] = pcb('#0a0f1a', '#14223a', ['#ff2ad0', '#9a4aff']);
   pcbD.repeat.set(1 / 6, 1 / 6);
-  MAT.mfPcbDark = S2({ map: pcbD, roughness: 0.55 });
+  pcbDE.repeat.set(1 / 6, 1 / 6);
+  MAT.mfPcbDark = S2({ map: pcbD, emissiveMap: pcbDE, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.45 });
   // brushed and dark metals
   const brushed = T(256, 256, (g, w, h) => {
     g.fillStyle = '#888';
@@ -4883,9 +4910,29 @@ function machineMats() {
           g.fillRect(x + dx, y + dy, 6, 6);
   });
   panels.repeat.set(1 / 10, 1 / 10);
-  MAT.mfChassis = S2({ map: panels, metalness: 0.55, roughness: 0.6 });
+  // the seams of the chassis glow (a neon panel grid)
+  const seams = T(512, 512, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#1aa8ff';
+    g.lineWidth = 3;
+    for (let x = 0; x <= w; x += 128) g.strokeRect(x, 0, 128, h);
+    g.strokeStyle = '#ff2ad0';
+    for (let y = 0; y <= h; y += 256) g.strokeRect(0, y, w, 256);
+  });
+  seams.repeat.set(1 / 10, 1 / 10);
+  MAT.mfChassis = S2({ map: panels, emissiveMap: seams, emissive: 0xffffff, emissiveIntensity: 0.9, metalness: 0.55, roughness: 0.5 });
   MAT.mfChassisDark = S2({ color: 0x2c3036, metalness: 0.5, roughness: 0.6 });
-  MAT.mfLid = S2({ map: panels, color: 0x6a6e76, metalness: 0.5, roughness: 0.7, side: THREE.DoubleSide });
+  MAT.mfLid = S2({
+    map: panels,
+    color: 0x5a5e6a,
+    emissiveMap: seams,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.8,
+    metalness: 0.5,
+    roughness: 0.7,
+    side: THREE.DoubleSide
+  });
   MAT.mfCopper = S2({ color: 0xc07040, metalness: 0.9, roughness: 0.32 });
   MAT.mfCopperWind = S2({ color: 0xb8622c, metalness: 0.8, roughness: 0.4 });
   MAT.mfGold = S2({ color: 0xd8a83a, metalness: 0.95, roughness: 0.28 });
@@ -4943,7 +4990,18 @@ function machineMats() {
       }
   });
   rack.repeat.set(1 / 8, 1 / 8);
-  MAT.mfRack = S2({ map: rack, metalness: 0.5, roughness: 0.55 });
+  const rackE = T(512, 512, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 64)
+      for (let x = 0; x < w; x += 128) {
+        g.fillStyle = R() < 0.5 ? '#20e8ff' : R() < 0.5 ? '#ff2ad0' : '#30ff90';
+        g.fillRect(x + 10, y + 50, 40 + R() * 60, 3);
+        if (R() < 0.6) g.fillRect(x + 108, y + 18, 6, 6);
+      }
+  });
+  rackE.repeat.set(1 / 8, 1 / 8);
+  MAT.mfRack = S2({ map: rack, emissiveMap: rackE, emissive: 0xffffff, emissiveIntensity: 1.3, metalness: 0.5, roughness: 0.45 });
   // the floor of the chassis: dark steel tread plate
   const tread = T(256, 256, (g, w, h) => {
     g.fillStyle = '#2b2d31';
@@ -4952,7 +5010,45 @@ function machineMats() {
     for (let x = 0; x < w; x += 32) for (let y = 0; y < h; y += 32) g.fillRect(x + ((y / 32) % 2) * 16, y + 8, 14, 4);
   });
   tread.repeat.set(1, 1);
-  MAT.mfFloor = S2({ map: tread, metalness: 0.5, roughness: 0.6 });
+  // a neon grid in the floor, one line every 4 m (the ground's texture spans 4 m)
+  const grid = T(256, 256, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c020ff';
+    g.fillRect(0, 0, w, 3);
+    g.fillRect(0, 0, 3, h);
+  });
+  MAT.mfFloor = S2({ map: tread, emissiveMap: grid, emissive: 0xffffff, emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.35 });
+  // holographic signs: bare neon letters, seen from both sides
+  const holo = (t, col, glow) =>
+    new THREE.MeshBasicMaterial({
+      map: signTex([t], col, glow, 1024, 160, null, true),
+      toneMapped: false,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+  MAT.mfSignMain = holo('MAINFRAME', '#7af4ff', '#00c8ff');
+  MAT.mfSignCore = holo('DATA CORE // 07', '#ff6ae0', '#ff1ab8');
+  MAT.mfSignCpu = holo('PROCESSOR CORE', '#ffc060', '#ff7a1a');
+  MAT.mfSignRam = holo('MEMORY BANK 0-7', '#e07aff', '#a020ff');
+  MAT.mfSignCool = holo('COOLANT LOOP', '#8ae8ff', '#20a8ff');
+  MAT.mfSignRack = holo('NODE ARRAY', '#6affc0', '#00ff9a');
+  MAT.mfSignPwr = holo('PWR GRID 12V', '#ffaa40', '#ff5a00');
+  MAT.mfSignFiber = holo('UPLINK', '#c88aff', '#8a2aff');
+  MAT.mfSignWarn = holo('⚠ HIGH VOLTAGE', '#ffe040', '#ff8a00');
+  MAT.mfNeonPink = G(0xff2ad0);
+  MAT.mfNeonCyan = G(0x20e8ff);
+  MAT.mfNeonViolet = G(0x9a4aff);
+  MAT.mfNeonGreen = G(0x30ffa0);
+  MAT.mfBeam = new THREE.MeshBasicMaterial({
+    color: 0x40e8ff,
+    transparent: true,
+    opacity: 0.16,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
   // a hazard board (the stopped fan)
   MAT.mfHazard = new THREE.MeshBasicMaterial({
     map: signTex(['MAINTENANCE · FAN 3 STOPPED'], '#ffcf40', '#ff8a20', 1024, 96),
@@ -5127,8 +5223,8 @@ function buildScene() {
     const [sc, sg] = cnv(16, 512);
     const gr = sg.createLinearGradient(0, 0, 0, 512);
     if (MACH_) {
-      gr.addColorStop(0, '#05070c');
-      gr.addColorStop(1, '#0b1018');
+      gr.addColorStop(0, '#120a24');
+      gr.addColorStop(1, '#1c1230');
     } else if (LAB) {
       gr.addColorStop(0, '#dfe3e6');
       gr.addColorStop(1, '#c9cdd0');
@@ -5173,7 +5269,7 @@ function buildScene() {
     playRoot.add(sky); // drawn first: the backdrops' mountains paint over it
     // lights
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
-    else if (MACH_) playRoot.add(new THREE.HemisphereLight(0x9ab4e0, 0x3a4458, 3.2));
+    else if (MACH_) playRoot.add(new THREE.HemisphereLight(0xa8b8ff, 0x5a2a6a, 3.6));
     else
       playRoot.add(
         new THREE.HemisphereLight(
@@ -5267,7 +5363,7 @@ function buildScene() {
   // lamp lights
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
-  if (MACH_) scene.fog = new THREE.Fog(0x121a26, 110, 380);
+  if (MACH_) scene.fog = new THREE.Fog(0x1c1230, 120, 420);
   if (PNW) {
     scene.fog = new THREE.Fog(LOFI ? 0x283042 : 0xc6d4de, LOFI ? 35 : 60, LOFI ? 175 : 220);
     pnwBackdrop(LOFI);
