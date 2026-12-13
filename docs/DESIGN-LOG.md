@@ -2709,3 +2709,15 @@ bob: "can we add KISS rates to the game?" Added as a third rates type beside ACT
 `superRate`, `rcExpo`; the CLI's `rc_rate`, `srate`, `expo`), so a `diff all` with `rates_type = KISS` and a Blackbox log with
 rates_type 2 (read as Betaflight rates before) now come in as KISS. ACTUAL and BETAFLIGHT give exactly what they did (test/rates.js);
 the default stays ACTUAL. Trick detection reads the gyro, never the rates, so nothing there changes. Open: nothing.
+
+## 2026-12-13: The music player made friendlier
+bob: "the music player has grown a lot … make it work better / flow better / be friendlier?" Mockup first
+(https://claude.ai/artifact/UbnZT7Nc6qUSkrh1qVk8Ue), bob: "looks good big boss, build away." Built as drawn: a small bar while flying
+(spinning disc, song, artist · BPM · style, a thin progress line, prev / play / next / heart; a click on the song opens it), the mini
+button shows a note (bob, same day: the BPM there was "not for the tiniest version"). Open: the song with a seekable bar and times, ＋ to a playlist, volume, and four tabs (Radio, Favorites,
+Playlists, My tracks) in place of the source dropdown and the radio on / off button. Radio and Favorites share Style chips (several at
+once, top 8 by count and More…), Tempo chips Chill / Cruise / Fast / Hyper (one at a time) and Play: Shuffle / Slow → fast / Fast → slow;
+the radio and the favorites queue play only what matches. Playlists are cards (swatch, count, Play), opened to edit; ＋ on any song opens
+an "Add to…" popover. My tracks takes dropped files. Changed from the mockup: the heart key is **Shift+M**, not F (F flags a wrong call
+while flying, and the Map Editor and race editor use it too). Dropped: the Genre and Title orders (the chips do that job). Open:
+playlist lengths in minutes (archive.org's lengths are not in the table yet).
