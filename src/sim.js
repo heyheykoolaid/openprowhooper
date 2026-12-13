@@ -3403,6 +3403,31 @@
     'Immelmann',
     'Vanny Roll'
   ]);
+  // Half Matty by the picture (bob, 2026-12-13: his Half Mattys on House of Giants, "that kinda half matty should be called as well"): a half
+  // roll about the line of sight onto its back (HM_ROLL, little pitch), then a forward pitch (HM_PITCH, little more roll) back to the
+  // picture upright, within HM_MAX, coming out flying backward (HM_BACK) the other way to how it faced. Named on an object passed under
+  // from the roll to HM_UNDER after, else open air (like open-air Mattys and Split S). Pilots' half rolls read as a Roll when the flip out
+  // measured ~70 deg of pitch (the revolution witness joined them).
+  const HM_ROLL = 90,
+    HM_IN_PITCH = 70,
+    HM_PITCH = 70,
+    HM_OUT_ROLL = 70,
+    HM_MAX = 3,
+    HM_BACK = 0.3,
+    HM_UNDER = 1.5,
+    HM_WAIT = 0.4,
+    HM_UP = 0.25;
+  const HM_OVER = new Set([
+    'Roll',
+    'Flip',
+    'Split S',
+    'Snapback',
+    'Inverted Rewind',
+    'Eject Roll',
+    'Stellar Eject Roll',
+    'Juicy Flick',
+    'Half Matty'
+  ]);
   // Trippy Spin by the picture (owner, 2026-12-09: "move on to trippies"; birdy's 47 deg camera): looking up (the camera's line of sight
   // TV_UP or more above level), the picture turning round its centre one way (TV_SHARE of all the turning is about the line of sight, at
   // TV_RATE deg/s or more, gaps under TV_GAP), with roll and yaw pushed opposite ways where sticks are recorded ("wonky nips"; a yaw spin
@@ -5087,6 +5112,7 @@
       this.splitViewTick(d, t);
       this.cubeViewTick(d, t);
       this.juicyViewTick(d, t);
+      this.halfMattyViewTick(d, t);
       this.trippyViewTick(d, t);
       this.rollbackTick(d, t);
       const sl = this.slide;
@@ -5409,6 +5435,92 @@
     juicyViewComing(p) {
       const J = this.jv;
       return !!(J && JV_OVER.has(p.name) && p.tDone >= J.a.t + 0.2);
+    }
+    // Half Matty by the picture (HM_* above): opens when the picture rolls upside down, judged HM_WAIT after it is upright again by a forward pitch
+    halfMattyViewTick(d, t) {
+      if (!this.fb || !this.fb.length || !this.attLog || this.attLog.length < 2 || this.attLog[0].length < 8) return;
+      if (this.hmT != null && t - this.hmT < 0.05 && t >= this.hmT) return;
+      this.hmT = t;
+      let H = this.hm;
+      if (!d.armed || d.crashed) {
+        this.hm = null;
+        return;
+      }
+      const F = this.fb,
+        now = F[F.length - 1],
+        cu = this.camUpY(now),
+        hN = this.attLog[this.attLog.length - 1];
+      if (H && (t < H.a.t || (!H.upT && t - H.a.t > HM_MAX) || (H.upT && t - H.upT > HM_WAIT + 0.3))) H = this.hm = null;
+      if (!H) {
+        if (cu >= UP_INV) return;
+        let i = F.length - 1;
+        while (i >= 0 && t - F[i].t <= 0.8 && this.camUpY(F[i]) < 0.6) i--;
+        if (i < 0 || t - F[i].t > 0.8) return;
+        const a = F[i],
+          hA = this.attAt(a.t);
+        if (!hA) return;
+        if (Math.abs(hN[4] - hA[4]) > HM_IN_PITCH && Math.abs(hN[4] - hA[4]) > Math.abs(hN[6] - hA[6])) return;
+        if (this.fbIn(a.t - HM_UP, a.t).some(x => this.camUpY(x) < UP_UPRIGHT)) return; // from flying upright, not passing through it in a roll
+        this.hm = { a, hA, i1: hN, lo: cu, upT: 0 };
+        return;
+      }
+      if (!H.upT) {
+        if (cu < UP_INV) {
+          const r0 = Math.abs(hN[6] - H.hA[6]),
+            p0 = Math.abs(hN[4] - H.hA[4]);
+          if (cu < H.lo && p0 > HM_IN_PITCH && p0 > r0) return (this.hm = null); // went over by a pitch: a flip, a Juicy Flick, a Snapback
+          if (cu < H.lo) ((H.lo = cu), (H.i1 = hN)); // the most upside-down moment
+          return;
+        }
+        if (cu < UP_UPRIGHT) return;
+        const pit = hN[4] - H.i1[4],
+          roll = Math.abs(hN[6] - H.i1[6]);
+        const inR = Math.abs(H.i1[6] - H.hA[6]),
+          inP = Math.abs(H.i1[4] - H.hA[4]);
+        if (inR < HM_ROLL || inP > HM_IN_PITCH) return (this.hm = null); // over by a roll
+        if (pit > -HM_PITCH || roll > HM_OUT_ROLL) return (this.hm = null); // back up by a forward pitch, not by rolling on
+        H.upT = t;
+        return;
+      }
+      if (t - H.upT < HM_WAIT) return;
+      this.hm = null;
+      const a = H.a.t,
+        e = H.upT,
+        b = now,
+        h0 = Math.hypot(H.a.f.x, H.a.f.z),
+        h1 = Math.hypot(b.f.x, b.f.z),
+        sp = Math.hypot(b.v.x, b.v.z);
+      if (h0 < 0.3 || h1 < 0.3 || sp < 1) return;
+      if ((H.a.f.x * b.f.x + H.a.f.z * b.f.z) / (h0 * h1) > -0.3) return; // it faces the other way
+      if ((b.v.x * b.f.x + b.v.z * b.f.z) / (sp * h1) > -HM_BACK) return; // flying backward
+      const bump = this.contacts.some(c => c.t >= a && c.t <= t && (c.impact || 0) > 0.8); // a knock on the way: still the trick, graded BUMP
+      const over = (x0, x1) => x1 >= a - 0.2 && x0 <= e;
+      if ((this.callLog || []).some(c => c.name && !HM_OVER.has(c.name) && over(c.t0, c.t1))) return;
+      if ((this.callLog || []).some(c => c.name === 'Half Matty' && c.t0 >= a - 0.2 && c.t0 <= e)) return;
+      if ((this.pend || []).some(p => !HM_OVER.has(p.name) && over(p.t0, p.tDone))) return;
+      if (this.toks.some(k => k.ax === 'Y' && k.raw >= 135 && k.t1 >= a - 1 && k.t1 <= a + 0.3)) return; // a yaw round first: a Stall Half Matty Rewind's, the rules read it
+      const u = this.crossLog.filter(c => (c.kind === 'U' || c.kind === 'G') && c.t >= a && c.t <= e + HM_UNDER).pop();
+      for (const k of this.toks) if (k.t1 > a - 0.1 && k.t0 <= e) k.usedUntil = Math.max(k.usedUntil, k.t1);
+      this.pend = (this.pend || []).filter(
+        p => !(HM_OVER.has(p.name) && p.t0 < e && (p.tDone > a + 0.2 || (p.toks || []).some(k => k.t1 > a - 0.1)))
+      );
+      const pd = pendulumStep(this.hmChain, { name: 'Half Matty', obstacle: u ? u.name : 'open air', t0: a, tDone: e });
+      this.hmChain = pd.chain;
+      this.emit({
+        name: pd.name,
+        draft: pd.name === 'Half Matty Pendulum',
+        exec: bump ? 'BUMP' : 'SLOPPY',
+        clean: bump ? 30 : 70,
+        toks: [],
+        dur: +(e - a).toFixed(2),
+        obstacle: u ? u.name : 'open air',
+        openAir: !u,
+        notes: ['read from the picture: a half roll onto its back, a forward half flip out, flying backward']
+      });
+    }
+    halfMattyComing(p) {
+      const H = this.hm;
+      return !!(H && HM_OVER.has(p.name) && (p.tDone >= H.a.t + 0.2 || (p.toks || []).some(k => k.t1 > H.a.t - 0.1)));
     }
     trippyViewTick(d, t) {
       if (t - (this.tvT ?? -9) < 0.05 && t >= (this.tvT ?? -9)) return;
@@ -8130,6 +8242,7 @@
           if (t - p.tDone < 2.2 && this.powerRollComing(p)) continue; // the loop of a Power Roll still coming round to the pass back under
           if (t - p.tDone < TWIST_UNDER + 0.3 && this.twisterComing(p, t)) continue; // a Matty Twister's turn over the top: wait for the pass under
           if (t - p.tDone < SV_HOLD && this.splitViewComing(p)) continue; // the picture rolled upside down: a Split S may be under way
+          if (t - p.tDone < HM_MAX + HM_WAIT && this.halfMattyComing(p)) continue; // the picture rolled upside down: a Half Matty may be under way
           if (t - p.tDone < JV_MAX + JV_AFTER && this.juicyViewComing(p)) continue; // the picture went over by a forward pitch: a Juicy Flick may be under way
           if (t - p.tDone < CV_MAX && this.cubeViewComing(p)) continue; // the picture went over by a pitch: a Rubik's Cube may be under way
           if (t - p.tDone < TV_HOLD && this.trippyViewComing(p)) continue; // the picture turning round its centre, looking up: a trippy may be under way

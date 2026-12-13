@@ -2840,3 +2840,11 @@ the radio and the favorites queue play only what matches. Playlists are cards (s
 an "Add to…" popover. My tracks takes dropped files. Changed from the mockup: the heart key is **Shift+M**, not F (F flags a wrong call
 while flying, and the Map Editor and race editor use it too). Dropped: the Genre and Title orders (the chips do that job). Open:
 playlist lengths in minutes (archive.org's lengths are not in the table yet).
+
+## 2026-12-13: Half Matty read from the picture (bob's House of Giants run)
+bob: "in my recent run on the big house, a lot of my half mattys weren't being called". Re-flown, his run had ~19 Half Matty shaped
+moves (half roll onto its back, forward half flip out, flying backward) and no Half Matty call: most were swings through door frames, under
+the dinosaur, through the car loop or in open air (the book's rule wants a pass under an object), and the flip out read ~70 deg of pitch so
+the half roll and the flip were joined into one Roll. bob: "that kinda half matty should be called as well" (open air and gaps too). Built
+`halfMattyViewTick` (CLAUDE.md). Before/after on every labelled flight: found +1 low, +1 mid, +2 high; rejected calls -1 mid, -1 high; nothing
+lost; ~150 new unlabelled Half Matty calls. Open: whether open-air ones should score like the object version (they do now, named "open air").

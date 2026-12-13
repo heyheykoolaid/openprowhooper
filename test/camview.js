@@ -7,7 +7,7 @@ require('../src/tricks.js'); require('../src/sim.js'); const S = globalThis.Sim;
 const ok = (n, c) => { if (c) pass++; else { fail++; console.log('FAIL', n); } };
 const { v3, qaxis, qmul, qnorm, qrot } = S, D = Math.PI / 180, conj = q => ({ w: q.w, x: -q.x, y: -q.y, z: -q.z });
 // phases: [seconds, fn(s 0..1) -> body rotation applied after the cruise attitude]
-function fly(tilt, phases, speed = 5) {
+function fly(tilt, phases, speed = 5, keepVel = false) {
   const c = v3(0, Math.sin(tilt * D), -Math.cos(tilt * D)), q0 = qaxis(v3(1, 0, 0), -tilt * D), rows = [];
   let T = 0; const seg = phases.map(([dur, fn]) => { const s = { a: T, b: T + dur, fn }; T += dur; return s; });
   const att = t => { let q = q0; for (const s of seg) { const k = Math.min(1, Math.max(0, (t - s.a) / (s.b - s.a))); q = qmul(q, s.fn(k, c)); if (t < s.b) break; } return qnorm(q); };
@@ -15,7 +15,7 @@ function fly(tilt, phases, speed = 5) {
   for (let t = 0; t <= T + 1e-9; t += dt) {
     const q = att(t), q2 = att(t + dt), dq = qmul(conj(q), q2), ang = 2 * Math.acos(Math.min(1, Math.abs(dq.w))), sgn = dq.w < 0 ? -1 : 1;
     const ax = ang > 1e-9 ? v3(sgn * dq.x / Math.sin(ang / 2), sgn * dq.y / Math.sin(ang / 2), sgn * dq.z / Math.sin(ang / 2)) : v3(0, 0, 0), w = v3(ax.x * ang / dt, ax.y * ang / dt, ax.z * ang / dt);
-    const cf = qrot(q, c), v = v3(cf.x * speed, cf.y * speed, cf.z * speed);
+    const cf = keepVel ? qrot(q0, c) : qrot(q, c), v = v3(cf.x * speed, keepVel ? 0 : cf.y * speed, cf.z * speed);
     rows.push([t, p.x, p.y, p.z, q.w, q.x, q.y, q.z, -w.z / D, w.x / D, -w.y / D, 0.5, 0, 1, 0, 0, 0, 0, -1, 0, 0, v.x, v.y, v.z, 0, 0, 0]);
     p = v3(p.x + v.x * dt, p.y + v.y * dt, p.z + v.z * dt);
   }
@@ -56,4 +56,13 @@ for (const tilt of [47, 35]) {
 { const got = fly(47, [cruise(1), pull(90, 0.5), rollCam(240, 1.0), pull(-90, 0.5), cruise(2)], 1.5); ok(`47 deg: under a lap of turning is not a Trippy Spin (got ${got})`, !got.includes('Trippy Spin')); }
 { const got = fly(47, [cruise(1), yaw(720, 2.2), cruise(2)], 1.5); ok(`47 deg: a level yaw spin is not a Trippy Spin (got ${got})`, !got.includes('Trippy Spin')); }
 { const got = fly(20, [cruise(1), rollCam(720, 1.6), cruise(2)]); ok(`20 deg: rolls round a level camera are not a Trippy Spin (got ${got})`, !got.includes('Trippy Spin')); }
+// Half Matty by the picture (bob, 2026-12-13: his House of Giants Half Mattys, "that kinda half matty should be called as well"): a half
+// roll round the camera onto its back, a forward half flip out, still travelling the way it went, so flying backward at the end
+for (const tilt of [47, 30, 20]) {
+  const got = fly(tilt, [cruise(1), rollCam(180, 0.5), pull(-180, 0.6), cruise(2.5)], 5, true);
+  ok(`${tilt} deg camera: half roll, forward half flip, flying backward: Half Matty (got ${got})`, got.includes('Half Matty') && !got.includes('Split S'));
+}
+{ const got = fly(30, [cruise(1), rollCam(180, 0.5), pull(180, 0.8), cruise(2.5)], 5, true); ok(`30 deg: a half roll and a pull through is no Half Matty (got ${got})`, !got.includes('Half Matty')); }
+{ const got = fly(30, [cruise(1), pull(-180, 0.4), rollCam(180, 0.5), cruise(2.5)], 5, true); ok(`30 deg: a Juicy Flick is no Half Matty (got ${got})`, !got.includes('Half Matty')); }
+{ const got = fly(30, [cruise(1), rollCam(360, 0.8), cruise(2.5)], 5, true); ok(`30 deg: a whole roll is no Half Matty (got ${got})`, !got.includes('Half Matty')); }
 console.log(`camview: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
