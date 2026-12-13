@@ -2902,6 +2902,16 @@ the bot's Powerloop / Matty Flip / Split S 3/3 on 19 objects (Couch, Coffee Tabl
 Footrest, Faucet, Desk, Desk Stretcher, Monitor, Headphones, Bed, Hall Table, Car Wash, Dinosaur, Kids Table, Curtain Rod); test/maps.js.
 Thumbnail view `house` in tools/map_thumbs.py. **Not flown by hand.** Nothing outside the map, its materials, its thumbnail and its
 tests changed (no physics, detection, scoring or editor code).
+**Cozy lo-fi pass** (bob, same day: the keyboard "a little cursed", "the walls are quite barren, and the lighting is a bit... stark", then
+"think like cozy lo fi homework house, can we have some sun shafts and dust motes?"): the keyboard is a tenkeyless board on a 19 mm pitch;
+the last block of `buildHouse` (`Wall Art`, drawn only but for two wall shelves and the hanging plant's pot) adds crown moulding in every
+room, framed prints (`frame`: a frame, a mat board, the picture as a `sign`), sage leaf wallpaper behind the dining table and starry
+wallpaper round the bed's headboard (decal boxes), shelves by the TV with a salt lamp, a kitchen clock, calendar and chalkboard, a corkboard
+and a space poster in the study with a lava lamp shelf, fairy lights and polaroids in the bedroom, beadboard and a chair rail in the hall,
+and a mural, height chart, bunting, string lights and glow stars in the toy room (pictures drawn in `houseMats`, all original). Light: a
+lower golden sun (`HOUSE_SUN`), a softer warmer sky fill (1.7), the ceiling lights dimmer and warmer, five small warm lamps (21 lights).
+**Sun shafts and dust motes** (`houseShafts` / `houseTick` in worldview.js, from play.js): `world.shafts` (the four sunlit windows' corners
+and the room box each is cut to) become additive beams fading to the floor, ~1700 motes drift in them and ~900 faint ones in the rooms.
 
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or

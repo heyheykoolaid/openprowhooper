@@ -4507,6 +4507,679 @@ function houseMats() {
   MAT.hFigure = plastic(0x5a7a3a, 0.5);
   MAT.hSkin = plastic(0xe2b48a, 0.5);
   MAT.hPlush = M({ map: noisy('#a8754a', ['#8a5a34', '#c49066'], 9000, 1, 3, 0.5), roughness: 1 });
+  // ---- wall art, wallpaper, trim and little lights (bob, 2026-12-13: "the walls are quite barren … think like cozy lo fi homework house")
+  // every picture is drawn here (original), shown once across a `sign` plane
+  const A = (w, h, draw, o = {}) => M({ map: T(w, h, draw), roughness: 0.75, ...o });
+  const grad = (g, h, stops) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    stops.forEach(([p, c]) => gr.addColorStop(p, c));
+    return gr;
+  };
+  const paperGrain = (g, w, h, a = 0.08) => {
+    for (let i = 0; i < 2500; i++) {
+      g.globalAlpha = a * R();
+      g.fillStyle = R() < 0.5 ? '#000' : '#fff';
+      g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2);
+    }
+    g.globalAlpha = 1;
+  };
+  const hills = (g, w, base, amp, col, n = 5) => {
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(0, 2000);
+    const ph = R() * 6;
+    for (let x = 0; x <= w; x += 4)
+      g.lineTo(x, base - amp * (0.5 + 0.5 * Math.sin((x / w) * n + ph)) - amp * 0.3 * Math.sin((x / w) * n * 2.7 + ph * 2));
+    g.lineTo(w, 2000);
+    g.fill();
+  };
+  // a lo-fi sunset over layered ridges and pines
+  MAT.hArtSunset = A(512, 384, (g, w, h) => {
+    g.fillStyle = grad(g, h, [
+      [0, '#4a3a78'],
+      [0.45, '#d9708a'],
+      [0.75, '#f6b27a'],
+      [1, '#f9d79a']
+    ]);
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffe9b8';
+    g.beginPath();
+    g.arc(w * 0.62, h * 0.55, 46, 0, 7);
+    g.fill();
+    hills(g, w, h * 0.68, 60, '#9a5a86', 4);
+    hills(g, w, h * 0.78, 50, '#6c3f72', 6);
+    hills(g, w, h * 0.9, 40, '#3d2952', 9);
+    g.fillStyle = '#251a36';
+    for (let i = 0; i < 26; i++) {
+      const x = R() * w,
+        s = 14 + R() * 26,
+        y = h - R() * 18;
+      g.beginPath();
+      g.moveTo(x, y - s * 2.4);
+      g.lineTo(x - s * 0.6, y);
+      g.lineTo(x + s * 0.6, y);
+      g.fill();
+    }
+    paperGrain(g, w, h);
+  });
+  // mid-century shapes
+  MAT.hArtShapes = A(384, 512, (g, w, h) => {
+    g.fillStyle = '#efe4cf';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c8643c';
+    g.beginPath();
+    g.arc(w * 0.38, h * 0.62, 120, Math.PI, 0);
+    g.fill();
+    g.fillStyle = '#e8b23a';
+    g.beginPath();
+    g.arc(w * 0.68, h * 0.3, 62, 0, 7);
+    g.fill();
+    g.fillStyle = '#7f9a80';
+    g.fillRect(w * 0.18, h * 0.66, w * 0.5, h * 0.14);
+    g.strokeStyle = '#26324a';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(w * 0.15, h * 0.88);
+    g.bezierCurveTo(w * 0.4, h * 0.75, w * 0.6, h * 0.98, w * 0.86, h * 0.84);
+    g.stroke();
+    paperGrain(g, w, h);
+  });
+  // a big leaf
+  MAT.hArtLeaf = A(384, 512, (g, w, h) => {
+    g.fillStyle = '#f3efe4';
+    g.fillRect(0, 0, w, h);
+    g.save();
+    g.translate(w / 2, h * 0.55);
+    g.rotate(-0.35);
+    g.fillStyle = '#2f6b4a';
+    g.beginPath();
+    g.ellipse(0, -40, 110, 170, 0, 0, 7);
+    g.fill();
+    g.fillStyle = '#f3efe4';
+    for (let i = -4; i <= 4; i++) {
+      if (!i) continue;
+      g.beginPath();
+      g.ellipse(Math.sign(i) * 80, -40 + i * 28, 46, 9, Math.sign(i) * 0.5, 0, 7);
+      g.fill();
+    }
+    g.strokeStyle = '#a7c49a';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(0, 210);
+    g.lineTo(0, -200);
+    g.stroke();
+    g.restore();
+    paperGrain(g, w, h);
+  });
+  // a cat on the sill, the moon, a mug: late homework
+  MAT.hArtCat = A(512, 512, (g, w, h) => {
+    g.fillStyle = grad(g, h, [
+      [0, '#1d2550'],
+      [0.7, '#5b4a8a'],
+      [1, '#8a6aa0']
+    ]);
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = 'rgba(255,240,210,' + (0.3 + R() * 0.6) + ')';
+      g.fillRect(R() * w, R() * h * 0.6, 2, 2);
+    }
+    g.fillStyle = '#fff1c4';
+    g.beginPath();
+    g.arc(w * 0.72, h * 0.25, 44, 0, 7);
+    g.fill();
+    g.fillStyle = '#1d2550';
+    g.beginPath();
+    g.arc(w * 0.75, h * 0.23, 40, 0, 7);
+    g.fill();
+    g.fillStyle = '#c9925a';
+    g.fillRect(0, h * 0.78, w, h * 0.22); // the sill
+    g.fillStyle = '#18142a';
+    g.beginPath();
+    g.ellipse(w * 0.36, h * 0.7, 62, 50, 0, 0, 7); // the cat
+    g.fill();
+    g.beginPath();
+    g.arc(w * 0.33, h * 0.56, 32, 0, 7);
+    g.fill();
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(w * 0.33 + s * 12, h * 0.52);
+      g.lineTo(w * 0.33 + s * 28, h * 0.47);
+      g.lineTo(w * 0.33 + s * 30, h * 0.55);
+      g.fill();
+    }
+    g.lineWidth = 12;
+    g.strokeStyle = '#18142a';
+    g.beginPath();
+    g.moveTo(w * 0.46, h * 0.76);
+    g.quadraticCurveTo(w * 0.6, h * 0.8, w * 0.56, h * 0.68);
+    g.stroke();
+    g.fillStyle = '#e46a5a';
+    g.fillRect(w * 0.66, h * 0.68, 46, 44); // the mug
+    g.strokeStyle = '#e46a5a';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.arc(w * 0.66 + 50, h * 0.68 + 20, 12, -1.6, 1.6);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.5)';
+    g.lineWidth = 4;
+    for (const dx of [12, 30]) {
+      g.beginPath();
+      g.moveTo(w * 0.66 + dx, h * 0.66);
+      g.bezierCurveTo(w * 0.66 + dx - 10, h * 0.6, w * 0.66 + dx + 10, h * 0.57, w * 0.66 + dx, h * 0.52);
+      g.stroke();
+    }
+    g.fillStyle = '#ffe6c2';
+    g.font = 'bold 30px sans-serif';
+    g.fillText('late night study', 26, 46);
+    paperGrain(g, w, h, 0.1);
+  });
+  // a record and its sleeve
+  MAT.hArtRecord = A(512, 512, (g, w, h) => {
+    g.fillStyle = '#e9c46a';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e76f51';
+    g.fillRect(0, h * 0.62, w, h * 0.38);
+    g.fillStyle = '#141414';
+    g.beginPath();
+    g.arc(w * 0.5, h * 0.45, 170, 0, 7);
+    g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.08)';
+    for (let r = 60; r < 168; r += 6) {
+      g.beginPath();
+      g.arc(w * 0.5, h * 0.45, r, 0, 7);
+      g.stroke();
+    }
+    g.fillStyle = '#2a9d8f';
+    g.beginPath();
+    g.arc(w * 0.5, h * 0.45, 52, 0, 7);
+    g.fill();
+    g.fillStyle = '#f4f1de';
+    g.beginPath();
+    g.arc(w * 0.5, h * 0.45, 6, 0, 7);
+    g.fill();
+    g.fillStyle = '#264653';
+    g.font = 'bold 44px sans-serif';
+    g.fillText('chill beats', 40, h - 60);
+    g.font = '26px sans-serif';
+    g.fillText('vol. 2 · side a', 42, h - 24);
+    paperGrain(g, w, h);
+  });
+  // waves
+  MAT.hArtWaves = A(512, 384, (g, w, h) => {
+    g.fillStyle = '#f3ead8';
+    g.fillRect(0, 0, w, h);
+    const cols = ['#9cc5c8', '#5e9aa6', '#2f6f86', '#1f4a66', '#16324a'];
+    for (let k = 0; k < 5; k++) {
+      g.fillStyle = cols[k];
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let x = 0; x <= w; x += 4) g.lineTo(x, h * (0.3 + k * 0.14) + 16 * Math.sin(x / 38 + k * 1.3));
+      g.lineTo(w, h);
+      g.fill();
+    }
+    g.fillStyle = '#f0a35e';
+    g.beginPath();
+    g.arc(w * 0.2, h * 0.18, 30, 0, 7);
+    g.fill();
+    paperGrain(g, w, h);
+  });
+  // space poster for the study
+  MAT.hArtSpace = A(384, 512, (g, w, h) => {
+    g.fillStyle = '#0f1430';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = 'rgba(255,255,255,' + R() + ')';
+      g.fillRect(R() * w, R() * h, 1.5, 1.5);
+    }
+    g.fillStyle = '#e08a4a';
+    g.beginPath();
+    g.arc(w * 0.5, h * 0.42, 90, 0, 7);
+    g.fill();
+    g.fillStyle = '#c9643a';
+    g.fillRect(w * 0.5 - 90, h * 0.42 - 20, 180, 14);
+    g.fillRect(w * 0.5 - 80, h * 0.42 + 24, 160, 10);
+    g.strokeStyle = '#f2d39a';
+    g.lineWidth = 8;
+    g.beginPath();
+    g.ellipse(w * 0.5, h * 0.42, 160, 34, -0.25, 0, 7);
+    g.stroke();
+    g.fillStyle = '#f2d39a';
+    g.font = 'bold 46px sans-serif';
+    g.fillText('EXPLORE', 76, h - 50);
+    paperGrain(g, w, h, 0.06);
+  });
+  // a kid's crayon drawing
+  const crayon = (g, pts, col, lw = 8) => {
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    g.lineCap = 'round';
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x + R() * 4, y + R() * 4) : g.moveTo(x, y)));
+    g.stroke();
+  };
+  MAT.hArtKid = A(384, 288, (g, w, h) => {
+    g.fillStyle = '#fbfaf4';
+    g.fillRect(0, 0, w, h);
+    crayon(
+      g,
+      [
+        [0, 240],
+        [w, 236]
+      ],
+      '#3aa24a',
+      18
+    );
+    crayon(
+      g,
+      [
+        [120, 230],
+        [120, 150],
+        [220, 150],
+        [220, 230]
+      ],
+      '#e94b3c'
+    );
+    crayon(
+      g,
+      [
+        [110, 155],
+        [170, 100],
+        [230, 155]
+      ],
+      '#8a4a2a'
+    );
+    crayon(
+      g,
+      [
+        [160, 230],
+        [160, 195],
+        [180, 195],
+        [180, 230]
+      ],
+      '#2a7ad8',
+      6
+    );
+    g.fillStyle = '#f7d23e';
+    g.beginPath();
+    g.arc(320, 60, 30, 0, 7);
+    g.fill();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * 6.28;
+      crayon(
+        g,
+        [
+          [320 + Math.cos(a) * 38, 60 + Math.sin(a) * 38],
+          [320 + Math.cos(a) * 56, 60 + Math.sin(a) * 56]
+        ],
+        '#f2b21a',
+        5
+      );
+    }
+    for (const x of [270, 300]) {
+      crayon(
+        g,
+        [
+          [x, 190],
+          [x, 225]
+        ],
+        '#222',
+        5
+      );
+      g.strokeStyle = '#222';
+      g.lineWidth = 5;
+      g.beginPath();
+      g.arc(x, 180, 10, 0, 7);
+      g.stroke();
+    }
+  });
+  MAT.hArtKid2 = A(384, 288, (g, w, h) => {
+    g.fillStyle = '#fbfaf4';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9ad7ff';
+    g.fillRect(0, 0, w, 60);
+    crayon(
+      g,
+      [
+        [40, 220],
+        [110, 120],
+        [180, 220]
+      ],
+      '#7a5ac8',
+      10
+    );
+    crayon(
+      g,
+      [
+        [150, 220],
+        [240, 90],
+        [330, 220]
+      ],
+      '#5a4aa8',
+      10
+    );
+    crayon(
+      g,
+      [
+        [210, 120],
+        [240, 90],
+        [270, 120]
+      ],
+      '#ffffff',
+      10
+    );
+    crayon(
+      g,
+      [
+        [30, 250],
+        [350, 250]
+      ],
+      '#3aa24a',
+      16
+    );
+    g.fillStyle = '#e94b3c';
+    g.font = 'bold 34px sans-serif';
+    g.fillText('MOM', 26, 45);
+  });
+  // a little photo
+  const photo = (top, bot, blob) =>
+    A(128, 150, (g, w, h) => {
+      g.fillStyle = '#fbfaf6';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = grad(g, 110, [
+        [0, top],
+        [1, bot]
+      ]);
+      g.fillRect(9, 9, w - 18, 104);
+      g.fillStyle = blob;
+      g.beginPath();
+      g.arc(40 + R() * 48, 70 + R() * 20, 18 + R() * 10, 0, 7);
+      g.fill();
+    });
+  MAT.hPhotoA = photo('#8ec5e8', '#f2d6a0', '#3a7a4a');
+  MAT.hPhotoB = photo('#f4a77a', '#7a4a6a', '#1e1e2a');
+  MAT.hPhotoC = photo('#c4e0c0', '#5a8a5a', '#e8c040');
+  MAT.hPhotoD = photo('#2a2a50', '#8a5a9a', '#ffe0a0');
+  // the clock: transparent round the face
+  MAT.hClock = new THREE.MeshStandardMaterial({
+    roughness: 0.4,
+    alphaTest: 0.5,
+    map: T(256, 256, (g, w) => {
+      const c = w / 2;
+      g.clearRect(0, 0, w, w);
+      g.fillStyle = '#2a2622';
+      g.beginPath();
+      g.arc(c, c, 126, 0, 7);
+      g.fill();
+      g.fillStyle = '#f6f0e2';
+      g.beginPath();
+      g.arc(c, c, 112, 0, 7);
+      g.fill();
+      g.fillStyle = '#2a2622';
+      for (let i = 0; i < 60; i++) {
+        const a = (i / 60) * 6.283,
+          L = i % 5 ? 6 : 16;
+        g.save();
+        g.translate(c, c);
+        g.rotate(a);
+        g.fillRect(-1.5, -104, i % 5 ? 3 : 6, L);
+        g.restore();
+      }
+      const hand = (a, L, wd, col) => {
+        g.save();
+        g.translate(c, c);
+        g.rotate(a);
+        g.fillStyle = col;
+        g.fillRect(-wd / 2, -L, wd, L + 14);
+        g.restore();
+      };
+      hand((3.67 / 12) * 6.283, 62, 9, '#2a2622'); // twenty to four: after school
+      hand((40 / 60) * 6.283, 92, 6, '#2a2622');
+      hand((12 / 60) * 6.283, 96, 2.5, '#d8492a');
+      g.beginPath();
+      g.arc(c, c, 7, 0, 7);
+      g.fill();
+    })
+  });
+  // the corkboard: notes, a photo, a to-do list, pins
+  MAT.hCork = A(512, 384, (g, w, h) => {
+    g.fillStyle = '#b98a58';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 7000; i++) {
+      g.fillStyle = ['#8f6438', '#d2a46e', '#a5764a'][i % 3];
+      g.globalAlpha = 0.5;
+      g.fillRect(R() * w, R() * h, 2, 2);
+    }
+    g.globalAlpha = 1;
+    const note = (x, y, wd, ht, col, rot, lines) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(rot);
+      g.fillStyle = 'rgba(0,0,0,0.25)';
+      g.fillRect(4, 5, wd, ht);
+      g.fillStyle = col;
+      g.fillRect(0, 0, wd, ht);
+      g.fillStyle = 'rgba(40,40,60,0.75)';
+      for (let i = 0; i < lines; i++) g.fillRect(10, 18 + i * 14, wd - 20 - R() * 30, 3);
+      g.fillStyle = '#d8392a';
+      g.beginPath();
+      g.arc(wd / 2, 6, 6, 0, 7);
+      g.fill();
+      g.restore();
+    };
+    note(30, 30, 110, 110, '#fff27a', -0.08, 5);
+    note(170, 50, 150, 190, '#fbfaf4', 0.05, 10);
+    note(350, 26, 120, 100, '#9ae0d0', 0.1, 4);
+    note(60, 190, 130, 120, '#f7b2c4', 0.06, 5);
+    note(350, 170, 120, 150, '#bcd8ff', -0.07, 7);
+    g.fillStyle = '#26324a';
+    g.font = 'bold 22px sans-serif';
+    g.fillText('EXAM FRI!', 182, 80);
+  });
+  // the toy room mural: hills, a rainbow, clouds, a balloon
+  MAT.hMural = A(1024, 512, (g, w, h) => {
+    g.fillStyle = grad(g, h, [
+      [0, '#9ad2f0'],
+      [1, '#dff1f6']
+    ]);
+    g.fillRect(0, 0, w, h);
+    const rb = ['#e9584a', '#f39a3c', '#f6d045', '#7cc45a', '#4aa6d8', '#8a6ac8'];
+    rb.forEach((c, i) => {
+      g.strokeStyle = c;
+      g.lineWidth = 26;
+      g.beginPath();
+      g.arc(w * 0.42, h * 0.98, 330 - i * 26, Math.PI, 0);
+      g.stroke();
+    });
+    const cloud = (x, y, s) => {
+      g.fillStyle = '#ffffff';
+      for (const [dx, dy, r] of [
+        [0, 0, 36],
+        [40, -14, 44],
+        [84, 0, 34],
+        [42, 14, 34]
+      ]) {
+        g.beginPath();
+        g.arc(x + dx * s, y + dy * s, r * s, 0, 7);
+        g.fill();
+      }
+    };
+    cloud(90, 110, 1.1);
+    cloud(560, 80, 0.9);
+    cloud(780, 170, 1.2);
+    hills(g, w, h * 0.82, 70, '#8cc870', 3);
+    hills(g, w, h * 0.92, 50, '#5aa65a', 5);
+    g.fillStyle = '#e9584a';
+    g.beginPath();
+    g.arc(860, 300, 46, 0, 7);
+    g.fill();
+    g.fillStyle = '#f6d045';
+    g.fillRect(842, 300, 36, 8);
+    g.strokeStyle = '#6a4a2a';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(826, 318);
+    g.lineTo(848, 356);
+    g.moveTo(894, 318);
+    g.lineTo(872, 356);
+    g.stroke();
+    g.fillStyle = '#8a5a34';
+    g.fillRect(846, 352, 28, 22);
+  });
+  // a height chart on the door frame side
+  MAT.hHeightChart = A(128, 1024, (g, w, h) => {
+    const cols = ['#e9584a', '#f39a3c', '#f6d045', '#7cc45a', '#4aa6d8', '#8a6ac8'];
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = cols[5 - i];
+      g.fillRect(0, (i * h) / 6, w, h / 6);
+    }
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i <= 30; i++) g.fillRect(0, h - (i * h) / 30, i % 5 ? 30 : 60, 4);
+    g.fillStyle = '#26324a';
+    g.font = 'bold 26px sans-serif';
+    for (let i = 1; i <= 5; i++) g.fillText(String(i * 30), 66, h - (i * h) / 6 + 30);
+    g.fillStyle = '#26324a';
+    for (const [y, t] of [
+      [0.55, 'Mia 5'],
+      [0.47, 'Mia 6'],
+      [0.62, 'Leo 3']
+    ]) {
+      g.fillRect(0, h * y, 90, 3);
+      g.font = '18px sans-serif';
+      g.fillText(t, 4, h * y - 6);
+    }
+  });
+  // the kitchen calendar and the chalkboard
+  MAT.hCalendar = A(256, 360, (g, w, h) => {
+    g.fillStyle = '#fbfaf4';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = grad(g, 150, [
+      [0, '#f4b07a'],
+      [1, '#7a9ac8']
+    ]);
+    g.fillRect(10, 10, w - 20, 140);
+    hills(g, w, 150, 30, '#4a6a5a', 3);
+    g.fillStyle = '#fbfaf4';
+    g.fillRect(0, 150, w, h);
+    g.fillStyle = '#26324a';
+    g.font = 'bold 22px sans-serif';
+    g.fillText('DECEMBER', 72, 178);
+    g.strokeStyle = '#c8c2b4';
+    for (let r = 0; r < 5; r++)
+      for (let c = 0; c < 7; c++) {
+        g.strokeRect(12 + c * 33, 192 + r * 32, 33, 32);
+        if (R() < 0.15) {
+          g.fillStyle = ['#e9584a', '#4aa6d8', '#7cc45a'][(R() * 3) | 0];
+          g.fillRect(16 + c * 33, 206 + r * 32, 24, 4);
+        }
+      }
+  });
+  MAT.hChalk = A(384, 256, (g, w, h) => {
+    g.fillStyle = '#2c3a32';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let i = 0; i < 40; i++) g.fillRect(R() * w, R() * h, 60 + R() * 120, 10 + R() * 20);
+    g.fillStyle = 'rgba(245,245,235,0.9)';
+    g.font = 'bold 30px sans-serif';
+    g.fillText('shopping', 26, 46);
+    g.font = '24px sans-serif';
+    ['milk', 'eggs', 'more cereal!!', 'batteries (AAA)'].forEach((t, i) => g.fillText('· ' + t, 34, 88 + i * 36));
+    g.strokeStyle = 'rgba(250,200,120,0.9)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(310, 160, 34, 0, 7);
+    g.stroke();
+    g.fillStyle = 'rgba(250,200,120,0.9)';
+    g.fillText(':)', 300, 168);
+  });
+  // wallpaper (boxes: tiled once per game metre, 12.5 cm real)
+  MAT.hPaperLeaf = M({
+    map: T(256, 256, (g, w, h) => {
+      g.fillStyle = '#c9d4bd';
+      g.fillRect(0, 0, w, h);
+      const sprig = (x, y, a, s) => {
+        g.save();
+        g.translate(x, y);
+        g.rotate(a);
+        g.strokeStyle = '#6f8a64';
+        g.lineWidth = 3 * s;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(0, -70 * s);
+        g.stroke();
+        g.fillStyle = '#7f9a72';
+        for (let i = 1; i < 5; i++)
+          for (const d of [-1, 1]) {
+            g.beginPath();
+            g.ellipse(d * 12 * s, -i * 15 * s, 12 * s, 5 * s, d * 0.6, 0, 7);
+            g.fill();
+          }
+        g.restore();
+      };
+      sprig(64, 120, -0.3, 1);
+      sprig(192, 250, 0.35, 1);
+      sprig(-64, 250, 0.35, 1);
+      sprig(320, 120, -0.3, 1);
+      g.fillStyle = '#e6c88a';
+      for (const [x, y] of [
+        [180, 60],
+        [40, 200],
+        [130, 220]
+      ]) {
+        g.beginPath();
+        g.arc(x, y, 5, 0, 7);
+        g.fill();
+      }
+    }),
+    roughness: 0.9
+  });
+  MAT.hPaperStars = M({
+    map: T(256, 256, (g, w, h) => {
+      g.fillStyle = '#2b3556';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#e4c67a';
+      const star = (x, y, r) => {
+        g.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * 6.283 - 1.5708,
+            rr = i % 2 ? r * 0.45 : r;
+          g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        }
+        g.fill();
+      };
+      star(64, 64, 16);
+      star(192, 192, 16);
+      for (const [x, y] of [
+        [190, 50],
+        [60, 180],
+        [128, 120],
+        [230, 120],
+        [20, 120]
+      ]) {
+        g.beginPath();
+        g.arc(x, y, 3, 0, 7);
+        g.fill();
+      }
+    }),
+    roughness: 0.9
+  });
+  // beadboard for the hall: a groove per tile (12.5 cm real)
+  MAT.hBeadboard = M({
+    map: T(128, 128, (g, w, h) => {
+      g.fillStyle = '#efe9dc';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#c9c0ac';
+      g.fillRect(0, 0, 5, h);
+      g.fillStyle = '#ffffff';
+      g.fillRect(5, 0, 3, h);
+    }),
+    roughness: 0.6
+  });
+  MAT.hFairy = new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false });
+  MAT.hLava = new THREE.MeshBasicMaterial({ color: 0xff5a7a, toneMapped: false });
+  MAT.hSalt = new THREE.MeshBasicMaterial({ color: 0xffa05a, toneMapped: false });
+  MAT.hStarGlow = new THREE.MeshBasicMaterial({ color: 0xc8ffd0, toneMapped: false });
+  MAT.hCandle = C(0xf2ead6, { roughness: 0.6 });
+  MAT.hFlame = new THREE.MeshBasicMaterial({ color: 0xffcf70, toneMapped: false });
 }
 function parkMats() {
   const R = (() => {
@@ -5085,6 +5758,143 @@ function hauntNight() {
   HNT.snow = snow;
   HNT.sv = sv;
 }
+// House of Giants: sun shafts through the windows the sun reaches, dust motes drifting in them and in the rooms (bob, 2026-12-13:
+// "cozy lo fi homework house, can we have some sun shafts and dust motes?"). Drawn only. world.shafts (maps.js buildHouse): each sunlit
+// window's four corners (game metres) and the room's floor box the shaft is cut to.
+const HSE = { t: 0 };
+const HOUSE_SUN = [-46, 26, 58];
+function houseShafts() {
+  HSE.t = 0;
+  HSE.motes = null;
+  const L = Math.hypot(...HOUSE_SUN),
+    d = HOUSE_SUN.map(v => -v / L);
+  const pos = [],
+    col = [],
+    idx = [];
+  const reach = (p, b) => {
+    let t = p[1] / -d[1];
+    if (d[0] > 0) t = Math.min(t, (b.x1 - p[0]) / d[0]);
+    if (d[0] < 0) t = Math.min(t, (b.x0 - p[0]) / d[0]);
+    if (d[2] > 0) t = Math.min(t, (b.z1 - p[2]) / d[2]);
+    if (d[2] < 0) t = Math.min(t, (b.z0 - p[2]) / d[2]);
+    return Math.max(0, t);
+  };
+  const shafts = world.shafts || [];
+  for (const s of shafts) {
+    const W = s.c,
+      P = W.map(p => {
+        const t = reach(p, s.box);
+        return [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t];
+      });
+    s.P = P;
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4,
+        b = pos.length / 3;
+      for (const [p, k] of [
+        [W[i], 1],
+        [W[j], 1],
+        [P[j], 0],
+        [P[i], 0]
+      ]) {
+        pos.push(...p);
+        col.push(k, k * 0.86, k * 0.62);
+      }
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+  }
+  if (pos.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    HSE.beam = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        fog: false,
+        toneMapped: false
+      })
+    );
+    HSE.beam.frustumCulled = false;
+    HSE.beam.renderOrder = 5;
+    playRoot.add(HSE.beam);
+  }
+  // motes: most in the shafts (bright), the rest anywhere in the house under the ceiling (faint)
+  let s0 = 4242;
+  const rr = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+  const [mc, mg] = cnv(32, 32),
+    gr = mg.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.4, 'rgba(255,255,255,0.4)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  mg.fillStyle = gr;
+  mg.fillRect(0, 0, 32, 32);
+  const mt = new THREE.CanvasTexture(mc);
+  const make = (pts, size, color, opacity) => {
+    const base = new Float32Array(pts.length * 3),
+      ph = new Float32Array(pts.length);
+    pts.forEach((p, i) => {
+      base.set(p, i * 3);
+      ph[i] = rr() * 100;
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
+    const m = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({
+        map: mt,
+        size,
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false
+      })
+    );
+    m.frustumCulled = false;
+    playRoot.add(m);
+    return { m, base, ph };
+  };
+  const inShaft = [];
+  for (const s of shafts)
+    for (let k = 0; k < 420; k++) {
+      const u = rr(),
+        v = rr(),
+        f = Math.pow(rr(), 0.8),
+        W = s.c,
+        P = s.P,
+        lerp = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t),
+        q = A => lerp(lerp(A[0], A[1], u), lerp(A[3], A[2], u), v);
+      inShaft.push(lerp(q(W), q(P), f));
+    }
+  const room = [];
+  const B = world.bounds || { x: [-60, 60], z: [-40, 40] };
+  for (let k = 0; k < 900; k++) room.push([B.x[0] + rr() * (B.x[1] - B.x[0]), 0.5 + rr() * 18, B.z[0] + rr() * (B.z[1] - B.z[0])]);
+  HSE.motes = [make(inShaft, 0.045, 0xfff0d0, 0.85), make(room, 0.03, 0xffe2b8, 0.28)];
+}
+function houseTick(dt) {
+  if (!HSE.motes) return;
+  HSE.t += dt;
+  const t = HSE.t;
+  if (HSE.beam) HSE.beam.material.opacity = 0.15 + 0.025 * Math.sin(t * 0.35) + 0.012 * Math.sin(t * 1.3); // a cloud's edge, now and then
+  for (const { m, base, ph } of HSE.motes) {
+    const a = m.geometry.attributes.position.array;
+    for (let i = 0, n = ph.length; i < n; i++) {
+      const p = ph[i],
+        k = i * 3;
+      a[k] = base[k] + 0.22 * Math.sin(t * (0.11 + (p % 0.13)) + p);
+      a[k + 1] = base[k + 1] + 0.16 * Math.sin(t * (0.08 + (p % 0.09)) + p * 1.7) + 0.06 * Math.sin(t * 0.9 + p * 3);
+      a[k + 2] = base[k + 2] + 0.22 * Math.cos(t * (0.1 + (p % 0.11)) + p * 0.7);
+    }
+    m.geometry.attributes.position.needsUpdate = true;
+  }
+}
 function hauntTick(dt) {
   if (!HNT.snow) return;
   HNT.t += dt;
@@ -5215,7 +6025,8 @@ function buildScene() {
     playRoot.add(sky); // drawn first: the backdrops' mountains paint over it
     // lights
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
-    else if (HOUSE) playRoot.add(new THREE.HemisphereLight(0xfff3e4, 0xd2bc9c, 2.1));
+    else if (HOUSE)
+      playRoot.add(new THREE.HemisphereLight(0xffe6cc, 0xa88462, 1.7)); // softer and warmer: the lamps and the sun do the rest
     else
       playRoot.add(
         new THREE.HemisphereLight(
@@ -5230,9 +6041,9 @@ function buildScene() {
       (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
     if (HOUSE) {
-      sun.position.set(-38, 40, 62); // a sunny afternoon from the south-west: beams across the floors through the south windows
-      sun.intensity = 3.4;
-      sun.color.set(0xffe0b0);
+      sun.position.set(...HOUSE_SUN); // a low golden afternoon from the south-west: long beams across the floors through the south windows
+      sun.intensity = 4.4;
+      sun.color.set(0xffb874);
     } else if (LOFI)
       sun.position.set(-34, 30, 39); // the moon, low in the south-west over Mt Begbie
     else if (NYC_) sun.position.set(-62, 17, 9);
@@ -5305,7 +6116,10 @@ function buildScene() {
   // lamp lights
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
-  if (HOUSE) scene.fog = new THREE.Fog(0xd8d0c2, 140, 420);
+  if (HOUSE) {
+    scene.fog = new THREE.Fog(0xe2c8a4, 140, 420);
+    houseShafts();
+  }
   if (PNW) {
     scene.fog = new THREE.Fog(LOFI ? 0x283042 : 0xc6d4de, LOFI ? 35 : 60, LOFI ? 175 : 220);
     pnwBackdrop(LOFI);

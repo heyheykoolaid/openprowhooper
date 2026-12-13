@@ -1680,7 +1680,7 @@ function frame(now) {
   let tPh = 0,
     tDe = 0,
     tR = 0;
-  if (pf) (renderer.info.autoReset = false), renderer.info.reset();
+  if (pf) ((renderer.info.autoReset = false), renderer.info.reset());
   if (mode === 'fly') {
     const rc = getRC(dt);
     lastRC = rc;
@@ -1852,6 +1852,7 @@ function frame(now) {
   if (world.theme === 'nyc') nycTick(Math.min(0.1, dt || 0.016));
   if (world.theme === 'park') parkTick(Math.min(0.1, dt || 0.016));
   if (world.look === 'lofi') hauntTick(Math.min(0.1, dt || 0.016));
+  if (world.theme === 'house') houseTick(Math.min(0.1, dt || 0.016));
   if (world.belts) beltTick(Math.min(0.1, dt || 0.016));
   meowTick(Math.min(0.1, dt || 0.016));
   kwadMarkSync(performance.now() / 1000);

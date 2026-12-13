@@ -2693,3 +2693,10 @@ bedroom wall, the laundry cave with a sleeve tunnel into it, the toy garage's th
 cannot be dug (the vent runs inside a thick wall instead), nothing moves (fabric is solid with a soft bounce, the existing `surf` hook),
 keyboard keys are spaced wider than real ones so a whoop fits between them. No shared code changed. Open: whether to open it to every
 pilot, put it in the rotation and give it K.W.A.D. spots; a ceiling fan, open cupboards and more clutter once bob has flown it.
+
+### 2026-12-13 (later): House of Giants, the cozy lo-fi pass
+bob after a first look: the keyboard "a little cursed", the walls "quite barren", the lighting "a bit... stark"; then "think like cozy lo fi
+homework house, can we have some sun shafts and dust motes?" and "heck yeah big jazz". Done: a normal tenkeyless keyboard; wall dressing in
+every room (prints, wallpaper accents, shelves, clock, corkboard, mural, beadboard, crown moulding, fairy and string lights); a lower golden
+sun with a softer warm fill and dimmer ceiling lights; drawn sun shafts through the four sunlit windows and dust motes. Drawn only (two
+shelves and a plant pot collide); every gap, over/under and pole is as before (gapcheck 56/56, floatcheck 0, clipcheck 0).

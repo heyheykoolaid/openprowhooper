@@ -12826,27 +12826,45 @@
       GAP('Under the Monitor', [-8.2, 0.868, 1.67], X, 0.12, 0.068, Z);
       GAP('Under the Monitor', [-8.2, 0.868, 2.03], X, 0.12, 0.068, Z);
       lamp('Monitor Glow', [-8.05, 1.1, 1.85], 0x9cc8ff, 10, 1.4);
-      // the keyboard: a field of keys on tall stems, spaced so you can thread between them
+      // the keyboard: an ordinary tenkeyless board, real keycaps on a 19 mm pitch, rows from the function keys (by the monitor) down to
+      // the space bar; a low ridged plain to skim over
       const k = O('Keyboard', 'deco'),
-        kx0 = -8.02,
-        kz0 = 1.58,
-        PT = 0.034;
-      B(k, kx0 - 0.01, kx0 + 5 * PT, DT + 0.03, DT + 0.045, kz0 - 0.01, kz0 + 15 * PT, 'hBlack', NS);
-      for (let i = 0; i < 5; i++)
-        for (let j = 0; j < 15; j++) {
-          const wasd = (i === 1 && j === 2) || (i === 2 && j >= 1 && j <= 3);
-          B(
-            k,
-            kx0 + i * PT + 0.004,
-            kx0 + i * PT + 0.016,
-            DT + 0.045,
-            DT + 0.085,
-            kz0 + j * PT + 0.004,
-            kz0 + j * PT + 0.016,
-            wasd ? 'hToyRed' : 'hGrey',
-            NS
-          );
+        U = 0.019,
+        kx0 = -8.015,
+        kzL = 2.07,
+        KY = DT + 0.03;
+      B(k, kx0 - 0.008, kx0 + 6 * U + 0.012, KY, KY + 0.018, 1.7, kzL + 0.01, 'hBlack', NS);
+      const rows = [
+        ['e1', 0.5, 1, 1, 1, 1, 0.5, 1, 1, 1, 1, 0.5, 1, 1, 1, 1, 0.5, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'm2', 0.5, 'm1', 'm1', 'm1'],
+        ['m1.5', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'm1.5', 0.5, 'm1', 'm1', 'm1'],
+        ['m1.75', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'm2.25'],
+        ['m2.25', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'm2.75', 1.5, 'm1'],
+        ['m1.25', 'm1.25', 'm1.25', 6.25, 'm1.25', 'm1.25', 'm1.25', 'm1.25', 0.5, 'm1', 'm1', 'm1']
+      ];
+      rows.forEach((row, i) => {
+        const x = kx0 + i * U + (i ? 0.005 : 0);
+        let z = kzL;
+        for (const it of row) {
+          const t = typeof it === 'string' ? it[0] : '',
+            w = typeof it === 'string' ? +it.slice(1) : it;
+          // a plain number after a half-unit gap or 1.5 in the arrow row is a key; 0.5 alone is a gap
+          const gap = !t && (w === 0.5 || (i === 4 && w === 1.5));
+          if (!gap)
+            B(
+              k,
+              x + 0.0015,
+              x + U - 0.0015,
+              KY + 0.018,
+              KY + 0.027,
+              z - w * U + 0.0015,
+              z - 0.0015,
+              t === 'e' ? 'hToyRed' : t === 'm' ? 'hGrey' : 'hWhitePlastic',
+              NS
+            );
+          z -= w * U;
         }
+      });
       // the mouse and its cable, the speakers, a controller, a stack of books
       const t = O('Desk Things', 'deco');
       Bc(t, -7.93, DT + 0.045, 2.25, 0.05, 0.015, 0.032, 'hBlack', 0.15);
@@ -12987,7 +13005,7 @@
       }
       Ball(w, [-7.55, 0.05, 3.3], 0.05, 'hPaper', { leafSolid: true });
       Ball(w, [-7.4, 0.03, 3.5], 0.035, 'hPaper', { leafSolid: true });
-      lamp('Study Ceiling Light', [-5.85, 2.35, 2.5], 0xfff0d8, 22, 4.5);
+      lamp('Study Ceiling Light', [-5.85, 2.35, 2.5], 0xffd6a8, 12, 4.5);
       Cyl(w, -5.85, 2.5, 2.44, HT, 0.16, 'hShade', { noCollide: true });
     }
     // ================================================================ D  the bedroom (x -8.5..-3.2, z -6..-0.4)
@@ -13143,7 +13161,7 @@
         Bc(sn, x - Math.cos(ry) * 0.02, 0.055, z + Math.sin(ry) * 0.02, 0.11, 0.035, 0.045, 'hSneaker', ry);
         Bc(sn, x + Math.cos(ry) * 0.04, 0.092, z - Math.sin(ry) * 0.04, 0.05, 0.002, 0.03, 'hLaces', ry, 0, 0, { noCollide: true });
       }
-      lamp('Bedroom Ceiling Light', [-5.85, 2.35, -3.2], 0xfff0d8, 20, 4.5);
+      lamp('Bedroom Ceiling Light', [-5.85, 2.35, -3.2], 0xffd6a8, 10, 4.5);
       Cyl(sn, -5.85, -3.2, 2.44, HT, 0.16, 'hShade', { noCollide: true });
     }
     // ================================================================ E  the hallway (x -3.2..-1.8, z -6..5.5)
@@ -13222,7 +13240,7 @@
       B(pf, -2.77, -2.23, 1.33, 1.72, 5.428 - 0.002, 5.428, 'hScreen', { noCollide: true });
       for (const z of [-3.6, 2.4]) {
         Cyl(pf, -2.5, z, 2.44, HT, 0.12, 'hShade', { noCollide: true });
-        lamp('Hall Light', [-2.5, 2.35, z], 0xfff0d8, 18, 4.0);
+        lamp('Hall Light', [-2.5, 2.35, z], 0xffd6a8, 11, 4.0);
       }
     }
     // ================================================================ F  the toy room (x -1.8..3.4, z -6..-0.4)
@@ -13475,15 +13493,314 @@
         for (const dx of [-0.1, 0.1])
           for (const dz of [-0.09, 0.09]) P(c, [cx + dx, 0, cz + dz], [cx + dx, 0.27, cz + dz], 0.01, 'hToyRed', NS);
       }
-      lamp('Toy Room Light', [0.8, 2.35, -3.2], 0xfff2dc, 24, 4.5);
+      lamp('Toy Room Light', [0.8, 2.35, -3.2], 0xffd6a8, 14, 4.5);
       Cyl(f, 0.8, -3.2, 2.44, HT, 0.18, 'hShade', { noCollide: true });
       toyCar('Toy Car', -0.2, -1.4, 2.2, 1, 'hToyOrange');
+    }
+    // ================================================================ wall dressing (bob, 2026-12-13: "the walls are quite barren, and the
+    // lighting is a bit... stark", then "think like cozy lo fi homework house"): pictures, wallpaper, shelves, a clock, a corkboard, a mural,
+    // beadboard in the hall, crown moulding, fairy lights and little warm lamps. Drawn only, but for the shelves and the hanging plant's pot.
+    {
+      const art = O('Wall Art', 'deco'),
+        DC = { noCollide: true, decal: 1 },
+        NC = { noCollide: true };
+      // n = which way the room is from the wall face ('+z', '-z', '+x', '-x'); u along the wall; d0..d1 out from the face
+      const RY = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 },
+        SG = { '+z': 1, '-z': -1, '+x': 1, '-x': -1 },
+        alongX = n => n === '+z' || n === '-z';
+      const slab = (o, n, face, u0, u1, y0, y1, d0, d1, mat, opts = NC) => {
+        const a = face + SG[n] * d0,
+          b = face + SG[n] * d1,
+          w0 = Math.min(a, b),
+          w1 = Math.max(a, b);
+        return alongX(n) ? B(o, u0, u1, y0, y1, w0, w1, mat, opts) : B(o, w0, w1, y0, y1, u0, u1, mat, opts);
+      };
+      const pic = (o, n, face, u0, u1, y0, y1, mat, off = 0.004) => {
+        const u = (u0 + u1) / 2,
+          y = (y0 + y1) / 2,
+          w = face + SG[n] * off;
+        o.vis.push({ shape: 'sign', c: alongX(n) ? V(u, y, w) : V(w, y, u), w: g(u1 - u0), h: g(y1 - y0), ry: RY[n], mat });
+      };
+      // a framed picture: frame, a mat board, the picture
+      const frame = (n, face, u0, u1, y0, y1, mat, fm = 'hFrame', fw = 0.025, matW = 0.03) => {
+        slab(art, n, face, u0, u0 + fw, y0, y1, 0, 0.02, fm);
+        slab(art, n, face, u1 - fw, u1, y0, y1, 0, 0.02, fm);
+        slab(art, n, face, u0 + fw, u1 - fw, y0, y0 + fw, 0, 0.02, fm);
+        slab(art, n, face, u0 + fw, u1 - fw, y1 - fw, y1, 0, 0.02, fm);
+        slab(art, n, face, u0 + fw, u1 - fw, y0 + fw, y1 - fw, 0, 0.008, 'hCabinet');
+        pic(art, n, face, u0 + fw + matW, u1 - fw - matW, y0 + fw + matW, y1 - fw - matW, mat, 0.0095);
+      };
+      const crown = (n, face, u0, u1) => {
+        slab(art, n, face, u0, u1, HT - 0.07, HT, 0, 0.025, 'hTrim');
+        slab(art, n, face, u0, u1, HT - 0.035, HT, 0.025, 0.045, 'hTrim');
+      };
+      // a sagging string of little glowing bulbs from a to b, in swags
+      const fairy = (o, a, b, swags, sag, n, mat = 'hFairy') => {
+        let prev = a;
+        for (let i = 1; i <= n; i++) {
+          const t = i / n,
+            s = (t * swags) % 1,
+            p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * s * (1 - s), a[2] + (b[2] - a[2]) * t];
+          P(o, prev, p, 0.0025, 'hCable', NC);
+          Ball(o, [p[0], p[1] - 0.012, p[2]], 0.009, mat, { noCollide: true, glow: true });
+          prev = p;
+        }
+      };
+      // ---- crown moulding round every room
+      for (const [n, face, u0, u1] of [
+        ['-z', 5.5 - WT, -1.8 + WT, 8.5 - WT], // living south
+        ['+z', -0.4 + WT, -1.8 + WT, 4.2], // living north (the toy room wall)
+        ['-x', 8.5 - WT, -0.4, 5.5 - WT],
+        ['+x', -1.8 + WT, -0.4 + WT, 5.5 - WT],
+        ['+z', -6 + WT, 3.4 + WT, 8.5 - WT], // kitchen
+        ['-x', 8.5 - WT, -6 + WT, -0.4],
+        ['+x', 3.4 + WT, -6 + WT, -0.4 - WT],
+        ['-z', 5.5 - WT, -8.5 + WT, -3.2 - WT], // study
+        ['+x', -8.5 + WT, -0.4 + WT, 5.5 - WT],
+        ['-x', -3.2 - WT, -0.4 + WT, 5.5 - WT],
+        ['+z', -0.4 + WT, -8.5 + WT, -7.6],
+        ['+z', -0.18, -7.6, -4.6],
+        ['+z', -0.4 + WT, -4.6, -3.2 - WT],
+        ['+z', -6 + WT, -8.5 + WT, -3.2 - WT], // bedroom
+        ['+x', -8.5 + WT, -6 + WT, -0.4 - WT],
+        ['-x', -3.2 - WT, -6 + WT, -0.4 - WT],
+        ['-z', -0.4 - WT, -8.5 + WT, -7.6],
+        ['-z', -0.62, -7.6, -4.6],
+        ['-z', -0.4 - WT, -4.6, -3.2 - WT],
+        ['+x', -3.2 + WT, -6 + WT, 5.5 - WT], // hall
+        ['-x', -1.8 - WT, -6 + WT, 5.5 - WT],
+        ['+z', -6 + WT, -3.2 + WT, -1.8 - WT],
+        ['-z', 5.5 - WT, -3.2 + WT, -1.8 - WT],
+        ['+z', -6 + WT, -1.8 + WT, 3.4 - WT], // toy room
+        ['-z', -0.4 - WT, -1.8 + WT, 3.4 - WT],
+        ['-x', 3.4 - WT, -6 + WT, -0.4 - WT],
+        ['+x', -1.8 + WT, -6 + WT, -0.4 - WT]
+      ])
+        crown(n, face, u0, u1);
+      // ---- the living room: a sunset over the TV, shelves either side of it, two prints over the plant, a sage leaf wallpaper and a
+      // little gallery behind the dining table, a record by the arch
+      const LN = -0.4 + WT;
+      frame('+z', LN, 1.25, 2.35, 1.52, 2.34, 'hArtSunset');
+      const sh = O('Wall Shelf', 'deco');
+      for (const [x0, x1] of [
+        [0.2, 0.85],
+        [2.75, 3.35]
+      ])
+        for (const y of [1.45, 1.85]) {
+          B(sh, x0, x1, y - 0.025, y, LN, LN + 0.2, 'hOak', NS);
+          for (const x of [x0 + 0.1, x1 - 0.1]) B(sh, x - 0.01, x + 0.01, y - 0.09, y - 0.025, LN, LN + 0.012, 'hBrass', NC);
+        }
+      // left: books and a salt lamp below, a plant above; right: a candle and records below, a little frame and books above
+      let bx = 0.24;
+      for (let i = 0; i < 7; i++) {
+        const bw = 0.025 + R() * 0.02,
+          bh = 0.15 + R() * 0.07;
+        B(
+          sh,
+          bx,
+          bx + bw,
+          1.45,
+          1.45 + bh,
+          LN + 0.02,
+          LN + 0.17,
+          ['hMagazineA', 'hMagazineB', 'hBlockRed', 'hBlockBlue', 'hDenim'][i % 5],
+          NC
+        );
+        bx += bw + 0.003;
+      }
+      Ball(sh, [0.66, 1.53, LN + 0.1], 0.07, 'hSalt', { noCollide: true, glow: true });
+      B(sh, 0.6, 0.72, 1.45, 1.475, LN + 0.04, LN + 0.16, 'hOakDark', NC);
+      lamp('Salt Lamp', [0.66, 1.58, LN + 0.16], 0xff9a50, 7, 1.3);
+      Cyl(sh, 0.5, LN + 0.1, 1.85, 1.95, 0.06, 'hPot', NC);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * 6.28,
+          q = [0.5 + Math.cos(a) * 0.12, 1.8 - R() * 0.25, LN + 0.1 + Math.sin(a) * 0.08];
+        P(sh, [0.5, 1.94, LN + 0.1], q, 0.008, 'hStem', NC);
+        Ball(sh, q, 0.022, 'hLeaf', NC);
+      }
+      Ball(sh, [0.5, 2.0, LN + 0.1], 0.06, 'hLeaf', NC);
+      Cyl(sh, 2.88, LN + 0.1, 1.45, 1.53, 0.035, 'hCandle', NC);
+      Ball(sh, [2.88, 1.545, LN + 0.1], 0.01, 'hFlame', { noCollide: true, glow: true });
+      for (let i = 0; i < 5; i++)
+        B(sh, 3.0 + i * 0.012, 3.006 + i * 0.012, 1.45, 1.75, LN + 0.01, LN + 0.19, i % 2 ? 'hBlack' : 'hBlockYellow', NC);
+      frame('+z', LN + 0.005, 2.82, 3.06, 1.85, 2.13, 'hPhotoD', 'hOak', 0.015, 0.008);
+      bx = 3.12;
+      for (let i = 0; i < 6; i++) {
+        const bw = 0.025 + R() * 0.015;
+        B(sh, bx, bx + bw, 1.85, 1.85 + 0.14 + R() * 0.06, LN + 0.02, LN + 0.16, ['hBlockGreen', 'hMagazineB', 'hDenim'][i % 3], NC);
+        bx += bw + 0.003;
+      }
+      const LS = 5.5 - WT;
+      frame('-z', LS, 3.75, 4.35, 1.55, 2.35, 'hArtLeaf', 'hOak');
+      frame('-z', LS, 4.5, 5.1, 1.55, 2.35, 'hArtShapes', 'hOak');
+      const LE = 8.5 - WT;
+      slab(art, '-x', LE, -0.4, 3.27, 0.095, HT - 0.075, 0, 0.003, 'hPaperLeaf', DC);
+      frame('-x', LE - 0.003, 0.15, 0.85, 1.35, 2.05, 'hArtCat');
+      frame('-x', LE - 0.003, 1.2, 2.2, 1.35, 2.1, 'hArtWaves', 'hOak');
+      frame('-x', LE - 0.003, 2.45, 2.78, 1.55, 1.92, 'hPhotoA', 'hFrame', 0.018, 0.02);
+      frame('-x', LE - 0.003, 2.45, 2.78, 1.1, 1.47, 'hPhotoC', 'hFrame', 0.018, 0.02);
+      frame('+x', -1.8 + WT, 4.2, 4.9, 1.4, 2.1, 'hArtRecord', 'hBlack');
+      lamp('TV Glow', [1.8, 1.05, 0.1], 0x8fb4ff, 7, 1.8);
+      // ---- the kitchen: a clock, the calendar, a chalkboard shopping list, a hanging plant
+      {
+        const c = O('Kitchen Clock', 'deco');
+        P(c, [LE, 1.85, -1.0], [LE - 0.035, 1.85, -1.0], 0.15, 'hFrame', NC);
+        pic(c, '-x', LE, -1.15, -0.85, 1.7, 2.0, 'hClock', 0.037);
+      }
+      const KW = 3.4 + WT;
+      frame('+x', KW, -2.05, -1.75, 1.2, 1.62, 'hCalendar', 'hTrim', 0.008, 0.004);
+      frame('+x', KW, -1.55, -0.75, 1.1, 1.62, 'hChalk', 'hOak', 0.03, 0.004);
+      {
+        const hp = O('Hanging Plant', 'deco'),
+          hx = 7.0,
+          hz = -1.0;
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * 6.28;
+          P(hp, [hx, HT, hz], [hx + Math.cos(a) * 0.08, 1.85, hz + Math.sin(a) * 0.08], 0.004, 'hWicker', NC);
+        }
+        Cyl(hp, hx, hz, 1.72, 1.86, 0.09, 'hPot');
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * 6.28 + R() * 0.4,
+            L = 0.25 + R() * 0.3;
+          let p = [hx + Math.cos(a) * 0.08, 1.86, hz + Math.sin(a) * 0.08];
+          for (let k = 1; k <= 4; k++) {
+            const q = [hx + Math.cos(a) * (0.1 + k * 0.03), 1.86 - (L * k) / 4, hz + Math.sin(a) * (0.1 + k * 0.03)];
+            P(hp, p, q, 0.005, 'hStem', NC);
+            Ball(hp, q, 0.022, 'hLeaf', NC);
+            p = q;
+          }
+        }
+        Ball(hp, [hx, 1.9, hz], 0.1, 'hLeaf', NC);
+      }
+      // ---- the study: a corkboard and a space poster on the wall, a shelf with a lava lamp, little photos
+      frame('+z', -0.18, -7.4, -6.2, 1.05, 1.95, 'hCork', 'hOak', 0.035, 0.004);
+      frame('+z', -0.18, -5.9, -5.15, 0.95, 1.95, 'hArtSpace', 'hBlack', 0.012, 0.004);
+      {
+        const s = O('Study Shelf', 'deco'),
+          F = 5.5 - WT;
+        B(s, -5.2, -4.1, 1.475, 1.5, F - 0.2, F, 'hOak', NS);
+        Cyl(s, -4.3, F - 0.1, 1.5, 1.54, 0.045, 'hBrass', NC);
+        Ball(s, [-4.3, 1.6, F - 0.1], 0.05, 'hLava', { noCollide: true, glow: true });
+        P(s, [-4.3, 1.62, F - 0.1], [-4.3, 1.74, F - 0.1], 0.035, 'hLava', { noCollide: true, glow: true });
+        Ball(s, [-4.3, 1.75, F - 0.1], 0.025, 'hBrass', NC);
+        lamp('Lava Lamp', [-4.3, 1.65, F - 0.2], 0xff5a8a, 7, 1.4);
+        let x = -5.15;
+        for (let i = 0; i < 8; i++) {
+          const bw = 0.025 + R() * 0.02;
+          B(s, x, x + bw, 1.5, 1.66 + R() * 0.06, F - 0.17, F - 0.02, ['hDenim', 'hMagazineA', 'hBlockGreen', 'hMagazineB'][i % 4], NC);
+          x += bw + 0.003;
+        }
+        frame('-z', F, -5.0, -4.72, 1.0, 1.34, 'hPhotoB', 'hFrame', 0.015, 0.015);
+        frame('-z', F, -4.6, -4.32, 1.05, 1.39, 'hPhotoD', 'hFrame', 0.015, 0.015);
+        frame('-z', F, -8.3, -7.3, 1.2, 1.95, 'hArtWaves');
+      }
+      // ---- the bedroom: starry wallpaper behind the bed, fairy lights over it, a print, polaroids on a string, a record poster
+      const BW = -8.5 + WT;
+      for (const [z0, z1, y0] of [
+        [-4.9, -4.07, 0.095],
+        [-4.07, -2.33, 1.115],
+        [-2.33, -1.7, 0.095]
+      ])
+        slab(art, '+x', BW, z0, z1, y0, HT - 0.075, 0, 0.003, 'hPaperStars', DC); // round the bed's headboard
+      frame('+x', BW + 0.003, -3.6, -2.8, 1.35, 1.95, 'hArtShapes', 'hBrass', 0.02);
+      {
+        const f = O('Fairy Lights', 'deco');
+        fairy(f, [BW + 0.012, 2.2, -4.85], [BW + 0.012, 2.2, -1.75], 3, 0.22, 36);
+        lamp('Fairy Glow', [-8.15, 1.95, -3.3], 0xffb060, 10, 2.6);
+      }
+      {
+        const p = O('Polaroids', 'deco'),
+          F = -0.62;
+        P(p, [-7.3, 1.75, F - 0.006], [-5.1, 1.75, F - 0.006], 0.002, 'hCable', NC);
+        ['hPhotoA', 'hPhotoB', 'hPhotoC', 'hPhotoD', 'hPhotoA', 'hPhotoC'].forEach((m, i) => {
+          const x = -7.1 + i * 0.37;
+          pic(p, '-z', F, x - 0.08, x + 0.08, 1.56, 1.75, m, 0.007);
+          B(p, x - 0.008, x + 0.008, 1.73, 1.77, F - 0.015, F - 0.0085, 'hOak', NC);
+        });
+      }
+      frame('-x', -3.2 - WT, -4.6, -3.8, 1.2, 2.0, 'hArtCat', 'hBlack');
+      // ---- the hall: beadboard to a chair rail
+      const wains = (n, face, runs) => {
+        for (const [u0, u1, rail] of runs) {
+          slab(art, n, face, u0, u1, 0.11, 0.9, 0, 0.004, 'hBeadboard', DC);
+          if (rail !== false) slab(art, n, face, u0, u1, 0.88, 0.92, 0.004, 0.018, 'hTrim');
+        }
+      };
+      wains('+x', -3.2 + WT, [
+        [-6 + WT, -5.3],
+        [-5.3, -4.75, false],
+        [-4.75, -2.57],
+        [-1.63, -0.62],
+        [-0.62, 0.62, false],
+        [0.62, 0.93],
+        [1.87, 5.5 - WT]
+      ]);
+      wains('-x', -1.8 - WT, [
+        [-6 + WT, -4.67],
+        [-3.73, 0.53],
+        [4.07, 5.5 - WT]
+      ]);
+      // ---- the toy room: a mural, a height chart, bunting, string lights, glow stars on the ceiling
+      pic(art, '+z', -6 + WT, -1.0, 2.1, 0.75, 2.3, 'hMural', 0.003);
+      pic(art, '-x', 3.4 - WT, -1.75, -1.55, 0.1, 1.7, 'hHeightChart', 0.003);
+      {
+        const b = O('Bunting', 'deco'),
+          z = -1.3,
+          x0 = -1.8 + WT,
+          x1 = 3.4 - WT,
+          N = 22;
+        let prev = [x0, 2.25, z];
+        for (let i = 1; i <= N; i++) {
+          const t = i / N,
+            p = [x0 + (x1 - x0) * t, 2.25 - 0.3 * 4 * t * (1 - t), z];
+          P(b, prev, p, 0.003, 'hCableWhite', NC);
+          if (i < N)
+            Bc(
+              b,
+              p[0],
+              p[1] - 0.055,
+              z,
+              0.045,
+              0.045,
+              0.002,
+              ['hToyRed', 'hToyYellow', 'hToyBlue', 'hToyGreen', 'hToyOrange', 'hToyPurple'][i % 6],
+              0,
+              0,
+              Math.PI / 4,
+              NC
+            );
+          prev = p;
+        }
+        const f = O('Toy Room String Lights', 'deco');
+        fairy(f, [-1.8 + WT + 0.02, 2.3, -6 + WT + 0.012], [3.4 - WT - 0.02, 2.3, -6 + WT + 0.012], 4, 0.15, 40);
+        lamp('String Light Glow', [0.8, 2.1, -5.6], 0xffc070, 10, 3.0);
+        for (let i = 0; i < 30; i++)
+          Bc(f, -1.5 + R() * 4.6, HT - 0.001, -5.6 + R() * 4.9, 0.02, 0.001, 0.02, 'hStarGlow', R() * 1.5, 0, 0, {
+            noCollide: true,
+            decal: 1,
+            glow: true
+          });
+      }
     }
     return K.done({
       id: 'house',
       title: 'House of Giants',
       theme: 'house',
       zones,
+      // the windows the afternoon sun comes in through, for worldview.js's sun shafts: four corners and the room they light
+      shafts: [
+        [-7.0, -5.4, 0.9, 2.1, [-8.5 + WT, -3.2 - WT, -0.18, 5.5 - WT]],
+        [1.0, 3.2, 0.6, 2.15, [-1.8 + WT, 8.5 - WT, -0.4, 5.5 - WT]],
+        [5.6, 7.2, 0.9, 2.1, [-1.8 + WT, 8.5 - WT, -0.4, 5.5 - WT]]
+      ]
+        .map(([a, b, y0, y1, r]) => ({ c: [V(a, y0, 5.5 - WT), V(b, y0, 5.5 - WT), V(b, y1, 5.5 - WT), V(a, y1, 5.5 - WT)], r }))
+        .concat([
+          {
+            c: [V(-8.5 + WT, 1.0, 1.3), V(-8.5 + WT, 1.0, 2.5), V(-8.5 + WT, 2.0, 2.5), V(-8.5 + WT, 2.0, 1.3)],
+            r: [-8.5 + WT, -3.2 - WT, -0.4 + WT, 5.5 - WT]
+          }
+        ])
+        .map(s => ({ c: s.c.map(p => [p.x, p.y, p.z]), box: { x0: g(s.r[0]), x1: g(s.r[1]), z0: g(s.r[2]), z1: g(s.r[3]) } })),
       spawn: { pos: v3(g(0.15), 0.03, g(2.9)), yaw: -Math.PI / 2 },
       bounds: { x: [g(-8.6), g(8.6)], z: [g(-6.1), g(5.6)] }
     });
