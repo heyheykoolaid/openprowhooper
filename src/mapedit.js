@@ -567,6 +567,7 @@ function meRedo() {
 
 function openMapEditor() {
   if (!ghMenus()) return; // the owner's again (owner, 2026-12-02: "hide the map editor, as well, for everyone but me")
+  const back = ME.testing; // back from a test flight: put the editor as it was (mediag.js)
   ME.E = meClean(MY_MAP ? MY_MAP.E : COMM_MAP ? COMM_MAP.E : null);
   ME.E.map = MAP_ID;
   ME.sel.clear();
@@ -592,6 +593,8 @@ function openMapEditor() {
   meShellOpen(); // the saved point for Revert, and what autosave kept since (meshell.js)
   meLibrary();
   mePanels();
+  if (back) meFlyBack();
+  else MD.keep = null;
 }
 function closeMapEditor(to) {
   ME.drag = null;
@@ -616,6 +619,7 @@ function closeMapEditor(to) {
   drone.reset(world.spawn);
   if (to === 'fly') {
     ME.testing = true;
+    ME.flyNext = true; // meFlyBegin (mediag.js) keeps it a test flight
     startFly(false);
   } else {
     ME.testing = false;
@@ -1550,7 +1554,7 @@ document.addEventListener('click', e => {
   if (k === 'pastecode') mePasteCode();
   if (k === 'import') $('#meFile').click();
   if (k === 'refload') $('#meRefFile').click();
-  if (k === 'fly') closeMapEditor('fly');
+  if (k === 'fly') meFly('start');
   if (k === 'done') closeMapEditor();
   if (k === 'mode-own' && ME.official) meMode(false);
   if (k === 'mode-off' && !ME.official) meMode(true);
