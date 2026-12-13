@@ -913,6 +913,8 @@ way pilots leave a wall). After a long hold at zero throttle airmode's wound-up 
 windup limit in the sim's FC yet). test/wallgrip.js. **Frame in FPV**: `showFrame` (input.js, `store 'showFrame'`, on by
 default): H while flying, or "Show the frame in FPV" in the Garage, hides the whoop's own model in the FPV view only.
 
+**KISS rates** (bob, 2026-12-13; `applyRate` type 'KISS' in sim.js; test/rates.js): a third rates type in the Garage, Betaflight's `applyKissRates`: RC Rate, Rate, RC Curve in the `rcRate` / `superRate` / `rcExpo` fields (the CLI's `rc_rate` / `srate` / `expo`); `importDiff` and Blackbox headers (rates_type 2) read it, Copy as CLI writes `rates_type = KISS`. ACTUAL and BETAFLIGHT unchanged.
+
 **Same rates on every axis** (Metal Craft Fpv via the owner, 2026-12-07; `rateLinked`, `rateLinkFrom` in menus.js, `#gRateLink`, `store 'rateLink'`):
 a Garage checkbox under the rates table: ticking it copies roll's rates to pitch and yaw, and while it is on a change to any axis goes to
 all three (boxes and curve follow). Picking a saved profile whose axes differ switches it off, so the profile stays as saved.
