@@ -107,9 +107,10 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 ## Waiting on the owner
 - **Maps tabs and model import** (built 2026-12-01): try My maps (Edit / Share / Download all), the Community tab once the relay is
   redeployed (models, pictures and /mapmod need it), and Import model… with a real .glb or .stl. Next: textures, multi-piece scenes.
-- **Map Editor upgrade, phase 1: the workspace** (built 2026-12-13, PR with preview): try it on your own map (top bar, Save / Revert,
-  snapping bar, box select, views, the inspector, bottom tabs). Then phase 2 (building blocks, hierarchy, map settings, lighting). Open:
-  an Empty Lot base map yes / no. The editor stays yours until phase 4 is done, then opens to every pilot.
+- **Map Editor upgrade, phase 2: building blocks** (built 2026-12-13, PR with preview): start a map on the Empty Lot, place blocks,
+  draw walls A to B, mirror, folders, set the start, light and haze. **Redeploy the relay** before sharing a map with blocks. Then phase 3
+  (fly and come back where you were, diagnostics, collision view). Phase 1 (the workspace) is live. The editor stays yours until phase 4
+  is done, then opens to every pilot.
 - **Map Editor helpers and tools** (built 2026-12-01; the editor is the owner's again since 2026-12-02; share one changed map to check the live relay end to end): try the overlay, handles, Fly it, the checks,
   snap / measure / array. Redeploy the relay so shared maps keep their helpers. Say if opening it to everyone was too soon.
 - **Camera look, replay cameras, sound** (built 2026-12-01): fly with Analog / HD / Clean and breakup; listen (motor whine, wash,

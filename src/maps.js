@@ -6311,6 +6311,68 @@
       }
     }
   }
+  // ---- a layout's map settings (the Map Editor, phase 2; bob, 2026-12-13): where the quad starts (`spawn` { x, y, z, yaw° }), more room
+  // (`area` { x0, x1, z0, z1 }: the map's edges stand 25 m beyond it as beyond everything built), the light (`look` { sun, fill: 0..2,
+  // fog 'off' | 'light' | 'thick' }), a description (`meta` { desc }) and the editor's folders (`folders` [{ name, ids, h }]). All optional;
+  // cleanSettings is copied word for word in the relay (test/blocks.js holds the two to the same answers).
+  function cleanSettings(E) {
+    const out = {};
+    if (!E || typeof E !== 'object') return out;
+    const n = (v, lo, hi) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : null),
+      txt = (v, L) =>
+        typeof v === 'string'
+          ? v
+              .replace(/[\u0000-\u0009\u000b-\u001f<>]/g, '')
+              .trim()
+              .slice(0, L)
+          : '';
+    const sp = E.spawn;
+    if (sp && typeof sp === 'object') {
+      const x = n(sp.x, -500, 500),
+        z = n(sp.z, -500, 500);
+      if (x != null && z != null)
+        out.spawn = {
+          x: +x.toFixed(2),
+          y: +(n(sp.y, 0, 100) || 0).toFixed(2),
+          z: +z.toFixed(2),
+          yaw: +(n(sp.yaw, -360, 360) || 0).toFixed(1)
+        };
+    }
+    const ar = E.area;
+    if (ar && typeof ar === 'object') {
+      const x0 = n(ar.x0, -250, 250),
+        x1 = n(ar.x1, -250, 250),
+        z0 = n(ar.z0, -250, 250),
+        z1 = n(ar.z1, -250, 250);
+      if (x0 != null && x1 != null && z0 != null && z1 != null && x1 - x0 >= 10 && z1 - z0 >= 10)
+        out.area = { x0: Math.round(x0), x1: Math.round(x1), z0: Math.round(z0), z1: Math.round(z1) };
+    }
+    const lk = E.look;
+    if (lk && typeof lk === 'object') {
+      const L = {},
+        sun = n(lk.sun, 0, 2),
+        fill = n(lk.fill, 0, 2);
+      if (sun != null && sun !== 1) L.sun = +sun.toFixed(2);
+      if (fill != null && fill !== 1) L.fill = +fill.toFixed(2);
+      if (['off', 'light', 'thick'].includes(lk.fog)) L.fog = lk.fog;
+      if (Object.keys(L).length) out.look = L;
+    }
+    const desc = E.meta && typeof E.meta === 'object' ? txt(E.meta.desc, 300) : '';
+    if (desc) out.meta = { desc };
+    if (Array.isArray(E.folders)) {
+      const F = E.folders
+        .slice(0, 100)
+        .filter(f => f && typeof f === 'object' && Array.isArray(f.ids))
+        .map(f => {
+          const g = { name: txt(f.name, 40) || 'Folder', ids: f.ids.filter(i => typeof i === 'string' && i.length < 80).slice(0, 500) };
+          if (f.h) g.h = 1;
+          return g;
+        });
+      if (F.length) out.folders = F;
+    }
+    return out;
+  }
+  S.cleanSettings = cleanSettings;
   // apply a layer to a freshly built map (before the Surveyor)
   function applyMapEdits(w, E) {
     if (!E || typeof E !== 'object') return w;
@@ -6401,9 +6463,9 @@
         o.vis.push({ shape: 'model', mid: m[1], c: v3(0, 0, 0), ry: 0, s: 1 });
       };
     };
-    if ((Array.isArray(E.added) ? E.added : []).some(a => a && !ASSETS[a.asset] && !/^model:/.test(String(a.asset)))) catalog();
+    if ((Array.isArray(E.added) ? E.added : []).some(a => a && !ASSETS[a.asset] && !/^(model|block):/.test(String(a.asset)))) catalog();
     (Array.isArray(E.added) ? E.added : []).slice(0, 3000).forEach((a, ai) => {
-      const make = ASSETS[a && a.asset] || modelOf(a);
+      const make = ASSETS[a && a.asset] || modelOf(a) || blockOf(a);
       if (!make) {
         applied.lost++;
         return;
@@ -6443,6 +6505,16 @@
         all.push(p);
       }
     w.prims = all;
+    const ST = cleanSettings(E);
+    if (ST.spawn) w.spawn = { pos: v3(ST.spawn.x, ST.spawn.y + 0.03, ST.spawn.z), yaw: (ST.spawn.yaw * Math.PI) / 180 };
+    if (ST.area) {
+      const B = w.bounds || { x: [ST.area.x0, ST.area.x1], z: [ST.area.z0, ST.area.z1] };
+      w.bounds = {
+        x: [Math.min(B.x[0], ST.area.x0), Math.max(B.x[1], ST.area.x1)],
+        z: [Math.min(B.z[0], ST.area.z0), Math.max(B.z[1], ST.area.z1)]
+      };
+    }
+    if (ST.look) w.mapLook = ST.look;
     w.edits = applied;
     return w;
   }
@@ -6533,6 +6605,169 @@
     }
     return CATALOG;
   }
+  // ---- building blocks (the Map Editor, phase 2; bob, 2026-12-13): an added entry whose asset is "block:<type>" carries its own size
+  // `d` [x, y, z] m, tilt `rx` / `rz` degrees, material `mat`, colour `col` ('#rrggbb'), what the detector reads on it (`tag`) and a
+  // `name`. All optional: a block with none of them is the type's default. cleanBlock is copied word for word in the relay
+  // (tools/dropoff-worker.mjs; test/blocks.js holds the two to the same answers).
+  const BLOCK_TYPES = {
+    box: { label: 'Block', d: [2, 1, 2], tags: ['auto', 'ou', 'wall', 'none'], tag: 'auto' },
+    ramp: { label: 'Ramp', d: [2, 0.12, 4], rx: -20, tags: ['auto', 'ou', 'none'], tag: 'auto' },
+    wall: { label: 'Wall', d: [6, 3, 0.2], tags: ['wall', 'ou', 'none'], tag: 'wall' },
+    deck: { label: 'Platform', d: [3, 1.5, 3], tags: ['auto', 'ou', 'none'], tag: 'auto' },
+    cyl: { label: 'Pole / column', d: [0.16, 4, 0.16], tags: ['pole', 'none'], tag: 'pole' },
+    bar: { label: 'Over/under bar', d: [2.6, 1.6, 0.08], tags: ['ou', 'none'], tag: 'ou' },
+    gate: { label: 'Gate', d: [1.4, 1.6, 0.18], tags: ['gap', 'ou', 'none'], tag: 'gap' },
+    ring: { label: 'Round gate', d: [1.6, 1.0, 0.12], tags: ['gap', 'none'], tag: 'gap' }
+  };
+  const BLOCK_MATS = {
+    labBlock: 'Plain',
+    concrete: 'Concrete',
+    brick: 'Brick',
+    wood: 'Wood',
+    oldWood: 'Old wood',
+    galv: 'Metal',
+    darkMetal: 'Dark metal',
+    rust: 'Rust',
+    chrome: 'Chrome',
+    paintRed: 'Red paint',
+    paintBlue: 'Blue paint',
+    paintGreen: 'Green paint',
+    paintOrange: 'Orange paint',
+    plasticYellow: 'Yellow plastic',
+    rubberBlack: 'Rubber',
+    asphalt: 'Asphalt'
+  };
+  const BLOCK_TAGS = {
+    auto: 'As the game sees it',
+    ou: 'Over / under',
+    gap: 'Gap (fly through)',
+    pole: 'Pole',
+    wall: 'Wall',
+    none: 'Nothing (scenery)'
+  };
+  function cleanBlock(a) {
+    const m = a && typeof a.asset === 'string' && /^block:([a-z]{2,8})$/.exec(a.asset),
+      T = m && Object.prototype.hasOwnProperty.call(BLOCK_TYPES, m[1]) && BLOCK_TYPES[m[1]];
+    if (!T) return null;
+    const n = (v, d, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d),
+      out = {},
+      D = Array.isArray(a.d) && a.d.length === 3 ? a.d : T.d;
+    out.d = D.map((v, i) => +n(v, T.d[i], 0.02, 60).toFixed(3));
+    const rx = n(a.rx, T.rx || 0, -89, 89),
+      rz = n(a.rz, 0, -89, 89);
+    if (rx) out.rx = +rx.toFixed(2);
+    if (rz) out.rz = +rz.toFixed(2);
+    if (typeof a.mat === 'string' && Object.prototype.hasOwnProperty.call(BLOCK_MATS, a.mat)) out.mat = a.mat;
+    if (typeof a.col === 'string' && /^#[0-9a-f]{6}$/i.test(a.col)) out.col = a.col.toLowerCase();
+    if (typeof a.tag === 'string' && T.tags.includes(a.tag)) out.tag = a.tag;
+    const nm =
+      typeof a.name === 'string'
+        ? a.name
+            .replace(/[\u0000-\u001f<>]/g, '')
+            .trim()
+            .slice(0, 40)
+        : '';
+    if (nm) out.name = nm;
+    return out;
+  }
+  // the maker of one block, at the origin (applyMapEdits sets it in place like any asset)
+  function blockOf(a) {
+    const B = cleanBlock(a);
+    if (!B) return null;
+    const type = a.asset.slice(6),
+      T = BLOCK_TYPES[type],
+      [dx, dy, dz] = B.d,
+      rx = ((B.rx || 0) * Math.PI) / 180,
+      rz = ((B.rz || 0) * Math.PI) / 180,
+      tag = B.tag || T.tag,
+      name = B.name || T.label,
+      mat = B.mat || (type === 'bar' || type === 'cyl' ? 'galv' : type === 'gate' || type === 'ring' ? 'paintBlue' : 'labBlock'),
+      vo = B.col ? { col: B.col } : {},
+      none = tag === 'none';
+    return K =>
+      K.together(() => {
+        const { O, box, pipe } = K,
+          kind = tag === 'wall' ? 'wall' : tag === 'pole' ? 'pole' : tag === 'ou' ? 'overunder' : 'block',
+          o = O(name, kind, { block: type });
+        const ou = (c, hx, hz, lo, hi) => {
+          const along = hx >= hz;
+          o.obstacle = {
+            a: v3(c.x - (along ? hx : 0), 0, c.z - (along ? 0 : hz)),
+            b: v3(c.x + (along ? hx : 0), 0, c.z + (along ? 0 : hz)),
+            under: lo,
+            over: hi
+          };
+        };
+        if (type === 'box' || type === 'wall' || type === 'ramp') {
+          const lift = -makeBox(v3(0, 0, 0), v3(dx / 2, dy / 2, dz / 2), 0, rx, rz).aabb.min.y, // a tilted block stands on the ground
+            b = box(o, v3(0, lift, 0), v3(dx / 2, dy / 2, dz / 2), mat, 0, rx, rz, { noSurvey: none || tag === 'ou', ...vo });
+          if (tag === 'ou') ou(v3(0, 0, 0), dx / 2, dz / 2, b.aabb.min.y, b.aabb.max.y);
+          if (tag === 'wall') o.wallNormal = dx >= dz ? v3(0, 0, 1) : v3(1, 0, 0);
+        } else if (type === 'deck') {
+          const t = Math.min(0.12, dy / 2),
+            b = box(o, v3(0, dy - t, 0), v3(dx / 2, t, dz / 2), mat, 0, rx, rz, { noSurvey: none || tag === 'ou', ...vo }),
+            lx = Math.max(0, dx / 2 - 0.08),
+            lz = Math.max(0, dz / 2 - 0.08);
+          if (dy - 2 * t > 0.05)
+            for (const sx of [-1, 1])
+              for (const sz of [-1, 1])
+                box(o, v3(sx * lx, (dy - 2 * t) / 2, sz * lz), v3(0.05, (dy - 2 * t) / 2, 0.05), 'darkMetal', 0, 0, 0, { noSurvey: true });
+          if (tag === 'ou') ou(v3(0, 0, 0), dx / 2, dz / 2, b.aabb.min.y, b.aabb.max.y);
+        } else if (type === 'cyl') {
+          const r = Math.max(0.01, Math.min(dx, dz) / 2),
+            top = v3(dy * Math.sin(rz) * -1, dy * Math.cos(rx) * Math.cos(rz), dy * Math.sin(rx));
+          pipe(o, v3(0, 0, 0), top, r, mat, { noSurvey: none, ...vo });
+        } else if (type === 'bar') {
+          const r = Math.max(0.01, dz / 2),
+            L = dx / 2;
+          pipe(o, v3(-L, dy, 0), v3(L, dy, 0), r, mat, { noSurvey: none, ...vo });
+          for (const x of [-L, L]) pipe(o, v3(x, 0, 0), v3(x, dy, 0), Math.max(0.02, r * 0.9), mat, { noSurvey: true, ...vo });
+          if (tag === 'ou') ou(v3(0, 0, 0), L, 0, dy - r, dy + r);
+        } else if (type === 'gate') {
+          const t = Math.max(0.02, dz / 2),
+            W = dx / 2,
+            H = dy;
+          for (const s of [-1, 1]) box(o, v3(s * (W + t), H / 2, 0), v3(t, H / 2, t), mat, 0, 0, 0, { noSurvey: true, ...vo });
+          box(o, v3(0, H + t, 0), v3(W + 2 * t, t, t), mat, 0, 0, 0, { noSurvey: true, ...vo });
+          if (tag === 'ou' || tag === 'gap') ou(v3(0, 0, 0), W, 0, H, H + 2 * t);
+          if (tag === 'gap') O(name + ' opening', 'gap', { gap: { c: v3(0, H / 2, 0), n: v3(0, 0, 1), hu: W, hv: H / 2, u: v3(1, 0, 0) } });
+        } else if (type === 'ring') {
+          // a round gate standing on its edge: dx across the opening, dy the height of its centre, dz the tube's thickness
+          const R = dx / 2,
+            t = Math.max(0.02, dz / 2),
+            N = 16;
+          for (let i = 0; i < N; i++) {
+            const a0 = (i / N) * Math.PI * 2,
+              a1 = ((i + 1) / N) * Math.PI * 2;
+            pipe(
+              o,
+              v3(Math.cos(a0) * (R + t), dy + Math.sin(a0) * (R + t), 0),
+              v3(Math.cos(a1) * (R + t), dy + Math.sin(a1) * (R + t), 0),
+              t,
+              mat,
+              {
+                noSurvey: true,
+                ...vo
+              }
+            );
+          }
+          if (dy - R - t > 0.05) pipe(o, v3(0, 0, 0), v3(0, dy - R - 2 * t, 0), t, mat, { noSurvey: true, ...vo });
+          if (tag === 'gap')
+            O(name + ' opening', 'gap', { gap: { c: v3(0, dy, 0), n: v3(0, 0, 1), hu: R, hv: R, u: v3(1, 0, 0), round: true } });
+        }
+      });
+  }
+  S.cleanBlock = cleanBlock;
+  S.BLOCK_TYPES = BLOCK_TYPES;
+  S.BLOCK_MATS = BLOCK_MATS;
+  S.BLOCK_TAGS = BLOCK_TAGS;
+  S.blockObjs = a => {
+    const make = blockOf(a);
+    if (!make) return [];
+    const w = { objs: [] };
+    make(kit(w));
+    return w.objs;
+  };
   S.mapPieces = mapPieces;
   S.applyMapEdits = applyMapEdits;
   Object.defineProperty(S, 'ASSETS', {
@@ -6548,6 +6783,7 @@
   };
   // one library asset built on its own at the origin (the Map Editor draws its thumbnail from it)
   S.assetObjs = name => {
+    if (/^block:/.test(name)) return S.blockObjs({ asset: name });
     catalog();
     const make = ASSETS[name];
     if (!make) return [];
@@ -9991,6 +10227,41 @@
       bounds: { x: [-X, X], z: [-Z, Z] }
     });
   }
+  // =============================================================== The Empty Lot (bob, 2026-12-13: "yes" to a blank base for the Map Editor)
+  // A flat, open asphalt lot with nothing on it: a base to build a whole map on in the editor. A painted 10 m grid (scale while
+  // building), a low curb round it, a spawn mark in the middle. Hidden from the rotation and the boards (`blank`): it is offered only
+  // as a base in the editor's picker.
+  function buildEmptyLot() {
+    const K = kit(),
+      { O, box } = K,
+      zones = [],
+      R = 60;
+    for (let u = -R; u <= R; u += 10) {
+      const w = u % 50 === 0 ? 0.09 : 0.05; // every 50 m a little wider
+      zones.push({ shape: 'zone', mat: 'labMark', c: v3(u, 0.006, 0), h: v3(w, 0, R) });
+      zones.push({ shape: 'zone', mat: 'labMark', c: v3(0, 0.006, u), h: v3(R, 0, w) });
+    }
+    const curb = O('Lot Curb', 'deco');
+    for (const [c, h] of [
+      [v3(0, 0.075, -R - 0.15), v3(R + 0.3, 0.075, 0.15)],
+      [v3(0, 0.075, R + 0.15), v3(R + 0.3, 0.075, 0.15)],
+      [v3(-R - 0.15, 0.075, 0), v3(0.15, 0.075, R)],
+      [v3(R + 0.15, 0.075, 0), v3(0.15, 0.075, R)]
+    ])
+      box(curb, c, h, 'concrete', 0, 0, 0, { noSurvey: true });
+    {
+      const o = O('Start Mark', 'deco');
+      box(o, v3(0, 0.008, 6), v3(0.9, 0.004, 0.9), 'labMark', 0, 0, 0, { noCollide: true });
+    }
+    return K.done({
+      id: 'emptylot',
+      title: 'Empty Lot',
+      theme: 'lot',
+      zones,
+      spawn: { pos: v3(0, 0.03, 6), yaw: 0 },
+      bounds: { x: [-R, R], z: [-R, R] }
+    });
+  }
   // =============================================================== TC Warehouse (owner, 2026-12-07; rebuilt 2026-12-08 from HD footage)
   // After a real millwork / exhibit shop (the owner's walk-through flights; reference only, not in the repo), built to the traced plan
   // docs/warehouse-plan.json (draft 3) and docs/tc-warehouse-plan.png. x east, z south. No real company names, logos or people.
@@ -11998,6 +12269,15 @@
         'A sticky New York block at golden hour: taxis, the El, fire escapes, round voids and a full-building dive. The bodega cat judges.',
       build: () => closeIn(S.surveyObstacles(edited('slackvegan', buildSlackvegan())))
     },
+    emptylot: {
+      // a blank base for the Map Editor (bob, 2026-12-13): never in the rotation, on a board or in K.W.A.D.
+      id: 'emptylot',
+      hidden: true,
+      blank: true,
+      title: 'Empty Lot',
+      blurb: 'A flat, empty asphalt lot with a 10 m grid painted on it: build a whole map of your own from nothing.',
+      build: () => closeIn(S.surveyObstacles(edited('emptylot', buildEmptyLot())))
+    },
     training: {
       id: 'training',
       hidden: true,
@@ -12021,6 +12301,7 @@
     }
   };
   S.buildTraining = buildTraining;
+  S.buildEmptyLot = buildEmptyLot;
   S.buildSchool = buildSchool;
   S.buildClappy = buildClappy;
   S.buildWarehouse = buildWarehouse;

@@ -362,7 +362,12 @@ function meImportGroup() {
   const M = (ME.E && ME.E.models) || {};
   return Object.keys(M).length ? [['Imported', Object.keys(M).map(id => 'model:' + id)]] : [];
 }
-const meAssetLabel = a => (/^model:/.test(a) ? ((ME.E.models || {})[a.slice(6)] || {}).name || 'Model' : a);
+const meAssetLabel = a =>
+  /^model:/.test(a)
+    ? ((ME.E.models || {})[a.slice(6)] || {}).name || 'Model'
+    : /^block:/.test(a)
+      ? (S.BLOCK_TYPES[a.slice(6)] || {}).label || 'Block'
+      : a;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-imp]');
   if (b) {

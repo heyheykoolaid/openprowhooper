@@ -2673,6 +2673,20 @@ what to show), snapping bar (grid, turn and scale steps, surface; Ctrl turns sna
 between the panels, Save marks a point that File → Revert goes back to (autosave still keeps every change between saves), Save as. Only
 the screen changed: every edit still goes through the same layer code.
 
+**Phase 2 built the same day** (bob: "yes" to the Empty Lot, then "Start" on phase 2): the **Empty Lot** (`emptylot`, hidden and `blank`:
+a flat 120 m asphalt lot with a painted 10 m grid, no board, offered first in the base picker); **building blocks** (Block, Ramp, Wall,
+Platform, Pole / column, Over/under bar, Gate, Round gate: an added `block:<type>` with its own size, tilt, material, colour, what the
+detector reads on it and a name; ramps stand on the ground and the Surveyor reads their slope); **two-point drawing** (wall, bar, a beam
+2 m up, ramp: click one end, then the other); **mirror copies** across x = 0 or z = 0; **folders** in the Pieces tab (pick, hide while
+editing, rename); **map settings** (where the quad starts, more room to fly, sun / sky fill / haze, a description). All optional fields of
+`pro-whooper-mapedit/1` (`added[].d / rx / rz / mat / col / tag / name`, `spawn`, `area`, `look`, `meta`, `folders`); the relay's
+cleanLayer keeps them through copies of `cleanBlock` / `cleanSettings` (test/blocks.js holds the two alike), so **the relay needs a
+redeploy** before maps with blocks can be shared. Choices made on the way: the room can only grow (the edges already sit 25 m past
+everything built) and is capped at ±250 m (the sky dome is 300 m); light and haze scale the map's own lights rather than replace them;
+mirroring only moves and turns a piece, so a piece that is not the same both ways (a slide) cannot truly flip; new room shows on the
+ground only after the map is reloaded. Not in phase 2: a materials picker for map pieces (only blocks), the old Training / Trick Park
+pieces as blocks.
+
 ## 2026-12-13: BPM and genre for byTe_me Radio
 bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
 subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,

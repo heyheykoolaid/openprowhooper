@@ -2745,6 +2745,23 @@ sheet `#meKeys` (?). Tests: `window.__pw.me` (mehelpers.js) gained `ms`, `save`,
 pick from Pieces, type a position, gizmo move on the 0.25 m grid, turn at 45°, save / revert / undo, box select of 118 pieces, side
 orthographic view, Assets tab); **not used by hand**. The editor is still the owner's (`ghMenus()`) until phase 4.
 
+## The Map Editor's building blocks and map settings (bob, 2026-12-13: phase 2 of 4; `BLOCK_TYPES`, `cleanBlock`, `blockOf`, `cleanSettings`, `buildEmptyLot` in maps.js; `meBlockHtml`, `meSettingsHtml`, `meFoldHide` in meshell.js; `mapLookApply` in worldview.js; test/blocks.js)
+**The Empty Lot** (`emptylot`, `hidden` + `blank`): a flat asphalt lot x / z -60..60 with a painted 10 m grid and a low curb; never in the
+rotation, on a board (`lbResultsBox` refuses `blank` maps) or in K.W.A.D.; the base picker lists it first. test/maps.js only checks a `blank`
+map builds with a clear spawn. **Blocks**: an added entry with asset `block:<type>` (box, ramp, wall, deck, cyl, bar, gate, ring) may carry
+`d` [x, y, z] m, `rx` / `rz` tilt in degrees, `mat` (one of `BLOCK_MATS`), `col` '#rrggbb' (vis `col`: `colMat` in worldview.js tints a
+clone of the material, one per material and colour), `tag` (`BLOCK_TAGS`: auto = the Surveyor's reading, ou, gap, pole, wall, none) and
+`name`; missing fields are the type's defaults. A tilted block is lifted so it stands on the ground. Copy, duplicate, paste, array and
+mirror keep a block's fields (`meBlockOf`). **Map settings** (`cleanSettings`): `spawn` { x, y, z, yaw° } replaces `w.spawn`; `area`
+{ x0, x1, z0, z1 } (±250, 10 m at least) widens `w.bounds` (so the edges and the ground, which now grows to cover the edges, reach further;
+the ground only after a reload); `look` { sun, fill 0..2, fog off | light | thick } (`w.mapLook`, scaled onto the map's own directional /
+hemisphere / ambient lights by `mapLookApply` after buildScene and after each editor change); `meta` { desc } (300 characters);
+`folders` [{ name, ids, h }] (the Pieces tab; `h` hides them while editing only). **The relay has word-for-word copies of `cleanBlock`
+and `cleanSettings`** (test/blocks.js checks they agree); redeploy it when they change. Editor: the Blocks group in Assets, "From A to B"
+(`@two:<type>` place modes in `mePlaceAt`), Arrange → Mirror copy ↔ / ↕ (across x = 0 / z = 0), the start marker and
+"Set the start on the map" (`@spawn`). Checked in a headless browser (placing, inspector edits, two-point wall, mirror, a hidden folder,
+light, haze, the start, a test flight from it); **not used by hand**.
+
 ## Maps: Official / My maps / Community, and imported models (owner, 2026-12-01: "let er rip … plus the extras … import map geometry"; src/mapsui.js, src/meimport.js; test/helpers.js)
 **Maps has three tabs** (`MAPS_UI`, `mapsRender`, `store 'mapsTab'`): **Official** (the carousel; nobody changes these: the editor stays locked on
 them), **My maps** (the pilot's own maps, `store 'myMaps'`, this browser only: a card each with its picture, the map it is built on, the
