@@ -3034,6 +3034,9 @@ flight or pagehide; no trace): best session and streak, averages of the last 10 
 share, last 15 runs against the 15 before), K.W.A.D. completions and fastest, a chart of the last 30 sessions, recent runs. Nothing is sent.
 Checked in a headless browser (screen, star, a CLEAN call taking a trick to Silver with its call-out, pins on board rows and a board run);
 **not flown by hand**.
+**On the OSD** (toasty via bob, 2026-12-13: "like a quest tracker"; `mtOsdRender`, `#mtOsd` in `#hudQuest` with `#kwadList`): Options → HUD &
+gameplay → "Show My tricks while flying" (`store 'mtOsd'`, off) shows the pause menu's three (`mtPauseTricks`) under the K.W.A.D. list,
+redrawn by `kwadShow` and `mtCount`; hidden racing, in the Training Room, Flight School and the viewer.
 
 ## Rotating Trick of the Week and weekly events (bob, 2026-12-10; `TOTW_POOLS`, `weeklyTotw`, `setTotwWeeks`, `weeklyEvent`, `eventStandings` in sim.js; `totwHtml` in game.js; the Event tab in boards.js; test/weekly.js)
 **This replaces the fixed Trick of the Week** (Split S, Powerloop, Matty Flip, now `TOTW_FIXED`: the Node default and the weeks before

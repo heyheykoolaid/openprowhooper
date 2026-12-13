@@ -13,6 +13,14 @@ highways out to four districts (Firewall wall of breaches for dives and gaps, Da
 Undercity of pillars, the Fractal Garden of nested cube frames and torus gates). Still owner-only. Open: whether it goes into the
 rotation, K.W.A.D. spots, fans pushing air (the field hook exists), a second pass after bob flies it.
 
+## 2026-12-13: My tricks on the OSD (toasty via bob)
+
+toasty asked for "an option to pin up to 3 of your my tricks to the osd kinda like the kwad is displayed … right under it … like a
+quest tracker". **Decided / done**: Options → HUD & gameplay → "Show My tricks while flying", off by default; the same three as the
+pause menu (pins first, then the list closest to its next badge), under the K.W.A.D. list in its style: badge, name, a thin bar,
+"n / next to <tier>", "+n" clean this flight. Hidden while racing, in the Training Room, Flight School and the flight viewer.
+**Open**: whether it should be on by default; whether a click on it should pause and open the pause menu's list (as K.W.A.D. does).
+
 ## 2026-12-13: Mainframe: The Machine (a new map, owner-only)
 
 bob's brief: an original freestyle map inside a giant working computer, eight regions (motherboard hub, CPU, RAM, cooling, server

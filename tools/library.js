@@ -90,7 +90,10 @@ function flightExamples(runs) {
     const cuts = r.tiles && r.tiles.length ? cutsFor(r, S) : [];
     for (const e0 of r.ev) { if (e0.kind !== 'want' && e0.kind !== 'not' && e0.kind !== 'custom') continue; if (e0.inferred) continue; if (e0.crashed) continue;
       let e = e0; if (e0.kind === 'want') { const t = cuts.find(t => Math.abs(t.a - e0.a) < 0.05 && Math.abs(t.b - e0.b) < 0.05 && t.names.includes(e0.name)), sl = t && t.slices[t.names.indexOf(e0.name)]; if (sl && sl.how !== 'even' && sl.b - sl.a >= 0.2) { e = { ...e0, a: sl.a, b: sl.b }; nCut++; } }   // graded "crash": the right trick, but not how it is flown   // a guessed 'no' is never a counter-example
-      const from = Math.max(r.rows[0][0], e.a - 3.5), { det, events: rev } = S.replayTrace(r.rows, { world: r.world, camTilt: r.camTilt, from, to: e.b + 0.4, tail: 0, debug: false, open: true });   // the detector's clock starts at 0 at 'from'
+      const from = Math.max(r.rows[0][0], e.a - 3.5); let R1;
+      try { R1 = S.replayTrace(r.rows, { world: r.world, camTilt: r.camTilt, from, to: e.b + 0.4, tail: 0, debug: false, open: true }); }
+      catch (x) { console.error(`  flight ${r.id} at ${(+e.a).toFixed(1)} s: the detector threw (${x && x.message}); no example from it`); continue; }   // one bad flight never ends the run (2026-12-13)
+      const { det, events: rev } = R1;   // the detector's clock starts at 0 at 'from'
       const sig = det.libSigOf(e.a - from - 0.25, e.b - from + 0.25); if (!sig) continue;
       const mo = e.kind === 'want' && e.botSrc !== 'library' ? motionOf(r.rows, det, r.world, from, sig) : null;
       if (mo) { mo.ct = Math.round(r.camTilt || 20); mo.map = r.map || null; mo.by = r.name || null; mo.at = r.started || null; mo.t = +(+e.a).toFixed(1); mo.hit = rev.some(x => x.name === e.name && x.t >= e.a - 1 && x.t - (x.dur || 0) <= e.b + 3) ? 1 : 0; }   // the pilot's camera tilt; whether today's detector called it on the original flight   // a knowledge-bot re-flight adds no new motion
@@ -124,7 +127,8 @@ function workerMain() {
     const { runs } = await load(workerData.files, { only: new Set(workerData.only), noCap: true });   // the cap changes weights only, never which label is where
     const res = {};
     for (const r of runs) {
-      const Rr = S.replayTrace(r.rows, { world: r.world, camTilt: r.camTilt, pilot: r.own, debug: false });
+      let Rr; try { Rr = S.replayTrace(r.rows, { world: r.world, camTilt: r.camTilt, pilot: r.own, debug: false }); }
+      catch (e) { console.error(`  flight ${r.id}: the detector threw (${e && e.message}); left out of the check`); res[r.id] = []; parentPort.postMessage({ type: 'prog' }); continue; }   // one bad flight never ends the run (2026-12-13)
       res[r.id] = Rr.maybes.map(m => {
         const off = m.t - m.at, a = m.t0 + off, b = m.t1 + off;
         const hit = r.ev.some(x => x.kind === 'want' && x.name === m.name && b >= x.a - 0.7 && a <= x.b + 0.7);

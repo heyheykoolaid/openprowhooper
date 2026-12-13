@@ -8695,7 +8695,7 @@
       if (!best) return;
       best.spans = best.toks.flatMap(x => x.spans || []);
       best.claims = best.claims || [];
-      if (best.t0 === undefined) best.t0 = best.toks[0].t0;
+      if (best.t0 === undefined) best.t0 = best.toks.length ? best.toks[0].t0 : (best.ct0 ?? t); // a reading with no tokens of its own (bob's weekly run, 2026-12-13, crashed here)
       best.tDone = Math.max(best.tDone ?? -1e9, best.toks.length ? best.toks[best.toks.length - 1].t1 : -1e9, best.ct1 || -1e9);
       const clash = p => spansOverlap(p.spans, best.spans) || p.claims.some(k => best.claims.includes(k));
       if (this.pend.some(p => p.name === best.name && Math.abs(p.t0 - best.t0) < 0.6)) return; // same trick seen around a neighbouring post

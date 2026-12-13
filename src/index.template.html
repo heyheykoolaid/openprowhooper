@@ -30,15 +30,17 @@ html, body { margin: 0; height: 100%; background: #0d0c0b; color: var(--ink); fo
 #stickView { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; width: 190px; height: 88px; opacity: 0.9; pointer-events: none; }
 #stickView.off { display: none; }
 #kwad span { font-family: 'Bungee'; font-size: 30px; color: rgba(255,255,255,.18); -webkit-text-stroke: 1.5px rgba(0,0,0,.6); transform: skew(-8deg); }
-#kwadList { position: absolute; right: 22px; top: 104px; min-width: 190px; padding: 6px 10px 7px; background: rgba(0,0,0,.6); border: 1px solid #fff3; font: 12px var(--mono); color: #eee; }
+#hudQuest { position: absolute; right: 22px; top: 104px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+#kwadList, #mtOsd { min-width: 190px; padding: 6px 10px 7px; background: rgba(0,0,0,.6); border: 1px solid #fff3; font: 12px var(--mono); color: #eee; }
 .tellApart { margin: 6px 0 2px; padding: 6px 9px; border-left: 3px solid var(--acid); background: #ffffff0d; font: 12.5px/1.45 system-ui, sans-serif; color: #e8e2d4; max-width: 70ch; } .tellApart b { color: var(--acid); } .tellApart.tA { font-size: 12px; background: none; padding: 2px 0 2px 8px; }
-#kwadList > small, .kwadBox > small { display: block; font: 700 10px var(--mono); letter-spacing: .16em; color: var(--acid); margin-bottom: 3px; }
+#kwadList > small, #mtOsd > small, .kwadBox > small { display: block; font: 700 10px var(--mono); letter-spacing: .16em; color: var(--acid); margin-bottom: 3px; }
 .kwRow[data-kwt] { cursor: pointer; } .kwRow[data-kwt]:hover span { text-decoration: underline; } #kwadList .kwRow[data-kwt] { pointer-events: auto; }
 .kwDef { margin: 2px 0 6px 22px; padding: 6px 8px; border-left: 2px solid var(--acid); background: #0008; font: 12px/1.45 var(--mono); color: #ddd6c8; } .kwDef p { margin: 3px 0 6px; } .kwDef small { color: var(--acid); } .kwDef .row { display: flex; gap: 10px; align-items: center; }
 .kwRow { display: flex; gap: 8px; align-items: baseline; line-height: 1.55; } .kwRow b { font-family: 'Bungee'; color: var(--hot); width: 14px; } .kwRow small { color: #9aa; } .kwRow.got span { color: var(--acid); } .kwRow.got span::after { content: ' ✓'; }
 .bdEvent { margin: 6px 0 10px; padding: 10px 14px; border: 1px solid var(--acid); background: #0008; text-align: left; } .bdEvent > small { display: block; font: 700 10px var(--mono); letter-spacing: .16em; color: var(--acid); } .bdEvent > b { font-family: 'Bungee'; font-size: 20px; color: var(--hot); } .bdEvent p { margin: 4px 0; } .bdPast p { margin: 3px 0; font-size: 13px; }
 .kwadBox { margin: 8px 0; padding: 8px 12px; border: 1px solid #fff3; background: #0006; font: 13px var(--mono); text-align: left; } .kwadBox > b { font-family: 'Bungee'; color: var(--hot); letter-spacing: .04em; }
-#hud.racing #kwadList { display: none; }
+#hud.racing #kwadList, #hud.racing #mtOsd { display: none; }
+.mtOq { display: flex; gap: 7px; align-items: center; margin: 3px 0; } .mtOq > div { flex: 1; min-width: 0; } .mtOqN { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mtOqN b { float: right; font-weight: 400; color: var(--acid); margin-left: 6px; } .mtOq .mtBar { height: 4px; margin: 2px 0 1px; border: 0; } .mtOqM { font-size: 10px; color: #9aa; } .mtOq.up .mtOqN { color: var(--acid); }
 #kwad span.on { color: var(--hot); -webkit-text-stroke: 2px #111; text-shadow: 2px 2px 0 #111; }
 #sessionT { position: absolute; left: 50%; top: 14px; transform: translateX(-50%) skew(-6deg); font-family: 'Bungee'; font-size: 26px; color: #fff; -webkit-text-stroke: 1.5px #111; text-shadow: 2px 2px 0 #111; }
 /* trick call-outs and the combo line share one column above the stick boxes, so they stack and never overlap */
@@ -965,7 +967,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 <div id="hud" class="hide"><div id="passFeed"></div>
   <div id="scoreBox"><div id="scoreRow"><div id="score">0</div><button id="hudPause" title="Pause / menu (Esc)" aria-label="Pause">❚❚</button><button id="hudFull" title="Fullscreen (F11)" aria-label="Fullscreen">⛶</button></div><div id="streak">STREAK ×1.00</div><div id="streakTrack"><div id="streakbar"></div></div><div id="switch"></div></div>
   <div id="sessionT">FREE FLY</div>
-  <div id="kwad"><span id="kwK">K</span><span id="kwW">W</span><span id="kwA">A</span><span id="kwD">D</span></div><div id="kwadList" class="hide"></div>
+  <div id="kwad"><span id="kwK">K</span><span id="kwW">W</span><span id="kwA">A</span><span id="kwD">D</span></div><div id="hudQuest"><div id="kwadList" class="hide"></div><div id="mtOsd" class="hide"></div></div>
   <div id="hudStack"><div id="popups"></div><div id="combo" class="hide"></div></div><div id="comboBank"></div>
   <div id="rgHud" class="hide"><div id="rgTime"></div><div id="rgDelta"></div><div id="rgSub"></div><div id="rgSectors"></div><div id="rgMsg"></div><div id="rgBox"></div><div id="rgBat"></div><div id="rgArrow"></div><div id="rgLineMeter" class="hide" title="On the line"><div></div></div></div>
   <canvas id="stickView" width="260" height="120" title="Stick overlay (V)"></canvas>

@@ -88,6 +88,7 @@ function mtCount(r) {
   c.t = (c.t || 0) + 1;
   if (r.exec !== 'CLEAN') {
     mtSave();
+    mtOsdRender();
     return;
   }
   const before = S.badgeTier(c.n || 0);
@@ -99,6 +100,7 @@ function mtCount(r) {
   }
   c.w = (c.w || 0) + 1;
   mtSave();
+  mtOsdRender();
   const after = S.badgeTier(c.n);
   if (mtOn(n) && (after.i > before.i || after.lvl > before.lvl))
     setTimeout(
@@ -233,6 +235,32 @@ function mtPauseRender() {
     }).join('');
 }
 
+// ---- on the OSD (toasty via bob, 2026-12-13: "pin up to 3 of your my tricks to the osd … right under" the K.W.A.D. list, "like a
+// quest tracker", an option): Options → HUD & gameplay → "Show My tricks while flying" (`store 'mtOsd'`, off). The same three as the
+// pause menu (pins first, then the list closest to its next badge), under the K.W.A.D. list in `#hudQuest`; redrawn at a flight's
+// start (kwadShow) and after every counted call (mtCount). Hidden while racing, in the Training Room, Flight School and the viewer.
+function mtOsdRender() {
+  const p = $('#mtOsd');
+  if (!p) return;
+  let L = [];
+  try {
+    if (store.get('mtOsd', false) && mode !== 'viewer' && !race.on && world.id !== 'training' && !fsActive()) L = mtPauseTricks();
+  } catch (e) {
+    L = [];
+  }
+  p.classList.toggle('hide', !L.length);
+  if (!L.length) return;
+  const run = (score && score._mt && score._mt.tr) || {};
+  p.innerHTML =
+    `<small>MY TRICKS</small>` +
+    L.map(n => {
+      const r = mtRec(n),
+        t = S.badgeTier(r.n || 0),
+        got = (run[n] && run[n][0]) || 0;
+      return `<div class="mtOq${got ? ' up' : ''}">${mtBadge(n, t.i, t.lvl, 's')}<div><div class="mtOqN">${esc(n)}${got ? `<b>+${got}</b>` : ''}</div><div class="mtBar"><i style="width:${Math.round(100 * Math.min(1, t.frac || 0))}%"></i></div><div class="mtOqM">${r.n || 0} / ${t.next} to ${esc(t.nextName)}</div></div></div>`;
+    }).join('');
+}
+
 // ---- the screen ------------------------------------------------------------------------------------------------------------------
 function openMyTricks() {
   show('#mtScreen');
@@ -364,4 +392,4 @@ document.addEventListener('change', e => {
   }
 });
 window.__pw = window.__pw || {};
-window.__pw.mt = { MT, mtCount, mtLogRun, mtRender, mtStats, mtPinsPosted, openMyTricks, mtPauseRender, mtPauseTricks };
+window.__pw.mt = { MT, mtCount, mtLogRun, mtRender, mtStats, mtPinsPosted, openMyTricks, mtPauseRender, mtPauseTricks, mtOsdRender };

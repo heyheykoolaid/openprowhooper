@@ -37,6 +37,7 @@ const st = {
   startedAt: 0
 };
 let child = null;
+const SAVE = { library: ['library.json', 'REPORT.md'], community: ['profile.json', 'REPORT.md', 'COMBOS.md'] };
 // room for the big steps: Node's own heap stops near 4 GB, and the data keeps growing (library.js ran out on 2026-12-13);
 // half of this computer's memory, never under 4 GB
 const HEAP = '--max-old-space-size=' + Math.max(4096, Math.floor(os.totalmem() / 2 / 1048576));
@@ -74,13 +75,19 @@ const git = (s, argv, cwd) => run(s, 'git', argv, cwd);
 const restore = s => git(s, ['checkout', '--', 'library', 'community'], ROOT);
 
 async function go() {
-  st.state = 'running'; st.error = ''; st.startedAt = Date.now(); st.results = '';
+  st.state = 'running'; st.error = ''; st.startedAt = Date.now(); st.results = ''; st.kept = [];
   for (const s of st.steps) Object.assign(s, { status: 'waiting', t0: 0, t1: 0, pass: '', done: 0, total: 0, log: [] });
   if (!st.opts.library) step('library').status = 'skipped';
   if (!st.opts.community) step('community').status = 'skipped';
   const jobs = String(Math.max(1, CORES - st.opts.keep));
   const d = new Date(), two = n => String(n).padStart(2, '0');   // the folder is named in this computer's own time
   const out = path.join(RESULTS, `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}`);
+  // a step's reports go into the results folder the moment it finishes (2026-12-13: the learner failing after the library lost both)
+  const keep = dir => {
+    fs.mkdirSync(out, { recursive: true });
+    for (const f of SAVE[dir]) { const src = path.join(ROOT, dir, f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(out, dir + '-' + f)); }
+    st.results = out;
+  };
   for (const s of st.steps) {
     if (s.status === 'skipped') continue;
     s.status = 'running'; s.t0 = Date.now();
@@ -92,15 +99,12 @@ async function go() {
         s.pass = 'the data'; await git(s, ['pull', '--ff-only'], DATA);
       } else if (s.id === 'library') {
         await run(s, process.execPath, [HEAP, path.join('tools', 'library.js'), DATA, '--write', '--check', '--jobs=' + jobs], ROOT);
+        keep('library'); st.kept.push('the trick library');
       } else if (s.id === 'community') {
         await run(s, process.execPath, [HEAP, path.join('tools', 'community.js'), DATA, '--write', '--jobs=' + jobs], ROOT);
+        keep('community'); st.kept.push('the community learner');
       } else if (s.id === 'save') {
         fs.mkdirSync(out, { recursive: true });
-        for (const [dir, f] of [['library', 'library.json'], ['library', 'REPORT.md'], ['community', 'profile.json'], ['community', 'REPORT.md'], ['community', 'COMBOS.md']]) {
-          if (step(dir).status !== 'done') continue;   // only what this run made
-          const src = path.join(ROOT, dir, f);
-          if (fs.existsSync(src)) fs.copyFileSync(src, path.join(out, dir + '-' + f));
-        }
         const head = (cwd) => { try { return cp.execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd, encoding: 'utf8' }).trim(); } catch { return '?'; } };
         const sum = { format: 'pro-whooper-weekly-run/1', at: new Date().toISOString(), game: head(ROOT), data: head(DATA), cores: CORES, jobs: +jobs,
           steps: st.steps.map(x => ({ id: x.id, status: x.id === 'save' ? 'done' : x.status, seconds: x.t1 && x.t0 ? Math.round((x.t1 - x.t0) / 1000) : null })) };
@@ -163,7 +167,7 @@ return '<div class="card '+s.status+'"><div class="row"><div class="ico">'+ic+'<
 (s.status==='running'?'<div class="bar'+(s.total?'':' ind')+'"><div class="fill" style="width:'+pct+'%"></div></div><div class="sm dim">'+(s.pass?s.pass.replace(/</g,'&lt;'):'')+(s.total?' · '+s.done+' / '+s.total+' flights'+(left?' · about '+tm(left)+' left in this pass':''):'')+'</div>':'')+
 (s.status==='failed'||(s.status==='running'&&s.log.length)?'<pre>'+s.log.slice(-12).join('\\n').replace(/</g,'&lt;')+'</pre>':'')+'</div>'}).join('')}
 function end(){$('#end').innerHTML=S.state==='done'?'<div class="card tell"><div class="big">All done! 🎉</div><p>Tell Claude <b>"the weekly run is done"</b>. The results are in<br><code>'+S.results.replace(/</g,'&lt;')+'</code></p><p class="dim sm">Total '+tm((Date.now()-S.startedAt)/1000)+'. You can close this window.</p></div>':
-S.state==='failed'?'<div class="card oops"><div class="big">Something went wrong</div><p>'+S.error.replace(/</g,'&lt;')+'</p><p class="dim sm">Take a screenshot of this page and send it to Claude. The game folder was put back as it was.</p></div>':
+S.state==='failed'?'<div class="card oops"><div class="big">Something went wrong</div><p>'+S.error.replace(/</g,'&lt;')+'</p><p class="dim sm">Take a screenshot of this page and send it to Claude. The game folder was put back as it was.</p>'+(S.kept&&S.kept.length?'<p><b>Kept:</b> '+S.kept.join(' and ')+' finished and '+(S.kept.length>1?'were':'was')+' saved in<br><code>'+S.results.replace(/</g,'&lt;')+'</code><br><span class="dim sm">Untick '+(S.kept.length>1?'them':'it')+' before running again.</span></p>':'')+'</div>':
 S.state==='stopped'?'<div class="card"><div class="big">Stopped</div><p class="dim">Nothing was saved. Press Run again whenever you like.</p></div>':''}
 async function poll(){try{S=await (await fetch('/status')).json();setup();steps();end()}catch{ $('#end').innerHTML='<div class="card oops"><div class="big">The run window was closed</div><p class="dim">Double-click weekly-run.cmd to open it again.</p></div>' }}
 poll();setInterval(()=>{if(S&&S.state==='running')poll()},1000);setInterval(()=>{if(S&&S.state==='running'){steps();const b=document.querySelector('.big');if(b)b.textContent='Running… '+tm((Date.now()-S.startedAt)/1000)}},250);

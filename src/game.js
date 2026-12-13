@@ -320,6 +320,7 @@ let kwadListT = 0;
 function kwadShow(ms) {
   const el = $('#kwadList');
   if (!el) return;
+  if (typeof mtOsdRender === 'function') mtOsdRender(); // My tricks under it, when on (mytricks.js)
   if (world.id === 'training' || fsActive()) {
     el.classList.add('hide');
     return;
