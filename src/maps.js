@@ -11027,7 +11027,7 @@
           L = Math.hypot(bx - ax, bz - az),
           ux = (bx - ax) / L,
           uz = (bz - az) / L;
-        o.obstacle = { a: v3(mx - uz * 1.2, 0, mz + ux * 1.2), b: v3(mx + uz * 1.2, 0, mz - ux * 1.2), under: my - 0.9, over: my + 0.9 };
+        o.obstacle = { a: v3(mx - ux * 5, 0, mz - uz * 5), b: v3(mx + ux * 5, 0, mz + uz * 5), under: my - 0.9, over: my + 0.9 }; // along the arch at its top: loop round it
       };
       arch(5.6, 37, 0, 39.7, 30, -2, 6, 'Packet Highway East');
       arch(-5.6, 37, 0, -53.5, 34, -10, 8, 'Packet Highway West');
@@ -11059,6 +11059,217 @@
       }
     }
 
+    // ---------------------------------------------------------------- giant parts adrift in cyberspace (bob, 2026-12-13: "combine the best
+    // of both worlds … some of those objects that were giant computer components... in cyberspace"): the memory bank (NW), the CMOS cell (NE),
+    // the graphics card and the power supply (SE), the capacitor forest and the ribbon cable (SW). Each is trickable: over/unders and gaps.
+    {
+      // NW: the Memory Bank, four RAM sticks standing on edge in the air; thread the slots between them
+      const x0 = -44,
+        x1 = -18,
+        y0 = 4,
+        y1 = 11,
+        zs = [-60, -54, -48, -42];
+      zs.forEach((z, i) => {
+        const o = O(`RAM Stick ${i + 1}`, 'overunder', {
+          obstacle: { a: v3(x0, 0, z), b: v3(x1, 0, z), under: y0, over: y1 + 0.35 },
+          float: true
+        });
+        B(o, x0, x1, y0 + 0.6, y1, z - 0.3, z + 0.3, 'mfPcbDark', NS);
+        B(o, x0 + 1.2, x1 - 1.2, y0, y0 + 0.6, z - 0.2, z + 0.2, 'mfGold', NS);
+        for (let k = 0; k < 8; k++) {
+          const cx = x0 + 2.2 + k * 3.08;
+          for (const s of [-1, 1])
+            B(o, cx - 1.1, cx + 1.1, y0 + 2, y0 + 5.4, s < 0 ? z - 0.7 : z + 0.3, s < 0 ? z - 0.3 : z + 0.7, 'mfChip', NS);
+        }
+        glowBox(o, x0 + 0.2, x1 - 0.2, y1, y1 + 0.35, z - 0.26, z + 0.26, 'mfRgbBar');
+        if (i < zs.length - 1)
+          for (const ex of [x0, x1]) GAP('Through the Memory Bank', v3(ex, (y0 + y1) / 2, z + 3), X, 2.2, (y1 - y0) / 2 - 0.3, Z);
+      });
+      lamp('Memory Light', v3(-31, 14, -51), 0xc070ff, 16, 34);
+
+      // NE: the CMOS cell, a coin battery as big as a plaza, hanging flat in the air
+      {
+        const cx = 22,
+          cz = -52,
+          cy = 24,
+          r = 9,
+          th = 1.6;
+        const o = O('CMOS Cell', 'overunder', { round: { c: v3(cx, 0, cz), r, under: cy, over: cy + th }, float: true });
+        o.vis.push({ shape: 'pipe', a: v3(cx, cy, cz), b: v3(cx, cy + th, cz), r, mat: 'mfSteel' });
+        for (const ry of [0, Math.PI / 4])
+          Bc(o, cx, cy + th / 2, cz, r * 0.68, th / 2, r * 0.68, 'mfSteel', ry, 0, 0, { noDraw: true, noSurvey: true });
+        o.vis.push({ shape: 'pipe', a: v3(cx, cy + th, cz), b: v3(cx, cy + th + 0.05, cz), r: r - 1.2, mat: 'mfSteelDark' });
+        glowBox(o, cx - 3, cx + 3, cy + th + 0.05, cy + th + 0.12, cz - 0.6, cz + 0.6, 'mfNeonCyan');
+        glowBox(o, cx - 0.6, cx + 0.6, cy + th + 0.05, cy + th + 0.12, cz - 3, cz + 3, 'mfNeonCyan');
+        ringPipes(o, v3(cx, cy + th / 2, cz), X, Z, r + 0.12, 0.1, 'mfNeonPink', 48, { noCollide: true, glow: true });
+        lamp('CMOS Light', v3(cx, cy + 8, cz + 4), 0x20e8ff, 14, 30);
+      }
+
+      // SE: the graphics card, lying flat in the air, three fans in its shroud looking down
+      {
+        const gx0 = 54,
+          gx1 = 90,
+          gz0 = 50,
+          gz1 = 62,
+          ys = 15.4, // the shroud's underside
+          yp = 18.6; // the board
+        const o = O('Graphics Card', 'overunder', {
+          obstacle: { a: v3(gx0, 0, (gz0 + gz1) / 2), b: v3(gx1, 0, (gz0 + gz1) / 2), under: ys, over: yp + 0.7 },
+          float: true
+        });
+        B(o, gx0, gx1, yp, yp + 0.4, gz0, gz1, 'mfPcbDark', NS);
+        B(o, gx0, gx1, yp + 0.4, yp + 0.7, gz0, gz1, 'mfSteelDark', NS);
+        // the shroud: solid all through (a grate under the fans), drawn as a frame round them
+        B(o, gx0, gx1, ys, yp, gz0, gz1, 'mfShroud', { noDraw: true, noSurvey: true });
+        const D = { noCollide: true, noSurvey: true };
+        for (const [a, b] of [
+          [gx0, 57.4],
+          [66.6, 67.4],
+          [76.6, 77.4],
+          [86.6, gx1]
+        ])
+          B(o, a, b, ys, yp, gz0, gz1, 'mfShroud', D);
+        for (const [a, b] of [
+          [gz0, 51.4],
+          [60.6, gz1]
+        ])
+          B(o, gx0, gx1, ys, yp, a, b, 'mfShroud', D);
+        B(o, gx0, gx1, yp - 0.5, yp, gz0, gz1, 'mfShroud', D);
+        for (const fx of [62, 72, 82]) fans.push({ c: v3(fx, ys + 0.5, 56), n: Y, r: 4.2, blades: 9, rpm: 70, guard: true });
+        // the bracket at its end, the gold fingers along one edge, the light bar along the other
+        B(o, gx1, gx1 + 0.4, ys - 1.2, yp + 1.6, gz0, gz1, 'mfSteel', NS);
+        B(o, 62, 84, ys - 0.8, ys, gz1 - 0.4, gz1, 'mfGold', NS);
+        glowBox(o, gx0 + 2, gx1 - 2, ys + 1, ys + 1.6, gz0 - 0.1, gz0 - 0.03, 'mfRgbBar');
+        glowBox(o, gx1 + 0.43, gx1 + 0.5, ys, yp + 1, gz0 + 1, gz1 - 1, 'mfNeonCyan');
+        lamp('Graphics Light', v3(72, 12, 56), 0xff2ad0, 16, 30);
+      }
+
+      // SE, on the floor: the power supply, a brick to fly straight through, its fan on top behind a guard
+      {
+        const px0 = 64,
+          px1 = 86,
+          pz0 = 70,
+          pz1 = 84,
+          H = 12;
+        const o = O('Power Supply', 'deco');
+        B(o, px0, px1, 0, 3, pz0, pz1, 'mfPsu', NS);
+        B(o, px0, px1, 9, H, pz0, pz1, 'mfPsu', NS);
+        B(o, px0, px1, 3, 9, pz0, 74, 'mfPsu', NS);
+        B(o, px0, px1, 3, 9, 80, pz1, 'mfPsu', NS);
+        GAP('Through the Power Supply', v3(px0, 6, 77), X, 2.8, 2.8, Z);
+        GAP('Through the Power Supply', v3(px1, 6, 77), X, 2.8, 2.8, Z);
+        glowBox(o, px0 - 0.1, px0 - 0.03, 2.6, 3, 73.6, 80.4, 'mfNeonPink');
+        glowBox(o, px0 - 0.1, px0 - 0.03, 9, 9.4, 73.6, 80.4, 'mfNeonPink');
+        glowBox(o, px1 + 0.03, px1 + 0.1, 2.6, 3, 73.6, 80.4, 'mfNeonPink');
+        glowBox(o, px1 + 0.03, px1 + 0.1, 9, 9.4, 73.6, 80.4, 'mfNeonPink');
+        rim(o, px0, px1, H, pz0, pz1, 'mfAmberRail');
+        const fx = 75,
+          fz = 77,
+          r = 4.6;
+        const f = O('PSU Fan', 'deco');
+        B(f, fx - r - 0.5, fx + r + 0.5, H, H + 0.6, fz - r - 0.5, fz - r, 'mfFanHousing', NS);
+        B(f, fx - r - 0.5, fx + r + 0.5, H, H + 0.6, fz + r, fz + r + 0.5, 'mfFanHousing', NS);
+        B(f, fx - r - 0.5, fx - r, H, H + 0.6, fz - r, fz + r, 'mfFanHousing', NS);
+        B(f, fx + r, fx + r + 0.5, H, H + 0.6, fz - r, fz + r, 'mfFanHousing', NS);
+        B(f, fx - r, fx + r, H, H + 0.6, fz - r, fz + r, 'mfGrate', { noDraw: true, noSurvey: true });
+        fans.push({ c: v3(fx, H + 0.2, fz), n: Y, r, blades: 7, rpm: 90, guard: true });
+        // its cable up onto the plaza's east edge, an arch to loop
+        const c = O('Power Cable', 'overunder');
+        const P = t => v3(px0 + (44 - px0) * t, 6 + (12.6 - 6) * t + Math.sin(t * Math.PI) * 9, 72);
+        for (let i = 0; i < 12; i++) {
+          pipe(c, P(i / 12), P((i + 1) / 12), 0.7, 'mfCable', NS);
+          pipe(c, P(i / 12), P((i + 1) / 12), 0.25, 'mfFiberPulse', { noCollide: true, glow: true });
+        }
+        const m = P(0.5);
+        c.obstacle = { a: v3(m.x - 5, 0, 72), b: v3(m.x + 5, 0, 72), under: m.y - 0.7, over: m.y + 0.7 };
+        lamp('Power Light', v3(75, 14, 64), 0xffa030, 14, 28);
+      }
+
+      // SW: the capacitor forest, and the ribbon cable arching over it from the plaza's west edge
+      const ry0 = 13.15,
+        rz = 72,
+        rw = 3,
+        rxa = -44,
+        rxb = -100,
+        peak = 24;
+      const RP = t => v3(rxa + (rxb - rxa) * t, ry0 * (1 - t) + 0.15 * t + Math.sin(t * Math.PI) * peak, rz);
+      for (const z of [58, 64, 80, 86])
+        for (let x = -96; x <= -58; x += 8) {
+          const cx = x + (rnd() - 0.5) * 3,
+            cz = z + (rnd() - 0.5) * 2,
+            r = 2.2 + rnd() * 1,
+            h = 8 + rnd() * 9;
+          const o = O('Capacitor', 'deco');
+          Cyl(o, cx, cz, 0, h, r, rnd() < 0.5 ? 'mfCapBlue' : 'mfCapBlack', { fill: true });
+          o.vis.push({ shape: 'pipe', a: v3(cx, h, cz), b: v3(cx, h + 0.04, cz), r: r * 0.96, mat: 'mfAlu' });
+          glowBox(o, cx - r * 0.7, cx + r * 0.7, h + 0.04, h + 0.1, cz - 0.12, cz + 0.12, 'mfNeonCyan');
+          glowBox(o, cx - 0.12, cx + 0.12, h + 0.04, h + 0.1, cz - r * 0.7, cz + r * 0.7, 'mfNeonCyan');
+          ringPipes(o, v3(cx, 0.6, cz), X, Z, r + 0.05, 0.08, (x + z) % 3 ? 'mfNeonViolet' : 'mfNeonPink', 24, {
+            noCollide: true,
+            glow: true
+          });
+        }
+      {
+        const o = O('Ribbon Cable', 'overunder');
+        const N = 28;
+        for (let i = 0; i < N; i++) {
+          const a = RP((i + 1) / N),
+            b = RP(i / N), // a is further west: lay each piece from west to east
+            mx = (a.x + b.x) / 2,
+            my = (a.y + b.y) / 2,
+            L = Math.hypot(b.x - a.x, b.y - a.y),
+            ang = Math.atan2(b.y - a.y, b.x - a.x);
+          Bc(o, mx, my, rz, L / 2 + 0.05, 0.15, rw, 'mfCable', 0, 0, ang, NS);
+          for (const [dz, mat] of [
+            [-2.4, 'mfNeonPink'],
+            [0, 'mfFiberPulse'],
+            [2.4, 'mfNeonCyan']
+          ])
+            for (const sd of [1, -1])
+              Bc(o, mx - sd * 0.17 * Math.sin(ang), my + sd * 0.17 * Math.cos(ang), rz + dz, L / 2, 0.03, 0.12, mat, 0, 0, ang, {
+                noCollide: true,
+                glow: true
+              });
+        }
+        const top = RP(0.5);
+        o.obstacle = { a: v3(top.x - 6, 0, rz), b: v3(top.x + 6, 0, rz), under: top.y - 1, over: top.y + 0.6 };
+        GAP('Under the Ribbon Cable', v3(top.x, 7, rz), Z, 9, 6, X);
+      }
+      lamp('Capacitor Light', v3(-78, 14, 62), 0x9a4aff, 16, 34);
+    }
+
+    // ---------------------------------------------------------------- holograms (bob, 2026-12-13: "use the effect with the processor core
+    // more, and even make holographic versions of those throughout the space"): drawn only, by worldview.js (machineBuild): see-through
+    // copies of the Data Core with its turning light rings, floating chips, and more rings of light round the real core. Nothing collides.
+    const holoCores = [
+      { c: v3(0, 34, 58), h: 16, r: 2.6, col: 0xffa040 }, // over the processor's heatsink
+      { c: v3(-66, 42, -10), h: 14, r: 2.4, col: 0x30ffa0 }, // over the Fractal Garden
+      { c: v3(68, 56, -2), h: 22, r: 3.4, col: 0x20e8ff }, // over Data City
+      { c: v3(-31, 18, -51), h: 12, r: 2, col: 0xb070ff }, // over the memory bank
+      { c: v3(30, 6, 22), h: 18, r: 3, col: 0xff2ad0 },
+      { c: v3(-30, 4, 18), h: 16, r: 2.6, col: 0x20e8ff },
+      { c: v3(0, 30, 170), h: 120, r: 18, col: 0xff2ad0 }, // giants out in the void
+      { c: v3(-170, 20, -50), h: 100, r: 15, col: 0x20e8ff },
+      { c: v3(165, 25, 70), h: 110, r: 16, col: 0x9a4aff },
+      { c: v3(60, 30, -160), h: 90, r: 14, col: 0x30ffa0 }
+    ];
+    const holoRings = [
+      { c: v3(0, 8, 0), r: 8.5, col: 0x20e8ff, speed: 0.6 },
+      { c: v3(0, 23, 0), r: 9.5, col: 0xff2ad0, speed: -0.45 },
+      { c: v3(0, 37, 0), r: 8, col: 0x20e8ff, speed: 0.5 },
+      { c: v3(0, 51, 0), r: 9, col: 0x9a4aff, speed: -0.7 },
+      { c: v3(0, PY + 3, 58), r: 11, col: 0xffa040, speed: 0.4 },
+      { c: v3(0, PY + 8, 58), r: 12.5, col: 0xff2ad0, speed: -0.3 }
+    ];
+    const holoChips = [
+      { c: v3(-12, 24, 26), s: 5, col: 0x20e8ff },
+      { c: v3(14, 32, -30), s: 6, col: 0xff2ad0 },
+      { c: v3(-46, 30, 52), s: 5, col: 0xffa040 },
+      { c: v3(36, 28, -24), s: 4, col: 0x30ffa0 },
+      { c: v3(-20, 40, -24), s: 7, col: 0x9a4aff },
+      { c: v3(52, 32, 84), s: 5, col: 0x20e8ff }
+    ];
+
     // ---------------------------------------------------------------- signs (holo letters, drawn only)
     {
       const ne = O('Signs', 'deco', FL);
@@ -11086,6 +11297,9 @@
       zones,
       fans,
       coreRings: rings,
+      holoCores,
+      holoRings,
+      holoChips,
       spawn: { pos: v3(0, PY + 0.03, 44), yaw: 0 },
       bounds: { x: [-104, 100], z: [-76, 90] }
     });

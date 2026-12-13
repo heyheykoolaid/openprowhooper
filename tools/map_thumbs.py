@@ -170,6 +170,12 @@ EXTRA = {
     'mf-fractal':('mainframe', [-30, 26, 14], [-66, 20, -10]),
     'mf-under':  ('mainframe', [0, 5, 34], [-10, 4, 70]),
     'mf-high':   ('mainframe', [70, 90, 110], [0, 10, -5]),
+    'mf-ram':    ('mainframe', [-8, 14, -30], [-31, 8, -51]),
+    'mf-gpu':    ('mainframe', [50, 8, 30], [72, 14, 62]),
+    'mf-psu':    ('mainframe', [46, 6, 96], [75, 6, 77]),
+    'mf-caps':   ('mainframe', [-40, 20, 100], [-76, 12, 72]),
+    'mf-cmos':   ('mainframe', [6, 30, -24], [22, 24, -52]),
+    'mf-holo':   ('mainframe', [0, 22, 30], [0, 30, 58]),
 }
 
 async def shot(b, mid, view, size):
