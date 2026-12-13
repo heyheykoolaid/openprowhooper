@@ -110,8 +110,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
 - **Map Editor upgrade, phase 2: building blocks** (built 2026-12-13, PR with preview): start a map on the Empty Lot, place blocks,
   draw walls A to B, mirror, folders, set the start, light and haze. **Redeploy the relay** before sharing a map with blocks. Phases 1 and 2
   are live. **Phase 3** (built 2026-12-13, PR with preview): ▶ FLY ▾ from the view (V), B back to the editor as you left it, the
-  Diagnostics tab, the collision view (K). Then phase 4 (checks with fixes, import report, tour, tests). The editor stays yours until phase 4
-  is done, then opens to every pilot.
+  Diagnostics tab, the collision view (K). Phase 3 is live. **Phase 4** (built 2026-12-13, PR with preview): Faces snapping, ★ Save as my
+  asset (My assets in the library), groups turn as one, the Checks tab with fixes, the import report, the tour, and the editor opened to
+  every pilot. Try building something with Faces on and saving it as an asset.
 - **Map Editor helpers and tools** (built 2026-12-01; the editor is the owner's again since 2026-12-02; share one changed map to check the live relay end to end): try the overlay, handles, Fly it, the checks,
   snap / measure / array. Redeploy the relay so shared maps keep their helpers. Say if opening it to everyone was too soon.
 - **Camera look, replay cameras, sound** (built 2026-12-01): fly with Analog / HD / Clean and breakup; listen (motor whine, wash,

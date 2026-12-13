@@ -566,7 +566,7 @@ function meRedo() {
 }
 
 function openMapEditor() {
-  if (!ghMenus()) return; // the owner's again (owner, 2026-12-02: "hide the map editor, as well, for everyone but me")
+  // every pilot's (bob, 2026-12-13: owner-only until phase 4 of the upgrade was done); official maps stay locked
   const back = ME.testing; // back from a test flight: put the editor as it was (mediag.js)
   ME.E = meClean(MY_MAP ? MY_MAP.E : COMM_MAP ? COMM_MAP.E : null);
   ME.E.map = MAP_ID;
@@ -795,11 +795,29 @@ function mapEditFrame(dt) {
   }
 }
 // ---- live preview while dragging: each picked piece's meshes are transformed about its pivot, the map is rebuilt on release
+// several pieces turn and scale as one, about their shared centre (phase 4: a saved structure turns whole); one piece about its pivot
+function meGroupOff(D, it, dr, ds) {
+  const o = new THREE.Vector3();
+  if (!D.items || D.items.length < 2 || (!dr && ds === 1)) return o;
+  if (!D.c) {
+    D.c = new THREE.Vector3();
+    for (const x of D.items) D.c.add(x.pv);
+    D.c.multiplyScalar(1 / D.items.length);
+  }
+  const r = (dr * Math.PI) / 180,
+    c = Math.cos(r),
+    s = Math.sin(r),
+    x = it.pv.x - D.c.x,
+    y = it.pv.y - D.c.y,
+    z = it.pv.z - D.c.z;
+  return o.set((x * c + z * s) * ds - x, Math.max(-it.pv.y, y * ds - y), (-x * s + z * c) * ds - z);
+}
 function mePreview(d, dr, ds) {
   const D = ME.drag;
   for (const it of D.items) {
+    const g = meGroupOff(D, it, dr, ds);
     const M = new THREE.Matrix4()
-      .makeTranslation(it.pv.x + d.x, it.pv.y + d.y, it.pv.z + d.z)
+      .makeTranslation(it.pv.x + d.x + g.x, it.pv.y + d.y + g.y, it.pv.z + d.z + g.z)
       .multiply(new THREE.Matrix4().makeRotationY((dr * Math.PI) / 180))
       .multiply(new THREE.Matrix4().makeScale(ds, ds, ds))
       .multiply(new THREE.Matrix4().makeTranslation(-it.pv.x, -it.pv.y, -it.pv.z));
@@ -973,6 +991,7 @@ function mePlaceAt(e, asset, keep) {
     mePanels();
     return true;
   }
+  if (/^mine:/.test(asset)) return meMinePlace(asset, f, keep);
   mePush('Place ' + asset);
   const v = ME.vary;
   ME.E.added.push({
@@ -992,6 +1011,7 @@ function mePlaceAt(e, asset, keep) {
   ME.sel = new Set(['add:' + (ME.E.added.length - 1)]);
   meSelBox();
   mePanels();
+  if (typeof meAfterPlace === 'function') meAfterPlace(asset);
   return true;
 }
 // drag an asset from the library onto the view to place it there (owner, 2026-12-02); clicking it and then the view still works
@@ -1127,6 +1147,7 @@ addEventListener('mousemove', e => {
         m = +(Math.round((p0 + m) / st) * st - p0).toFixed(3);
       }
       D.d.set(g.dir.x * m, Math.max(-D.y0, g.dir.y * m), g.dir.z * m);
+      meFaceSnap(D, [{ x: 0, y: 1, z: 2 }[g.axis]], e);
     }
     if (g.mode === 'rotate') {
       let a = ((Math.atan2(e.clientY - D.sc.y, e.clientX - D.sc.x) - D.a0) * 180) / Math.PI;
@@ -1151,7 +1172,9 @@ addEventListener('mousemove', e => {
           D.d.set(+(Math.round((p0.x + D.d.x) / st) * st - p0.x).toFixed(3), 0, +(Math.round((p0.z + D.d.z) / st) * st - p0.z).toFixed(3));
       }
       if (f && D.f0) D.d.y = meXSnapDY(D); // surface snap: set down on whatever is under it
+      meFaceSnap(D, HV && HV.snap ? [0, 2] : [0, 2, 1], e); // faces and edges of the blocks around it (phase 4)
     }
+    if (D.alt) meFaceSnap(D, [1], e);
   }
   if (D.kind === 'rotate') D.dr = meSnapTurn(D, dx * 0.5, e);
   if (D.kind === 'scale') D.ds = meSnapScale(D, Math.max(0.2, Math.min(5, Math.exp(-dy * 0.006))), e);
@@ -1167,7 +1190,8 @@ addEventListener('mouseup', e => {
   }
   if (D.items && D.moved) {
     mePush((D.giz ? D.giz.mode : D.kind) === 'rotate' ? 'Turn' : (D.giz ? D.giz.mode : D.kind) === 'scale' ? 'Scale' : 'Move');
-    for (const it of D.items) meApply(it.p, D.d, D.dr, D.ds);
+    for (const it of D.items) meApply(it.p, D.d.clone().add(meGroupOff(D, it, D.dr, D.ds)), D.dr, D.ds);
+    if (D.snapHit) meFaceSnapDone();
     meCommit();
   }
 });
@@ -1187,7 +1211,8 @@ function meNudge(dr, ds) {
   const ps = [...ME.sel].map(mePiece).filter(Boolean);
   if (!ps.length) return;
   mePush(dr ? 'Turn' : 'Scale');
-  for (const p of ps) meApply(p, new THREE.Vector3(), dr, ds);
+  const D = { items: ps.map(p => ({ p, pv: mePivot(p) })) };
+  for (const it of D.items) meApply(it.p, meGroupOff(D, it, dr, ds), dr, ds);
   meCommit();
 }
 function meDelete() {
@@ -1425,8 +1450,7 @@ document.addEventListener('click', e => {
   if (mode !== 'mapedit') {
     const b = e.target.closest('[data-act="mapedit"]');
     if (b) {
-      // the owner's (every pilot's 2026-12-01..02)
-      if (!ghMenus()) return;
+      // every pilot's (bob, 2026-12-13, when phase 4 was done)
       const job = mode === 'paused' ? telCapture('mapedit') : null;
       if (job) procFlight(job, openMapEditor);
       else openMapEditor();

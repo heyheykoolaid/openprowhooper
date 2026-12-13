@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mebuild.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -697,7 +697,7 @@ local hosts (name, builds, tune moved; owner key and token not).
   quad drawn by WebGL after the frame (`fxRender` in play.js; Options → Screen effects, `store 'screenFx'`); the filter is
   gone. Keep CSS filters, blend modes and backdrop-filter off anything that covers the game view.
 
-## The Map Editor (src/mapedit.js, src/mehelpers.js; the edit layer in maps.js) — the owner's again since 2026-12-02 (every pilot's 2026-12-01..02)
+## The Map Editor (src/mapedit.js, src/mehelpers.js; the edit layer in maps.js) — every pilot's since 2026-12-13 (phase 4; the owner's 2026-12-02..13)
 A layout is a layer over the generated map (`pro-whooper-mapedit/1`: `moved` { key: { dx, dy, dz, ry°, s } }, `removed`
 [key], `added` [{ asset, x, y, z, ry, s }]), kept per map in `store 'mapEdits'` and applied at start-up (`MAP_EDITS` in
 game.js → `S.setMapEdits` → every `S.MAPS[id].build()` runs `applyMapEdits` before the Surveyor and `closeIn`). A piece
@@ -2700,7 +2700,7 @@ under or through something or past a pole (the detector's passes, at over 3 m/s)
 it falls silent outside flying. Not heard here (headless browser): the mix is a first guess for the owner's ears.
 
 ## The Map Editor's helpers and tools (owner, 2026-12-01: "I like all of your ideas on the editor. Let's party."; src/mehelpers.js, test/helpers.js)
-**The owner's again** (owner, 2026-12-02: "hide the map editor, as well, for everyone but me"): `openMapEditor`, the editor's click, the Maps screen's ✎ Map Editor (`#mapsEdBtn`, shown by `mapsRender`) and My maps' New map / Edit all ask `ghMenus()`; other pilots still fly, rename, share and download the maps they have. The editor's panel no longer has Delete map or Back to the official map (owner, same day; Delete stays on My maps). **Sharing a map** (`meShareMap`): every outcome is a message that stays until OK (`procNotice` in dropoff.js: not online, rename first, pick a pilot name, nothing changed yet, the relay's refusal with its status, an error in the game); after an upload the game reads the relay's list again (`cache: 'no-store'`) and says whether the map is listed; the Community tab reads with `no-store` too (the relay's list carried max-age 60). Until that day no shared map had ever reached the relay: maps/community/ did not exist in the data repo, while the relay itself accepts every shape of map the game builds (checked against tools/dropoff-worker.mjs); the old one-second flashes (likely "nothing to share yet" on an unchanged copy) were the only word the pilot got. **A new map starts by picking its base** (owner, 2026-12-02; `meBasePick` / `meBaseGo` in mapsui.js, `#meBaseModal`): the Maps screen's ✎ Map Editor and My maps' New map open a picker of the official maps (a name box, "loaded now" / "reloads into it") and the pilot's own maps; another base reloads into it (`store 'meNewPending'` { name }) and then makes the map. The pause menu's "Back to Map Editor" still goes straight back. **Assets are placed by dragging** a library tile onto the view (`mePlaceAt`, HTML drag and drop on the canvas), or by clicking the tile and then the view (Shift: place more). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
+**Every pilot's again since 2026-12-13** (bob: owner-only from 2026-12-02 until phase 4 of the upgrade was done): `openMapEditor`, the editor's click, the Maps screen's ✎ Map Editor (`#mapsEdBtn`) and My maps' New map / Edit no longer ask `ghMenus()`; Official map mode and publishing still do. The editor's panel no longer has Delete map or Back to the official map (owner, same day; Delete stays on My maps). **Sharing a map** (`meShareMap`): every outcome is a message that stays until OK (`procNotice` in dropoff.js: not online, rename first, pick a pilot name, nothing changed yet, the relay's refusal with its status, an error in the game); after an upload the game reads the relay's list again (`cache: 'no-store'`) and says whether the map is listed; the Community tab reads with `no-store` too (the relay's list carried max-age 60). Until that day no shared map had ever reached the relay: maps/community/ did not exist in the data repo, while the relay itself accepts every shape of map the game builds (checked against tools/dropoff-worker.mjs); the old one-second flashes (likely "nothing to share yet" on an unchanged copy) were the only word the pilot got. **A new map starts by picking its base** (owner, 2026-12-02; `meBasePick` / `meBaseGo` in mapsui.js, `#meBaseModal`): the Maps screen's ✎ Map Editor and My maps' New map open a picker of the official maps (a name box, "loaded now" / "reloads into it") and the pilot's own maps; another base reloads into it (`store 'meNewPending'` { name }) and then makes the map. The pause menu's "Back to Map Editor" still goes straight back. **Assets are placed by dragging** a library tile onto the view (`mePlaceAt`, HTML drag and drop on the canvas), or by clicking the tile and then the view (Shift: place more). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
 edit their own maps as before. **The layout's `helpers`** (still `pro-whooper-mapedit/1`, an optional field; maps.js `cleanHelpers`, the
 relay's identical `cleanHelpers` in tools/dropoff-worker.mjs, both in test/helpers.js; carried by map codes, sharing, publishing and
 tools/mapcode.js): `set` { "<piece key>#<i>" | "add:<n>#<i>": { ob, rd, gp, off } } replaces the hand-tagged over/under (`ob`), round
@@ -2750,7 +2750,7 @@ when over 400 KB: models) that the state chip compares with and File → Revert 
 visit that opens with changes since the last save says they were kept. `meShellOpen` / `meShellClose` from open / closeMapEditor. Keys
 sheet `#meKeys` (?). Tests: `window.__pw.me` (mehelpers.js) gained `ms`, `save`, `revert`, `view`. Checked in a headless browser (open,
 pick from Pieces, type a position, gizmo move on the 0.25 m grid, turn at 45°, save / revert / undo, box select of 118 pieces, side
-orthographic view, Assets tab); **not used by hand**. The editor is still the owner's (`ghMenus()`) until phase 4.
+orthographic view, Assets tab); **not used by hand**. Opened to every pilot with phase 4 (below).
 
 ## The Map Editor: fly and come back, Diagnostics, the collision view (bob, 2026-12-13: phase 3 of 4; src/mediag.js after meshell.js, `MD`)
 ▶ FLY (`data-mefly="start"`) flies from the map's start, its ▾ or V from where the view looks (`meViewSpawn`: 3 m short of the view's middle,
@@ -2762,6 +2762,27 @@ tab (`meDiagRows` from HV.items, `meDiagHtml`, `meMismatch`: drawn-only and soli
 view** (`meColSet`, `mdColBuild`, `store 'meColView'`; Show ▾ or K): line segments of the prims within ~max(25, 1.8 x view distance), rebuilt
 in `meDiagTick` (from meShellTick). `window.__pw.me.testFly`, `md`, `diagRows`, `mismatch`, `col` (`fly` stays "Fly it"). Checked in a headless
 browser; not used by hand.
+
+## The Map Editor's building tools, checks, import report and tour (bob, 2026-12-13: phase 4 of 4; src/mebuild.js after mediag.js, `MB`; test/build4.js)
+**Faces** (`MS.snap.faces`, the snapping bar, `store 'meSnapCfg'`): `meFaceSnap(D, axes, e)` from the move drag (x / z, and y when Surface is
+off; Alt-drag y) and the move arrows (their axis), after the grid and surface snap: the dragged pieces' collider box (`meBoxOf`) against
+every other prim's box within 40 m (not edges, foliage, or anything over 40 m on a side) through **`S.snapBox(box, others, thr, axes)`**
+(maps.js, pure: per axis the nearest of touching or flush faces within `thr`, only boxes near on the other two axes); `thr` 0.08-0.4 m with
+the zoom; Ctrl off. `D.snapHit` / `D.snapBox`: a green Box3Helper (`MB.hl`) and "⇲ against …" in `#meCoord`. **Group turn / scale**
+(`meGroupOff` in mapedit.js): with several pieces picked a turn or scale (drag, handles, `meNudge`) moves each about their shared centre.
+**My assets** (`store 'meMyAssets'`, 60, this browser only): `meMineSave` (★ Save as my asset, `data-me4="mine"`) packs the picked pieces as
+layer entries (`S.assetPack` about the pivot: mean x / z, lowest y; through `meClean`; models copied in; a 160 x 120 picture `meMineThumb`);
+the library's **My assets** group (`meMineGroup`, tiles `mine:<id>`, ✎ rename / ✕ delete `data-memine`); `mePlaceAt` → `meMinePlace`
+(`S.assetPlace`: turned to the nearest quarter of the view's heading, models added if the map has room for 12, the pieces grouped). Nothing
+new in the layer format or the relay. **Checks** (`meChecks4`, `meChecks4Html`, `meCheckFix`; the Checks tab runs once per visit by
+itself, `MB.autoRun`): `meXChecks`'s rows plus the start inside something, the same added piece twice in one place, nothing added that
+counts for tricks, over 30k triangles of models; tiers error / warning / note; fixes `drop`, `dupe` (through `meDelete`), `spawn` (clear
+ground within 12 m); "Fix what is safe" (`data-mex4="fixall"`) runs the fixes that are not notes. **Import report** (`meImportReport`
+from `meAfterPlace`, which `mePlaceAt` calls after placing; `MB.rep` set by `meImportDo`): size from the model's collision boxes, triangles,
+boxes, the over/unders and gaps read on the placed piece, warnings. **The tour** (`TOUR`, `meTourStart`, `meTourTick`, `#meTour`,
+`store 'meTourDone'`; from `meShellOpen` unless back from a test flight; ? → Take the tour; Esc, Enter, ← →). `window.__pw.me`: `mb`,
+`faceSnap`, `mineSave`, `minePlace`, `mine`, `checks4`, `checkFix`, `tour`, `tourEnd`, `commit`, `scr`. Checked in a headless browser as a
+pilot who is not the owner; **not used by hand**.
 
 ## The Map Editor's building blocks and map settings (bob, 2026-12-13: phase 2 of 4; `BLOCK_TYPES`, `cleanBlock`, `blockOf`, `cleanSettings`, `buildEmptyLot` in maps.js; `meBlockHtml`, `meSettingsHtml`, `meFoldHide` in meshell.js; `mapLookApply` in worldview.js; test/blocks.js)
 **The Empty Lot** (`emptylot`, `hidden` + `blank`): a flat asphalt lot x / z -60..60 with a painted 10 m grid and a low curb; never in the

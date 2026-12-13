@@ -6757,6 +6757,50 @@
         }
       });
   }
+  // ---- the Map Editor's building tools (phase 4, bob 2026-12-13): pure, so Node can test them
+  // Face and edge snapping: a box being moved ([x0, y0, z0, x1, y1, z1]) is pulled up to `thr` along each axis so a face touches
+  // a neighbour's face (side by side, stacked) or lines up flush with it (same edge). Neighbours are boxes { b, name }; only one
+  // within `thr` of the moved box on the other two axes counts. Axes are snapped in the order given, each on the box as it stands.
+  S.snapBox = (box, others, thr, axes = [0, 2, 1]) => {
+    const b = box.slice(),
+      d = [0, 0, 0],
+      hit = [null, null, null];
+    for (const a of axes) {
+      let best = null;
+      for (const o of others) {
+        const B = o.b;
+        let near = true;
+        for (let k = 0; k < 3 && near; k++) if (k !== a && !(b[k] - thr < B[k + 3] && b[k + 3] + thr > B[k])) near = false;
+        if (!near) continue;
+        for (const off of [B[a + 3] - b[a], B[a] - b[a + 3], B[a] - b[a], B[a + 3] - b[a + 3]])
+          if (Math.abs(off) <= thr && (!best || Math.abs(off) < Math.abs(best.off) - 1e-9)) best = { off, name: o.name };
+      }
+      if (best) {
+        d[a] = +best.off.toFixed(4);
+        b[a] += best.off;
+        b[a + 3] += best.off;
+        hit[a] = best.name;
+      }
+    }
+    return { d, hit, box: b };
+  };
+  // "My assets": a picked set of pieces saved once and placed again on any map. Items are layer entries (an asset name, a block or
+  // a model) relative to the set's pivot on the ground; placing turns them about it by ry degrees.
+  S.assetPack = (items, pv) =>
+    items.map(a => ({ ...a, x: +(a.x - pv.x).toFixed(3), y: +((a.y || 0) - (pv.y || 0)).toFixed(3), z: +(a.z - pv.z).toFixed(3) }));
+  S.assetPlace = (items, x, y, z, ry = 0) => {
+    const r = (ry * Math.PI) / 180,
+      c = Math.cos(r),
+      s = Math.sin(r);
+    return items.map(a => ({
+      ...a,
+      // the layer turns pieces by ry about +y (three.js): x' = x cos + z sin, z' = -x sin + z cos
+      x: +(x + a.x * c + a.z * s).toFixed(2),
+      y: +Math.max(0, y + (a.y || 0)).toFixed(2),
+      z: +(z - a.x * s + a.z * c).toFixed(2),
+      ry: +(((((a.ry || 0) + ry) % 360) + 360) % 360).toFixed(1)
+    }));
+  };
   S.cleanBlock = cleanBlock;
   S.BLOCK_TYPES = BLOCK_TYPES;
   S.BLOCK_MATS = BLOCK_MATS;
