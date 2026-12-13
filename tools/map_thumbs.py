@@ -15,8 +15,10 @@ VIEWS = {
     'playground': ([14, 9, 16], [-6, 1.5, -2]),
     'moose':      ([-22, 3.2, 10], [-34, 1.4, 0]),
     'haunt':      ([28, 3.6, 11], [10, 1.2, -1]),
+    'house':      ([64, 10.4, -1.6], [12, 3.2, 25.6]),
     'ship':       ([-52, 17, -34], [4, 9, 2]),
     'murderdome': ([30, 13, 44], [-4, 1, 8]),
+    'mainframe':  ([60, 34, 60], [-6, 16, -10]),   # the plains and the data core from over the canyons (2026-12-13)
     'slackvegan': ([-34, 9, 15], [20, 9, 8]),   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
 }
 EXTRA = {

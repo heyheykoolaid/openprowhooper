@@ -6019,6 +6019,12 @@
         n.ry = (v.ry || 0) + ry;
         n.s = (v.s || 1) * s;
       }
+      if (v.shape === 'wedge') {
+        n.ry = (v.ry || 0) + ry;
+        n.w = v.w * s;
+        n.hgt = v.hgt * s;
+        n.len = v.len * s;
+      }
       if (v.shape === 'arcwall') {
         n.ry = (v.ry || 0) + ry;
         n.r0 = v.r0 * s;
@@ -6311,6 +6317,68 @@
       }
     }
   }
+  // ---- a layout's map settings (the Map Editor, phase 2; bob, 2026-12-13): where the quad starts (`spawn` { x, y, z, yaw° }), more room
+  // (`area` { x0, x1, z0, z1 }: the map's edges stand 25 m beyond it as beyond everything built), the light (`look` { sun, fill: 0..2,
+  // fog 'off' | 'light' | 'thick' }), a description (`meta` { desc }) and the editor's folders (`folders` [{ name, ids, h }]). All optional;
+  // cleanSettings is copied word for word in the relay (test/blocks.js holds the two to the same answers).
+  function cleanSettings(E) {
+    const out = {};
+    if (!E || typeof E !== 'object') return out;
+    const n = (v, lo, hi) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : null),
+      txt = (v, L) =>
+        typeof v === 'string'
+          ? v
+              .replace(/[\u0000-\u0009\u000b-\u001f<>]/g, '')
+              .trim()
+              .slice(0, L)
+          : '';
+    const sp = E.spawn;
+    if (sp && typeof sp === 'object') {
+      const x = n(sp.x, -500, 500),
+        z = n(sp.z, -500, 500);
+      if (x != null && z != null)
+        out.spawn = {
+          x: +x.toFixed(2),
+          y: +(n(sp.y, 0, 100) || 0).toFixed(2),
+          z: +z.toFixed(2),
+          yaw: +(n(sp.yaw, -360, 360) || 0).toFixed(1)
+        };
+    }
+    const ar = E.area;
+    if (ar && typeof ar === 'object') {
+      const x0 = n(ar.x0, -250, 250),
+        x1 = n(ar.x1, -250, 250),
+        z0 = n(ar.z0, -250, 250),
+        z1 = n(ar.z1, -250, 250);
+      if (x0 != null && x1 != null && z0 != null && z1 != null && x1 - x0 >= 10 && z1 - z0 >= 10)
+        out.area = { x0: Math.round(x0), x1: Math.round(x1), z0: Math.round(z0), z1: Math.round(z1) };
+    }
+    const lk = E.look;
+    if (lk && typeof lk === 'object') {
+      const L = {},
+        sun = n(lk.sun, 0, 2),
+        fill = n(lk.fill, 0, 2);
+      if (sun != null && sun !== 1) L.sun = +sun.toFixed(2);
+      if (fill != null && fill !== 1) L.fill = +fill.toFixed(2);
+      if (['off', 'light', 'thick'].includes(lk.fog)) L.fog = lk.fog;
+      if (Object.keys(L).length) out.look = L;
+    }
+    const desc = E.meta && typeof E.meta === 'object' ? txt(E.meta.desc, 300) : '';
+    if (desc) out.meta = { desc };
+    if (Array.isArray(E.folders)) {
+      const F = E.folders
+        .slice(0, 100)
+        .filter(f => f && typeof f === 'object' && Array.isArray(f.ids))
+        .map(f => {
+          const g = { name: txt(f.name, 40) || 'Folder', ids: f.ids.filter(i => typeof i === 'string' && i.length < 80).slice(0, 500) };
+          if (f.h) g.h = 1;
+          return g;
+        });
+      if (F.length) out.folders = F;
+    }
+    return out;
+  }
+  S.cleanSettings = cleanSettings;
   // apply a layer to a freshly built map (before the Surveyor)
   function applyMapEdits(w, E) {
     if (!E || typeof E !== 'object') return w;
@@ -6401,9 +6469,9 @@
         o.vis.push({ shape: 'model', mid: m[1], c: v3(0, 0, 0), ry: 0, s: 1 });
       };
     };
-    if ((Array.isArray(E.added) ? E.added : []).some(a => a && !ASSETS[a.asset] && !/^model:/.test(String(a.asset)))) catalog();
+    if ((Array.isArray(E.added) ? E.added : []).some(a => a && !ASSETS[a.asset] && !/^(model|block):/.test(String(a.asset)))) catalog();
     (Array.isArray(E.added) ? E.added : []).slice(0, 3000).forEach((a, ai) => {
-      const make = ASSETS[a && a.asset] || modelOf(a);
+      const make = ASSETS[a && a.asset] || modelOf(a) || blockOf(a);
       if (!make) {
         applied.lost++;
         return;
@@ -6443,6 +6511,16 @@
         all.push(p);
       }
     w.prims = all;
+    const ST = cleanSettings(E);
+    if (ST.spawn) w.spawn = { pos: v3(ST.spawn.x, ST.spawn.y + 0.03, ST.spawn.z), yaw: (ST.spawn.yaw * Math.PI) / 180 };
+    if (ST.area) {
+      const B = w.bounds || { x: [ST.area.x0, ST.area.x1], z: [ST.area.z0, ST.area.z1] };
+      w.bounds = {
+        x: [Math.min(B.x[0], ST.area.x0), Math.max(B.x[1], ST.area.x1)],
+        z: [Math.min(B.z[0], ST.area.z0), Math.max(B.z[1], ST.area.z1)]
+      };
+    }
+    if (ST.look) w.mapLook = ST.look;
     w.edits = applied;
     return w;
   }
@@ -6533,6 +6611,386 @@
     }
     return CATALOG;
   }
+  // ---- building blocks (the Map Editor, phase 2; bob, 2026-12-13): an added entry whose asset is "block:<type>" carries its own size
+  // `d` [x, y, z] m, tilt `rx` / `rz` degrees, material `mat`, colour `col` ('#rrggbb'), what the detector reads on it (`tag`) and a
+  // `name`. All optional: a block with none of them is the type's default. cleanBlock is copied word for word in the relay
+  // (tools/dropoff-worker.mjs; test/blocks.js holds the two to the same answers).
+  const BLOCK_TYPES = {
+    box: { label: 'Block', d: [2, 1, 2], tags: ['auto', 'ou', 'wall', 'none'], tag: 'auto' },
+    ramp: { label: 'Ramp', d: [2, 0.12, 4], rx: -20, tags: ['auto', 'ou', 'none'], tag: 'auto' },
+    wall: { label: 'Wall', d: [6, 3, 0.2], tags: ['wall', 'ou', 'none'], tag: 'wall' },
+    deck: { label: 'Platform', d: [3, 1.5, 3], tags: ['auto', 'ou', 'none'], tag: 'auto' },
+    cyl: { label: 'Pole / column', d: [0.16, 4, 0.16], tags: ['pole', 'none'], tag: 'pole' },
+    bar: { label: 'Over/under bar', d: [2.6, 1.6, 0.08], tags: ['ou', 'none'], tag: 'ou' },
+    gate: { label: 'Gate', d: [1.4, 1.6, 0.18], tags: ['gap', 'ou', 'none'], tag: 'gap' },
+    ring: { label: 'Round gate', d: [1.6, 1.0, 0.12], tags: ['gap', 'none'], tag: 'gap' },
+    // the shapes (bob, 2026-12-13: "a suite of primitive objects where you can drag the edges/corners to alter the shapes")
+    wedge: { label: 'Wedge', d: [2, 1, 3], tags: ['auto', 'none'], tag: 'auto' },
+    stairs: { label: 'Stairs', d: [1.5, 1.2, 2.4], tags: ['auto', 'none'], tag: 'auto' },
+    arch: { label: 'Arch', d: [3, 2.6, 0.3], tags: ['gap', 'ou', 'none'], tag: 'gap' },
+    tube: { label: 'Tunnel', d: [1.6, 1.4, 3], tags: ['gap', 'ou', 'none'], tag: 'gap' },
+    ball: { label: 'Ball', d: [1.2, 1.2, 1.2], tags: ['auto', 'none'], tag: 'auto', round: 3 },
+    cone: { label: 'Cone', d: [1.2, 1.8, 1.2], tags: ['auto', 'none'], tag: 'auto', round: 2 }
+  };
+  const BLOCK_MATS = {
+    labBlock: 'Plain',
+    concrete: 'Concrete',
+    brick: 'Brick',
+    wood: 'Wood',
+    oldWood: 'Old wood',
+    galv: 'Metal',
+    darkMetal: 'Dark metal',
+    rust: 'Rust',
+    chrome: 'Chrome',
+    paintRed: 'Red paint',
+    paintBlue: 'Blue paint',
+    paintGreen: 'Green paint',
+    paintOrange: 'Orange paint',
+    plasticYellow: 'Yellow plastic',
+    rubberBlack: 'Rubber',
+    asphalt: 'Asphalt'
+  };
+  const BLOCK_TAGS = {
+    auto: 'As the game sees it',
+    ou: 'Over / under',
+    gap: 'Gap (fly through)',
+    pole: 'Pole',
+    wall: 'Wall',
+    none: 'Nothing (scenery)'
+  };
+  function cleanBlock(a) {
+    const m = a && typeof a.asset === 'string' && /^block:([a-z]{2,8})$/.exec(a.asset),
+      T = m && Object.prototype.hasOwnProperty.call(BLOCK_TYPES, m[1]) && BLOCK_TYPES[m[1]];
+    if (!T) return null;
+    const n = (v, d, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d),
+      out = {},
+      D = Array.isArray(a.d) && a.d.length === 3 ? a.d : T.d;
+    out.d = D.map((v, i) => +n(v, T.d[i], 0.02, 60).toFixed(3));
+    const rx = n(a.rx, T.rx || 0, -89, 89),
+      rz = n(a.rz, 0, -89, 89);
+    if (rx) out.rx = +rx.toFixed(2);
+    if (rz) out.rz = +rz.toFixed(2);
+    if (typeof a.mat === 'string' && Object.prototype.hasOwnProperty.call(BLOCK_MATS, a.mat)) out.mat = a.mat;
+    if (typeof a.col === 'string' && /^#[0-9a-f]{6}$/i.test(a.col)) out.col = a.col.toLowerCase();
+    if (typeof a.tag === 'string' && T.tags.includes(a.tag)) out.tag = a.tag;
+    const nm =
+      typeof a.name === 'string'
+        ? a.name
+            .replace(/[\u0000-\u001f<>]/g, '')
+            .trim()
+            .slice(0, 40)
+        : '';
+    if (nm) out.name = nm;
+    return out;
+  }
+  // the maker of one block, at the origin (applyMapEdits sets it in place like any asset)
+  function blockOf(a) {
+    const B = cleanBlock(a);
+    if (!B) return null;
+    const type = a.asset.slice(6),
+      T = BLOCK_TYPES[type],
+      [dx, dy, dz] = B.d,
+      rx = ((B.rx || 0) * Math.PI) / 180,
+      rz = ((B.rz || 0) * Math.PI) / 180,
+      tag = B.tag || T.tag,
+      name = B.name || T.label,
+      mat =
+        B.mat ||
+        (type === 'bar' || type === 'cyl'
+          ? 'galv'
+          : type === 'gate' || type === 'ring' || type === 'arch'
+            ? 'paintBlue'
+            : type === 'ball'
+              ? 'plasticYellow'
+              : type === 'cone'
+                ? 'paintOrange'
+                : 'labBlock'),
+      vo = B.col ? { col: B.col } : {},
+      none = tag === 'none';
+    return K =>
+      K.together(() => {
+        const { O, box, pipe, ball } = K,
+          kind = tag === 'wall' ? 'wall' : tag === 'pole' ? 'pole' : tag === 'ou' ? 'overunder' : 'block',
+          o = O(name, kind, { block: type });
+        const ou = (c, hx, hz, lo, hi) => {
+          const along = hx >= hz;
+          o.obstacle = {
+            a: v3(c.x - (along ? hx : 0), 0, c.z - (along ? 0 : hz)),
+            b: v3(c.x + (along ? hx : 0), 0, c.z + (along ? 0 : hz)),
+            under: lo,
+            over: hi
+          };
+        };
+        if (type === 'box' || type === 'wall' || type === 'ramp') {
+          const lift = -makeBox(v3(0, 0, 0), v3(dx / 2, dy / 2, dz / 2), 0, rx, rz).aabb.min.y, // a tilted block stands on the ground
+            b = box(o, v3(0, lift, 0), v3(dx / 2, dy / 2, dz / 2), mat, 0, rx, rz, { noSurvey: none || tag === 'ou', ...vo });
+          if (tag === 'ou') ou(v3(0, 0, 0), dx / 2, dz / 2, b.aabb.min.y, b.aabb.max.y);
+          if (tag === 'wall') o.wallNormal = dx >= dz ? v3(0, 0, 1) : v3(1, 0, 0);
+        } else if (type === 'deck') {
+          const t = Math.min(0.12, dy / 2),
+            b = box(o, v3(0, dy - t, 0), v3(dx / 2, t, dz / 2), mat, 0, rx, rz, { noSurvey: none || tag === 'ou', ...vo }),
+            lx = Math.max(0, dx / 2 - 0.08),
+            lz = Math.max(0, dz / 2 - 0.08);
+          if (dy - 2 * t > 0.05)
+            for (const sx of [-1, 1])
+              for (const sz of [-1, 1])
+                box(o, v3(sx * lx, (dy - 2 * t) / 2, sz * lz), v3(0.05, (dy - 2 * t) / 2, 0.05), 'darkMetal', 0, 0, 0, { noSurvey: true });
+          if (tag === 'ou') ou(v3(0, 0, 0), dx / 2, dz / 2, b.aabb.min.y, b.aabb.max.y);
+        } else if (type === 'cyl') {
+          const r = Math.max(0.01, Math.min(dx, dz) / 2),
+            top = v3(dy * Math.sin(rz) * -1, dy * Math.cos(rx) * Math.cos(rz), dy * Math.sin(rx));
+          pipe(o, v3(0, 0, 0), top, r, mat, { noSurvey: none, ...vo });
+        } else if (type === 'bar') {
+          const r = Math.max(0.01, dz / 2),
+            L = dx / 2;
+          pipe(o, v3(-L, dy, 0), v3(L, dy, 0), r, mat, { noSurvey: none, ...vo });
+          for (const x of [-L, L]) pipe(o, v3(x, 0, 0), v3(x, dy, 0), Math.max(0.02, r * 0.9), mat, { noSurvey: true, ...vo });
+          if (tag === 'ou') ou(v3(0, 0, 0), L, 0, dy - r, dy + r);
+        } else if (type === 'gate') {
+          const t = Math.max(0.02, dz / 2),
+            W = dx / 2,
+            H = dy;
+          for (const s of [-1, 1]) box(o, v3(s * (W + t), H / 2, 0), v3(t, H / 2, t), mat, 0, 0, 0, { noSurvey: true, ...vo });
+          box(o, v3(0, H + t, 0), v3(W + 2 * t, t, t), mat, 0, 0, 0, { noSurvey: true, ...vo });
+          if (tag === 'ou' || tag === 'gap') ou(v3(0, 0, 0), W, 0, H, H + 2 * t);
+          if (tag === 'gap') O(name + ' opening', 'gap', { gap: { c: v3(0, H / 2, 0), n: v3(0, 0, 1), hu: W, hv: H / 2, u: v3(1, 0, 0) } });
+        } else if (type === 'ring') {
+          // a round gate standing on its edge: dx across the opening, dy the height of its centre, dz the tube's thickness
+          const R = dx / 2,
+            t = Math.max(0.02, dz / 2),
+            N = 16;
+          for (let i = 0; i < N; i++) {
+            const a0 = (i / N) * Math.PI * 2,
+              a1 = ((i + 1) / N) * Math.PI * 2;
+            pipe(
+              o,
+              v3(Math.cos(a0) * (R + t), dy + Math.sin(a0) * (R + t), 0),
+              v3(Math.cos(a1) * (R + t), dy + Math.sin(a1) * (R + t), 0),
+              t,
+              mat,
+              {
+                noSurvey: true,
+                ...vo
+              }
+            );
+          }
+          if (dy - R - t > 0.05) pipe(o, v3(0, 0, 0), v3(0, dy - R - 2 * t, 0), t, mat, { noSurvey: true, ...vo });
+          if (tag === 'gap')
+            O(name + ' opening', 'gap', { gap: { c: v3(0, dy, 0), n: v3(0, 0, 1), hu: R, hv: R, u: v3(1, 0, 0), round: true } });
+        } else if (type === 'wedge') {
+          // a solid slope rising toward +z: drawn as a triangular prism, solid as a thin slab on the slope and steps under it
+          const L = Math.hypot(dy, dz),
+            t = Math.min(0.05, dy / 4, dz / 4),
+            a = Math.atan2(dy, dz),
+            N = Math.max(2, Math.min(24, Math.ceil(dz / 0.25)));
+          o.vis.push({ shape: 'wedge', c: v3(0, 0, 0), w: dx, hgt: dy, len: dz, ry: 0, mat, ...vo });
+          box(o, v3(0, dy / 2 - (t * dz) / L, (t * dy) / L), v3(dx / 2, t, L / 2), mat, 0, -a, 0, { noDraw: true, noSurvey: none });
+          for (let i = 0; i < N; i++) {
+            const h = (dy * i) / N;
+            if (h > 0.02)
+              box(o, v3(0, h / 2, -dz / 2 + (dz * (i + 0.5)) / N), v3(dx / 2, h / 2, dz / 2 / N), mat, 0, 0, 0, {
+                noDraw: true,
+                noSurvey: true
+              });
+          }
+        } else if (type === 'stairs') {
+          // steps rising toward +z, each from the ground up
+          const N = Math.max(2, Math.min(40, Math.round(dy / 0.18)));
+          for (let i = 0; i < N; i++)
+            box(
+              o,
+              v3(0, (dy * (i + 1)) / N / 2, -dz / 2 + (dz * (i + 0.5)) / N),
+              v3(dx / 2, (dy * (i + 1)) / N / 2, dz / 2 / N),
+              mat,
+              0,
+              0,
+              0,
+              {
+                noSurvey: none,
+                ...vo
+              }
+            );
+        } else if (type === 'arch') {
+          // an arch standing across x: dx across the opening, dy the top of the opening, dz the tube's thickness; legs up to where
+          // the curve springs (an elliptical top when it is lower than it is wide)
+          const W = dx / 2,
+            t = Math.max(0.03, dz / 2),
+            rv = Math.min(W, dy),
+            sp = Math.max(0, dy - rv),
+            N = 12,
+            P = k => {
+              const th = (k / N) * Math.PI;
+              return v3(Math.cos(th) * (W + t), Math.max(t, sp + Math.sin(th) * (rv + t)), 0); // its feet rest on the ground
+            };
+          for (let k = 0; k < N; k++) pipe(o, P(k), P(k + 1), t, mat, { noSurvey: true, ...vo });
+          if (sp > t) for (const s of [-1, 1]) pipe(o, v3(s * (W + t), t, 0), v3(s * (W + t), sp, 0), t, mat, { noSurvey: true, ...vo });
+          if (tag === 'ou' || tag === 'gap') ou(v3(0, 0, 0), W, 0, dy, dy + 2 * t);
+          const top = sp + rv * 0.6;
+          if (tag === 'gap' && W > 0.12 && top > 0.12)
+            O(name + ' opening', 'gap', {
+              gap: { c: v3(0, top / 2, 0), n: v3(0, 0, 1), hu: W * 0.8 - 0.05, hv: top / 2 - 0.03, u: v3(1, 0, 0) }
+            });
+        } else if (type === 'tube') {
+          // a square tunnel along z: dx and dy the opening, dz its length; two walls and a roof
+          const W = dx / 2,
+            H = dy,
+            t = 0.08,
+            so = { noSurvey: true, ...vo };
+          for (const s of [-1, 1]) box(o, v3(s * (W + t), (H + 2 * t) / 2, 0), v3(t, (H + 2 * t) / 2, dz / 2), mat, 0, 0, 0, so);
+          box(o, v3(0, H + t, 0), v3(W, t, dz / 2), mat, 0, 0, 0, so);
+          if (tag === 'ou' || tag === 'gap') ou(v3(0, 0, 0), W, 0, H, H + 2 * t);
+          if (tag === 'gap' && W > 0.08 && H > 0.12)
+            O(name + ' opening', 'gap', { gap: { c: v3(0, H / 2, 0), n: v3(0, 0, 1), hu: W - 0.05, hv: H / 2 - 0.05, u: v3(1, 0, 0) } });
+        } else if (type === 'ball') {
+          const r = Math.max(0.05, Math.min(dx, dy, dz) / 2);
+          ball(o, v3(0, r, 0), r, mat, vo);
+        } else if (type === 'cone') {
+          const R = Math.max(0.05, Math.min(dx, dz) / 2);
+          pipe(o, v3(0, 0, 0), v3(0, dy, 0), R, mat, { noCollide: true, cone: true, ...vo });
+          K.coneSolid(o, v3(0, 0, 0), v3(0, dy, 0), R, 0.95, Math.max(2, Math.min(8, Math.round(dy / 0.5))));
+        }
+      });
+  }
+  // ---- the Map Editor's building tools (phase 4, bob 2026-12-13): pure, so Node can test them
+  // Face and edge snapping: a box being moved ([x0, y0, z0, x1, y1, z1]) is pulled up to `thr` along each axis so a face touches
+  // a neighbour's face (side by side, stacked) or lines up flush with it (same edge). Neighbours are boxes { b, name }; only one
+  // within `thr` of the moved box on the other two axes counts. Axes are snapped in the order given, each on the box as it stands.
+  S.snapBox = (box, others, thr, axes = [0, 2, 1]) => {
+    const b = box.slice(),
+      d = [0, 0, 0],
+      hit = [null, null, null];
+    for (const a of axes) {
+      let best = null;
+      for (const o of others) {
+        const B = o.b;
+        let near = true;
+        for (let k = 0; k < 3 && near; k++) if (k !== a && !(b[k] - thr < B[k + 3] && b[k + 3] + thr > B[k])) near = false;
+        if (!near) continue;
+        for (const off of [B[a + 3] - b[a], B[a] - b[a + 3], B[a] - b[a], B[a + 3] - b[a + 3]])
+          if (Math.abs(off) <= thr && (!best || Math.abs(off) < Math.abs(best.off) - 1e-9)) best = { off, name: o.name };
+      }
+      if (best) {
+        d[a] = +best.off.toFixed(4);
+        b[a] += best.off;
+        b[a + 3] += best.off;
+        hit[a] = best.name;
+      }
+    }
+    return { d, hit, box: b };
+  };
+  // "My assets": a picked set of pieces saved once and placed again on any map. Items are layer entries (an asset name, a block or
+  // a model) relative to the set's pivot on the ground; placing turns them about it by ry degrees.
+  S.assetPack = (items, pv) =>
+    items.map(a => ({ ...a, x: +(a.x - pv.x).toFixed(3), y: +((a.y || 0) - (pv.y || 0)).toFixed(3), z: +(a.z - pv.z).toFixed(3) }));
+  S.assetPlace = (items, x, y, z, ry = 0) => {
+    const r = (ry * Math.PI) / 180,
+      c = Math.cos(r),
+      s = Math.sin(r);
+    return items.map(a => ({
+      ...a,
+      // the layer turns pieces by ry about +y (three.js): x' = x cos + z sin, z' = -x sin + z cos
+      x: +(x + a.x * c + a.z * s).toFixed(2),
+      y: +Math.max(0, y + (a.y || 0)).toFixed(2),
+      z: +(z - a.x * s + a.z * c).toFixed(2),
+      ry: +(((((a.ry || 0) + ry) % 360) + 360) % 360).toFixed(1)
+    }));
+  };
+  // ---- shaping blocks by their edges and corners (bob, 2026-12-13): pure, so Node can test them. A block's outer extent in its own
+  // frame (half across x, half along z, its top), the handles on it, and the block after one handle is dragged.
+  S.blockExt = (type, d) => {
+    const [dx, dy, dz] = d,
+      T = BLOCK_TYPES[type] || {};
+    if (T.round === 3) {
+      const r = Math.min(dx, dy, dz) / 2;
+      return { x: r, z: r, top: 2 * r };
+    }
+    if (T.round === 2 || type === 'cyl') {
+      const r = Math.min(dx, dz) / 2;
+      return { x: r, z: r, top: dy };
+    }
+    const x = { gate: dx / 2 + dz, ring: dx / 2 + dz, arch: dx / 2 + dz, tube: dx / 2 + 0.16, bar: dx / 2 + dz / 2 }[type],
+      z = { gate: dz / 2, ring: dz / 2, bar: dz / 2, arch: dz / 2 }[type],
+      top = { gate: dy + dz, bar: dy + dz / 2, ring: dy + dx / 2 + dz, arch: dy + dz, tube: dy + 0.16 }[type];
+    return { x: x != null ? x : dx / 2, z: z != null ? z : dz / 2, top: top != null ? top : dy };
+  };
+  // the handles: four sides at half height, the top, and four top corners; axes it changes (0 x, 1 height, 2 z) and which way out
+  S.blockHandles = a => {
+    const B = cleanBlock(a);
+    if (!B) return [];
+    const E = S.blockExt(a.asset.slice(6), B.d),
+      s = a.s || 1,
+      r = ((a.ry || 0) * Math.PI) / 180,
+      c = Math.cos(r),
+      sn = Math.sin(r),
+      W = (lx, ly, lz) => [a.x + (lx * c + lz * sn) * s, (a.y || 0) + ly * s, a.z + (-lx * sn + lz * c) * s],
+      hs = [];
+    for (const sx of [-1, 1]) hs.push({ id: sx > 0 ? 'x+' : 'x-', ax: [0], sg: [sx, 0, 0], p: W(sx * E.x, E.top / 2, 0) });
+    for (const sz of [-1, 1]) hs.push({ id: sz > 0 ? 'z+' : 'z-', ax: [2], sg: [0, 0, sz], p: W(0, E.top / 2, sz * E.z) });
+    hs.push({ id: 'y+', ax: [1], sg: [0, 1, 0], p: W(0, E.top, 0) });
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        hs.push({
+          id: 'c' + (sx > 0 ? '+' : '-') + (sz > 0 ? '+' : '-'),
+          ax: [0, 2],
+          sg: [sx, 0, sz],
+          corner: true,
+          p: W(sx * E.x, E.top, sz * E.z)
+        });
+    return hs;
+  };
+  // the block a0 with handle h dragged to the world point p: the opposite side stays where it is. st: a grid step to round the new
+  // size to (0 = centimetres). Round shapes keep their roundness (a ball all three sizes, a pole or cone both across).
+  S.blockResize = (a0, h, p, st = 0) => {
+    const B = cleanBlock(a0);
+    if (!B) return a0;
+    const type = a0.asset.slice(6),
+      T = BLOCK_TYPES[type],
+      E = S.blockExt(type, B.d),
+      s = a0.s || 1,
+      r = ((a0.ry || 0) * Math.PI) / 180,
+      c = Math.cos(r),
+      sn = Math.sin(r),
+      wx = (p[0] - a0.x) / s,
+      wz = (p[2] - a0.z) / s,
+      loc = [wx * c - wz * sn, (p[1] - (a0.y || 0)) / s, wx * sn + wz * c],
+      ext = [E.x, E.top, E.z],
+      d = B.d.slice(),
+      sh = [0, 0];
+    const rd = v => {
+      const q = st ? Math.round(v / st) * st : v;
+      return +Math.max(0.05, Math.min(60, q)).toFixed(3);
+    };
+    for (const k of T.round ? h.ax.slice(0, 1) : h.ax) {
+      const sg = h.sg[k],
+        // how far the dragged side is from where it was (the far side stays: its outer size grows by that much)
+        grow = k === 1 ? loc[1] - ext[1] : (loc[k] + sg * ext[k]) * sg - 2 * ext[k],
+        base = T.round === 3 ? Math.min(...d) : T.round === 2 && k !== 1 ? Math.min(d[0], d[2]) : d[k],
+        nd = rd(base + grow),
+        dd = nd - base;
+      if (T.round === 3) d[0] = d[1] = d[2] = nd;
+      else if (T.round === 2 && k !== 1) d[0] = d[2] = nd;
+      else d[k] = nd;
+      if (k !== 1) sh[k === 0 ? 0 : 1] += (sg * dd) / 2; // the middle moves half as far as the dragged side
+    }
+    const out = { ...a0, d };
+    const lx = sh[0],
+      lz = sh[1];
+    out.x = +(a0.x + (lx * c + lz * sn) * s).toFixed(3);
+    out.z = +(a0.z + (-lx * sn + lz * c) * s).toFixed(3);
+    Object.assign(out, cleanBlock(out));
+    return out;
+  };
+  S.cleanBlock = cleanBlock;
+  S.BLOCK_TYPES = BLOCK_TYPES;
+  S.BLOCK_MATS = BLOCK_MATS;
+  S.BLOCK_TAGS = BLOCK_TAGS;
+  S.blockObjs = a => {
+    const make = blockOf(a);
+    if (!make) return [];
+    const w = { objs: [] };
+    make(kit(w));
+    return w.objs;
+  };
   S.mapPieces = mapPieces;
   S.applyMapEdits = applyMapEdits;
   Object.defineProperty(S, 'ASSETS', {
@@ -6548,6 +7006,7 @@
   };
   // one library asset built on its own at the origin (the Map Editor draws its thumbnail from it)
   S.assetObjs = name => {
+    if (/^block:/.test(name)) return S.blockObjs({ asset: name });
     catalog();
     const make = ASSETS[name];
     if (!make) return [];
@@ -9991,6 +10450,786 @@
       bounds: { x: [-X, X], z: [-Z, Z] }
     });
   }
+  // =============================================================== Mainframe: The Machine (bob, 2026-12-13, his long brief)
+  // An original map: the whoop flies INSIDE a giant working computer. One chassis (x east, z south, metres), its floor y 0 and its lid
+  // y LID, holds eight regions joined by the motherboard and by ducts, bus bars, trays and fibre arches: A the Motherboard Plains (the
+  // hub, a board raised on standoffs with a crawlspace under it), B the Processor Core (socket, package, a tower cooler with heat pipes
+  // and fins to fly between), C the Memory Forest (rows of DIMMs), D the Cooling Complex (a radiator, wall fans behind guards, one fan
+  // stopped for maintenance), E the Server Rack Canyons, F the Power Distribution Grid (the PSU, bus bars, a capacitor bank, cable
+  // loops), G the Fibre-Optic Network (a junction tower and glowing arches) and H the Data Core (the tall glowing heart in the middle).
+  // Nothing moves in the physics: what turns (fans, the core's rings, pulses, lights) is drawn only, by worldview.js (machineTick), and
+  // every turning thing is either behind a solid guard or round about its own axis, so its collider never changes.
+  function buildMainframe() {
+    const K = kit(),
+      { O, box, pipe, ball } = K,
+      zones = [];
+    const NS = { noSurvey: true };
+    const LID = 64, // the chassis lid
+      CX0 = -110,
+      CX1 = 110,
+      CZ0 = -90,
+      CZ1 = 90,
+      BT = 3, // the board's top
+      BB = 2.2, // its underside: the crawlspace is 0..2.2 m
+      BX0 = -78,
+      BX1 = 58,
+      BZ0 = -66,
+      BZ1 = 46,
+      CORE = v3(0, 0, -8); // the data core's axis
+    const B = (o, x0, x1, y0, y1, z0, z1, mat, opts = {}) =>
+      box(o, v3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), v3((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2), mat, 0, 0, 0, opts);
+    const Bc = (o, cx, cy, cz, hx, hy, hz, mat, ry = 0, rx = 0, rz = 0, opts = {}) =>
+      box(o, v3(cx, cy, cz), v3(hx, hy, hz), mat, ry, rx, rz, opts);
+    // a standing cylinder: drawn round, solid as a capsule kept inside it (leaf unless it is a pole)
+    const Cyl = (o, x, z, y0, y1, r, mat, opts = {}) => {
+      const rr = Math.min(r, (y1 - y0) / 2);
+      if (!opts.noCollide) {
+        const c = makeCapsule(v3(x, y0 + rr, z), v3(x, Math.max(y0 + rr, y1 - rr), z), rr);
+        c.leaf = !opts.pole;
+        o.prims.push(c);
+        if (opts.fill && y1 - y0 > 2 * rr) {
+          // a fat short drum: a box inside the round as well, so its flat top is flat
+          const b = makeBox(v3(x, (y0 + y1) / 2, z), v3(r * 0.7, (y1 - y0) / 2, r * 0.7));
+          b.leaf = true;
+          o.prims.push(b);
+        }
+      }
+      o.vis.push({ shape: 'pipe', a: v3(x, y0, z), b: v3(x, y1, z), r, mat, glow: opts.glow });
+    };
+    const GAP = (name, c, n, hu, hv, u) => O(name, 'gap', { gap: { c, n, hu, hv, u } });
+    const X = v3(1, 0, 0),
+      Y = v3(0, 1, 0),
+      Z = v3(0, 0, 1);
+    const lamp = (name, at, col, pw, rg) => O(name, 'deco', { light: at, lightColor: col, lightPower: pw, lightRange: rg });
+    const glowBox = (o, x0, x1, y0, y1, z0, z1, mat) => B(o, x0, x1, y0, y1, z0, z1, mat, { noCollide: true, glow: true });
+    const fans = []; // drawn turning by worldview.js: { c, n (axis), r, blades, rpm, stopped }
+    const rings = []; // the core's turning rings: { c, r, tube, speed }
+    let seed = 7177;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+    // ---------------------------------------------------------------- the chassis: floor, four walls, the lid
+    {
+      const wallX = (name, x, n, holes) => {
+        const w = O(name, 'wall', { wallNormal: n, tall: LID });
+        let z = CZ0;
+        for (const h of holes || []) {
+          B(w, x - 0.6, x + 0.6, 0, LID, z, h.z0, 'mfChassis', NS);
+          B(w, x - 0.6, x + 0.6, 0, h.y0, h.z0, h.z1, 'mfChassis', NS);
+          B(w, x - 0.6, x + 0.6, h.y1, LID, h.z0, h.z1, 'mfChassis', NS);
+          z = h.z1;
+        }
+        B(w, x - 0.6, x + 0.6, 0, LID, z, CZ1, 'mfChassis', NS);
+      };
+      wallX('West Chassis Wall', CX0, X);
+      // the east wall carries the three cooling fans (square openings, the round fans drawn in them) and the maintenance hatch
+      wallX('East Chassis Wall', CX1, v3(-1, 0, 0), [
+        { z0: -62, z1: -54, y0: 2, y1: 8 }, // the hatch back from the maintenance tunnel
+        { z0: -46, z1: -24, y0: 9, y1: 31 },
+        { z0: -11, z1: 11, y0: 9, y1: 31 },
+        { z0: 24, z1: 46, y0: 9, y1: 31 }
+      ]);
+      const n1 = O('North Chassis Wall', 'wall', { wallNormal: Z, tall: LID });
+      B(n1, CX0, CX1, 0, LID, CZ0 - 0.6, CZ0 + 0.6, 'mfChassis', NS);
+      const s1 = O('South Chassis Wall', 'wall', { wallNormal: v3(0, 0, -1), tall: LID });
+      B(s1, CX0, CX1, 0, LID, CZ1 - 0.6, CZ1 + 0.6, 'mfChassis', NS);
+      const lid = O('Chassis Lid', 'deco');
+      B(lid, CX0, CX1 + 10, LID, LID + 1.2, CZ0, CZ1, 'mfLid', { noSurvey: true, noShadow: true });
+      // the lid's ribs and its light panels (the "sky" of the machine)
+      for (let x = -100; x <= 100; x += 20)
+        B(lid, x - 0.5, x + 0.5, LID - 1.2, LID, CZ0, CZ1, 'mfChassisDark', { noCollide: true, noShadow: true });
+      for (let x = -90; x <= 90; x += 40)
+        for (let z = -70; z <= 70; z += 35) glowBox(lid, x - 5, x + 5, LID - 0.1, LID, z - 1.2, z + 1.2, 'mfPanelLight');
+    }
+
+    // ---------------------------------------------------------------- A: the motherboard, raised on standoffs
+    // tiled round its holes (vias down into the crawlspace)
+    const holes = [
+      { x0: -6, x1: 2, z0: 22, z1: 30, name: 'Via Shaft South' },
+      { x0: -62, x1: -54, z0: -10, z1: -2, name: 'Via Shaft West' },
+      { x0: -46, x1: -38, z0: -66, z1: -58, name: 'Behind the Cooler' },
+      { x0: 42, x1: 50, z0: -10, z1: -2, name: 'Via Shaft East' },
+      { x0: -46, x1: -38, z0: 30, z1: 38, name: 'Via Shaft Power' }
+    ];
+    {
+      const pb = O('Motherboard', 'deco');
+      const CS = 8;
+      for (let z = BZ0; z < BZ1; z += CS) {
+        let run = null;
+        for (let x = BX0; x <= BX1; x += CS) {
+          const hole = x < BX1 && holes.some(h => x >= h.x0 && x < h.x1 && z >= h.z0 && z < h.z1);
+          if (x < BX1 && !hole) {
+            if (run == null) run = x;
+          } else if (run != null) {
+            B(pb, run, x, BB, BT, z, z + CS, 'mfPcb', NS);
+            run = null;
+          }
+        }
+      }
+      // the board's edge trim (gold plated) and the hole rims
+      for (const h of holes) {
+        const r = O(h.name + ' Rim', 'deco');
+        for (const [x0, x1, z0, z1] of [
+          [h.x0, h.x1, h.z0, h.z0 + 0.4],
+          [h.x0, h.x1, h.z1 - 0.4, h.z1],
+          [h.x0, h.x0 + 0.4, h.z0, h.z1],
+          [h.x1 - 0.4, h.x1, h.z0, h.z1]
+        ])
+          B(r, x0, x1, BT, BT + 0.06, z0, z1, 'mfGold', { noCollide: true, decal: 1 });
+        GAP(
+          'Down the ' + h.name,
+          v3((h.x0 + h.x1) / 2, BB + 0.4, (h.z0 + h.z1) / 2),
+          Y,
+          (h.x1 - h.x0) / 2 - 0.2,
+          (h.z1 - h.z0) / 2 - 0.2,
+          X
+        );
+      }
+      // standoffs (brass), every 16 m: poles in the crawlspace
+      for (let x = BX0 + 8; x < BX1; x += 16)
+        for (let z = BZ0 + 8; z < BZ1; z += 16) {
+          if (holes.some(h => x > h.x0 - 1 && x < h.x1 + 1 && z > h.z0 - 1 && z < h.z1 + 1)) continue;
+          const s = O('Standoff', 'pole');
+          pipe(s, v3(x, 0, z), v3(x, BB, z), 0.55, 'mfBrass');
+          Cyl(s, x, z, BT, BT + 0.25, 0.9, 'mfSolder', { noCollide: true });
+        }
+      // the crawlspace's own lights
+      lamp('Crawlspace Light', v3(-30, 1.2, 0), 0x46e0ff, 10, 26);
+      lamp('Crawlspace Light', v3(30, 1.2, 10), 0x46e0ff, 10, 26);
+    }
+    // traces: raised copper strips with a glowing data line on top (gPulseX / gPulseZ scroll in machineTick)
+    const trace = (x0, z0, x1, z1, w = 1.2) => {
+      const o = O('Circuit Trace', 'deco');
+      if (z0 === z1) {
+        B(o, Math.min(x0, x1), Math.max(x0, x1), BT, BT + 0.22, z0 - w / 2, z0 + w / 2, 'mfCopper', NS);
+        glowBox(o, Math.min(x0, x1), Math.max(x0, x1), BT + 0.22, BT + 0.25, z0 - w * 0.15, z0 + w * 0.15, 'mfPulseX');
+      } else {
+        B(o, x0 - w / 2, x0 + w / 2, BT, BT + 0.22, Math.min(z0, z1), Math.max(z0, z1), 'mfCopper', NS);
+        glowBox(o, x0 - w * 0.15, x0 + w * 0.15, BT + 0.22, BT + 0.25, Math.min(z0, z1), Math.max(z0, z1), 'mfPulseZ');
+      }
+    };
+    // a bus of traces from the core out to each region
+    for (const dz of [-3, 0, 3]) trace(-26, -8 + dz, -74, -8 + dz);
+    for (const dx of [-3, 0, 3]) trace(dx + 10, 14, dx + 10, 44);
+    for (const dz of [-2, 2]) trace(22, -12 + dz, 56, -12 + dz);
+    for (const dx of [-2, 2]) trace(-14 + dx, -26, -14 + dx, -50);
+    trace(-30, 18, -70, 18);
+    trace(-70, 18, -70, 40);
+    // two elevated trace highways on pillars: over/unders
+    const highway = (name, x0, z0, x1, z1, y) => {
+      const o = O(name, 'overunder');
+      const L = Math.hypot(x1 - x0, z1 - z0),
+        ux = (x1 - x0) / L,
+        uz = (z1 - z0) / L,
+        ry = Math.atan2(-uz, ux);
+      Bc(o, (x0 + x1) / 2, y, (z0 + z1) / 2, L / 2, 0.3, 1.4, 'mfPcbDark', ry);
+      Bc(o, (x0 + x1) / 2, y + 0.33, (z0 + z1) / 2, L / 2, 0.03, 0.35, 'mfPulseX', ry, 0, 0, { noCollide: true, glow: true });
+      for (let s = 4; s < L - 2; s += 12) {
+        const px = x0 + ux * s,
+          pz = z0 + uz * s;
+        Cyl(o, px, pz, BT, y - 0.3, 0.45, 'mfSolder');
+      }
+      o.obstacle = { a: v3(x0 - uz * 1.4, 0, z0 + ux * 1.4), b: v3(x0 + uz * 1.4, 0, z0 - ux * 1.4), under: y - 0.3, over: y + 0.3 };
+      // the over/under line runs across the highway at its middle
+      const mx = (x0 + x1) / 2,
+        mz = (z0 + z1) / 2;
+      o.obstacle = { a: v3(mx - uz * 1.4, 0, mz + ux * 1.4), b: v3(mx + uz * 1.4, 0, mz - ux * 1.4), under: y - 0.3, over: y + 0.3 };
+    };
+    highway('Trace Highway North', -20, -30, 20, -30, 9);
+    highway('Trace Highway South', -30, 12, 30, 12, 7.5);
+    // capacitors: clusters of cans with a cross on top
+    const cap = (x, z, r, h, mat) => {
+      const o = O('Capacitor', 'deco');
+      Cyl(o, x, z, BT, BT + h, r, mat, { fill: true });
+      B(o, x - r * 0.9, x + r * 0.9, BT + h, BT + h + 0.04, z - 0.08, z + 0.08, 'mfSolder', { noCollide: true });
+      B(o, x - 0.08, x + 0.08, BT + h, BT + h + 0.04, z - r * 0.9, z + r * 0.9, 'mfSolder', { noCollide: true });
+    };
+    for (const [x, z] of [
+      [-26, 24],
+      [-22, 30],
+      [-18, 24],
+      [-30, 32],
+      [16, 26],
+      [22, 30],
+      [26, 24],
+      [-30, -22],
+      [-24, -26],
+      [20, -26],
+      [26, -30],
+      [-60, 4],
+      [-66, 10],
+      [36, 6],
+      [40, 14]
+    ])
+      cap(x, z, 1.4 + rnd() * 0.8, 4 + rnd() * 3.5, rnd() < 0.5 ? 'mfCapBlue' : 'mfCapBlack');
+    // ICs on their leads: a low gap under every one (the Surveyor finds it)
+    const ic = (x, z, w, d, name) => {
+      const o = O(name, 'deco');
+      B(o, x - w, x + w, BT + 1.0, BT + 2.2, z - d, z + d, 'mfChip');
+      for (let i = -w + 0.8; i < w - 0.4; i += 1.6)
+        for (const s of [-1, 1])
+          B(o, x + i - 0.2, x + i + 0.2, BT, BT + 1.1, z + s * (d + 0.15) - 0.15, z + s * (d + 0.15) + 0.15, 'mfSolder', NS);
+      glowBox(o, x - w + 0.6, x - w + 1.0, BT + 2.2, BT + 2.24, z - d + 0.6, z - d + 1.0, 'mfLedAmber');
+    };
+    ic(-10, 32, 4, 3, 'Chipset');
+    ic(30, -2, 3, 2.5, 'Controller Chip');
+    ic(-40, 6, 3.5, 3, 'BIOS Chip');
+    ic(8, -38, 3, 3, 'Clock Chip');
+    // the chipset's heatsink: a block of fins
+    {
+      const o = O('Chipset Heatsink', 'deco');
+      for (let x = -13.5; x <= -6.5; x += 1.4) B(o, x - 0.12, x + 0.12, BT + 2.2, BT + 5.2, 29.5, 34.5, 'mfAlu', NS);
+    }
+    // the GPU: an expansion card standing on edge, south of the plains, lifted clear of the board either side of its slot
+    {
+      const o = O('Graphics Card', 'wall', { wallNormal: v3(0, 0, -1), tall: 20 });
+      B(o, -46, 14, 5.2, 20, 38, 39.2, 'mfPcbDark', NS); // the card
+      B(o, -46, 14, 5.2, 20, 39.2, 42.4, 'mfShroud', NS); // its shroud, facing south
+      B(o, -22, -8, BT, 5.2, 37.6, 39.6, 'mfBlack', NS); // the slot, only under the middle: gaps either side
+      glowBox(o, -46, 14, 19.4, 19.6, 42.4, 42.5, 'mfStripCyan');
+      B(o, 14, 15, 3, 22, 36.5, 43, 'mfSteel', NS); // the bracket
+      for (const fx of [-34, -2]) fans.push({ c: v3(fx, 12.6, 42.5), n: Z, r: 6.4, blades: 9, rpm: 60 });
+      for (const fx of [-34, -2]) {
+        // the guard over each fan: solid, see-through bars drawn
+        const g = makeBox(v3(fx, 12.6, 42.7), v3(6.8, 6.8, 0.1));
+        g.leaf = true;
+        o.prims.push(g);
+      }
+      GAP('Under the Graphics Card West', v3(-34, 4.1, 39), Z, 11.8, 1.0, X);
+      GAP('Under the Graphics Card East', v3(3, 4.2, 39), Z, 10.3, 0.85, X);
+    }
+    // the 24-pin power connector on the west edge
+    {
+      const o = O('Power Connector', 'deco');
+      B(o, -78, -72, BT, BT + 5, 0, 14, 'mfBlack', NS);
+      for (let z = 1; z < 14; z += 2)
+        for (const x of [-76.5, -73.5])
+          B(o, x - 0.6, x + 0.6, BT + 5, BT + 5.05, z - 0.6, z + 0.6, 'mfGold', { noCollide: true, decal: 1 });
+    }
+
+    // ---------------------------------------------------------------- H: the data core
+    {
+      const o = O('Data Core', 'building', { wallNormal: v3(0, 0, 1), tall: 52 });
+      const cx = CORE.x,
+        cz = CORE.z;
+      Cyl(o, cx, cz, BT, BT + 4, 11, 'mfChassisDark', { fill: true }); // the plinth
+      Cyl(o, cx, cz, BT + 4, 52, 6.5, 'mfCoreShell', { fill: true });
+      for (let y = BT + 8; y < 50; y += 6) Cyl(o, cx, cz, y, y + 0.6, 6.7, 'mfCoreGlow', { noCollide: true, glow: true });
+      Cyl(o, cx, cz, 52, 56, 4, 'mfCoreGlow', { noCollide: true, glow: true });
+      Cyl(o, cx, cz, 56, LID, 2.2, 'mfChassisDark');
+      lamp('Data Core Light', v3(cx, 30, cz + 14), 0x5ae6ff, 40, 70);
+      lamp('Data Core Light', v3(cx, 12, cz - 14), 0x5ae6ff, 26, 50);
+      // eight pylons round it to the lid, a ring beam at the top
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8,
+          px = cx + Math.cos(a) * 24,
+          pz = cz + Math.sin(a) * 24;
+        const p = O('Core Pylon', 'building', { wallNormal: v3(-Math.cos(a), 0, -Math.sin(a)), tall: LID });
+        Bc(p, px, (BT + LID) / 2, pz, 1.4, (LID - BT) / 2, 1.4, 'mfSteelDark', -a, 0, 0, NS);
+        Bc(p, px - Math.cos(a) * 1.45, 26, pz - Math.sin(a) * 1.45, 0.05, 20, 0.35, 'mfStripCyan', -a, 0, 0, {
+          noCollide: true,
+          glow: true
+        });
+      }
+      // three rings round the core on spokes, turning about the core's axis (drawn turning; their colliders do not change)
+      for (const [y, r, n] of [
+        [16, 13, 6],
+        [28, 16, 8],
+        [40, 11, 5]
+      ]) {
+        const ro = O(`Core Ring ${y} m`, 'overunder', { round: { c: v3(cx, 0, cz), r, under: y - 0.7, over: y + 0.7 } });
+        const N = 32;
+        for (let k = 0; k < N; k++) {
+          const a0 = (k / N) * Math.PI * 2,
+            a1 = ((k + 1) / N) * Math.PI * 2;
+          pipe(
+            ro,
+            v3(cx + Math.cos(a0) * r, y, cz + Math.sin(a0) * r),
+            v3(cx + Math.cos(a1) * r, y, cz + Math.sin(a1) * r),
+            0.7,
+            'mfRing',
+            {
+              noDraw: true,
+              noSurvey: true
+            }
+          );
+        }
+        rings.push({ c: v3(cx, y, cz), r, tube: 0.7, speed: 0.25 * (n % 2 ? 1 : -1) });
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2;
+          pipe(
+            ro,
+            v3(cx + Math.cos(a) * 6.5, y, cz + Math.sin(a) * 6.5),
+            v3(cx + Math.cos(a) * (r - 0.7), y, cz + Math.sin(a) * (r - 0.7)),
+            0.35,
+            'mfSteel',
+            NS
+          );
+        }
+      }
+      // the overlook: a service platform high on the north-east pylon
+      const ov = O('Core Overlook', 'deco');
+      const a = -Math.PI / 4 + Math.PI / 8,
+        px = cx + Math.cos(a) * 27,
+        pz = cz + Math.sin(a) * 27;
+      Bc(ov, px, 44, pz, 3, 0.2, 3, 'mfGrate', -a);
+      for (const s of [-1, 1]) Bc(ov, px, 45, pz, 3, 0.05, 0.05, 'mfAmberRail', -a, 0, 0, { noCollide: true, glow: true });
+      lamp('Overlook Light', v3(px, 46, pz), 0xffb347, 6, 12);
+    }
+
+    // ---------------------------------------------------------------- B: the processor core
+    {
+      const cx = -44,
+        cz = -38;
+      const s = O('CPU Socket', 'deco');
+      for (const [x0, x1, z0, z1] of [
+        [cx - 19, cx + 19, cz - 19, cz - 16],
+        [cx - 19, cx + 19, cz + 16, cz + 19],
+        [cx - 19, cx - 16, cz - 16, cz + 16],
+        [cx + 16, cx + 19, cz - 16, cz + 16]
+      ])
+        B(s, x0, x1, BT, BT + 1.4, z0, z1, 'mfBlack', NS);
+      B(s, cx - 16, cx + 16, BT, BT + 0.05, cz - 16, cz + 16, 'mfPins', { noCollide: true, decal: 1 });
+      // the retention lever: an arm along the east side, raised on its hinge: an over/under
+      const lv = O('Retention Lever', 'overunder');
+      pipe(lv, v3(cx + 21, BT + 3.5, cz - 18), v3(cx + 21, BT + 3.5, cz + 14), 0.45, 'mfSteel');
+      pipe(lv, v3(cx + 21, BT + 3.5, cz + 14), v3(cx + 25, BT + 3.5, cz + 14), 0.45, 'mfSteel');
+      Cyl(lv, cx + 21, cz - 18, BT, BT + 3.5, 0.7, 'mfSteel');
+      lv.obstacle = { a: v3(cx + 19.5, 0, cz), b: v3(cx + 22.5, 0, cz), under: BT + 3.05, over: BT + 3.95 };
+      // the package and its heat spreader
+      const pk = O('CPU Package', 'deco');
+      B(pk, cx - 15, cx + 15, BT, BT + 1.2, cz - 15, cz + 15, 'mfPcb', NS);
+      B(pk, cx - 13, cx + 13, BT + 1.2, BT + 3, cz - 13, cz + 13, 'mfIhs', NS);
+      // the cooler: copper base, heat pipes, a tower of fins with slots to fly through, a fan on its west face
+      const co = O('CPU Cooler', 'deco');
+      B(co, cx - 9, cx + 9, BT + 3, BT + 5, cz - 9, cz + 9, 'mfCopper', NS);
+      const fy0 = 14,
+        fy1 = 40,
+        step = 2.0;
+      const fins = O('Heatsink Fins', 'deco');
+      for (let y = fy0; y <= fy1; y += step) B(fins, cx - 14, cx + 14, y - 0.09, y + 0.09, cz - 10, cz + 10, 'mfAlu', NS);
+      for (let y = fy0 + step / 2; y < fy1 - 4; y += step * 3) GAP('Between the Heatsink Fins', v3(cx, y, cz), X, 9.5, step / 2 - 0.2, Z);
+      // heat pipes: U-shapes from the base up into the fins
+      for (const dz of [-6, -2, 2, 6]) {
+        const hp = O('Heat Pipe', 'overunder');
+        pipe(hp, v3(cx - 6, BT + 5, cz + dz), v3(cx - 12, 12, cz + dz), 0.55, 'mfCopper');
+        pipe(hp, v3(cx - 12, 12, cz + dz), v3(cx - 12, fy1 + 0.5, cz + dz), 0.55, 'mfCopper');
+        pipe(hp, v3(cx + 6, BT + 5, cz + dz), v3(cx + 12, 12, cz + dz), 0.55, 'mfCopper');
+        pipe(hp, v3(cx + 12, 12, cz + dz), v3(cx + 12, fy1 + 0.5, cz + dz), 0.55, 'mfCopper');
+      }
+      // the fan on the west face (guarded) and the mounting bracket arch over it
+      fans.push({ c: v3(cx - 15.2, (fy0 + fy1) / 2, cz), n: X, r: 11, blades: 7, rpm: 45 });
+      const fg = makeBox(v3(cx - 16, (fy0 + fy1) / 2, cz), v3(0.15, 13, 12));
+      fg.leaf = true;
+      co.prims.push(fg);
+      B(co, cx - 16.6, cx - 15.0, BT + 1.4, fy1 + 2, cz - 12.5, cz - 11.5, 'mfBlack', NS);
+      B(co, cx - 16.6, cx - 15.0, BT + 1.4, fy1 + 2, cz + 11.5, cz + 12.5, 'mfBlack', NS);
+      // the back plate (north): a 1.4 m slot between it and the fins, open at the top and bottom: the maintenance passage
+      B(co, cx - 14, cx + 14, fy0 - 1, fy1 + 1, cz - 12.2, cz - 11.4, 'mfSteelDark', NS);
+      GAP('Behind the Cooler', v3(cx, fy1 + 0.5, cz - 10.7), Y, 12, 0.5, X);
+      lamp('Processor Light', v3(cx + 18, 26, cz + 14), 0xffa040, 30, 46);
+    }
+
+    // ---------------------------------------------------------------- C: the memory forest
+    {
+      const dimm = (x, z0, z1, h, mat, name) => {
+        const o = O(name, 'wall', { wallNormal: X, tall: BT + 1.2 + h });
+        B(o, x - 0.9, x + 0.9, BT, BT + 1.2, z0 - 1, z1 + 1, 'mfBlack', NS); // the slot
+        B(o, x - 0.25, x + 0.25, BT + 1.2, BT + 1.2 + h, z0, z1, 'mfPcb', NS);
+        for (let z = z0 + 1.5; z < z1 - 2; z += 3.6)
+          for (const s of [-1, 1]) B(o, x + s * 0.4 - 0.15, x + s * 0.4 + 0.15, BT + 3, BT + 6.2, z, z + 2.8, 'mfChip');
+        // a heat spreader with a light bar on top
+        for (const s of [-1, 1]) B(o, x + s * 0.65 - 0.1, x + s * 0.65 + 0.1, BT + 7, BT + 1.2 + h, z0 + 0.5, z1 - 0.5, mat, NS);
+        glowBox(o, x - 0.6, x + 0.6, BT + 1.2 + h, BT + 1.5 + h, z0 + 1, z1 - 1, 'mfRgbBar');
+        for (const zz of [z0 - 1, z1 + 1]) B(o, x - 0.6, x + 0.6, BT + 1.2, BT + 3.6, zz - 0.4, zz + 0.4, 'mfLatch', NS);
+      };
+      let k = 0;
+      for (const x of [18, 22.5, 27, 31.5]) dimm(x, -60, -28, 11 + (k++ % 2) * 2, 'mfAnodRed', 'Memory Module');
+      for (const x of [40, 44.5, 49, 53.5]) dimm(x, -60, -28, 13 - (k++ % 2) * 2, 'mfAnodBlue', 'Memory Module');
+      // the RAM fan bracket over the east bank: an over/under
+      const fb = O('RAM Fan Bracket', 'overunder');
+      B(fb, 38, 56, 22, 23, -46, -42, 'mfSteelDark');
+      for (const x of [38.5, 55.5]) B(fb, x - 0.5, x + 0.5, BT, 22, -45, -43, 'mfSteelDark', NS);
+      fb.obstacle = { a: v3(47, 0, -46.5), b: v3(47, 0, -41.5), under: 22, over: 23 };
+      lamp('Memory Light', v3(36, 22, -44), 0xd060ff, 26, 40);
+    }
+
+    // ---------------------------------------------------------------- D: the cooling complex (east of the board, on the chassis floor)
+    {
+      // the radiator: vertical fins with slots to fly through, headers on top and bottom
+      const rd = O('Radiator', 'deco');
+      for (let z = -60; z <= -20; z += 1.8) B(rd, 72, 82, 3, 30, z - 0.08, z + 0.08, 'mfAlu', NS);
+      B(rd, 71, 83, 0, 3, -61, -19, 'mfSteelDark', NS);
+      B(rd, 71, 83, 30, 33, -61, -19, 'mfSteelDark', NS);
+      GAP('Through the Radiator', v3(77, 16, -40), X, 1.4, 12, Z);
+      // three fans in the east wall, behind guards; the south one is stopped for maintenance and open between its blades
+      for (const [z, stopped] of [
+        [-35, false],
+        [0, false],
+        [35, true]
+      ]) {
+        const f = O(stopped ? 'Maintenance Fan' : 'Exhaust Fan', 'deco');
+        const c = v3(CX1 - 1.5, 20, z);
+        // the housing: a square frame proud of the wall
+        B(f, CX1 - 3, CX1 - 0.6, 7, 9, z - 13, z + 13, 'mfFanHousing', NS);
+        B(f, CX1 - 3, CX1 - 0.6, 31, 33, z - 13, z + 13, 'mfFanHousing', NS);
+        B(f, CX1 - 3, CX1 - 0.6, 9, 31, z - 13, z - 11, 'mfFanHousing', NS);
+        B(f, CX1 - 3, CX1 - 0.6, 9, 31, z + 11, z + 13, 'mfFanHousing', NS);
+        pipe(f, v3(CX1 - 2.6, 20, z), v3(CX1 - 0.6, 20, z), 2.2, 'mfBlack', { noCollide: true });
+        B(f, CX1 - 0.9, CX1 - 0.6, 21, 31, z - 0.25, z + 0.25, 'mfFanHousing', NS); // the motor's strut up to the housing
+        if (!stopped) {
+          const g = makeBox(v3(CX1 - 3.2, 20, z), v3(0.1, 11, 11));
+          g.leaf = true;
+          f.prims.push(g);
+          fans.push({ c, n: X, r: 10.5, blades: 7, rpm: 70, guard: true });
+        } else {
+          // the stopped fan: five blades as solid boards, the gaps between them flown through to the tunnel behind
+          const hub = makeCapsule(v3(CX1 - 2.4, 20, z), v3(CX1 - 0.8, 20, z), 2.2);
+          hub.leaf = true;
+          f.prims.push(hub);
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2 + 0.3;
+            const bc = v3(CX1 - 1.6, 20 + Math.sin(a) * 6.3, z + Math.cos(a) * 6.3);
+            Bc(f, bc.x, bc.y, bc.z, 0.12, 4.2, 1.1, 'mfFanBlade', 0, -a - Math.PI / 2, 0.2);
+          }
+          fans.push({ c, n: X, r: 10.5, blades: 0, rpm: 0, stopped: true });
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2 + 0.3 + Math.PI / 5;
+            GAP('Through the Maintenance Fan', v3(CX1 - 1.6, 20 + Math.sin(a) * 7, z + Math.cos(a) * 7), X, 1.5, 1.5, Z);
+          }
+          const sign = O('Maintenance Sign', 'deco');
+          glowBox(sign, CX1 - 3.2, CX1 - 3.0, 33, 34.2, z - 6, z + 6, 'mfHazard');
+        }
+      }
+      // the maintenance tunnel behind the east wall: from the stopped fan north to a hatch back in
+      const tn = O('Maintenance Tunnel', 'wall', { wallNormal: v3(-1, 0, 0), tall: 34 });
+      B(tn, CX1 + 7, CX1 + 8, 0, 34, -64, 48, 'mfChassisDark', NS); // outer wall
+      B(tn, CX1, CX1 + 8, 33, 34, -64, 48, 'mfChassisDark', NS); // roof
+      B(tn, CX1, CX1 + 8, 0, 0.3, -64, 48, 'mfGrate', NS); // floor
+      B(tn, CX1, CX1 + 8, 0, 34, 47, 48, 'mfChassisDark', NS); // ends
+      B(tn, CX1, CX1 + 8, 0, 34, -64, -63, 'mfChassisDark', NS);
+      for (let z = -50; z < 44; z += 30) lamp('Tunnel Light', v3(CX1 + 4, 30, z), 0x7ab8ff, 6, 14);
+      GAP('Out of the Maintenance Tunnel', v3(CX1, 5, -58), X, 3.6, 2.6, Z);
+      // the big duct: from the radiator's top, west over the memory forest to the CPU cooler's east face (a flown route, B to D)
+      const dz0 = -49,
+        dz1 = -41,
+        dy0 = 26,
+        dy1 = 34;
+      const du = O('Cooling Duct', 'deco');
+      const dx0 = -29,
+        dx1 = 72;
+      B(du, dx0, dx1, dy0 - 0.4, dy0, dz0, dz1, 'mfDuct', NS);
+      B(du, dx0, dx1, dy1, dy1 + 0.4, dz0, dz1, 'mfDuct', NS);
+      // its sides, with hatches open in them
+      const side = (z0, z1) => {
+        let x = dx0;
+        for (const hx of [0, 30]) {
+          B(du, x, hx - 3, dy0, dy1, z0, z1, 'mfDuct', NS);
+          B(du, hx - 3, hx + 3, dy0, dy0 + 1, z0, z1, 'mfDuct', NS);
+          B(du, hx - 3, hx + 3, dy1 - 1, dy1, z0, z1, 'mfDuct', NS);
+          x = hx + 3;
+        }
+        B(du, x, dx1, dy0, dy1, z0, z1, 'mfDuct', NS);
+      };
+      side(dz0 - 0.4, dz0);
+      side(dz1, dz1 + 0.4);
+      for (const hx of [0, 30]) {
+        GAP('Into the Cooling Duct', v3(hx, (dy0 + dy1) / 2, dz0 - 0.2), Z, 2.8, 2.8, X);
+        GAP('Into the Cooling Duct', v3(hx, (dy0 + dy1) / 2, dz1 + 0.2), Z, 2.8, 2.8, X);
+      }
+      GAP('Through the Cooling Duct', v3(dx0 + 1, (dy0 + dy1) / 2, (dz0 + dz1) / 2), X, 3.6, 3.6, Z);
+      // its hangers from the lid
+      for (let x = dx0 + 10; x < dx1; x += 20)
+        for (const z of [dz0 - 0.6, dz1 + 0.6]) pipe(du, v3(x, dy1 + 0.4, z), v3(x, LID, z), 0.18, 'mfSteel', NS);
+      // airflow arrows inside the duct (drawn; machineTick scrolls them)
+      glowBox(du, dx0, dx1, dy0 + 0.02, dy0 + 0.06, -45.6, -44.4, 'mfAirX');
+      lamp('Cooling Light', v3(95, 20, -18), 0x9fd8ff, 30, 50);
+      lamp('Cooling Light', v3(80, 34, -40), 0x9fd8ff, 16, 30);
+    }
+
+    // ---------------------------------------------------------------- E: the server rack canyons (south, on the chassis floor)
+    {
+      const row = (z0, z1, x0, x1, h, idx) => {
+        for (let x = x0; x < x1; x += 10) {
+          const name = 'Server Module';
+          const o = O(name, 'wall', { wallNormal: v3(0, 0, -1), tall: h });
+          const open = (Math.floor(x / 10) + idx) % 3 === 0;
+          const by = 4 + (((x / 10) | 0) % 3) * 5;
+          if (!open) B(o, x, x + 9.6, 0, h, z0, z1, 'mfRack', NS);
+          else {
+            // an open bay through the module: a gap
+            B(o, x, x + 9.6, 0, by, z0, z1, 'mfRack', NS);
+            B(o, x, x + 9.6, by + 3.2, h, z0, z1, 'mfRack', NS);
+            B(o, x, x + 3.2, by, by + 3.2, z0, z1, 'mfRack', NS);
+            B(o, x + 6.4, x + 9.6, by, by + 3.2, z0, z1, 'mfRack', NS);
+            GAP('Through the Drive Bay', v3(x + 4.8, by + 1.6, (z0 + z1) / 2), Z, 1.5, 1.5, X);
+          }
+          // status lights on both faces
+          for (const zf of [z0 - 0.03, z1 + 0.03])
+            for (let y = 2; y < h - 1; y += 2.5)
+              glowBox(o, x + 0.6, x + 1.0, y, y + 0.25, zf - 0.02, zf + 0.02, rnd() < 0.3 ? 'mfLedAmber' : 'mfLedGreen');
+          B(o, x + 9.6, x + 10, 0, h, z0, z1, 'mfSteelDark', NS);
+        }
+      };
+      row(52, 58, -60, 100, 22, 0);
+      row(64, 70, -60, 100, 26, 1);
+      row(76, 82, -60, 100, 22, 2);
+      // cable trays across the canyons: over/unders
+      for (const x of [-30, 10, 50, 85]) {
+        for (const [za, zb, y] of [
+          [58, 64, 18],
+          [70, 76, 20]
+        ]) {
+          const t = O('Cable Tray', 'overunder');
+          B(t, x - 2.5, x + 2.5, y - 0.15, y + 0.15, za, zb, 'mfGrate');
+          for (const s of [-1, 1]) B(t, x + s * 2.5 - 0.1, x + s * 2.5 + 0.1, y, y + 0.8, za, zb, 'mfSteel', NS);
+          glowBox(t, x - 1.6, x + 1.6, y + 0.15, y + 0.35, za, zb, 'mfFiberZ');
+          t.obstacle = { a: v3(x - 2.6, 0, (za + zb) / 2), b: v3(x + 2.6, 0, (za + zb) / 2), under: y - 0.15, over: y + 0.15 };
+        }
+      }
+      lamp('Canyon Light', v3(-20, 24, 61), 0x8ad0ff, 24, 46);
+      lamp('Canyon Light', v3(40, 24, 73), 0x8ad0ff, 24, 46);
+    }
+
+    // ---------------------------------------------------------------- F: the power distribution grid (south-west)
+    {
+      // the PSU: a steel box against the west wall, open on its east side
+      const ps = O('Power Supply', 'building', { wallNormal: X, tall: 18 });
+      const x0 = CX0 + 0.6,
+        x1 = -82,
+        z0 = 20,
+        z1 = 60;
+      B(ps, x0, x1, 17, 18, z0, z1, 'mfPsu', NS);
+      B(ps, x0, x1, 0, 18, z0, z0 + 1, 'mfPsu', NS);
+      B(ps, x0, x1, 0, 18, z1 - 1, z1, 'mfPsu', NS);
+      B(ps, x1 - 1, x1, 0, 4, z0, z1, 'mfPsu', NS); // a low sill on the open side
+      // inside: transformers, a bank of big capacitors, the PSU fan in the roof
+      for (const [tx, tz] of [
+        [-100, 28],
+        [-100, 44]
+      ]) {
+        const t = O('Transformer', 'deco');
+        B(t, tx - 4, tx + 4, 0, 10, tz - 4, tz + 4, 'mfFerrite', NS);
+        Cyl(t, tx, tz, 2, 9, 4.6, 'mfCopperWind', { noCollide: true });
+      }
+      for (const z of [26, 33, 40, 47, 54]) {
+        const c = O('PSU Capacitor', 'deco');
+        Cyl(c, -90, z, 0, 12, 2.2, 'mfCapBlack', { fill: true });
+      }
+      fans.push({ c: v3(-96, 17.5, 40), n: Y, r: 8, blades: 7, rpm: 55 });
+      GAP('Through the Power Supply', v3(x1 + 0.3, 10.5, 40), X, 15, 5.8, Z);
+      lamp('Power Light', v3(-92, 14, 40), 0xff8a30, 16, 30);
+      // bus bars: copper bars on insulators from the PSU over the board toward the core and the CPU: over/unders
+      const bus = (name, ax, az, bx, bz, y) => {
+        const o = O(name, 'overunder');
+        const L = Math.hypot(bx - ax, bz - az),
+          ux = (bx - ax) / L,
+          uz = (bz - az) / L,
+          ry = Math.atan2(-uz, ux);
+        Bc(o, (ax + bx) / 2, y, (az + bz) / 2, L / 2, 0.45, 0.35, 'mfCopper', ry);
+        for (let s = 6; s < L - 2; s += 14) {
+          const px = ax + ux * s,
+            pz = az + uz * s;
+          const base = px > BX0 && px < BX1 && pz > BZ0 && pz < BZ1 ? BT : 0;
+          Cyl(o, px, pz, base, y - 0.45, 0.4, 'mfCeramic');
+        }
+        const mx = (ax + bx) / 2,
+          mz = (az + bz) / 2;
+        o.obstacle = { a: v3(mx - uz * 0.5, 0, mz + ux * 0.5), b: v3(mx + uz * 0.5, 0, mz - ux * 0.5), under: y - 0.45, over: y + 0.45 };
+      };
+      bus('Bus Bar', -80, 30, -20, 6, 10);
+      bus('Bus Bar', -80, 36, -20, 12, 11.5);
+      bus('Bus Bar', -80, 24, -48, -18, 12.5);
+      // the capacitor bank on the board's south-west corner
+      for (let x = -72; x <= -52; x += 5) for (const z of [26, 31]) cap(x, z, 1.8, 8, 'mfCapBlack');
+      // heavy cable loops from the PSU to the board: arches standing up to fly through
+      const loop = (ax, az, bx, bz, h, r) => {
+        const o = O('Power Cable Loop', 'deco');
+        const N = 14;
+        let prev = null;
+        for (let i = 0; i <= N; i++) {
+          const t = i / N,
+            p = v3(ax + (bx - ax) * t, Math.sin(t * Math.PI) * h, az + (bz - az) * t);
+          if (prev) pipe(o, prev, p, r, 'mfCable', NS);
+          prev = p;
+        }
+        GAP('Through the Power Cable Loop', v3((ax + bx) / 2, h * 0.35, (az + bz) / 2), v3(0, 0, 1), Math.abs(bx - ax) * 0.22, h * 0.22, X);
+      };
+      loop(-80, 64, -60, 64, 14, 0.8);
+      loop(-76, 73, -54, 73, 10, 0.8);
+    }
+
+    // ---------------------------------------------------------------- G: the fibre-optic network (north-west)
+    {
+      const hx = -94,
+        hz = -64;
+      const hub = O('Fiber Junction', 'building', { wallNormal: X, tall: 36 });
+      // the tower, with a tunnel through it (the secret route)
+      B(hub, hx - 8, hx + 8, 0, 14, hz - 8, hz + 8, 'mfSteelDark', NS);
+      B(hub, hx - 8, hx + 8, 18, 36, hz - 8, hz + 8, 'mfSteelDark', NS);
+      B(hub, hx - 8, hx + 8, 14, 18, hz - 8, hz - 2, 'mfSteelDark', NS);
+      B(hub, hx - 8, hx + 8, 14, 18, hz + 2, hz + 8, 'mfSteelDark', NS);
+      GAP('Through the Fiber Junction', v3(hx, 16, hz), X, 1.8, 1.8, Z);
+      for (let y = 3; y < 34; y += 3)
+        for (let z = hz - 6; z <= hz + 6; z += 3)
+          if (y < 13 || y > 18 || Math.abs(z - hz) > 2)
+            glowBox(hub, hx + 8, hx + 8.1, y, y + 0.6, z - 0.4, z + 0.4, rnd() < 0.5 ? 'mfFiberPort' : 'mfLedViolet');
+      lamp('Fiber Light', v3(hx + 14, 20, hz), 0xb070ff, 26, 46);
+      // glowing bundles arching from the junction to the core's pylons
+      const arch = (ax, ay, az, bx, by, bz, peak, name) => {
+        const o = O(name, 'overunder');
+        const N = 18;
+        let prev = null;
+        for (let i = 0; i <= N; i++) {
+          const t = i / N,
+            p = v3(ax + (bx - ax) * t, ay + (by - ay) * t + Math.sin(t * Math.PI) * peak, az + (bz - az) * t);
+          if (prev) {
+            pipe(o, prev, p, 0.9, 'mfFiberSheath', NS);
+            pipe(o, prev, p, 0.5, 'mfFiberPulse', { noCollide: true, glow: true });
+          }
+          prev = p;
+        }
+        // its over/under across the top of the arch
+        const mx = (ax + bx) / 2,
+          mz = (az + bz) / 2,
+          my = (ay + by) / 2 + peak,
+          L = Math.hypot(bx - ax, bz - az),
+          ux = (bx - ax) / L,
+          uz = (bz - az) / L;
+        o.obstacle = { a: v3(mx - uz * 1.2, 0, mz + ux * 1.2), b: v3(mx + uz * 1.2, 0, mz - ux * 1.2), under: my - 0.9, over: my + 0.9 };
+      };
+      arch(hx + 8, 28, hz + 4, -22, 30, -17, 10, 'Fiber Arch');
+      arch(hx + 8, 22, hz - 4, -14, 34, -26, 14, 'Fiber Arch');
+      arch(hx + 8, 32, hz + 6, -24, 24, 2, 8, 'Fiber Arch');
+      // a standing fibre loop to fly through, west of the CPU
+      {
+        const o = O('Fiber Loop', 'deco');
+        const cx = -76,
+          cz = -40,
+          r = 9,
+          cy = BT + r + 1;
+        const N = 20;
+        for (let i = 0; i < N; i++) {
+          const a0 = (i / N) * Math.PI * 2,
+            a1 = ((i + 1) / N) * Math.PI * 2;
+          const p0 = v3(cx, cy + Math.sin(a0) * r, cz + Math.cos(a0) * r),
+            p1 = v3(cx, cy + Math.sin(a1) * r, cz + Math.cos(a1) * r);
+          pipe(o, p0, p1, 0.8, 'mfFiberSheath', NS);
+          pipe(o, p0, p1, 0.45, 'mfFiberPulse', { noCollide: true, glow: true });
+        }
+        for (const dz of [-3, 3]) pipe(o, v3(cx, BT, cz + dz), v3(cx, cy - r + 0.2 + (dz * dz) / (2 * r), cz + dz), 0.35, 'mfSteel', NS);
+        GAP('Through the Fiber Loop', v3(cx, cy, cz), X, (r - 0.8) * 0.68, (r - 0.8) * 0.68, Z);
+      }
+    }
+
+    // ---------------------------------------------------------------- the neon pass (bob: "think cyberpunk!"): drawn only, nothing collides
+    {
+      const ne = O('Neon', 'deco', { float: true });
+      const nb = (x0, x1, y0, y1, z0, z1, mat) => glowBox(ne, x0, x1, y0, y1, z0, z1, mat);
+      const sign = (mat, x, y, z, w, ry = 0) => ne.vis.push({ shape: 'sign', c: v3(x, y, z), w, h: w / 6.4, ry, mat, glow: true });
+      // the server rows: a neon line along every top edge, a violet seam every other module
+      [
+        [52, 58, 22, 'mfNeonPink'],
+        [64, 70, 26, 'mfNeonCyan'],
+        [76, 82, 22, 'mfNeonPink']
+      ].forEach(([z0, z1, h, m]) => {
+        for (const z of [z0 - 0.08, z1 + 0.02]) nb(-60, 100, h - 0.25, h, z, z + 0.06, m);
+        for (let x = -60; x < 100; x += 20)
+          for (const z of [z0 - 0.08, z1 + 0.02]) nb(x + 9.7, x + 9.9, 0.4, h - 0.4, z, z + 0.06, 'mfNeonViolet');
+      });
+      // the CPU: a cyan rim on the socket, a pink edge round the heat spreader, every fin's east edge lit
+      {
+        const cx = -44,
+          cz = -38;
+        nb(cx - 19, cx + 19, BT + 1.4, BT + 1.5, cz - 19, cz - 18.8, 'mfNeonCyan');
+        nb(cx - 19, cx + 19, BT + 1.4, BT + 1.5, cz + 18.8, cz + 19, 'mfNeonCyan');
+        nb(cx - 19, cx - 18.8, BT + 1.4, BT + 1.5, cz - 19, cz + 19, 'mfNeonCyan');
+        nb(cx + 18.8, cx + 19, BT + 1.4, BT + 1.5, cz - 19, cz + 19, 'mfNeonCyan');
+        nb(cx - 13.05, cx + 13.05, BT + 2.85, BT + 3.0, cz + 13, cz + 13.05, 'mfNeonPink');
+        nb(cx + 13, cx + 13.05, BT + 2.85, BT + 3.0, cz - 13.05, cz + 13.05, 'mfNeonPink');
+        let k = 0;
+        for (let y = 14; y <= 40; y += 2)
+          nb(cx + 14, cx + 14.06, y - 0.07, y + 0.07, cz - 10, cz + 10, k++ % 2 ? 'mfNeonPink' : 'mfNeonCyan');
+        sign('mfSignCpu', cx, 45, cz + 8, 20);
+      }
+      // the memory bank's sign, the radiator's headers
+      sign('mfSignRam', 36, 21, -25, 18);
+      for (const y of [3, 30]) {
+        nb(71, 83, y - 0.06, y + 0.06, -19.06, -19, 'mfNeonCyan');
+        nb(83, 83.06, y - 0.06, y + 0.06, -61, -19, 'mfNeonCyan');
+      }
+      sign('mfSignCool', 77, 35.2, -18.9, 12);
+      // the cooling duct: pink lines down its lower edges
+      for (const z of [-49.45, -40.55]) nb(-29, 72, 25.5, 25.62, z - 0.03, z + 0.03, 'mfNeonPink');
+      // the graphics card: a pink underglow
+      nb(-46, 14, 5.15, 5.25, 39.1, 42.4, 'mfNeonPink');
+      // the data core: its name on four sides and a field of light round it
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        sign('mfSignCore', CORE.x + Math.sin(a) * 6.9, 47, CORE.z + Math.cos(a) * 6.9, 10, a);
+      }
+      ne.vis.push({ shape: 'pipe', a: v3(CORE.x, BT + 4, CORE.z), b: v3(CORE.x, LID, CORE.z), r: 8.5, mat: 'mfBeam' });
+      ne.vis.push({ shape: 'pipe', a: v3(CORE.x, BT + 4, CORE.z), b: v3(CORE.x, LID, CORE.z), r: 18, mat: 'mfBeam' });
+      // the rest of the signs
+      sign('mfSignMain', 0, 58, CZ0 + 1, 56);
+      sign('mfSignRack', -62, 27, 67, 26, Math.PI / 2);
+      sign('mfSignPwr', -81.9, 20.6, 40, 22, Math.PI / 2);
+      sign('mfSignWarn', -81.85, 2, 30, 6, Math.PI / 2);
+      sign('mfSignFiber', -94, 38.5, -56, 14);
+      // neon along the chassis floor's edges
+      nb(CX0 + 0.6, CX1 - 0.6, 0.05, 0.25, CZ0 + 0.6, CZ0 + 0.75, 'mfNeonViolet');
+      nb(CX0 + 0.6, CX1 - 0.6, 0.05, 0.25, CZ1 - 0.75, CZ1 - 0.6, 'mfNeonViolet');
+      // magenta and cyan fill
+      lamp('Neon Light', v3(-24, 14, 22), 0xff2ad0, 22, 44);
+      lamp('Neon Light', v3(30, 16, 14), 0x20e8ff, 20, 40);
+      lamp('Neon Light', v3(20, 14, 61), 0xff2ad0, 22, 44);
+      lamp('Neon Light', v3(-60, 20, -10), 0x9a4aff, 22, 44);
+    }
+    return K.done({
+      id: 'mainframe',
+      title: 'Mainframe: The Machine',
+      theme: 'machine',
+      zones,
+      fans,
+      coreRings: rings,
+      spawn: { pos: v3(14, BT + 0.03, 34), yaw: 0 },
+      bounds: { x: [CX0, CX1 + 8], z: [CZ0, CZ1] }
+    });
+  }
+  // =============================================================== The Empty Lot (bob, 2026-12-13: "yes" to a blank base for the Map Editor)
+  // A flat, open asphalt lot with nothing on it: a base to build a whole map on in the editor. A painted 10 m grid (scale while
+  // building), a low curb round it, a spawn mark in the middle. Hidden from the rotation and the boards (`blank`): it is offered only
+  // as a base in the editor's picker.
+  function buildEmptyLot() {
+    const K = kit(),
+      { O, box } = K,
+      zones = [],
+      R = 60;
+    for (let u = -R; u <= R; u += 10) {
+      const w = u % 50 === 0 ? 0.09 : 0.05; // every 50 m a little wider
+      zones.push({ shape: 'zone', mat: 'labMark', c: v3(u, 0.006, 0), h: v3(w, 0, R) });
+      zones.push({ shape: 'zone', mat: 'labMark', c: v3(0, 0.006, u), h: v3(R, 0, w) });
+    }
+    const curb = O('Lot Curb', 'deco');
+    for (const [c, h] of [
+      [v3(0, 0.075, -R - 0.15), v3(R + 0.3, 0.075, 0.15)],
+      [v3(0, 0.075, R + 0.15), v3(R + 0.3, 0.075, 0.15)],
+      [v3(-R - 0.15, 0.075, 0), v3(0.15, 0.075, R)],
+      [v3(R + 0.15, 0.075, 0), v3(0.15, 0.075, R)]
+    ])
+      box(curb, c, h, 'concrete', 0, 0, 0, { noSurvey: true });
+    {
+      const o = O('Start Mark', 'deco');
+      box(o, v3(0, 0.008, 6), v3(0.9, 0.004, 0.9), 'labMark', 0, 0, 0, { noCollide: true });
+    }
+    return K.done({
+      id: 'emptylot',
+      title: 'Empty Lot',
+      theme: 'lot',
+      zones,
+      spawn: { pos: v3(0, 0.03, 6), yaw: 0 },
+      bounds: { x: [-R, R], z: [-R, R] }
+    });
+  }
   // =============================================================== TC Warehouse (owner, 2026-12-07; rebuilt 2026-12-08 from HD footage)
   // After a real millwork / exhibit shop (the owner's walk-through flights; reference only, not in the repo), built to the traced plan
   // docs/warehouse-plan.json (draft 3) and docs/tc-warehouse-plan.png. x east, z south. No real company names, logos or people.
@@ -11936,6 +13175,1917 @@
       bounds: { x: [-31, 32], z: [-48, 23] }
     });
   }
+  // =============================================================== House of Giants (bob, 2026-12-13: "the world didn't get bigger. You got
+  // smaller"): an ordinary family home flown as if the whoop were a 1 cm bug. Every number below is the real house in metres (x east,
+  // z south, the floor y 0, the ceiling 2.5 m), and the kit multiplies it by G = 8: the living room is ~80 m across, the hallway 92 m
+  // long, a door 16 m tall, the 12 cm under the couch a 1 m tunnel. The plan is docs/house-of-giants-plan.json. An original house: no
+  // assets or layouts from the games and films in the brief. Six rooms with no doors closed between them: A the living room (the hub),
+  // B the kitchen, C the study (the desk), D the bedroom, E the hallway, F the toy room; secrets: behind the bookshelf, under the couch,
+  // the mouse hole, the toe-kick tunnel, the return vent, the laundry cave, the toy garage.
+  function buildHouse() {
+    const K = kit(),
+      { O, box, pipe, ball } = K,
+      G = 8,
+      HT = 2.5, // ceiling
+      WT = 0.06, // half a wall's thickness
+      zones = [];
+    const g = x => x * G,
+      V = (x, y, z) => v3(x * G, y * G, z * G);
+    const NS = { noSurvey: true };
+    const SOFT = { e: 0.35, f: 0.6 }, // cushions, bedding, clothes: the whoop bounces off and never crashes on them
+      PLUSH = { e: 0.5, f: 0.5 };
+    const soft = (o, S0, from = 0) => {
+      for (let i = from; i < o.prims.length; i++) o.prims[i].surf = S0;
+      return o;
+    };
+    // a box by its real bounds
+    const B = (o, x0, x1, y0, y1, z0, z1, mat, opts = {}) =>
+      box(o, V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), v3(g(x1 - x0) / 2, g(y1 - y0) / 2, g(z1 - z0) / 2), mat, 0, 0, 0, opts);
+    // a box by its real centre and half sizes, turned
+    const Bc = (o, cx, cy, cz, hx, hy, hz, mat, ry = 0, rx = 0, rz = 0, opts = {}) =>
+      box(o, V(cx, cy, cz), v3(g(hx), g(hy), g(hz)), mat, ry, rx, rz, opts);
+    const P = (o, a, b, r, mat, opts = {}) => pipe(o, V(a[0], a[1], a[2]), V(b[0], b[1], b[2]), g(r), mat, opts);
+    const Ball = (o, c, r, mat, opts = {}) => ball(o, V(c[0], c[1], c[2]), g(r), mat, opts);
+    // a round thing standing up: a drawn cylinder, solid as a capsule kept inside it (leaf: no pole, no over/under of its own)
+    const Cyl = (o, x, z, y0, y1, r, mat, opts = {}) => {
+      const rr = Math.min(r, (y1 - y0) / 2);
+      if (!opts.noCollide) {
+        const c = makeCapsule(V(x, y0 + rr, z), V(x, Math.max(y0 + rr, y1 - rr), z), g(rr));
+        c.leaf = !opts.pole;
+        if (opts.surf) c.surf = opts.surf;
+        o.prims.push(c);
+      }
+      o.vis.push({ shape: 'pipe', a: V(x, y0, z), b: V(x, y1, z), r: g(r), mat, cone: opts.cone });
+    };
+    const OU = (o, x0, z0, x1, z1, under, over, extra = {}) => {
+      o.obstacle = { a: V(x0, 0, z0), b: V(x1, 0, z1), under: g(under), over: g(over), ...extra };
+      return o;
+    };
+    // a gap: centre, normal, half sizes across (u) and up (v), all real
+    const GAP = (name, c, n, hu, hv, u) => O(name, 'gap', { gap: { c: V(c[0], c[1], c[2]), n, hu: g(hu), hv: g(hv), u } });
+    const X = v3(1, 0, 0),
+      Y = v3(0, 1, 0),
+      Z = v3(0, 0, 1);
+    const lamp = (name, at, col, pw, rg) =>
+      O(name, 'deco', { light: V(at[0], at[1], at[2]), lightColor: col, lightPower: pw * 1.4, lightRange: g(rg * 1.15) }); // 7 pm: the lamps carry the room
+    // ---------------------------------------------------------------- walls
+    // a wall along x (at z) or along z (at x) from a to b, with holes { a, b, y0, y1 } (a door, a window, an arch); two objects, one per
+    // face, so a wall ride reads on both sides. A baseboard runs along each face where the wall reaches the floor.
+    const wall = (name, along, at, a, b, holes, mat0, mat1, outside) => {
+      holes = (holes || []).slice().sort((p, q) => p.a - q.a);
+      for (const side of [-1, 1]) {
+        const mat = side < 0 ? mat0 : mat1,
+          n = along === 'x' ? v3(0, 0, side) : v3(side, 0, 0),
+          o = O(name, 'wall', { wallNormal: n, tall: g(HT) }),
+          w0 = at + (side < 0 ? -WT : 0),
+          w1 = at + (side < 0 ? 0 : WT),
+          piece = (u0, u1, y0, y1, m, opts = NS) =>
+            u1 > u0 + 1e-6 &&
+            y1 > y0 + 1e-6 &&
+            (along === 'x' ? B(o, u0, u1, y0, y1, w0, w1, m, opts) : B(o, w0, w1, y0, y1, u0, u1, m, opts));
+        let u = a;
+        for (const h of holes) {
+          piece(u, h.a, 0, HT, mat);
+          piece(h.a, h.b, h.y1, HT, mat);
+          piece(h.a, h.b, 0, h.y0, mat);
+          u = h.b;
+        }
+        piece(u, b, 0, HT, mat);
+        if (outside === side) continue; // no baseboard outdoors
+        // the baseboard: 9 cm tall, a centimetre proud of the wall
+        const bw0 = side < 0 ? at - WT - 0.012 : at + WT,
+          bw1 = side < 0 ? at - WT : at + WT + 0.012,
+          bb = (u0, u1) => {
+            if (along === 'z') {
+              if (u0 === a) u0 += 0.012;
+              if (u1 === b) u1 -= 0.012;
+            }
+            if (u1 > u0 + 1e-6) along === 'x' ? B(o, u0, u1, 0, 0.09, bw0, bw1, 'hTrim', NS) : B(o, bw0, bw1, 0, 0.09, u0, u1, 'hTrim', NS);
+          };
+        u = a;
+        for (const h of holes) {
+          if (h.y0 >= 0.05) continue; // a window: the baseboard runs on under it
+          bb(u, h.a);
+          u = h.b;
+        }
+        bb(u, b);
+      }
+    };
+    // (a baseboard along z stops 12 mm short of its ends, so it butts the one along x in an inside corner instead of sharing a block
+    // with it: bob, 2026-12-13, "on the corners, it looks like edges overlap")
+    // door and window trim on both faces of a hole, and its gap
+    const trim = (along, at, h, name, noGap) => {
+      const o = O(name + ' Trim', 'deco'),
+        tw = 0.07,
+        td = 0.015;
+      for (const s of [-1, 1]) {
+        const f0 = s < 0 ? at - WT - td : at + WT,
+          f1 = s < 0 ? at - WT : at + WT + td;
+        const R = (u0, u1, y0, y1) =>
+          along === 'x' ? B(o, u0, u1, y0, y1, f0, f1, 'hTrim', NS) : B(o, f0, f1, y0, y1, u0, u1, 'hTrim', NS);
+        R(h.a - tw, h.a, h.y0, h.y1 + tw);
+        R(h.b, h.b + tw, h.y0, h.y1 + tw);
+        R(h.a - tw, h.b + tw, h.y1, h.y1 + tw);
+        if (h.y0 > 0.05) R(h.a - tw, h.b + tw, h.y0 - 0.03, h.y0); // a sill
+      }
+      if (noGap) return;
+      const c = along === 'x' ? [(h.a + h.b) / 2, (h.y0 + h.y1) / 2, at] : [at, (h.y0 + h.y1) / 2, (h.a + h.b) / 2];
+      GAP('Through the ' + name, c, along === 'x' ? Z : X, (h.b - h.a) / 2 - 0.01, (h.y1 - h.y0) / 2 - 0.01, along === 'x' ? X : Z);
+    };
+    // a window: glass in the hole (solid, see-through), a frame, a sill; no gap (you cannot fly out)
+    const windowIn = (along, at, h, name) => {
+      const o = O(name, 'deco');
+      const gl =
+        along === 'x'
+          ? B(o, h.a, h.b, h.y0, h.y1, at - 0.006, at + 0.006, 'hGlass', NS)
+          : B(o, at - 0.006, at + 0.006, h.y0, h.y1, h.a, h.b, 'hGlass', NS);
+      gl.leaf = true;
+      const tw = 0.05;
+      for (const s of [-1, 1]) {
+        const f0 = s < 0 ? at - WT - 0.015 : at + WT,
+          f1 = s < 0 ? at - WT : at + WT + 0.015;
+        const R = (u0, u1, y0, y1, m = 'hTrim') =>
+          along === 'x' ? B(o, u0, u1, y0, y1, f0, f1, m, NS) : B(o, f0, f1, y0, y1, u0, u1, m, NS);
+        R(h.a - tw, h.a, h.y0 - tw, h.y1 + tw);
+        R(h.b, h.b + tw, h.y0 - tw, h.y1 + tw);
+        R(h.a - tw, h.b + tw, h.y1, h.y1 + tw);
+      }
+      // the mullion and the sill inside
+      const m = (h.a + h.b) / 2;
+      along === 'x'
+        ? B(o, m - 0.02, m + 0.02, h.y0, h.y1, at - 0.03, at + 0.03, 'hTrim', NS)
+        : B(o, at - 0.03, at + 0.03, h.y0, h.y1, m - 0.02, m + 0.02, 'hTrim', NS);
+      return o;
+    };
+    const door = (name, hx, hz, w, ry, mat = 'hDoor') => {
+      // an open door leaf, hinged at (hx, hz), swung to the angle ry (0 = along +x), 4 cm thick, 2 m tall, 1 cm off the floor
+      const o = O(name, 'deco'),
+        cx = hx + (Math.cos(ry) * w) / 2,
+        cz = hz - (Math.sin(ry) * w) / 2;
+      Bc(o, cx, 1.01, cz, w / 2, 0.995, 0.02, mat, ry, 0, 0, NS);
+      // the lever handle on both faces
+      const hx2 = hx + Math.cos(ry) * (w - 0.07),
+        hz2 = hz - Math.sin(ry) * (w - 0.07),
+        nx = Math.sin(ry),
+        nz = Math.cos(ry);
+      for (const s of [-1, 1]) {
+        P(o, [hx2 + s * nx * 0.02, 1.0, hz2 + s * nz * 0.02], [hx2 + s * nx * 0.065, 1.0, hz2 + s * nz * 0.065], 0.009, 'hChrome', NS);
+        P(
+          o,
+          [hx2 + s * nx * 0.065, 1.0, hz2 + s * nz * 0.065],
+          [hx2 + s * nx * 0.065 - Math.cos(ry) * 0.11, 1.0, hz2 + s * nz * 0.065 + Math.sin(ry) * 0.11],
+          0.008,
+          'hChrome',
+          NS
+        );
+      }
+      return o;
+    };
+    // exterior
+    const DH = 2.03;
+    wall(
+      'North Wall',
+      'x',
+      -6,
+      -8.5 - WT,
+      8.5 + WT,
+      [
+        { a: -7.8, b: -6.6, y0: 0.9, y1: 2.0, win: 'Bedroom Window' },
+        { a: -3.0, b: -2.0, y0: 0, y1: DH, door: 1 },
+        { a: 5.0, b: 6.6, y0: 1.1, y1: 2.0, win: 'Kitchen Window' }
+      ],
+      'hSiding',
+      'hPaint',
+      -1
+    );
+    wall(
+      'South Wall',
+      'x',
+      5.5,
+      -8.5 - WT,
+      8.5 + WT,
+      [
+        { a: -7.0, b: -5.4, y0: 0.9, y1: 2.1 },
+        { a: 1.0, b: 3.2, y0: 0.6, y1: 2.15 },
+        { a: 5.6, b: 7.2, y0: 0.9, y1: 2.1 }
+      ],
+      'hPaint',
+      'hSiding',
+      1
+    );
+    wall('West Wall', 'z', -8.5, -6 + WT, 5.5 - WT, [{ a: 1.3, b: 2.5, y0: 1.0, y1: 2.0 }], 'hSiding', 'hPaint', -1);
+    wall('East Wall', 'z', 8.5, -6 + WT, 5.5 - WT, [{ a: 3.4, b: 5.2, y0: 0, y1: 2.15 }], 'hPaint', 'hSiding', 1);
+    windowIn('x', -6, { a: -7.8, b: -6.6, y0: 0.9, y1: 2.0 }, 'Bedroom Window');
+    windowIn('x', -6, { a: 5.0, b: 6.6, y0: 1.1, y1: 2.0 }, 'Kitchen Window');
+    windowIn('x', 5.5, { a: -7.0, b: -5.4, y0: 0.9, y1: 2.1 }, 'Study Window');
+    windowIn('x', 5.5, { a: 1.0, b: 3.2, y0: 0.6, y1: 2.15 }, 'Living Room Window');
+    windowIn('x', 5.5, { a: 5.6, b: 7.2, y0: 0.9, y1: 2.1 }, 'Dining Window');
+    windowIn('z', -8.5, { a: 1.3, b: 2.5, y0: 1.0, y1: 2.0 }, 'Desk Window');
+    windowIn('z', 8.5, { a: 3.4, b: 5.2, y0: 0.02, y1: 2.15 }, 'Patio Door');
+    {
+      // the front door, shut: panels, a brass knob and a letter slot
+      const o = O('Front Door', 'deco');
+      B(o, -3.0, -2.0, 0, DH, -6.02, -5.98, 'hFrontDoor', NS);
+      for (const [y0, y1] of [
+        [0.25, 0.95],
+        [1.15, 1.85]
+      ])
+        for (const [a, b] of [
+          [-2.92, -2.55],
+          [-2.45, -2.08]
+        ])
+          B(o, a, b, y0, y1, -5.985, -5.975, 'hFrontPanel', NS);
+      Ball(o, [-2.12, 1.0, -5.955], 0.03, 'hBrass', { noCollide: true });
+      B(o, -2.65, -2.35, 1.05, 1.09, -5.978, -5.972, 'hBrass', { noCollide: true });
+      trim('x', -6, { a: -3.0, b: -2.0, y0: 0, y1: DH }, 'Front Door', true);
+    }
+    // interior
+    wall(
+      'Hall West Wall',
+      'z',
+      -3.2,
+      -6 + WT,
+      5.5 - WT,
+      [
+        { a: -2.5, b: -1.7, y0: 0, y1: DH },
+        { a: 1.0, b: 1.8, y0: 0, y1: DH }
+      ],
+      'hPaintStudy',
+      'hPaintHall'
+    );
+    trim('z', -3.2, { a: -2.5, b: -1.7, y0: 0, y1: DH }, 'Bedroom Door');
+    trim('z', -3.2, { a: 1.0, b: 1.8, y0: 0, y1: DH }, 'Study Door');
+    door('Bedroom Door Leaf', -3.2 - WT, -2.5, 0.8, Math.PI); // swung into the bedroom against the wall
+    door('Study Door Leaf', -3.2 - WT, 1.8, 0.8, Math.PI);
+    wall(
+      'Hall East Wall',
+      'z',
+      -1.8,
+      -6 + WT,
+      5.5 - WT,
+      [
+        { a: -4.6, b: -3.8, y0: 0, y1: DH },
+        { a: -2.15, b: -1.95, y0: 0, y1: 0.09, mouse: 1 },
+        { a: 0.6, b: 4.0, y0: 0, y1: 2.2 }
+      ],
+      'hPaintHall',
+      'hPaint'
+    );
+    trim('z', -1.8, { a: -4.6, b: -3.8, y0: 0, y1: DH }, 'Toy Room Door');
+    trim('z', -1.8, { a: 0.6, b: 4.0, y0: 0, y1: 2.2 }, 'Living Room Arch');
+    door('Toy Room Door Leaf', -1.8 + WT, -3.8, 0.8, 0.0 - Math.PI / 2 + Math.PI / 2);
+    GAP('Through the Mouse Hole', [-1.8, 0.045, -2.05], X, 0.085, 0.034, Z);
+    {
+      // the mouse hole: an arched black hole in the baseboard, a crumb trail, a tiny welcome mat on the toy room side
+      const o = O('Mouse Hole Arch', 'deco');
+      for (const s of [-1, 1])
+        B(o, s < 0 ? -1.8 - WT - 0.004 : -1.8 + WT, s < 0 ? -1.8 - WT : -1.8 + WT + 0.004, 0.09, 0.105, -2.17, -1.93, 'hDark', {
+          noCollide: true,
+          decal: 1
+        });
+      B(o, -1.8 + WT + 0.001, -1.8 + WT + 0.06, 0, 0.002, -2.13, -1.97, 'hMat', { noCollide: true, decal: 1 });
+      for (let i = 0; i < 9; i++)
+        Ball(o, [-1.85 - i * 0.07, 0.003, -2.05 + Math.sin(i * 1.7) * 0.03], 0.004, 'hCrumb', { noCollide: true });
+    }
+    // the study / bedroom wall with the return-air chase: a duct inside the wall from a vent low in the study to one in the bedroom
+    wall('Study Wall', 'x', -0.4, -8.5 + WT, -7.6, [], 'hPaintBed', 'hPaintStudy');
+    wall('Study Wall', 'x', -0.4, -4.6, -3.2 - WT, [], 'hPaintBed', 'hPaintStudy');
+    {
+      const o = O('Wall Chase', 'wall', { wallNormal: v3(0, 0, 1), tall: g(HT) }),
+        D0 = 0.16; // the duct is 16 cm tall inside (1.3 m in the game)
+      B(o, -7.6, -4.6, D0, HT, -0.62, -0.18, 'hPaintStudy', NS);
+      for (const [x0, x1, z0, z1] of [
+        [-7.6, -7.3, -0.62, -0.18],
+        [-7.3, -7.05, -0.62, -0.48],
+        [-7.05, -5.2, -0.62, -0.48],
+        [-7.05, -5.2, -0.32, -0.18],
+        [-5.2, -4.95, -0.32, -0.18],
+        [-4.95, -4.6, -0.62, -0.18]
+      ])
+        B(o, x0, x1, 0, D0, z0, z1, 'hDuct', NS);
+      B(o, -7.3, -4.95, D0 - 0.004, D0, -0.62, -0.18, 'hDuct', { noCollide: true }); // the duct's tin roof, seen from inside
+      // the grilles: the study's has fallen off and lies on the floor; the bedroom's hangs by one screw
+      const gr = O('Vent Grille', 'deco');
+      B(gr, -7.42, -6.93, 0, 0.012, -0.05, 0.05, 'hDuctGrille', NS);
+      Bc(gr, -5.075, 0.1, -0.64, 0.14, 0.09, 0.006, 'hDuctGrille', 0, 0, 0.5, { noCollide: true });
+      for (const [x0, x1, z] of [
+        [-7.33, -7.02, -0.18],
+        [-5.23, -4.92, -0.62]
+      ]) {
+        B(gr, x0, x0 + 0.02, 0, D0 + 0.02, z - 0.008, z + 0.008, 'hTrim', NS);
+        B(gr, x1 - 0.02, x1, 0, D0 + 0.02, z - 0.008, z + 0.008, 'hTrim', NS);
+        B(gr, x0, x1, D0, D0 + 0.02, z - 0.008, z + 0.008, 'hTrim', NS);
+      }
+      GAP('Through the Return Vent', [-7.175, D0 / 2, -0.18], Z, 0.105, D0 / 2 - 0.014, X);
+      GAP('Through the Return Vent', [-5.075, D0 / 2, -0.62], Z, 0.105, D0 / 2 - 0.014, X);
+    }
+    wall('Toy Room Wall', 'x', -0.4, -1.8 + WT, 4.2, [{ a: -1.3, b: -0.5, y0: 0, y1: DH }], 'hPaintToy', 'hPaint');
+    trim('x', -0.4, { a: -1.3, b: -0.5, y0: 0, y1: DH }, 'Toy Room Back Door');
+    door('Toy Room Back Door Leaf', -1.3, -0.4 - WT, 0.8, Math.PI / 2 + 0.25);
+    wall('Kitchen Wall', 'z', 3.4, -6 + WT, -0.4 - WT, [{ a: -3.2, b: -2.4, y0: 0, y1: DH }], 'hPaintToy', 'hTileWall');
+    trim('z', 3.4, { a: -3.2, b: -2.4, y0: 0, y1: DH }, 'Kitchen Doorway');
+    {
+      // the ceiling, and a cornice round each room
+      const o = O('Ceiling', 'deco');
+      B(o, -8.5 - WT, 8.5 + WT, HT, HT + 0.06, -6 - WT, 5.5 + WT, 'hCeiling', NS);
+    }
+    // floors (paint on the ground)
+    const floor = (mat, x0, x1, z0, z1) =>
+      zones.push({ shape: 'zone', mat, c: V((x0 + x1) / 2, 0.0007, (z0 + z1) / 2), h: v3(g(x1 - x0) / 2, 0, g(z1 - z0) / 2) });
+    floor('hGrass', -60, 60, -50, 50);
+    floor('hOak', -1.8, 8.5, -0.4, 5.5); // living
+    floor('hOak', -3.2, -1.8, -6, 5.5); // hall
+    floor('hTile', 3.4, 8.5, -6, -0.4); // kitchen
+    floor('hOak', -8.5, -3.2, -0.4, 5.5); // study
+    floor('hCarpet', -8.5, -3.2, -6, -0.4); // bedroom
+    floor('hCarpetToy', -1.8, 3.4, -6, -0.4); // toy room
+    floor('hRug', -0.3, 4.2, 0.8, 4.6); // the living room rug
+    floor('hRunner', -2.95, -2.05, -4.5, 4.8); // the hall runner
+    floor('hBedRug', -6.9, -4.6, -4.6, -1.8); // the bedroom rug
+    // a seeded stream for the books, blocks and clutter (its own, so nothing else moves)
+    const R = (() => {
+      let s = 81321;
+      return () => (s = (s * 16807) % 2147483647) / 2147483647;
+    })();
+    const pole = (name, x, z, y0, y1, r, mat, extra = {}) => {
+      const o = O(name, 'pole', extra);
+      Cyl(o, x, z, y0, y1, r, mat, { pole: true });
+      return o;
+    };
+    // ================================================================ A  the living room (x -1.8..8.5, z -0.4..5.5)
+    // ---- the Couch: a mountain range 19 m long and 7 m tall, a 1 m tunnel under it, crevices between the cushions
+    {
+      const o = O('Couch', 'overunder');
+      OU(o, 0.6, 3.68, 3.0, 3.68, 0.12, 0.94);
+      B(o, 0.6, 3.0, 0.12, 0.3, 3.2, 4.15, 'hCouch');
+      for (const [a, b] of [
+        [0.6, 0.82],
+        [2.78, 3.0]
+      ]) {
+        B(o, a, b, 0.3, 0.58, 3.2, 4.15, 'hCouch');
+        P(o, [(a + b) / 2, 0.58, 3.31], [(a + b) / 2, 0.58, 4.04], 0.11, 'hCouch');
+      }
+      B(o, 0.82, 2.78, 0.3, 0.84, 3.98, 4.15, 'hCouch');
+      P(o, [0.9, 0.85, 4.07], [2.7, 0.85, 4.07], 0.09, 'hCouch');
+      const w = (2.78 - 0.82) / 3;
+      for (let i = 0; i < 3; i++) {
+        const x0 = 0.82 + i * w;
+        B(o, x0 + 0.012, x0 + w - 0.012, 0.3, 0.46, 3.24, 3.96, 'hCushion');
+        Bc(o, x0 + w / 2, 0.64, 3.86, w / 2 - 0.015, 0.19, 0.075, 'hCushion', 0, 0.16, 0);
+      }
+      Bc(o, 1.05, 0.6, 3.55, 0.2, 0.19, 0.06, 'hPillowA', 0.4, 0.35, 0.15);
+      Bc(o, 2.55, 0.6, 3.58, 0.19, 0.18, 0.06, 'hPillowB', -0.5, 0.3, -0.2);
+      soft(o, SOFT);
+      for (const x of [0.68, 1.8, 2.92]) for (const z of [3.28, 4.07]) Cyl(o, x, z, 0, 0.12, 0.022, 'hWalnut');
+      GAP('Under the Couch', [1.24, 0.06, 3.675], Z, 0.5, 0.045, X);
+      GAP('Under the Couch', [2.36, 0.06, 3.675], Z, 0.5, 0.045, X);
+      // what lives under the couch: a lost remote, a sock, coins, a crayon, dust
+      const u = O('Under the Couch Stuff', 'deco');
+      B(u, 1.25, 1.42, 0, 0.022, 3.48, 3.53, 'hBlack', NS);
+      Bc(u, 2.2, 0.012, 3.85, 0.11, 0.012, 0.04, 'hSock', 0.6, 0, 0, NS);
+      soft(u, SOFT, 1);
+      for (const [x, z] of [
+        [0.95, 3.4],
+        [1.02, 3.44],
+        [2.6, 3.6]
+      ])
+        Cyl(u, x, z, 0, 0.003, 0.012, 'hBrass', { noCollide: true });
+      P(u, [1.6, 0.005, 3.95], [1.68, 0.005, 3.88], 0.0045, 'hCrayon', NS);
+      for (const [x, z, r] of [
+        [0.75, 4.0, 0.025],
+        [2.05, 3.3, 0.018],
+        [2.75, 3.95, 0.03]
+      ])
+        Ball(u, [x, r * 0.7, z], r, 'hDust', { leafSolid: true });
+    }
+    // ---- the Coffee Table: a walnut deck on four legs (poles) with a low shelf; through it both ways
+    {
+      const o = O('Coffee Table', 'overunder');
+      OU(o, 1.2, 1.95, 2.4, 1.95, 0.42, 0.45);
+      B(o, 1.2, 2.4, 0.42, 0.45, 1.6, 2.3, 'hWalnut');
+      for (const [x, z] of [
+        [1.25, 1.65],
+        [2.35, 1.65],
+        [1.25, 2.25],
+        [2.35, 2.25]
+      ])
+        pole('Coffee Table Leg', x, z, 0, 0.42, 0.022, 'hWalnut');
+      const s = O('Coffee Table Shelf', 'overunder');
+      OU(s, 1.27, 1.95, 2.33, 1.95, 0.12, 0.14);
+      B(s, 1.27, 2.33, 0.12, 0.14, 1.67, 2.23, 'hWalnut');
+      GAP('Through the Coffee Table', [1.8, 0.3, 1.95], X, 0.32, 0.1, Z);
+      GAP('Through the Coffee Table', [1.8, 0.3, 1.95], Z, 0.52, 0.1, X);
+      // on top: magazines, a mug, a remote, a coaster; on the shelf: books and a board game
+      const t = O('Coffee Table Things', 'deco');
+      Bc(t, 1.48, 0.456, 1.85, 0.11, 0.006, 0.14, 'hMagazineA', 0.25, 0, 0, NS);
+      Bc(t, 1.52, 0.466, 1.9, 0.11, 0.004, 0.14, 'hMagazineB', -0.15, 0, 0, NS);
+      Cyl(t, 2.12, 1.78, 0.45, 0.55, 0.042, 'hMug');
+      P(t, [2.165, 0.52, 1.78], [2.19, 0.5, 1.78], 0.012, 'hMug', NS);
+      Bc(t, 2.15, 0.458, 2.12, 0.025, 0.008, 0.085, 'hBlack', 0.3, 0, 0, NS);
+      Bc(t, 1.65, 0.15, 1.85, 0.12, 0.012, 0.16, 'hBookRed', 0.1, 0, 0, NS);
+      Bc(t, 1.65, 0.175, 1.86, 0.11, 0.012, 0.15, 'hBookBlue', -0.05, 0, 0, NS);
+      Bc(t, 2.08, 0.165, 2.0, 0.2, 0.025, 0.14, 'hGameBox', 0, 0, 0, NS);
+    }
+    // ---- the TV and its stand: open cubbies, a gap under the screen, a dark slot behind it
+    {
+      const o = O('TV Stand', 'deco'),
+        z0 = -0.32,
+        z1 = 0.06;
+      for (const [a, b] of [
+        [0.8, 0.83],
+        [1.785, 1.815],
+        [2.77, 2.8]
+      ])
+        B(o, a, b, 0.06, 0.47, z0, z1, 'hOak');
+      B(o, 0.8, 2.8, 0.47, 0.5, z0, z1, 'hOak');
+      B(o, 0.83, 2.77, 0.25, 0.27, z0, z1, 'hOak');
+      B(o, 0.83, 2.77, 0.06, 0.08, z0, z1, 'hOak');
+      for (const x of [0.82, 2.78]) for (const z of [z0 + 0.02, z1 - 0.02]) Cyl(o, x, z, 0, 0.06, 0.015, 'hBlack');
+      B(o, 0.92, 1.36, 0.08, 0.15, -0.25, -0.01, 'hBlack', NS); // a games console
+      B(o, 2.1, 2.6, 0.27, 0.44, -0.25, 0.0, 'hBasket', NS); // a basket of cables
+      for (let i = 0; i < 9; i++) Bc(o, 1.9 + i * 0.022, 0.355, -0.1, 0.008, 0.085, 0.07, i % 2 ? 'hBookBlue' : 'hBookGreen', 0, 0, 0, NS);
+      const tv = O('TV', 'overunder');
+      OU(tv, 1.18, -0.2, 2.42, -0.2, 0.69, 1.41);
+      Bc(tv, 1.8, 1.05, -0.2, 0.62, 0.36, 0.025, 'hBlack');
+      B(tv, 1.2, 2.4, 0.71, 1.39, -0.176, -0.172, 'hScreen', { noCollide: true, decal: 1, glow: true });
+      B(tv, 1.75, 1.85, 0.5, 0.69, -0.23, -0.17, 'hBlack');
+      B(tv, 1.55, 2.05, 0.5, 0.515, -0.3, -0.1, 'hBlack');
+      GAP('Under the TV', [1.47, 0.6, -0.2], Z, 0.26, 0.075, X);
+      GAP('Under the TV', [2.13, 0.6, -0.2], Z, 0.26, 0.075, X);
+      GAP('Through the Slot Behind the TV', [0.95, 1.05, -0.285], X, 0.04, 0.3, Z);
+      // the cables behind it, hanging down to the stand
+      for (const [x, s] of [
+        [1.4, 0.05],
+        [2.2, -0.04]
+      ]) {
+        P(tv, [x, 0.9, -0.24], [x + s, 0.7, -0.27], 0.005, 'hCable', NS);
+        P(tv, [x + s, 0.7, -0.27], [x + s * 1.5, 0.5, -0.26], 0.005, 'hCable', NS);
+      }
+    }
+    // ---- the armchair, facing the window side of the rug
+    {
+      const o = O('Armchair', 'deco'),
+        x0 = -1.2,
+        x1 = -0.4,
+        z0 = 1.4,
+        z1 = 2.3;
+      B(o, x0, x1, 0.1, 0.3, z0, z1, 'hArmchair');
+      B(o, x0, x0 + 0.2, 0.3, 0.9, z0, z1, 'hArmchair');
+      for (const [a, b] of [
+        [z0, z0 + 0.16],
+        [z1 - 0.16, z1]
+      ]) {
+        B(o, x0 + 0.2, x1, 0.3, 0.58, a, b, 'hArmchair');
+        P(o, [x0 + 0.25, 0.58, (a + b) / 2], [x1 - 0.06, 0.58, (a + b) / 2], 0.08, 'hArmchair');
+      }
+      B(o, x0 + 0.2, x1 - 0.02, 0.3, 0.44, z0 + 0.17, z1 - 0.17, 'hCushion');
+      soft(o, SOFT);
+      for (const x of [x0 + 0.05, x1 - 0.05]) for (const z of [z0 + 0.05, z1 - 0.05]) Cyl(o, x, z, 0, 0.1, 0.02, 'hWalnut');
+    }
+    // ---- the Bookshelf, 12 cm off the south wall: a slot behind it to fly, and holes where books are missing
+    {
+      const o = O('Bookshelf', 'deco'),
+        x0 = -1.6,
+        x1 = -0.4,
+        z0 = 5.0,
+        z1 = 5.32,
+        ys = [0.05, 0.42, 0.79, 1.16, 1.53, 1.88];
+      B(o, x0, x0 + 0.02, 0, 1.9, z0, z1, 'hOak');
+      B(o, x1 - 0.02, x1, 0, 1.9, z0, z1, 'hOak');
+      B(o, x0 + 0.02, x1 - 0.02, 0, 0.05, z0 + 0.02, z1 - 0.02, 'hOak');
+      for (const y of ys) B(o, x0 + 0.02, x1 - 0.02, y, y + 0.02, z0, z1, 'hOak');
+      const books = O('Books', 'deco'),
+        cols = ['hBookRed', 'hBookBlue', 'hBookGreen', 'hBookCream', 'hBookBlack', 'hBookOchre'];
+      ys.slice(0, 5).forEach((y, k) => {
+        let x = x0 + 0.03;
+        const hole = k === 1 || k === 2 ? x0 + 0.38 + k * 0.22 : 99;
+        while (x < x1 - 0.06) {
+          if (x + 0.055 > hole && x < hole + 0.14) {
+            x = hole + 0.14;
+            continue;
+          }
+          const w = 0.02 + R() * 0.03,
+            h = 0.2 + R() * 0.12,
+            d = 0.16 + R() * 0.07,
+            lean = R() < 0.08;
+          if (lean && x + 0.12 < x1 && (x + 0.17 < hole || x > hole + 0.14)) {
+            Bc(books, x + 0.07, y + 0.02 + h / 2 - 0.02, z0 + 0.02 + d / 2, w / 2, h / 2, d / 2, cols[(R() * 6) | 0], 0, 0, -0.45, NS);
+            x += 0.15;
+            continue;
+          }
+          B(books, x, x + w, y + 0.02, y + 0.02 + h, z0 + 0.02, z0 + 0.02 + d, cols[(R() * 6) | 0], NS);
+          x += w + 0.002;
+        }
+        if (hole < 9) GAP('Through the Bookshelf', [hole + 0.065, y + 0.17, z0 + 0.16], Z, 0.055, 0.14, X);
+      });
+      // on top: a plant and a picture frame
+      Cyl(books, -1.3, 5.16, 1.9, 2.02, 0.06, 'hPot');
+      for (let i = 0; i < 6; i++)
+        Bc(books, -1.3 + Math.cos(i) * 0.06, 2.05, 5.16 + Math.sin(i) * 0.06, 0.05, 0.004, 0.025, 'hLeaf', i, 0.5, 0, NS);
+      Bc(books, -0.75, 2.02, 5.2, 0.1, 0.12, 0.01, 'hFrame', 0, -0.15, 0, NS);
+      GAP('Through the Slot Behind the Bookshelf', [x0, 0.95, 5.375], X, 0.045, 0.85, Z);
+    }
+    // ---- the floor lamp (a pole), the houseplant (a jungle), the curtains on a rod (an over/under)
+    {
+      const o = pole('Floor Lamp', 3.4, 3.55, 0.02, 1.4, 0.012, 'hBrass');
+      Cyl(o, 3.4, 3.55, 0, 0.025, 0.15, 'hBrass');
+      Cyl(o, 3.4, 3.55, 1.38, 1.62, 0.19, 'hShade');
+      lamp('Floor Lamp Light', [3.4, 1.42, 3.55], 0xffc98a, 30, 3.4);
+    }
+    {
+      const o = O('Houseplant', 'deco'),
+        x = 3.95,
+        z = 4.95;
+      Cyl(o, x, z, 0, 0.36, 0.2, 'hPot');
+      B(o, x - 0.15, x + 0.15, 0.35, 0.36, z - 0.15, z + 0.15, 'hSoil', { noCollide: true });
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.39 + 0.3,
+          rr = 0.18 + (i % 3) * 0.12,
+          top = 0.75 + (i % 4) * 0.22,
+          lx = x + Math.cos(a) * rr,
+          lz = z + Math.sin(a) * rr;
+        P(o, [x + Math.cos(a) * 0.03, 0.35, z + Math.sin(a) * 0.03], [lx, top, lz], 0.007, 'hStem', NS);
+        const lf = Bc(o, lx + Math.cos(a) * 0.1, top + 0.02, lz + Math.sin(a) * 0.1, 0.16, 0.006, 0.11, 'hLeaf', -a, 0, 0.35, {
+          noSurvey: true
+        });
+        lf.leaf = true;
+      }
+    }
+    {
+      const o = O('Curtain Rod', 'overunder');
+      OU(o, 0.75, 5.36, 3.45, 5.36, 2.238, 2.262);
+      P(o, [0.7, 2.25, 5.36], [3.5, 2.25, 5.36], 0.012, 'hBrass');
+      for (const x of [0.75, 3.45]) P(o, [x, 2.25, 5.36], [x, 2.25, 5.44], 0.008, 'hBrass', NS);
+      for (const s of [0, 1]) {
+        const c = O('Curtain', 'deco');
+        for (let i = 0; i < 4; i++) {
+          const x = s ? 3.2 + i * 0.07 : 0.78 + i * 0.07;
+          B(c, x, x + 0.075, 0.04, 2.25, 5.37 + (i % 2) * 0.025, 5.4 + (i % 2) * 0.025, 'hCurtain', NS);
+        }
+        soft(c, SOFT);
+      }
+    }
+    {
+      const o = O('Pendant Light', 'deco');
+      P(o, [1.8, HT, 1.95], [1.8, 2.05, 1.95], 0.004, 'hCable', NS);
+      Cyl(o, 1.8, 1.95, 1.85, 2.05, 0.2, 'hShade', { cone: false });
+      lamp('Pendant', [1.8, 1.85, 1.95], 0xffd6a0, 40, 4.2);
+    }
+    // ---- the dining table and four chairs: legs, stretchers and spindles to thread
+    {
+      const o = O('Dining Table', 'overunder');
+      OU(o, 5.5, 2.75, 7.3, 2.75, 0.64, 0.76);
+      B(o, 5.5, 7.3, 0.72, 0.76, 2.2, 3.3, 'hOakDark');
+      B(o, 5.58, 7.22, 0.64, 0.72, 2.27, 2.29, 'hOakDark');
+      B(o, 5.58, 7.22, 0.64, 0.72, 3.21, 3.23, 'hOakDark');
+      B(o, 5.58, 5.6, 0.64, 0.72, 2.29, 3.21, 'hOakDark');
+      B(o, 7.2, 7.22, 0.64, 0.72, 2.29, 3.21, 'hOakDark');
+      for (const [x, z] of [
+        [5.6, 2.3],
+        [7.2, 2.3],
+        [5.6, 3.2],
+        [7.2, 3.2]
+      ])
+        pole('Table Leg', x, z, 0, 0.64, 0.028, 'hOakDark');
+      GAP('Under the Dining Table', [6.4, 0.32, 2.75], X, 0.42, 0.3, Z);
+      // on it: a vase of flowers, a fruit bowl, placemats
+      Cyl(o, 6.4, 2.75, 0.76, 0.98, 0.05, 'hVase', { noCollide: false });
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.26;
+        P(o, [6.4, 0.95, 2.75], [6.4 + Math.cos(a) * 0.09, 1.18, 2.75 + Math.sin(a) * 0.09], 0.004, 'hStem', NS);
+        Ball(o, [6.4 + Math.cos(a) * 0.09, 1.19, 2.75 + Math.sin(a) * 0.09], 0.03, i % 2 ? 'hFlowerA' : 'hFlowerB', { noCollide: true });
+      }
+      for (const [x, z] of [
+        [5.85, 2.45],
+        [6.95, 2.45],
+        [5.85, 3.05],
+        [6.95, 3.05]
+      ])
+        B(o, x - 0.18, x + 0.18, 0.76, 0.763, z - 0.12, z + 0.12, 'hPlacemat', { noCollide: true, decal: 1 });
+    }
+    const chair = (cx, cz, face) => {
+      // face: the way the sitter looks (radians, 0 = +z); a seat 44 x 42 cm at 45 cm, a back of three spindles
+      const c = Math.cos(face),
+        s = Math.sin(face),
+        L = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
+      const o = O('Dining Chair', 'overunder');
+      const [ax, az] = L(-0.2, 0),
+        [bx, bz] = L(0.2, 0);
+      OU(o, ax, az, bx, bz, 0.44, 0.47);
+      Bc(o, cx, 0.455, cz, 0.22, 0.015, 0.21, 'hOak', face);
+      for (const lx of [-0.19, 0.19])
+        for (const lz of [-0.18, 0.18]) {
+          const [x, z] = L(lx, lz);
+          Cyl(o, x, z, 0, lz < 0 ? 0.95 : 0.44, 0.016, 'hOak');
+        }
+      const [b0x, b0z] = L(-0.19, -0.18),
+        [b1x, b1z] = L(0.19, -0.18);
+      P(o, [b0x, 0.9, b0z], [b1x, 0.9, b1z], 0.03, 'hOak');
+      for (const lx of [-0.095, 0, 0.095]) {
+        const [x, z] = L(lx, -0.18);
+        P(o, [x, 0.47, z], [x, 0.88, z], 0.009, 'hOak');
+      }
+      const r = O('Chair Rung', 'overunder'),
+        [f0x, f0z] = L(-0.19, 0.18),
+        [f1x, f1z] = L(0.19, 0.18);
+      r.obstacle = { a: V(f0x, 0, f0z), b: V(f1x, 0, f1z), under: g(0.14), over: g(0.16) };
+      P(r, [f0x, 0.15, f0z], [f1x, 0.15, f1z], 0.009, 'hOak');
+      const [gx, gz] = L(-0.0475, -0.18);
+      GAP('Through the Chair Back', [gx, 0.67, gz], v3(s, 0, c), 0.026, 0.165, v3(c, 0, -s));
+    };
+    chair(5.9, 1.95, 0);
+    chair(6.9, 1.95, 0);
+    chair(5.9, 3.55, Math.PI);
+    chair(6.9, 3.55, Math.PI);
+    // toys left on the rug: a red car and a few blocks
+    const toyCar = (name, x, z, ry, sc, mat) => {
+      const o = O(name, 'deco');
+      Bc(o, x, 0.028 * sc, z, 0.07 * sc, 0.018 * sc, 0.035 * sc, mat, ry);
+      Bc(o, x - Math.cos(ry) * 0.01 * sc, 0.055 * sc, z + Math.sin(ry) * 0.01 * sc, 0.035 * sc, 0.012 * sc, 0.03 * sc, 'hGlassDark', ry);
+      for (const lx of [-0.045, 0.045])
+        for (const lz of [-0.038, 0.038]) {
+          const wx = x + Math.cos(ry) * lx * sc + Math.sin(ry) * lz * sc,
+            wz = z - Math.sin(ry) * lx * sc + Math.cos(ry) * lz * sc;
+          P(
+            o,
+            [wx - Math.sin(ry) * 0.008 * sc, 0.014 * sc, wz - Math.cos(ry) * 0.008 * sc],
+            [wx + Math.sin(ry) * 0.008 * sc, 0.014 * sc, wz + Math.cos(ry) * 0.008 * sc],
+            0.014 * sc,
+            'hBlack',
+            NS
+          );
+        }
+      return o;
+    };
+    toyCar('Toy Car', 0.35, 2.55, 0.7, 1, 'hToyRed');
+    for (const [x, z, m, ry] of [
+      [0.1, 1.3, 'hBlockBlue', 0.3],
+      [0.18, 1.36, 'hBlockYellow', 1.1],
+      [0.14, 1.33, 'hBlockRed', 0.6]
+    ]) {
+      const o = O('Toy Block', 'deco');
+      Bc(o, x, m === 'hBlockRed' ? 0.075 : 0.025, z, 0.025, 0.025, 0.025, m, ry, 0, 0, NS);
+    }
+    // ================================================================ B  the kitchen (x 3.4..8.5, z -6..-0.4)
+    // ---- the counters: an L along the north and east walls on a 10 cm toe kick. Behind the kick plate, under the cabinets, runs the
+    // toe-kick tunnel (80 cm tall in the game); the plate is broken in three places, so you can dive in and come out round the corner.
+    {
+      const o = O('Kitchen Counter', 'deco'),
+        TK = 0.1, // toe kick
+        CT = 0.88; // counter top
+      // cabinets (sink bay lower), the corner, the east run
+      B(o, 3.46, 5.55, TK, CT, -5.94, -5.42, 'hCabinet', NS);
+      B(o, 5.55, 6.05, TK, 0.66, -5.94, -5.42, 'hCabinet', NS);
+      B(o, 6.05, 8.44, TK, CT, -5.94, -5.42, 'hCabinet', NS);
+      B(o, 7.86, 8.44, TK, CT, -5.42, -2.62, 'hCabinet', NS);
+      // the top, round the sink
+      B(o, 3.46, 5.55, CT, CT + 0.04, -5.94, -5.36, 'hCounter', NS);
+      B(o, 6.05, 8.44, CT, CT + 0.04, -5.94, -5.36, 'hCounter', NS);
+      B(o, 5.55, 6.05, CT, CT + 0.04, -5.94, -5.86, 'hCounter', NS);
+      B(o, 5.55, 6.05, CT, CT + 0.04, -5.44, -5.36, 'hCounter', NS);
+      B(o, 7.8, 8.44, CT, CT + 0.04, -5.36, -2.6, 'hCounter', NS);
+      // the sink: a steel basin 22 cm deep
+      B(o, 5.55, 6.05, 0.66, 0.68, -5.86, -5.44, 'hSteel', NS);
+      B(o, 5.55, 5.57, 0.68, CT, -5.86, -5.44, 'hSteel', NS);
+      B(o, 6.03, 6.05, 0.68, CT, -5.86, -5.44, 'hSteel', NS);
+      Cyl(o, 5.8, -5.65, 0.68, 0.685, 0.025, 'hDark', { noCollide: true });
+      // door and drawer lines on the cabinet fronts (drawn only)
+      for (let x = 3.46; x < 7.8; x += 0.5)
+        B(o, x, x + 0.006, TK + 0.02, CT - 0.02, -5.421, -5.415, 'hTrim', { noCollide: true, decal: 1 });
+      for (let x = 3.71; x < 7.8; x += 0.5)
+        if (x < 5.5 || x > 6.1) B(o, x - 0.06, x + 0.06, 0.7, 0.715, -5.422, -5.414, 'hChrome', { noCollide: true });
+      for (let z = -5.2; z < -2.7; z += 0.55) B(o, 7.854, 7.86, TK + 0.02, CT - 0.02, z, z + 0.006, 'hTrim', { noCollide: true, decal: 1 });
+      // the kick plates, broken at x 4.0..4.24, x 6.6..6.84 and z -3.4..-3.16
+      B(o, 3.46, 4.0, 0, TK, -5.42, -5.4, 'hGrey', NS);
+      B(o, 4.24, 6.6, 0, TK, -5.42, -5.4, 'hGrey', NS);
+      B(o, 6.84, 7.86, 0, TK, -5.42, -5.4, 'hGrey', NS);
+      B(o, 7.84, 7.86, 0, TK, -5.4, -3.4, 'hGrey', NS);
+      B(o, 7.84, 7.86, 0, TK, -3.16, -2.62, 'hGrey', NS);
+      B(o, 7.84, 8.44, 0, CT, -2.64, -2.62, 'hCabinet', NS); // the end panel closes the tunnel
+      // the broken pieces lie on the tiles
+      Bc(o, 4.12, 0.008, -5.3, 0.1, 0.008, 0.05, 'hGrey', 0.3, 0, 0, NS);
+      Bc(o, 7.7, 0.008, -3.28, 0.05, 0.008, 0.11, 'hGrey', -0.2, 0, 0, NS);
+      // inside the tunnel: dust, a lost bottle cap, a dead spider's web of crumbs
+      const t = O('Toe-Kick Tunnel Stuff', 'deco');
+      for (const [x, z] of [
+        [4.6, -5.7],
+        [5.9, -5.6],
+        [7.2, -5.75],
+        [8.1, -4.6],
+        [8.2, -3.0]
+      ])
+        Ball(t, [x, 0.012, z], 0.018, 'hDust', { leafSolid: true });
+      Cyl(t, 6.2, -5.65, 0, 0.008, 0.016, 'hToyRed', { noCollide: true });
+      GAP('Toe-Kick Tunnel', [4.12, TK / 2, -5.41], Z, 0.11, TK / 2 - 0.006, X);
+      GAP('Toe-Kick Tunnel', [6.72, TK / 2, -5.41], Z, 0.11, TK / 2 - 0.006, X);
+      GAP('Toe-Kick Tunnel', [7.85, TK / 2, -3.28], X, 0.11, TK / 2 - 0.006, Z);
+      lamp('Under-Cabinet Glow', [8.15, 0.06, -4.2], 0xffb070, 6, 0.9);
+      // the uppers (over the window there is none), with a light strip under them
+      B(o, 3.46, 4.9, 1.45, 2.2, -5.94, -5.62, 'hCabinet', NS);
+      B(o, 6.7, 8.44, 1.45, 2.2, -5.94, -5.62, 'hCabinet', NS);
+      B(o, 8.12, 8.44, 1.45, 2.2, -5.62, -3.6, 'hCabinet', NS);
+      B(o, 3.5, 4.86, 1.44, 1.45, -5.7, -5.66, 'hBulb', { noCollide: true });
+      B(o, 6.74, 8.1, 1.44, 1.45, -5.7, -5.66, 'hBulb', { noCollide: true });
+      // the cooktop on the east run
+      for (const [z, r] of [
+        [-4.45, 0.09],
+        [-4.0, 0.07],
+        [-3.6, 0.09]
+      ])
+        Cyl(o, 8.12, z, CT + 0.04, CT + 0.043, r, 'hBlackGloss', { noCollide: true });
+    }
+    // ---- on the counters: the faucet (an arch), a dish rack of plates (a slot canyon), mugs, a utensil crock, a kettle, a toaster
+    {
+      const o = O('Faucet', 'overunder');
+      P(o, [5.8, 0.92, -5.9], [5.8, 1.2, -5.9], 0.015, 'hChrome');
+      P(o, [5.8, 1.2, -5.9], [5.8, 1.24, -5.78], 0.013, 'hChrome');
+      P(o, [5.8, 1.24, -5.78], [5.8, 1.18, -5.66], 0.013, 'hChrome');
+      P(o, [5.812, 1.0, -5.9], [5.88, 1.0, -5.9], 0.008, 'hChrome', NS);
+      OU(o, 5.66, -5.78, 5.94, -5.78, 0.92 + 0.003, 1.24);
+      const d = O('Dish Rack', 'deco');
+      B(d, 6.15, 6.63, 0.92, 0.935, -5.84, -5.46, 'hWhitePlastic', NS);
+      for (let i = 0; i < 6; i++) {
+        const x = 6.2 + i * 0.075;
+        Bc(d, x, 1.04, -5.65, 0.004, 0.11, 0.11, 'hCeramic', 0, 0, 0.12, NS); // a plate on edge
+        P(d, [x + 0.035, 0.935, -5.82], [x + 0.035, 1.0, -5.82], 0.002, 'hSteel', NS);
+        P(d, [x + 0.035, 0.935, -5.48], [x + 0.035, 1.0, -5.48], 0.002, 'hSteel', NS);
+      }
+      GAP('Through the Dish Rack', [6.235, 1.04, -5.65], X, 0.09, 0.09, Z);
+      const m = O('Counter Things', 'deco');
+      for (const [x, z, mt] of [
+        [4.6, -5.6, 'hMug'],
+        [4.75, -5.75, 'hCeramic'],
+        [7.1, -5.6, 'hMug']
+      ]) {
+        Cyl(m, x, z, 0.92, 1.02, 0.04, mt);
+        P(m, [x + 0.04, 0.95, z], [x + 0.065, 0.97, z], 0.008, mt, NS);
+      }
+      Cyl(m, 3.75, -5.75, 0.92, 1.08, 0.06, 'hCeramic');
+      for (let i = 0; i < 4; i++)
+        P(m, [3.75, 1.0, -5.75], [3.72 + i * 0.02, 1.3, -5.77 + i * 0.01], 0.006, i % 2 ? 'hWalnut' : 'hSteel', NS);
+      Cyl(m, 7.5, -5.7, 0.92, 1.1, 0.09, 'hSteel'); // the kettle
+      P(m, [7.42, 1.12, -5.7], [7.58, 1.12, -5.7], 0.01, 'hBlack', NS);
+      B(m, 4.1, 4.4, 0.92, 1.1, -5.84, -5.66, 'hChrome'); // the toaster
+      B(m, 4.17, 4.21, 1.098, 1.101, -5.8, -5.7, 'hDark', { noCollide: true, decal: 1 });
+      B(m, 4.29, 4.33, 1.098, 1.101, -5.8, -5.7, 'hDark', { noCollide: true, decal: 1 });
+      B(m, 8.0, 8.35, 0.92, 0.935, -2.95, -2.7, 'hOakLight', NS); // a cutting board
+    }
+    // ---- the fridge: a white cliff 14 m tall, magnets and a child's drawing on its door
+    {
+      const o = O('Fridge', 'wall', { wallNormal: v3(-1, 0, 0), tall: g(1.8) });
+      B(o, 7.74, 8.44, 0, 1.8, -2.5, -1.75, 'hFridge');
+      B(o, 7.735, 7.74, 1.22, 1.24, -2.48, -1.77, 'hGrey', { noCollide: true, decal: 1 });
+      P(o, [7.727, 1.3, -1.82], [7.727, 1.7, -1.82], 0.012, 'hChrome', NS);
+      P(o, [7.727, 0.7, -1.82], [7.727, 1.1, -1.82], 0.012, 'hChrome', NS);
+      B(o, 7.733, 7.735, 1.35, 1.6, -2.4, -2.15, 'hPaper', { noCollide: true, decal: 2 });
+      for (const [y, z, mt] of [
+        [1.62, -2.3, 'hToyRed'],
+        [1.5, -2.05, 'hToyYellow'],
+        [1.0, -2.3, 'hToyGreen']
+      ])
+        B(o, 7.728, 7.735, y - 0.02, y + 0.02, z - 0.02, z + 0.02, mt, { noCollide: true });
+    }
+    // ---- the island: a counter in the middle with an overhang to sit at, three stools, a fruit bowl and a tipped-over cereal box
+    {
+      const o = O('Kitchen Island', 'deco');
+      B(o, 4.9, 6.9, 0.1, 0.88, -3.5, -2.75, 'hCabinet', NS);
+      B(o, 4.92, 6.88, 0, 0.1, -3.46, -2.79, 'hCabinet', NS);
+      B(o, 4.85, 6.95, 0.88, 0.92, -3.55, -2.45, 'hCounter');
+      for (let x = 5.15; x < 6.9; x += 0.5) B(o, x - 0.06, x + 0.06, 0.78, 0.79, -3.506, -3.5, 'hChrome', { noCollide: true });
+      // the fruit bowl
+      const f = O('Fruit Bowl', 'deco');
+      Cyl(f, 5.3, -3.15, 0.92, 0.935, 0.13, 'hCeramic');
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        Bc(f, 5.3 + Math.cos(a) * 0.13, 0.97, -3.15 + Math.sin(a) * 0.13, 0.035, 0.04, 0.006, 'hCeramic', -a + Math.PI / 2, 0.35, 0, NS);
+      }
+      Ball(f, [5.26, 0.985, -3.12], 0.045, 'hApple');
+      Ball(f, [5.35, 0.98, -3.2], 0.045, 'hOrange');
+      Ball(f, [5.33, 1.04, -3.1], 0.04, 'hApple');
+      P(f, [5.2, 1.0, -3.22], [5.38, 1.02, -3.24], 0.018, 'hBanana', NS);
+      // the cereal box, on its back, its top open: crawl inside. The cereal spilled out across the island
+      const c = O('Cereal Box', 'deco'),
+        x0 = 6.0,
+        x1 = 6.32,
+        z0 = -3.28,
+        z1 = -3.06,
+        y0 = 0.92,
+        y1 = 1.01,
+        th = 0.004;
+      B(c, x0, x1, y0, y0 + th, z0, z1, 'hCardboard', NS);
+      B(c, x0, x1, y1 - th, y1, z0, z1, 'hCereal', NS);
+      B(c, x0, x1, y0, y1, z0, z0 + th, 'hCardboard', NS);
+      B(c, x0, x1, y0, y1, z1 - th, z1, 'hCardboard', NS);
+      B(c, x0, x0 + th, y0, y1, z0, z1, 'hCardboard', NS);
+      Bc(c, x1 + 0.03, y1 + 0.012, (z0 + z1) / 2, 0.035, 0.003, 0.105, 'hCardboard', 0, 0, -0.35, { noCollide: true }); // the flap
+      GAP('Into the Cereal Box', [x1, (y0 + y1) / 2, (z0 + z1) / 2], X, (z1 - z0) / 2 - 0.014, (y1 - y0) / 2 - 0.014, Z);
+      for (let i = 0; i < 26; i++) Ball(c, [x1 + 0.03 + R() * 0.35, 0.928, -3.32 + R() * 0.3], 0.008, 'hCerealBit', { noCollide: true });
+      for (let i = 0; i < 5; i++) Ball(c, [6.95 - R() * 0.4, 0.008, -2.4 + R() * 0.3], 0.008, 'hCerealBit', { noCollide: true });
+      // the stools: a seat on four splayed legs with a footrest ring
+      for (const sx of [5.3, 5.9, 6.5]) {
+        const s = O('Bar Stool', 'overunder'),
+          sz = -2.1;
+        OU(s, sx - 0.16, sz, sx + 0.16, sz, 0.64, 0.68);
+        Cyl(s, sx, sz, 0.64, 0.68, 0.17, 'hWalnut');
+        for (const [dx, dz] of [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1]
+        ])
+          P(s, [sx + dx * 0.1, 0.64, sz + dz * 0.1], [sx + dx * 0.15, 0.015, sz + dz * 0.15], 0.012, 'hSteel', NS);
+        const r = O('Stool Footrest', 'overunder');
+        r.obstacle = { a: V(sx - 0.13, 0, sz + 0.13), b: V(sx + 0.13, 0, sz + 0.13), under: g(0.24), over: g(0.26) };
+        for (const [a, b] of [
+          [
+            [-1, -1],
+            [1, -1]
+          ],
+          [
+            [1, -1],
+            [1, 1]
+          ],
+          [
+            [1, 1],
+            [-1, 1]
+          ],
+          [
+            [-1, 1],
+            [-1, -1]
+          ]
+        ])
+          P(r, [sx + a[0] * 0.135, 0.25, sz + a[1] * 0.135], [sx + b[0] * 0.135, 0.25, sz + b[1] * 0.135], 0.008, 'hSteel', NS);
+      }
+      // two pendants over the island
+      for (const x of [5.4, 6.4]) {
+        const p = O('Kitchen Pendant', 'deco');
+        P(p, [x, 1.62, -3.0], [x, HT, -3.0], 0.004, 'hBlack', { noCollide: true });
+        Cyl(p, x, -3.0, 1.5, 1.62, 0.12, 'hBlackGloss', { cone: true, noCollide: true });
+        Ball(p, [x, 1.5, -3.0], 0.04, 'hBulb', { noCollide: true });
+        lamp('Kitchen Pendant Light', [x, 1.45, -3.0], 0xffd2a0, 26, 3.2);
+      }
+    }
+    // ---- the trash can by the door: open, a liner, crumpled paper: dive in
+    {
+      const o = O('Trash Can', 'deco'),
+        cx = 3.8,
+        cz = -1.0,
+        r = 0.17,
+        h = 0.56;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        Bc(o, cx + Math.cos(a) * r, h / 2, cz + Math.sin(a) * r, 0.036, h / 2, 0.006, 'hSteel', -a + Math.PI / 2, 0, 0, NS);
+      }
+      Cyl(o, cx, cz, 0, 0.02, r, 'hSteel');
+      P(o, [cx - r, h, cz], [cx + r, h, cz], 0.006, 'hBlack', { noCollide: true });
+      for (const [dx, dz, y] of [
+        [0.05, 0.02, 0.06],
+        [-0.06, -0.04, 0.07],
+        [0.0, -0.08, 0.05]
+      ])
+        Ball(o, [cx + dx, y, cz + dz], 0.05, 'hPaper', { leafSolid: true });
+      GAP('Into the Trash Can', [cx, h - 0.02, cz], Y, 0.11, 0.11, X);
+    }
+    // ================================================================ C  the study (x -8.5..-3.2, z -0.4..5.5)
+    // ---- the desk: a trestle desk against the west wall, under the window; the stretcher bar between the trestles is an over/under
+    {
+      const o = O('Desk', 'overunder'),
+        DT = 0.73;
+      OU(o, -8.1, 0.85, -8.1, 2.85, DT, DT + 0.03);
+      B(o, -8.44, -7.72, DT, DT + 0.03, 0.8, 2.9, 'hOakLight');
+      for (const z of [0.9, 2.8]) {
+        for (const x of [-8.36, -7.82]) P(o, [x, 0, z], [x, DT, z], 0.02, 'hSteel', NS);
+        P(o, [-8.36, 0.05, z], [-7.82, 0.05, z], 0.015, 'hSteel', NS);
+        P(o, [-8.36, DT - 0.04, z], [-7.82, DT - 0.04, z], 0.015, 'hSteel', NS);
+      }
+      const s = O('Desk Stretcher', 'overunder');
+      P(s, [-8.36, 0.22, 0.9], [-8.36, 0.22, 2.8], 0.014, 'hSteel', NS);
+      s.obstacle = { a: V(-8.36, 0, 0.9), b: V(-8.36, 0, 2.8), under: g(0.21), over: g(0.24) };
+      GAP('Under the Desk', [-7.72, DT / 2, 1.85], X, 0.88, DT / 2 - 0.02, Z);
+      // the monitor on a stand: fly under the screen either side of its neck
+      const m = O('Monitor', 'overunder');
+      Cyl(m, -8.25, 1.85, DT + 0.03, DT + 0.045, 0.1, 'hBlack');
+      B(m, -8.29, -8.25, DT + 0.045, 1.0, 1.83, 1.87, 'hBlack');
+      B(m, -8.25, -8.22, 0.95, 1.32, 1.52, 2.18, 'hBlack');
+      B(m, -8.22, -8.219, 0.965, 1.305, 1.535, 2.165, 'hMonitor', { noCollide: true, decal: 1 });
+      OU(m, -8.235, 1.52, -8.235, 2.18, 0.95, 1.32);
+      GAP('Under the Monitor', [-8.2, 0.868, 1.67], X, 0.12, 0.068, Z);
+      GAP('Under the Monitor', [-8.2, 0.868, 2.03], X, 0.12, 0.068, Z);
+      lamp('Monitor Glow', [-8.05, 1.1, 1.85], 0x9cc8ff, 10, 1.4);
+      // the keyboard: an ordinary tenkeyless board, real keycaps on a 19 mm pitch, rows from the function keys (by the monitor) down to
+      // the space bar; a low ridged plain to skim over
+      const k = O('Keyboard', 'deco'),
+        U = 0.019,
+        kx0 = -8.015,
+        kzL = 2.07,
+        KY = DT + 0.03;
+      B(k, kx0 - 0.008, kx0 + 6 * U + 0.012, KY, KY + 0.018, 1.7, kzL + 0.01, 'hBlack', NS);
+      const rows = [
+        ['e1', 0.5, 1, 1, 1, 1, 0.5, 1, 1, 1, 1, 0.5, 1, 1, 1, 1, 0.5, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'm2', 0.5, 'm1', 'm1', 'm1'],
+        ['m1.5', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'm1.5', 0.5, 'm1', 'm1', 'm1'],
+        ['m1.75', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'm2.25'],
+        ['m2.25', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'm2.75', 1.5, 'm1'],
+        ['m1.25', 'm1.25', 'm1.25', 6.25, 'm1.25', 'm1.25', 'm1.25', 'm1.25', 0.5, 'm1', 'm1', 'm1']
+      ];
+      rows.forEach((row, i) => {
+        const x = kx0 + i * U + (i ? 0.005 : 0);
+        let z = kzL;
+        for (const it of row) {
+          const t = typeof it === 'string' ? it[0] : '',
+            w = typeof it === 'string' ? +it.slice(1) : it;
+          // a plain number after a half-unit gap or 1.5 in the arrow row is a key; 0.5 alone is a gap
+          const gap = !t && (w === 0.5 || (i === 4 && w === 1.5));
+          if (!gap)
+            B(
+              k,
+              x + 0.0015,
+              x + U - 0.0015,
+              KY + 0.018,
+              KY + 0.027,
+              z - w * U + 0.0015,
+              z - 0.0015,
+              t === 'e' ? 'hToyRed' : t === 'm' ? 'hGrey' : 'hWhitePlastic',
+              NS
+            );
+          z -= w * U;
+        }
+      });
+      // the mouse and its cable, the speakers, a controller, a stack of books
+      const t = O('Desk Things', 'deco');
+      Bc(t, -7.93, DT + 0.045, 2.25, 0.05, 0.015, 0.032, 'hBlack', 0.15);
+      P(t, [-7.98, DT + 0.035, 2.25], [-8.3, DT + 0.035, 2.2], 0.003, 'hCable', { noCollide: true });
+      for (const z of [1.25, 2.45]) {
+        B(t, -8.42, -8.28, DT + 0.03, DT + 0.24, z - 0.06, z + 0.06, 'hBlackGloss');
+        P(t, [-8.28, DT + 0.16, z], [-8.276, DT + 0.16, z], 0.04, 'hDark', { noCollide: true });
+        P(t, [-8.28, DT + 0.08, z], [-8.276, DT + 0.08, z], 0.022, 'hDark', { noCollide: true });
+      }
+      Bc(t, -7.92, DT + 0.045, 1.2, 0.05, 0.015, 0.08, 'hBlack', 0.1);
+      Ball(t, [-7.96, DT + 0.045, 1.13], 0.03, 'hBlack');
+      Ball(t, [-7.96, DT + 0.045, 1.27], 0.03, 'hBlack');
+      for (let i = 0; i < 3; i++)
+        Bc(t, -8.28, DT + 0.045 + i * 0.03, 2.79, 0.12, 0.014, 0.09, ['hBookRed', 'hBookBlue', 'hBookCream'][i], i * 0.2 - 0.2);
+      // the headphones lying open on the desk: an arch to fly under
+      const hp = O('Headphones', 'overunder'),
+        hz = 2.52,
+        hr = 0.13;
+      for (const s2 of [-1, 1]) Bc(hp, -7.95, DT + 0.075, hz + s2 * hr, 0.045, 0.045, 0.02, 'hBlack');
+      for (let i = 0; i < 10; i++) {
+        const a0 = (i / 10) * Math.PI,
+          a1 = ((i + 1) / 10) * Math.PI;
+        P(
+          hp,
+          [-7.95, DT + 0.1 + Math.sin(a0) * hr, hz - Math.cos(a0) * hr],
+          [-7.95, DT + 0.1 + Math.sin(a1) * hr, hz - Math.cos(a1) * hr],
+          0.008,
+          'hBlackGloss',
+          NS
+        );
+      }
+      OU(hp, -8.0, hz, -7.9, hz, DT + 0.03, DT + 0.1 + hr + 0.01);
+      GAP('Under the Headphones', [-7.95, DT + 0.105, hz], X, hr - 0.045, 0.06, Z);
+      // the desk lamp: base, two arms, a shade
+      const l = O('Desk Lamp', 'deco');
+      Cyl(l, -8.3, 0.95, DT + 0.03, DT + 0.05, 0.07, 'hBlack');
+      P(l, [-8.3, DT + 0.05, 0.95], [-8.2, DT + 0.35, 0.98], 0.008, 'hBlack');
+      P(l, [-8.2, DT + 0.35, 0.98], [-8.02, DT + 0.42, 1.02], 0.008, 'hBlack');
+      Cyl(l, -8.0, 1.02, DT + 0.32, DT + 0.42, 0.07, 'hBlackGloss', { cone: true, noCollide: true });
+      lamp('Desk Lamp Light', [-8.0, DT + 0.28, 1.02], 0xffcf8a, 18, 2.0);
+      // cables down the back of the desk to a power strip: vines to slalom
+      const cb = O('Desk Cables', 'deco');
+      for (const [z, sw] of [
+        [1.84, 0.05],
+        [1.25, -0.04],
+        [2.45, 0.06],
+        [2.0, -0.02]
+      ]) {
+        P(cb, [-8.43, DT, z], [-8.4, 0.35, z + sw], 0.006, 'hCable', NS);
+        P(cb, [-8.4, 0.35, z + sw], [-8.42, 0.01, 1.85], 0.006, 'hCable', NS);
+      }
+      B(cb, -8.44, -8.38, 0, 0.04, 1.6, 2.1, 'hWhitePlastic', NS);
+    }
+    // ---- the computer tower on the floor, its side panel off: fly in among the cards and fans
+    {
+      const o = O('Computer Tower', 'deco'),
+        x0 = -8.42,
+        x1 = -8.2,
+        z0 = 3.05,
+        z1 = 3.5,
+        H = 0.46,
+        th = 0.008;
+      B(o, x0, x0 + th, 0.02, H, z0, z1, 'hBlack', NS);
+      B(o, x0, x1, H - th, H, z0, z1, 'hBlack', NS);
+      B(o, x0, x1, 0.02, 0.02 + th, z0, z1, 'hBlack', NS);
+      B(o, x0, x1, 0.02, H, z0, z0 + th, 'hBlack', NS);
+      B(o, x0, x1, 0.02, H, z1 - th, z1, 'hBlack', NS);
+      for (const z of [z0 + 0.05, z1 - 0.05]) for (const x of [x0 + 0.03, x1 - 0.03]) Cyl(o, x, z, 0, 0.02, 0.012, 'hRubber');
+      B(o, x0 + th, x0 + th + 0.004, 0.08, 0.4, z0 + 0.04, z1 - 0.04, 'hToyGreen', { noCollide: true, decal: 1 });
+      B(o, x0 + th, x0 + 0.13, 0.2, 0.23, z0 + 0.1, z0 + 0.36, 'hGrey', NS); // the graphics card
+      for (const y of [0.3, 0.36]) B(o, x0 + th, x0 + 0.06, y, y + 0.012, z0 + 0.2, z0 + 0.3, 'hToyRed', NS); // memory
+      for (const y of [0.13, 0.33])
+        P(o, [(x0 + x1) / 2, y, z1 - th - 0.004], [(x0 + x1) / 2, y, z1 - th], 0.055, 'hToyPurple', { noCollide: true });
+      B(o, x1 - 0.004, x1, H - 0.03, H - 0.02, z0, z1, 'hToyPurple', { noCollide: true }); // a glowing strip
+      GAP('Into the Computer Tower', [x1, (0.03 + H) / 2, (z0 + z1) / 2], X, (z1 - z0) / 2 - 0.02, (H - 0.03) / 2 - 0.02, Z);
+      lamp('Tower Glow', [x0 + 0.1, 0.25, (z0 + z1) / 2], 0xc070ff, 6, 0.8);
+    }
+    // ---- the office chair: a pole on a five-star base, a seat, a back
+    {
+      const cx = -7.35,
+        cz = 1.85;
+      pole('Office Chair Column', cx, cz, 0.06, 0.46, 0.025, 'hSteel');
+      const o = O('Office Chair', 'deco');
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.3;
+        P(o, [cx, 0.06, cz], [cx + Math.cos(a) * 0.3, 0.05, cz + Math.sin(a) * 0.3], 0.018, 'hBlack', NS);
+        Ball(o, [cx + Math.cos(a) * 0.3, 0.025, cz + Math.sin(a) * 0.3], 0.025, 'hBlack', NS);
+      }
+      Bc(o, cx, 0.49, cz, 0.24, 0.035, 0.23, 'hArmchair');
+      Bc(o, cx + 0.24, 0.78, cz, 0.03, 0.26, 0.22, 'hArmchair', 0, 0, 0.12);
+      P(o, [cx + 0.2, 0.49, cz], [cx + 0.25, 0.58, cz], 0.015, 'hBlack', NS);
+      soft(o, SOFT, 10);
+    }
+    // ---- the study's bookcase on the hall wall, and a waste-paper basket
+    {
+      const o = O('Study Bookcase', 'deco'),
+        x0 = -3.58,
+        x1 = -3.27,
+        z0 = 2.6,
+        z1 = 4.4,
+        H = 1.9;
+      B(o, x1 - 0.015, x1, 0, H, z0, z1, 'hWalnut', NS);
+      B(o, x0, x1, 0, H, z0, z0 + 0.02, 'hWalnut', NS);
+      B(o, x0, x1, 0, H, z1 - 0.02, z1, 'hWalnut', NS);
+      const books = O('Books', 'deco');
+      for (let i = 0; i < 5; i++) {
+        const y = 0.06 + i * 0.37;
+        B(o, x0, x1 - 0.015, y - 0.02, y, z0 + 0.02, z1 - 0.02, 'hWalnut', NS);
+        // books stand with their spines toward the room
+        let z = z0 + 0.03;
+        while (z < z1 - 0.06) {
+          const w = 0.02 + R() * 0.025,
+            h = 0.18 + R() * 0.12;
+          if (i === 2 && z + 0.048 > 3.3 && z < 3.55) {
+            z = 3.55;
+            continue;
+          }
+          B(
+            books,
+            x1 - 0.015 - 0.2 + R() * 0.04,
+            x1 - 0.015,
+            y,
+            y + h,
+            z,
+            Math.min(z + w, z1 - 0.03),
+            ['hBookRed', 'hBookBlue', 'hBookGreen', 'hBookCream', 'hBookBlack', 'hBookOchre'][(R() * 6) | 0],
+            NS
+          );
+          z += w + 0.002;
+        }
+      }
+      B(o, x0, x1, H - 0.02, H, z0, z1, 'hWalnut', NS);
+      GAP('Through the Bookcase', [-3.42, 0.93, 3.425], X, 0.1, 0.1, Z);
+      const w = O('Waste Basket', 'deco');
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        Bc(w, -7.55 + Math.cos(a) * 0.12, 0.15, 3.3 + Math.sin(a) * 0.12, 0.032, 0.15, 0.006, 'hWicker', -a + Math.PI / 2, 0, 0, NS);
+      }
+      Ball(w, [-7.55, 0.05, 3.3], 0.05, 'hPaper', { leafSolid: true });
+      Ball(w, [-7.4, 0.03, 3.5], 0.035, 'hPaper', { leafSolid: true });
+      lamp('Study Ceiling Light', [-5.85, 2.35, 2.5], 0xffd6a8, 12, 4.5);
+      Cyl(w, -5.85, 2.5, 2.44, HT, 0.16, 'hShade', { noCollide: true });
+    }
+    // ================================================================ D  the bedroom (x -8.5..-3.2, z -6..-0.4)
+    // ---- the bed: a cave under it 2 m tall (in the game), a duvet hanging to the floor on one side, pillows, a bear
+    {
+      const o = O('Bed', 'overunder'),
+        x0 = -8.44,
+        x1 = -6.44,
+        z0 = -4.0,
+        z1 = -2.4;
+      OU(o, -8.3, -3.2, -6.5, -3.2, 0.25, 0.66);
+      B(o, x0, x0 + 0.06, 0, 1.1, z0 - 0.04, z1 + 0.04, 'hWalnut'); // the headboard
+      B(o, x0 + 0.06, x1, 0.25, 0.33, z0, z0 + 0.04, 'hWalnut', NS);
+      B(o, x0 + 0.06, x1, 0.25, 0.33, z1 - 0.04, z1, 'hWalnut', NS);
+      B(o, x1 - 0.04, x1, 0.25, 0.4, z0 + 0.04, z1 - 0.04, 'hWalnut', NS);
+      B(o, x0 + 0.06, x1 - 0.04, 0.3, 0.33, z0 + 0.04, z1 - 0.04, 'hOakLight', NS); // the slats as a board
+      const m0 = o.prims.length;
+      B(o, x0 + 0.06, x1 - 0.04, 0.33, 0.58, z0 + 0.03, z1 - 0.03, 'hBedding');
+      B(o, -7.6, x1 + 0.02, 0.58, 0.64, z0 - 0.06, z1 + 0.06, 'hDuvet');
+      B(o, -7.6, x1 + 0.02, 0.36, 0.64, z1 + 0.04, z1 + 0.06, 'hDuvet', NS); // hangs over the south rail
+      B(o, -7.4, x1 + 0.02, 0, 0.64, z0 - 0.06, z0 - 0.04, 'hDuvet', NS); // and to the floor on the north side
+      Bc(o, -7.6, 0.62, (z0 + z1) / 2, 0.06, 0.04, 0.82, 'hDuvet', 0, 0, 0.3); // the turned-down edge
+      for (const z of [-3.55, -2.85]) Bc(o, -8.2, 0.65, z, 0.14, 0.07, 0.3, 'hPillowBed', 0, 0, 0.2);
+      soft(o, SOFT, m0);
+      for (const x of [-8.34, -7.43, -6.52]) for (const z of [z0 + 0.04, z1 - 0.04]) pole('Bed Leg', x, z, 0, 0.25, 0.028, 'hWalnut');
+      GAP('Under the Bed', [-7.885, 0.125, z1 - 0.02], Z, 0.41, 0.115, X);
+      GAP('Under the Bed', [-6.975, 0.125, z1 - 0.02], Z, 0.41, 0.115, X);
+      GAP('Under the Bed', [x1 - 0.02, 0.125, (z0 + z1) / 2], X, 0.7, 0.115, Z);
+      // a plush bear on the bed
+      const b = O('Teddy Bear', 'deco');
+      Ball(b, [-7.0, 0.72, -3.0], 0.08, 'hPlush');
+      Ball(b, [-7.0, 0.85, -3.0], 0.06, 'hPlush');
+      for (const s of [-1, 1]) Ball(b, [-7.0, 0.9, -3.0 + s * 0.045], 0.022, 'hPlush', { noCollide: true });
+      soft(b, PLUSH);
+      // under the bed: a storage box, a lost sneaker, a phone still glowing, dust
+      const u = O('Under the Bed Stuff', 'deco');
+      B(u, -8.2, -7.7, 0, 0.14, -3.8, -3.2, 'hCardboard', NS);
+      Bc(u, -6.9, 0.03, -3.5, 0.12, 0.03, 0.045, 'hSneaker', 0.7, 0, 0, NS);
+      B(u, -7.3, -7.22, 0, 0.008, -2.9, -2.75, 'hBlack', NS);
+      B(u, -7.296, -7.224, 0.008, 0.009, -2.896, -2.754, 'hScreen', { noCollide: true, decal: 1 });
+      lamp('Phone Glow', [-7.26, 0.06, -2.82], 0x88b8ff, 4, 0.6);
+      for (const [x, z] of [
+        [-7.9, -2.7],
+        [-6.8, -3.8],
+        [-7.5, -3.6]
+      ])
+        Ball(u, [x, 0.02, z], 0.028, 'hDust', { leafSolid: true });
+    }
+    // ---- the nightstand: a drawer pulled out, a lamp, a glass of water
+    {
+      const o = O('Nightstand', 'deco'),
+        x0 = -8.42,
+        x1 = -7.98,
+        z0 = -4.6,
+        z1 = -4.12;
+      B(o, x0, x1, 0.1, 0.55, z0, z1, 'hWalnut');
+      for (const x of [x0 + 0.03, x1 - 0.03]) for (const z of [z0 + 0.03, z1 - 0.03]) Cyl(o, x, z, 0, 0.1, 0.015, 'hWalnut');
+      // the drawer, pulled out 30 cm: a tray to fly into
+      B(o, x1, x1 + 0.3, 0.36, 0.37, z0 + 0.04, z1 - 0.04, 'hOakLight', NS);
+      B(o, x1 + 0.29, x1 + 0.31, 0.36, 0.5, z0 + 0.02, z1 - 0.02, 'hWalnut', NS);
+      B(o, x1, x1 + 0.29, 0.37, 0.46, z0 + 0.04, z0 + 0.05, 'hOakLight', NS);
+      B(o, x1, x1 + 0.29, 0.37, 0.46, z1 - 0.05, z1 - 0.04, 'hOakLight', NS);
+      Bc(o, x1 + 0.15, 0.38, (z0 + z1) / 2, 0.08, 0.008, 0.05, 'hSock', 0.3, 0, 0, NS);
+      Cyl(o, x0 + 0.12, (z0 + z1) / 2 + 0.08, 0.55, 0.57, 0.06, 'hBrass');
+      P(o, [x0 + 0.12, 0.57, (z0 + z1) / 2 + 0.08], [x0 + 0.12, 0.85, (z0 + z1) / 2 + 0.08], 0.008, 'hBrass');
+      Cyl(o, x0 + 0.12, (z0 + z1) / 2 + 0.08, 0.8, 0.95, 0.11, 'hShade', { cone: true, noCollide: true });
+      lamp('Bedside Lamp', [x0 + 0.12, 0.84, (z0 + z1) / 2 + 0.08], 0xffc480, 20, 2.6);
+      Cyl(o, x1 - 0.08, z0 + 0.1, 0.55, 0.68, 0.035, 'hGlass');
+    }
+    // ---- the dresser under the mirror: the top drawer open, clothes spilling out
+    {
+      const o = O('Dresser', 'deco'),
+        x0 = -5.8,
+        x1 = -4.6,
+        z0 = -5.94,
+        z1 = -5.46;
+      B(o, x0, x1, 0.1, 0.95, z0, z1, 'hOakDark');
+      for (const x of [x0 + 0.04, x1 - 0.04]) for (const z of [z0 + 0.04, z1 - 0.04]) Cyl(o, x, z, 0, 0.1, 0.02, 'hOakDark');
+      for (const y of [0.33, 0.55]) B(o, x0 + 0.02, x1 - 0.02, y, y + 0.006, z1, z1 + 0.004, 'hDark', { noCollide: true, decal: 1 });
+      for (const y of [0.22, 0.44])
+        for (const x of [x0 + 0.3, x1 - 0.3]) B(o, x - 0.05, x + 0.05, y, y + 0.015, z1, z1 + 0.02, 'hBrass', { noCollide: true });
+      // the top drawer pulled out toward the room
+      B(o, x0 + 0.03, x1 - 0.03, 0.72, 0.73, z1, z1 + 0.32, 'hOakLight', NS);
+      B(o, x0 + 0.01, x1 - 0.01, 0.72, 0.92, z1 + 0.32, z1 + 0.34, 'hOakDark', NS);
+      B(o, x0 + 0.03, x0 + 0.04, 0.73, 0.88, z1, z1 + 0.32, 'hOakLight', NS);
+      B(o, x1 - 0.04, x1 - 0.03, 0.73, 0.88, z1, z1 + 0.32, 'hOakLight', NS);
+      const c = O('Dresser Clothes', 'deco');
+      Bc(c, x0 + 0.35, 0.76, z1 + 0.16, 0.2, 0.03, 0.12, 'hShirt', 0.2);
+      Bc(c, x1 - 0.3, 0.75, z1 + 0.18, 0.18, 0.02, 0.1, 'hDenim', -0.3);
+      Bc(c, x0 + 0.25, 0.82, z1 + 0.42, 0.04, 0.12, 0.1, 'hShirt', 0, 0.9, 0, { noCollide: true }); // a sleeve hanging out
+      soft(c, SOFT);
+      B(o, x0 + 0.15, x1 - 0.15, 1.15, 1.85, z0 - 0.001, z0 + 0.012, 'hFrame', { noCollide: true });
+      B(o, x0 + 0.2, x1 - 0.2, 1.2, 1.8, z0 + 0.012, z0 + 0.016, 'hMirror', { noCollide: true });
+      Cyl(o, x0 + 0.15, z0 + 0.15, 0.95, 1.1, 0.03, 'hGlass');
+      B(o, x1 - 0.35, x1 - 0.15, 0.95, 1.02, z0 + 0.08, z0 + 0.22, 'hWalnut');
+      Bc(o, x0 + 0.55, 1.05, z0 + 0.08, 0.1, 0.1, 0.01, 'hFrame', 0, -0.12, 0, NS);
+    }
+    // ---- the laundry basket, overflowing; and the laundry pile on the floor: a cave with a sleeve for a tunnel into it
+    {
+      const o = O('Laundry Basket', 'deco'),
+        cx = -3.95,
+        cz = -5.35,
+        r = 0.23,
+        h = 0.45;
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        Bc(o, cx + Math.cos(a) * r, h / 2, cz + Math.sin(a) * r, 0.035, h / 2, 0.008, 'hWicker', -a + Math.PI / 2, 0, 0, NS);
+      }
+      Cyl(o, cx, cz, 0, 0.02, r, 'hWicker');
+      const c0 = o.prims.length;
+      Bc(o, cx, 0.3, cz, 0.16, 0.12, 0.14, 'hTowel', 0.4);
+      Bc(o, cx + 0.1, 0.46, cz - 0.05, 0.12, 0.05, 0.09, 'hShirt', -0.3, 0.3, 0.2);
+      Bc(o, cx - 0.25, 0.22, cz + 0.12, 0.03, 0.18, 0.08, 'hDenim', 0.3, 0, 0.5, { noCollide: true }); // jeans over the rim
+      soft(o, SOFT, c0);
+      const L = O('Laundry Pile', 'deco'),
+        cx0 = -4.3,
+        cx1 = -3.55,
+        cz0 = -1.25,
+        cz1 = -0.95,
+        CH = 0.18;
+      B(L, cx0, cx1, 0, CH + 0.03, cz0 - 0.1, cz0, 'hDenim');
+      B(L, cx0, cx1, 0, CH + 0.03, cz1, cz1 + 0.1, 'hTowel');
+      Bc(L, (cx0 + cx1) / 2, CH + 0.05, (cz0 + cz1) / 2, (cx1 - cx0) / 2 + 0.06, 0.025, 0.24, 'hShirt', 0.05, 0.05, 0);
+      // the back of the cave, with the sleeve's mouth in it
+      B(L, cx0 - 0.1, cx0, 0, CH + 0.03, cz0 - 0.1, -1.145, 'hDenim');
+      B(L, cx0 - 0.1, cx0, 0, CH + 0.03, -1.055, cz1 + 0.1, 'hDenim');
+      B(L, cx0 - 0.1, cx0, 0.09, CH + 0.03, -1.145, -1.055, 'hDenim');
+      // lumps on top
+      Ball(L, [-4.1, CH + 0.1, -1.1], 0.1, 'hTowel');
+      Ball(L, [-3.75, CH + 0.08, -1.05], 0.08, 'hShirt');
+      Ball(L, [-3.85, 0.09, -0.75], 0.09, 'hSock');
+      // the sleeve: a square tube of shirt running west into the back of the cave
+      const sx0 = -4.95,
+        sx1 = cx0 - 0.1,
+        sz0 = -1.145,
+        sz1 = -1.055,
+        sw = 0.012;
+      B(L, sx0, sx1, 0, sw, sz0 - sw, sz1 + sw, 'hShirt', NS);
+      B(L, sx0, sx1, 0.09, 0.09 + sw, sz0 - sw, sz1 + sw, 'hShirt', NS);
+      B(L, sx0, sx1, 0, 0.09 + sw, sz0 - sw, sz0, 'hShirt', NS);
+      B(L, sx0, sx1, 0, 0.09 + sw, sz1, sz1 + sw, 'hShirt', NS);
+      soft(L, SOFT);
+      GAP('Into the Laundry Cave', [cx1, CH / 2, (cz0 + cz1) / 2], X, (cz1 - cz0) / 2 - 0.01, CH / 2 - 0.01, Z);
+      GAP('Through the Sleeve', [sx0, 0.051, (sz0 + sz1) / 2], X, 0.034, 0.028, Z);
+      // sneakers by the bed and by the door
+      const sn = O('Sneakers', 'deco');
+      for (const [x, z, ry] of [
+        [-6.15, -2.2, 0.3],
+        [-6.05, -2.05, 0.1],
+        [-3.55, -2.8, 1.4]
+      ]) {
+        Bc(sn, x, 0.012, z, 0.14, 0.012, 0.05, 'hRubber', ry);
+        Bc(sn, x - Math.cos(ry) * 0.02, 0.055, z + Math.sin(ry) * 0.02, 0.11, 0.035, 0.045, 'hSneaker', ry);
+        Bc(sn, x + Math.cos(ry) * 0.04, 0.092, z - Math.sin(ry) * 0.04, 0.05, 0.002, 0.03, 'hLaces', ry, 0, 0, { noCollide: true });
+      }
+      lamp('Bedroom Ceiling Light', [-5.85, 2.35, -3.2], 0xffd6a8, 10, 4.5);
+      Cyl(sn, -5.85, -3.2, 2.44, HT, 0.16, 'hShade', { noCollide: true });
+    }
+    // ================================================================ E  the hallway (x -3.2..-1.8, z -6..5.5)
+    {
+      // the shoe rack by the front door: two slatted shelves, shoes, a low gap under it
+      const o = O('Shoe Rack', 'deco'),
+        x0 = -2.16,
+        x1 = -1.87,
+        z0 = -5.7,
+        z1 = -5.0;
+      for (const z of [z0, z1 - 0.02]) {
+        B(o, x0, x1, 0.1, 0.42, z, z + 0.02, 'hOakLight');
+        B(o, x0, x0 + 0.03, 0, 0.1, z, z + 0.02, 'hOakLight', NS);
+        B(o, x1 - 0.03, x1, 0, 0.1, z, z + 0.02, 'hOakLight', NS);
+      }
+      for (const y of [0.12, 0.3])
+        for (let i = 0; i < 5; i++)
+          P(o, [x0 + 0.03 + i * 0.058, y, z0 + 0.02], [x0 + 0.03 + i * 0.058, y, z1 - 0.02], 0.009, 'hOakLight', NS);
+      for (const [y, z, m] of [
+        [0.15, -5.55, 'hSneaker'],
+        [0.15, -5.3, 'hRubber'],
+        [0.33, -5.45, 'hToyRed'],
+        [0.33, -5.2, 'hSneaker']
+      ])
+        Bc(o, -2.0, y, z, 0.12, 0.035, 0.045, m, Math.PI / 2, 0, 0, NS);
+      GAP('Under the Shoe Rack', [(x0 + x1) / 2, 0.05, z0 + 0.01], Z, 0.1, 0.038, X);
+      // the coat rack: a pole with hooks and coats (soft) and a scarf
+      pole('Coat Rack', -3.0, -5.0, 0.02, 1.75, 0.018, 'hWalnut');
+      const c = O('Coats', 'deco');
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.4;
+        P(c, [-3.0, 0.03, -5.0], [-3.0 + Math.cos(a) * 0.22, 0.01, -5.0 + Math.sin(a) * 0.22], 0.015, 'hWalnut', NS);
+      }
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        P(c, [-3.0, 1.68, -5.0], [-3.0 + Math.cos(a) * 0.1, 1.73, -5.0 + Math.sin(a) * 0.1], 0.006, 'hBrass', NS);
+      }
+      const c0 = c.prims.length;
+      Bc(c, -3.0, 1.25, -4.88, 0.16, 0.42, 0.06, 'hDenim', 0.2);
+      Bc(c, -2.9, 1.35, -5.08, 0.14, 0.32, 0.05, 'hArmchair', -1.2);
+      Bc(c, -3.06, 1.5, -5.1, 0.03, 0.22, 0.05, 'hToyRed', 0.5);
+      soft(c, SOFT, c0);
+      // the hall table between the doors, with a bowl of keys, a lamp and a mirror over it
+      const t = O('Hall Table', 'overunder'),
+        tx0 = -3.15,
+        tx1 = -2.86,
+        tz0 = -0.6,
+        tz1 = 0.6;
+      OU(t, tx0 + 0.02, -0.55, tx1 - 0.02, -0.55, 0.77, 0.8);
+      B(t, tx0, tx1, 0.77, 0.8, tz0, tz1, 'hWalnut');
+      B(t, tx0 + 0.02, tx1 - 0.02, 0.2, 0.22, tz0 + 0.02, tz1 - 0.02, 'hWalnut', NS);
+      for (const x of [tx0 + 0.02, tx1 - 0.02])
+        for (const z of [tz0 + 0.02, tz1 - 0.02]) pole('Hall Table Leg', x, z, 0, 0.77, 0.014, 'hWalnut');
+      GAP('Under the Hall Table', [(tx0 + tx1) / 2, 0.49, tz0 + 0.02], Z, 0.09, 0.25, X);
+      GAP('Under the Hall Table', [(tx0 + tx1) / 2, 0.1, tz0 + 0.02], Z, 0.09, 0.08, X);
+      Cyl(t, -3.0, -0.3, 0.8, 0.83, 0.09, 'hCeramic');
+      for (let i = 0; i < 3; i++)
+        P(t, [-3.03 + i * 0.03, 0.835, -0.32], [-3.0 + i * 0.03, 0.835, -0.26], 0.004, 'hBrass', { noCollide: true });
+      Cyl(t, -3.02, 0.35, 0.8, 1.15, 0.025, 'hCeramic');
+      Cyl(t, -3.02, 0.35, 1.1, 1.3, 0.12, 'hShade', { cone: true, noCollide: true });
+      lamp('Hall Table Lamp', [-3.02, 1.2, 0.35], 0xffcf8a, 16, 2.4);
+      B(t, -3.14 - 0.012, -3.14, 1.15, 1.85, -0.45, 0.45, 'hFrame', { noCollide: true });
+      B(t, -3.14, -3.136, 1.2, 1.8, -0.4, 0.4, 'hMirror', { noCollide: true });
+      // pictures along the hall
+      const pf = O('Hall Pictures', 'deco');
+      for (const [z, w, h, m] of [
+        [-2.9, 0.3, 0.4, 'hMagazineA'],
+        [-1.1, 0.4, 0.3, 'hMagazineB'],
+        [4.75, 0.4, 0.35, 'hScreen'],
+        [-5.3, 0.3, 0.4, 'hMagazineA']
+      ]) {
+        B(pf, -1.86 - 0.012, -1.86, 1.4, 1.4 + h, z - w / 2, z + w / 2, 'hFrame', { noCollide: true });
+        B(pf, -1.872 - 0.002, -1.872, 1.43, 1.37 + h, z - w / 2 + 0.03, z + w / 2 - 0.03, m, { noCollide: true });
+      }
+      B(pf, -2.8, -2.2, 1.3, 1.75, 5.44 - 0.012, 5.44, 'hFrame', { noCollide: true });
+      B(pf, -2.77, -2.23, 1.33, 1.72, 5.428 - 0.002, 5.428, 'hScreen', { noCollide: true });
+      for (const z of [-3.6, 2.4]) {
+        Cyl(pf, -2.5, z, 2.44, HT, 0.12, 'hShade', { noCollide: true });
+        lamp('Hall Light', [-2.5, 2.35, z], 0xffd6a8, 11, 4.0);
+      }
+    }
+    // ================================================================ F  the toy room (x -1.8..3.4, z -6..-0.4)
+    // ---- the toy chest on its feet, over the mouse hole's way out: you come out of the wall under it
+    {
+      const o = O('Toy Chest', 'deco'),
+        x0 = -1.72,
+        x1 = -1.05,
+        z0 = -2.45,
+        z1 = -1.65,
+        th = 0.02;
+      for (const x of [x0 + 0.03, x1 - 0.03]) for (const z of [z0 + 0.03, z1 - 0.03]) Cyl(o, x, z, 0, 0.1, 0.02, 'hOakDark');
+      B(o, x0, x1, 0.1, 0.1 + th, z0, z1, 'hToyBlue');
+      B(o, x0, x0 + th, 0.1, 0.5, z0, z1, 'hToyBlue', NS);
+      B(o, x1 - th, x1, 0.1, 0.5, z0, z1, 'hToyBlue', NS);
+      B(o, x0, x1, 0.1, 0.5, z0, z0 + th, 'hToyBlue', NS);
+      B(o, x0, x1, 0.1, 0.5, z1 - th, z1, 'hToyBlue', NS);
+      Bc(o, x0 + 0.015, 0.8, (z0 + z1) / 2, 0.012, 0.3, 0.4, 'hToyBlue', 0, 0, 0.08, NS); // the lid, propped open against the wall
+      for (const [x, z, r, m] of [
+        [-1.5, -2.2, 0.08, 'hToyRed'],
+        [-1.3, -1.9, 0.07, 'hToyYellow'],
+        [-1.45, -1.85, 0.06, 'hToyGreen']
+      ])
+        Ball(o, [x, 0.12 + r, z], r, m);
+      GAP('Under the Toy Chest', [x1, 0.05, -2.05], X, 0.33, 0.036, Z);
+      GAP('Into the Toy Chest', [(x0 + x1) / 2, 0.48, (z0 + z1) / 2], Y, 0.3, 0.37, X);
+    }
+    // ---- the block castle: four towers, walls with battlements, a gate
+    {
+      const o = O('Block Castle', 'deco'),
+        x0 = 0.4,
+        x1 = 1.4,
+        z0 = -5.8,
+        z1 = -4.9,
+        BS = 0.05,
+        cols = ['hBlockRed', 'hBlockBlue', 'hBlockYellow', 'hBlockGreen', 'hBlockWood'];
+      let k = 0;
+      const brick = (a0, a1, y, along, at) =>
+        along === 'x'
+          ? B(o, a0, a1, y, y + BS, at - BS / 2, at + BS / 2, cols[k++ % 5], NS)
+          : B(o, at - BS / 2, at + BS / 2, y, y + BS, a0, a1, cols[k++ % 5], NS);
+      const wallRun = (along, at, a, b, gate) => {
+        for (let c = 0; c < 4; c++) {
+          const off = c % 2 ? BS * 1.5 : 0;
+          let u = a;
+          const cuts = [a + off];
+          for (let v = a + off + BS * 3; v < b - 0.01; v += BS * 3) cuts.push(v);
+          cuts.push(b);
+          for (let i = 0; i < cuts.length - 1; i++) {
+            let p0 = i === 0 ? a : cuts[i],
+              p1 = cuts[i + 1];
+            if (gate && c < 3) {
+              if (p1 > gate[0] && p0 < gate[1]) {
+                if (p0 < gate[0]) brick(p0, gate[0], c * BS, along, at);
+                if (p1 > gate[1]) brick(gate[1], p1, c * BS, along, at);
+                continue;
+              }
+            }
+            if (p1 > p0 + 0.005) brick(p0, p1, c * BS, along, at);
+          }
+          u = b;
+        }
+        // battlements
+        for (let v = a + BS; v < b - BS; v += BS * 2) brick(v, v + BS, 4 * BS, along, at);
+      };
+      wallRun('x', z0 + BS / 2, x0 + 0.1, x1 - 0.1);
+      wallRun('x', z1 - BS / 2, x0 + 0.1, x1 - 0.1, [0.82, 0.98]);
+      wallRun('z', x0 + BS / 2, z0 + 0.1, z1 - 0.1);
+      wallRun('z', x1 - BS / 2, z0 + 0.1, z1 - 0.1);
+      for (const [tx, tz] of [
+        [x0 + 0.05, z0 + 0.05],
+        [x1 - 0.05, z0 + 0.05],
+        [x0 + 0.05, z1 - 0.05],
+        [x1 - 0.05, z1 - 0.05]
+      ]) {
+        for (let c = 0; c < 8; c++) Bc(o, tx, c * BS + BS / 2, tz, 0.05, BS / 2, 0.05, cols[(c + k++) % 5], c * 0.12, 0, 0, NS);
+        Cyl(o, tx, tz, 8 * BS, 8 * BS + 0.14, 0.07, 'hToyRed', { cone: true });
+      }
+      GAP('Castle Gate', [0.9, 0.075, z1 - BS / 2], Z, 0.065, 0.06, X);
+      // a knight in the courtyard, a flag on the keep
+      P(o, [0.9, 0.0, -5.35], [0.9, 0.55, -5.35], 0.006, 'hSteel');
+      B(o, 0.906, 0.91, 0.45, 0.55, -5.35, -5.22, 'hToyYellow', { noCollide: true });
+    }
+    // ---- the toy garage: three decks on posts, a ramp, a helipad on the roof, a car wash at its side
+    {
+      const o = O('Toy Garage', 'deco'),
+        x0 = 2.2,
+        x1 = 3.0,
+        z0 = -5.9,
+        z1 = -4.8,
+        th = 0.012;
+      for (const x of [x0 + 0.015, x1 - 0.015])
+        for (const z of [z0 + 0.015, z1 - 0.015]) pole('Garage Post', x, z, 0, 0.47, 0.012, 'hToyYellow');
+      const decks = [0.15, 0.3, 0.45];
+      decks.forEach((y, i) => B(o, x0, x1, y, y + th, z0, z1, i === 2 ? 'hGrey' : 'hToyBlue', NS));
+      // the H on the roof
+      B(o, 2.5, 2.52, 0.462, 0.463, -5.45, -5.25, 'hToyYellow', { noCollide: true, decal: 1 });
+      B(o, 2.68, 2.7, 0.462, 0.463, -5.45, -5.25, 'hToyYellow', { noCollide: true, decal: 1 });
+      B(o, 2.52, 2.68, 0.462, 0.463, -5.36, -5.34, 'hToyYellow', { noCollide: true, decal: 1 });
+      // the ramp from the floor to the first deck, along the east side
+      const rl = 0.95,
+        rh = 0.15,
+        ang = Math.atan2(rh, rl);
+      Bc(o, x1 + 0.14, rh / 2, (z0 + z1) / 2 - 0.05, 0.13, 0.006, rl / 2 / Math.cos(ang), 'hToyRed', 0, ang, 0, NS);
+      // a toy helicopter on the pad
+      Ball(o, [2.6, 0.5, -5.35], 0.04, 'hToyRed');
+      P(o, [2.6, 0.536, -5.5], [2.6, 0.536, -5.2], 0.004, 'hBlack', { noCollide: true });
+      P(o, [2.6, 0.5, -5.35], [2.6, 0.5, -5.18], 0.01, 'hToyRed', NS);
+      for (let i = 0; i < 3; i++) {
+        GAP(
+          'Through the Toy Garage',
+          [(x0 + x1) / 2, (i === 0 ? 0 : decks[i - 1] + th) + (decks[i] - (i === 0 ? 0 : decks[i - 1] + th)) / 2, z1],
+          Z,
+          (x1 - x0) / 2 - 0.04,
+          (decks[i] - (i === 0 ? 0 : decks[i - 1] + th)) / 2 - 0.01,
+          X
+        );
+      }
+      // the car wash: an arch of two posts and a beam, with soft rollers
+      const w = O('Car Wash', 'overunder');
+      for (const x of [2.32, 2.88]) B(w, x - 0.02, x + 0.02, 0, 0.2, -4.6, -4.5, 'hToyBlue');
+      B(w, 2.3, 2.9, 0.2, 0.23, -4.6, -4.5, 'hToyBlue');
+      for (const x of [2.4, 2.8]) Cyl(w, x, -4.55, 0.01, 0.19, 0.04, 'hToyPurple', { surf: SOFT });
+      OU(w, 2.32, -4.55, 2.88, -4.55, 0.2, 0.23);
+      GAP('Through the Car Wash', [2.6, 0.1, -4.55], Z, 0.15, 0.09, X);
+      // cars parked on the decks
+      toyCar('Toy Car', 2.45, -5.6, 0, 1, 'hToyGreen');
+      toyCar('Toy Car', 2.75, -5.1, 0, 1, 'hToyOrange');
+    }
+    // ---- the dinosaur: a long-necked plant eater, a tunnel under its belly
+    {
+      const o = O('Dinosaur', 'overunder'),
+        dz = -2.6;
+      OU(o, 1.3, dz - 0.2, 1.3, dz + 0.2, 0.17, 0.48);
+      Ball(o, [1.3, 0.33, dz], 0.16, 'hDino');
+      Ball(o, [1.08, 0.31, dz], 0.13, 'hDino');
+      Ball(o, [1.52, 0.31, dz], 0.13, 'hDino');
+      P(o, [1.6, 0.37, dz], [1.95, 0.74, dz], 0.05, 'hDino');
+      Ball(o, [1.98, 0.77, dz], 0.06, 'hDino');
+      P(o, [1.98, 0.76, dz], [2.07, 0.74, dz], 0.035, 'hDino');
+      P(o, [0.98, 0.3, dz], [0.7, 0.15, dz], 0.05, 'hDino');
+      P(o, [0.7, 0.15, dz], [0.45, 0.04, dz + 0.06], 0.03, 'hDino');
+      for (const x of [1.1, 1.5]) for (const s of [-1, 1]) P(o, [x, 0.25, dz + s * 0.08], [x, 0.045, dz + s * 0.1], 0.045, 'hDino');
+      for (let i = 0; i < 6; i++)
+        Cyl(o, 0.95 + i * 0.12, dz, 0.43 - Math.abs(i - 2.5) * 0.025, 0.49 - Math.abs(i - 2.5) * 0.025, 0.025, 'hToyOrange', {
+          cone: true,
+          noCollide: true
+        });
+      for (const s of [-1, 1]) Ball(o, [2.0, 0.8, dz + s * 0.045], 0.01, 'hBlack', { noCollide: true });
+      GAP('Under the Dinosaur', [1.3, 0.075, dz], Z, 0.14, 0.07, X);
+    }
+    // ---- the race track across the room: a vertical loop to fly through, and a jump ramp at the end
+    {
+      const o = O('Toy Track', 'deco'),
+        tz = -3.45,
+        LX = 0.55,
+        LR = 0.22;
+      B(o, -0.9, LX - 0.02, 0, 0.006, tz - 0.04, tz + 0.04, 'hTrack', NS);
+      B(o, LX + 0.02, 2.6, 0, 0.006, tz - 0.04, tz + 0.04, 'hTrack', NS);
+      for (const s of [-1, 1]) {
+        B(o, -0.9, LX - 0.02, 0.006, 0.016, tz + s * 0.04 - 0.003, tz + s * 0.04 + 0.003, 'hTrack', { noCollide: true });
+        B(o, LX + 0.02, 2.6, 0.006, 0.016, tz + s * 0.04 - 0.003, tz + s * 0.04 + 0.003, 'hTrack', { noCollide: true });
+      }
+      const loop = O('Track Loop', 'deco'),
+        N = 28;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2,
+          x = LX + Math.sin(a) * LR,
+          y = LR + 0.003 - Math.cos(a) * LR;
+        Bc(loop, x, y, tz, ((2 * Math.PI * LR) / N) * 0.55, 0.003, 0.04, 'hTrack', 0, 0, a, NS);
+      }
+      GAP('Through the Loop', [LX, LR, tz], Z, 0.14, 0.14, X);
+      const ang = 0.35;
+      Bc(o, 2.75, 0.06, tz, 0.16, 0.005, 0.04, 'hTrack', 0, 0, ang, NS);
+      B(o, 2.84, 2.9, 0, 0.11, tz - 0.04, tz + 0.04, 'hBlockWood', NS);
+      toyCar('Toy Car', -0.6, tz, 0, 1, 'hToyBlue');
+      toyCar('Toy Car', 1.9, tz, Math.PI, 1, 'hToyYellow');
+    }
+    // ---- the doll house in the corner: three open floors
+    {
+      const o = O('Doll House', 'deco'),
+        x0 = -1.72,
+        x1 = -1.18,
+        z0 = -5.94,
+        z1 = -5.5,
+        th = 0.012;
+      B(o, x0, x1, 0, 0.54, z0, z0 + th, 'hPaintToy', NS);
+      B(o, x0, x0 + th, 0, 0.54, z0, z1, 'hPaintBed', NS);
+      B(o, x1 - th, x1, 0, 0.54, z0, z1, 'hPaintBed', NS);
+      for (const y of [0.0, 0.18, 0.36]) B(o, x0, x1, y, y + th, z0, z1, 'hOakLight', NS);
+      B(o, (x0 + x1) / 2 - 0.006, (x0 + x1) / 2 + 0.006, 0.192, 0.36, z0, z1 - 0.12, 'hPaintToy', NS);
+      for (const s of [-1, 1])
+        Bc(o, (x0 + x1) / 2 + s * 0.14, 0.64, (z0 + z1) / 2, 0.16, 0.01, (z1 - z0) / 2 + 0.02, 'hToyRed', 0, 0, -s * 0.72, NS);
+      B(o, x0, x1, 0.54, 0.55, z0, z1, 'hOakLight', NS);
+      for (const [x, y] of [
+        [-1.6, 0.012],
+        [-1.3, 0.192],
+        [-1.55, 0.372]
+      ]) {
+        P(o, [x, y, -5.75], [x, y + 0.08, -5.75], 0.012, 'hFigure', NS);
+        Ball(o, [x, y + 0.1, -5.75], 0.018, 'hSkin', { noCollide: true });
+      }
+      GAP('Into the Doll House', [(x0 + x1) / 2, 0.096, z1], Z, (x1 - x0) / 2 - 0.03, 0.07, X);
+      GAP('Into the Doll House', [(x0 + x1) / 2, 0.276, z1], Z, (x1 - x0) / 2 - 0.03, 0.07, X);
+    }
+    // ---- action figures, a bean bag, the kids' table and chairs, a ceiling light
+    {
+      const f = O('Action Figures', 'deco');
+      for (const [x, z, m] of [
+        [-0.3, -4.7, 'hFigure'],
+        [0.15, -1.9, 'hToyGreen'],
+        [1.6, -4.2, 'hToyRed'],
+        [-0.8, -2.6, 'hToyBlue']
+      ]) {
+        for (const s of [-1, 1]) P(f, [x, 0, z + s * 0.012], [x, 0.07, z + s * 0.012], 0.008, m, NS);
+        B(f, x - 0.012, x + 0.012, 0.07, 0.125, z - 0.025, z + 0.025, m, NS);
+        Ball(f, [x, 0.14, z], 0.016, 'hSkin', NS);
+        for (const s of [-1, 1]) P(f, [x, 0.12, z + s * 0.03], [x + 0.03, 0.09, z + s * 0.04], 0.006, 'hSkin', NS);
+      }
+      const bb = O('Bean Bag', 'deco');
+      Ball(bb, [-0.55, 0.18, -5.35], 0.28, 'hToyPurple');
+      Ball(bb, [-0.5, 0.33, -5.45], 0.18, 'hToyPurple');
+      soft(bb, PLUSH);
+      const t = O('Kids Table', 'overunder'),
+        x0 = 1.8,
+        x1 = 2.6,
+        z0 = -1.6,
+        z1 = -1.0;
+      OU(t, x0 + 0.02, (z0 + z1) / 2, x1 - 0.02, (z0 + z1) / 2, 0.47, 0.5);
+      B(t, x0, x1, 0.47, 0.5, z0, z1, 'hToyYellow');
+      for (const x of [x0 + 0.04, x1 - 0.04])
+        for (const z of [z0 + 0.04, z1 - 0.04]) pole('Kids Table Leg', x, z, 0, 0.47, 0.018, 'hToyGreen');
+      B(t, x0 + 0.1, x0 + 0.4, 0.5, 0.501, z0 + 0.1, z0 + 0.32, 'hPaper', { noCollide: true, decal: 1 });
+      for (let i = 0; i < 4; i++)
+        P(
+          t,
+          [x0 + 0.5 + i * 0.03, 0.505, z0 + 0.2],
+          [x0 + 0.52 + i * 0.03, 0.505, z0 + 0.3],
+          0.005,
+          ['hToyRed', 'hToyBlue', 'hToyGreen', 'hToyYellow'][i],
+          { noCollide: true }
+        );
+      GAP('Under the Kids Table', [(x0 + x1) / 2, 0.23, z0 + 0.04], Z, (x1 - x0) / 2 - 0.08, 0.22, X);
+      for (const [cx, cz] of [
+        [2.0, -0.75],
+        [2.4, -1.82]
+      ]) {
+        const c = O('Kids Chair', 'deco');
+        B(c, cx - 0.12, cx + 0.12, 0.27, 0.29, cz - 0.11, cz + 0.11, 'hToyRed');
+        for (const dx of [-0.1, 0.1])
+          for (const dz of [-0.09, 0.09]) P(c, [cx + dx, 0, cz + dz], [cx + dx, 0.27, cz + dz], 0.01, 'hToyRed', NS);
+      }
+      lamp('Toy Room Light', [0.8, 2.35, -3.2], 0xffd6a8, 14, 4.5);
+      Cyl(f, 0.8, -3.2, 2.44, HT, 0.18, 'hShade', { noCollide: true });
+      toyCar('Toy Car', -0.2, -1.4, 2.2, 1, 'hToyOrange');
+    }
+    // ================================================================ wall dressing (bob, 2026-12-13: "the walls are quite barren, and the
+    // lighting is a bit... stark", then "think like cozy lo fi homework house"): pictures, wallpaper, shelves, a clock, a corkboard, a mural,
+    // beadboard in the hall, crown moulding, fairy lights and little warm lamps. Drawn only, but for the shelves and the hanging plant's pot.
+    {
+      const art = O('Wall Art', 'deco'),
+        DC = { noCollide: true, decal: 1 },
+        NC = { noCollide: true };
+      // n = which way the room is from the wall face ('+z', '-z', '+x', '-x'); u along the wall; d0..d1 out from the face
+      const RY = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 },
+        SG = { '+z': 1, '-z': -1, '+x': 1, '-x': -1 },
+        alongX = n => n === '+z' || n === '-z';
+      const slab = (o, n, face, u0, u1, y0, y1, d0, d1, mat, opts = NC) => {
+        const a = face + SG[n] * d0,
+          b = face + SG[n] * d1,
+          w0 = Math.min(a, b),
+          w1 = Math.max(a, b);
+        return alongX(n) ? B(o, u0, u1, y0, y1, w0, w1, mat, opts) : B(o, w0, w1, y0, y1, u0, u1, mat, opts);
+      };
+      const pic = (o, n, face, u0, u1, y0, y1, mat, off = 0.004) => {
+        const u = (u0 + u1) / 2,
+          y = (y0 + y1) / 2,
+          w = face + SG[n] * off;
+        // decal 2: drawn over the mat board or wall behind it at any distance (a few mm apart they flickered: bob, 2026-12-13)
+        o.vis.push({ shape: 'sign', c: alongX(n) ? V(u, y, w) : V(w, y, u), w: g(u1 - u0), h: g(y1 - y0), ry: RY[n], mat, decal: 2 });
+      };
+      // a framed picture: frame, a mat board, the picture
+      const frame = (n, face, u0, u1, y0, y1, mat, fm = 'hFrame', fw = 0.025, matW = 0.03) => {
+        slab(art, n, face, u0, u0 + fw, y0, y1, 0, 0.02, fm);
+        slab(art, n, face, u1 - fw, u1, y0, y1, 0, 0.02, fm);
+        slab(art, n, face, u0 + fw, u1 - fw, y0, y0 + fw, 0, 0.02, fm);
+        slab(art, n, face, u0 + fw, u1 - fw, y1 - fw, y1, 0, 0.02, fm);
+        slab(art, n, face, u0 + fw, u1 - fw, y0 + fw, y1 - fw, 0, 0.008, 'hCabinet', DC);
+        pic(art, n, face, u0 + fw + matW, u1 - fw - matW, y0 + fw + matW, y1 - fw - matW, mat, 0.0095);
+      };
+      // lo / hi: where each tier ends [start, end] (inside corners are butted, not overlapped: see the runs below)
+      const crown = (n, face, lo, hi) => {
+        slab(art, n, face, lo[0], lo[1], HT - 0.07, HT, 0, 0.025, 'hTrim');
+        slab(art, n, face, hi[0], hi[1], HT - 0.035, HT, 0.025, 0.045, 'hTrim');
+      };
+      // a sagging string of little glowing bulbs from a to b, in swags
+      const fairy = (o, a, b, swags, sag, n, mat = 'hFairy') => {
+        let prev = a;
+        for (let i = 1; i <= n; i++) {
+          const t = i / n,
+            s = (t * swags) % 1,
+            p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * s * (1 - s), a[2] + (b[2] - a[2]) * t];
+          P(o, prev, p, 0.0025, 'hCable', NC);
+          Ball(o, [p[0], p[1] - 0.012, p[2]], 0.009, mat, { noCollide: true, glow: true });
+          prev = p;
+        }
+      };
+      // ---- crown moulding round every room
+      const CROWN = [
+        ['-z', 5.5 - WT, -1.8 + WT, 8.5 - WT], // living south
+        ['+z', -0.4 + WT, -1.8 + WT, 4.2], // living north (the toy room wall)
+        ['-x', 8.5 - WT, -0.4, 5.5 - WT],
+        ['+x', -1.8 + WT, -0.4 + WT, 5.5 - WT],
+        ['+z', -6 + WT, 3.4 + WT, 8.5 - WT], // kitchen
+        ['-x', 8.5 - WT, -6 + WT, -0.4],
+        ['+x', 3.4 + WT, -6 + WT, -0.4 - WT],
+        ['-z', 5.5 - WT, -8.5 + WT, -3.2 - WT], // study
+        ['+x', -8.5 + WT, -0.4 + WT, 5.5 - WT],
+        ['-x', -3.2 - WT, -0.4 + WT, 5.5 - WT],
+        ['+z', -0.4 + WT, -8.5 + WT, -7.6],
+        ['+z', -0.18, -7.6, -4.6],
+        ['+z', -0.4 + WT, -4.6, -3.2 - WT],
+        ['+z', -6 + WT, -8.5 + WT, -3.2 - WT], // bedroom
+        ['+x', -8.5 + WT, -6 + WT, -0.4 - WT],
+        ['-x', -3.2 - WT, -6 + WT, -0.4 - WT],
+        ['-z', -0.4 - WT, -8.5 + WT, -7.6],
+        ['-z', -0.62, -7.6, -4.6],
+        ['-z', -0.4 - WT, -4.6, -3.2 - WT],
+        ['+x', -3.2 + WT, -6 + WT, 5.5 - WT], // hall
+        ['-x', -1.8 - WT, -6 + WT, 5.5 - WT],
+        ['+z', -6 + WT, -3.2 + WT, -1.8 - WT],
+        ['-z', 5.5 - WT, -3.2 + WT, -1.8 - WT],
+        ['+z', -6 + WT, -1.8 + WT, 3.4 - WT], // toy room
+        ['-z', -0.4 - WT, -1.8 + WT, 3.4 - WT],
+        ['-x', 3.4 - WT, -6 + WT, -0.4 - WT],
+        ['+x', -1.8 + WT, -6 + WT, -0.4 - WT]
+      ];
+      // Inside corners (bob, 2026-12-13: "on the corners, it looks like edges overlap"): two runs that both ran into the corner shared
+      // a block of moulding, and its faces flickered. A run along z stops its low tier at the front of the run along x and its high tier
+      // at the front of that one's high tier; the run along x stops its high tier at the front of the z run's low tier.
+      const runs = CROWN.map(([n, face, u0, u1]) => ({ n, face, u0, u1, lo: [u0, u1], hi: [u0, u1] })),
+        near = (a, b) => Math.abs(a - b) < 0.01;
+      for (const z of runs.filter(r => !alongX(r.n)))
+        for (const x of runs.filter(r => alongX(r.n))) {
+          if (!(Math.min(x.u0, x.u1) - 0.01 <= z.face && z.face <= Math.max(x.u0, x.u1) + 0.01)) continue;
+          const zs = SG[z.n],
+            xs = SG[x.n];
+          for (const e of [0, 1]) {
+            if (!near([z.u0, z.u1][e], x.face)) continue;
+            z.lo[e] = x.face + xs * 0.025;
+            z.hi[e] = x.face + xs * 0.045;
+            const k = near(x.u0, z.face) ? 0 : near(x.u1, z.face) ? 1 : -1;
+            if (k >= 0) x.hi[k] = z.face + zs * 0.025;
+          }
+        }
+      for (const r of runs) crown(r.n, r.face, r.lo, r.hi);
+      // ---- the living room: a sunset over the TV, shelves either side of it, two prints over the plant, a sage leaf wallpaper and a
+      // little gallery behind the dining table, a record by the arch
+      const LN = -0.4 + WT;
+      frame('+z', LN, 1.25, 2.35, 1.52, 2.34, 'hArtSunset');
+      const sh = O('Wall Shelf', 'deco');
+      for (const [x0, x1] of [
+        [0.2, 0.85],
+        [2.75, 3.35]
+      ])
+        for (const y of [1.45, 1.85]) {
+          B(sh, x0, x1, y - 0.025, y, LN, LN + 0.2, 'hOak', NS);
+          for (const x of [x0 + 0.1, x1 - 0.1]) B(sh, x - 0.01, x + 0.01, y - 0.09, y - 0.025, LN, LN + 0.012, 'hBrass', NC);
+        }
+      // left: books and a salt lamp below, a plant above; right: a candle and records below, a little frame and books above
+      let bx = 0.24;
+      for (let i = 0; i < 7; i++) {
+        const bw = 0.025 + R() * 0.02,
+          bh = 0.15 + R() * 0.07;
+        B(
+          sh,
+          bx,
+          bx + bw,
+          1.45,
+          1.45 + bh,
+          LN + 0.02,
+          LN + 0.17,
+          ['hMagazineA', 'hMagazineB', 'hBlockRed', 'hBlockBlue', 'hDenim'][i % 5],
+          NC
+        );
+        bx += bw + 0.003;
+      }
+      Ball(sh, [0.66, 1.53, LN + 0.1], 0.07, 'hSalt', { noCollide: true, glow: true });
+      B(sh, 0.6, 0.72, 1.45, 1.475, LN + 0.04, LN + 0.16, 'hOakDark', NC);
+      lamp('Salt Lamp', [0.66, 1.58, LN + 0.16], 0xff9a50, 7, 1.3);
+      Cyl(sh, 0.5, LN + 0.1, 1.85, 1.95, 0.06, 'hPot', NC);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * 6.28,
+          q = [0.5 + Math.cos(a) * 0.12, 1.8 - R() * 0.25, LN + 0.1 + Math.sin(a) * 0.08];
+        P(sh, [0.5, 1.94, LN + 0.1], q, 0.008, 'hStem', NC);
+        Ball(sh, q, 0.022, 'hLeaf', NC);
+      }
+      Ball(sh, [0.5, 2.0, LN + 0.1], 0.06, 'hLeaf', NC);
+      Cyl(sh, 2.88, LN + 0.1, 1.45, 1.53, 0.035, 'hCandle', NC);
+      Ball(sh, [2.88, 1.545, LN + 0.1], 0.01, 'hFlame', { noCollide: true, glow: true });
+      for (let i = 0; i < 5; i++)
+        B(sh, 3.0 + i * 0.012, 3.006 + i * 0.012, 1.45, 1.75, LN + 0.01, LN + 0.19, i % 2 ? 'hBlack' : 'hBlockYellow', NC);
+      frame('+z', LN + 0.005, 2.82, 3.06, 1.85, 2.13, 'hPhotoD', 'hOak', 0.015, 0.008);
+      bx = 3.12;
+      for (let i = 0; i < 6; i++) {
+        const bw = 0.025 + R() * 0.015;
+        B(sh, bx, bx + bw, 1.85, 1.85 + 0.14 + R() * 0.06, LN + 0.02, LN + 0.16, ['hBlockGreen', 'hMagazineB', 'hDenim'][i % 3], NC);
+        bx += bw + 0.003;
+      }
+      const LS = 5.5 - WT;
+      frame('-z', LS, 3.75, 4.35, 1.55, 2.35, 'hArtLeaf', 'hOak');
+      frame('-z', LS, 4.5, 5.1, 1.55, 2.35, 'hArtShapes', 'hOak');
+      const LE = 8.5 - WT;
+      slab(art, '-x', LE, -0.4, 3.27, 0.095, HT - 0.075, 0, 0.003, 'hPaperLeaf', DC);
+      frame('-x', LE - 0.003, 0.15, 0.85, 1.35, 2.05, 'hArtCat');
+      frame('-x', LE - 0.003, 1.2, 2.2, 1.35, 2.1, 'hArtWaves', 'hOak');
+      frame('-x', LE - 0.003, 2.45, 2.78, 1.55, 1.92, 'hPhotoA', 'hFrame', 0.018, 0.02);
+      frame('-x', LE - 0.003, 2.45, 2.78, 1.1, 1.47, 'hPhotoC', 'hFrame', 0.018, 0.02);
+      frame('+x', -1.8 + WT, 4.2, 4.9, 1.4, 2.1, 'hArtRecord', 'hBlack');
+      lamp('TV Glow', [1.8, 1.05, 0.1], 0x8fb4ff, 7, 1.8);
+      // ---- the kitchen: a clock, the calendar, a chalkboard shopping list, a hanging plant
+      {
+        const c = O('Kitchen Clock', 'deco');
+        P(c, [LE, 1.85, -1.0], [LE - 0.035, 1.85, -1.0], 0.15, 'hFrame', NC);
+        pic(c, '-x', LE, -1.15, -0.85, 1.7, 2.0, 'hClock', 0.037);
+      }
+      const KW = 3.4 + WT;
+      frame('+x', KW, -2.05, -1.75, 1.2, 1.62, 'hCalendar', 'hTrim', 0.008, 0.004);
+      frame('+x', KW, -1.55, -0.75, 1.1, 1.62, 'hChalk', 'hOak', 0.03, 0.004);
+      {
+        const hp = O('Hanging Plant', 'deco'),
+          hx = 7.0,
+          hz = -1.0;
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * 6.28;
+          P(hp, [hx, HT, hz], [hx + Math.cos(a) * 0.08, 1.85, hz + Math.sin(a) * 0.08], 0.004, 'hWicker', NC);
+        }
+        Cyl(hp, hx, hz, 1.72, 1.86, 0.09, 'hPot');
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * 6.28 + R() * 0.4,
+            L = 0.25 + R() * 0.3;
+          let p = [hx + Math.cos(a) * 0.08, 1.86, hz + Math.sin(a) * 0.08];
+          for (let k = 1; k <= 4; k++) {
+            const q = [hx + Math.cos(a) * (0.1 + k * 0.03), 1.86 - (L * k) / 4, hz + Math.sin(a) * (0.1 + k * 0.03)];
+            P(hp, p, q, 0.005, 'hStem', NC);
+            Ball(hp, q, 0.022, 'hLeaf', NC);
+            p = q;
+          }
+        }
+        Ball(hp, [hx, 1.9, hz], 0.1, 'hLeaf', NC);
+      }
+      // ---- the study: a corkboard and a space poster on the wall, a shelf with a lava lamp, little photos
+      frame('+z', -0.18, -7.4, -6.2, 1.05, 1.95, 'hCork', 'hOak', 0.035, 0.004);
+      frame('+z', -0.18, -5.9, -5.15, 0.95, 1.95, 'hArtSpace', 'hBlack', 0.012, 0.004);
+      {
+        const s = O('Study Shelf', 'deco'),
+          F = 5.5 - WT;
+        B(s, -5.2, -4.1, 1.475, 1.5, F - 0.2, F, 'hOak', NS);
+        Cyl(s, -4.3, F - 0.1, 1.5, 1.54, 0.045, 'hBrass', NC);
+        Ball(s, [-4.3, 1.6, F - 0.1], 0.05, 'hLava', { noCollide: true, glow: true });
+        P(s, [-4.3, 1.62, F - 0.1], [-4.3, 1.74, F - 0.1], 0.035, 'hLava', { noCollide: true, glow: true });
+        Ball(s, [-4.3, 1.75, F - 0.1], 0.025, 'hBrass', NC);
+        lamp('Lava Lamp', [-4.3, 1.65, F - 0.2], 0xff5a8a, 7, 1.4);
+        let x = -5.15;
+        for (let i = 0; i < 8; i++) {
+          const bw = 0.025 + R() * 0.02;
+          B(s, x, x + bw, 1.5, 1.66 + R() * 0.06, F - 0.17, F - 0.02, ['hDenim', 'hMagazineA', 'hBlockGreen', 'hMagazineB'][i % 4], NC);
+          x += bw + 0.003;
+        }
+        frame('-z', F, -5.0, -4.72, 1.0, 1.34, 'hPhotoB', 'hFrame', 0.015, 0.015);
+        frame('-z', F, -4.6, -4.32, 1.05, 1.39, 'hPhotoD', 'hFrame', 0.015, 0.015);
+        frame('-z', F, -8.3, -7.3, 1.2, 1.95, 'hArtWaves');
+      }
+      // ---- the bedroom: starry wallpaper behind the bed, fairy lights over it, a print, polaroids on a string, a record poster
+      const BW = -8.5 + WT;
+      for (const [z0, z1, y0] of [
+        [-4.9, -4.07, 0.095],
+        [-4.07, -2.33, 1.115],
+        [-2.33, -1.7, 0.095]
+      ])
+        slab(art, '+x', BW, z0, z1, y0, HT - 0.075, 0, 0.003, 'hPaperStars', DC); // round the bed's headboard
+      frame('+x', BW + 0.003, -3.6, -2.8, 1.35, 1.95, 'hArtShapes', 'hBrass', 0.02);
+      {
+        const f = O('Fairy Lights', 'deco');
+        fairy(f, [BW + 0.012, 2.2, -4.85], [BW + 0.012, 2.2, -1.75], 3, 0.22, 36);
+        lamp('Fairy Glow', [-8.15, 1.95, -3.3], 0xffb060, 10, 2.6);
+      }
+      {
+        const p = O('Polaroids', 'deco'),
+          F = -0.62;
+        P(p, [-7.3, 1.75, F - 0.006], [-5.1, 1.75, F - 0.006], 0.002, 'hCable', NC);
+        ['hPhotoA', 'hPhotoB', 'hPhotoC', 'hPhotoD', 'hPhotoA', 'hPhotoC'].forEach((m, i) => {
+          const x = -7.1 + i * 0.37;
+          pic(p, '-z', F, x - 0.08, x + 0.08, 1.56, 1.75, m, 0.007);
+          B(p, x - 0.008, x + 0.008, 1.73, 1.77, F - 0.015, F - 0.0085, 'hOak', NC);
+        });
+      }
+      frame('-x', -3.2 - WT, -4.6, -3.8, 1.2, 2.0, 'hArtCat', 'hBlack');
+      {
+        // a cat asleep at the foot of the bed: touch it and it meows (the bodega cat's hook)
+        const c = O('Sleepy Cat', 'deco', { cat: true });
+        Ball(c, [-6.8, 0.71, -3.5], 0.085, 'hTabby');
+        Ball(c, [-6.78, 0.7, -3.37], 0.07, 'hTabby');
+        Ball(c, [-6.86, 0.7, -3.63], 0.055, 'hTabby');
+        for (const s of [-1, 1]) Bc(c, -6.86 + s * 0.03, 0.755, -3.65, 0.014, 0.02, 0.008, 'hTabby', 0, 0, s * 0.3, NC);
+        P(c, [-6.72, 0.66, -3.3], [-6.66, 0.65, -3.46], 0.016, 'hTabby', NC);
+        P(c, [-6.66, 0.65, -3.46], [-6.74, 0.65, -3.62], 0.016, 'hTabby', NC);
+        soft(c, PLUSH);
+        // a mug of tea by the keyboard
+        const m = O('Evening Things', 'deco');
+        Cyl(m, -7.82, 1.45, 0.73, 0.82, 0.04, 'hMug', NC);
+        P(m, [-7.78, 0.79, 1.45], [-7.76, 0.77, 1.45], 0.012, 'hMug', NC);
+      }
+      // ---- the hall: beadboard to a chair rail
+      const wains = (n, face, runs) => {
+        for (const [u0, u1, rail] of runs) {
+          slab(art, n, face, u0, u1, 0.11, 0.9, 0, 0.004, 'hBeadboard', DC);
+          if (rail !== false) slab(art, n, face, u0, u1, 0.88, 0.92, 0.004, 0.018, 'hTrim');
+        }
+      };
+      wains('+x', -3.2 + WT, [
+        [-6 + WT, -5.3],
+        [-5.3, -4.75, false],
+        [-4.75, -2.57],
+        [-1.63, -0.62],
+        [-0.62, 0.62, false],
+        [0.62, 0.93],
+        [1.87, 5.5 - WT]
+      ]);
+      wains('-x', -1.8 - WT, [
+        [-6 + WT, -4.67],
+        [-3.73, 0.53],
+        [4.07, 5.5 - WT]
+      ]);
+      // ---- the toy room: a mural, a height chart, bunting, string lights, glow stars on the ceiling
+      pic(art, '+z', -6 + WT, -1.0, 2.1, 0.75, 2.3, 'hMural', 0.003);
+      pic(art, '-x', 3.4 - WT, -1.75, -1.55, 0.1, 1.7, 'hHeightChart', 0.003);
+      {
+        const b = O('Bunting', 'deco'),
+          z = -1.3,
+          x0 = -1.8 + WT,
+          x1 = 3.4 - WT,
+          N = 22;
+        let prev = [x0, 2.25, z];
+        for (let i = 1; i <= N; i++) {
+          const t = i / N,
+            p = [x0 + (x1 - x0) * t, 2.25 - 0.3 * 4 * t * (1 - t), z];
+          P(b, prev, p, 0.003, 'hCableWhite', NC);
+          if (i < N)
+            Bc(
+              b,
+              p[0],
+              p[1] - 0.055,
+              z,
+              0.045,
+              0.045,
+              0.002,
+              ['hToyRed', 'hToyYellow', 'hToyBlue', 'hToyGreen', 'hToyOrange', 'hToyPurple'][i % 6],
+              0,
+              0,
+              Math.PI / 4,
+              NC
+            );
+          prev = p;
+        }
+        const f = O('Toy Room String Lights', 'deco');
+        fairy(f, [-1.8 + WT + 0.02, 2.3, -6 + WT + 0.012], [3.4 - WT - 0.02, 2.3, -6 + WT + 0.012], 4, 0.15, 40);
+        lamp('String Light Glow', [0.8, 2.1, -5.6], 0xffc070, 10, 3.0);
+        for (let i = 0; i < 30; i++)
+          Bc(f, -1.5 + R() * 4.6, HT - 0.001, -5.6 + R() * 4.9, 0.02, 0.001, 0.02, 'hStarGlow', R() * 1.5, 0, 0, {
+            noCollide: true,
+            decal: 1,
+            glow: true
+          });
+      }
+    }
+    return K.done({
+      id: 'house',
+      title: 'House of Giants',
+      theme: 'house',
+      zones,
+      // the windows the afternoon sun comes in through, for worldview.js's sun shafts: four corners and the room they light
+      shafts: [
+        [-7.0, -5.4, 0.9, 2.1, [-8.5 + WT, -3.2 - WT, -0.18, 5.5 - WT]],
+        [1.0, 3.2, 0.6, 2.15, [-1.8 + WT, 8.5 - WT, -0.4, 5.5 - WT]],
+        [5.6, 7.2, 0.9, 2.1, [-1.8 + WT, 8.5 - WT, -0.4, 5.5 - WT]]
+      ]
+        .map(([a, b, y0, y1, r]) => ({ c: [V(a, y0, 5.5 - WT), V(b, y0, 5.5 - WT), V(b, y1, 5.5 - WT), V(a, y1, 5.5 - WT)], r }))
+        .concat([
+          {
+            c: [V(-8.5 + WT, 1.0, 1.3), V(-8.5 + WT, 1.0, 2.5), V(-8.5 + WT, 2.0, 2.5), V(-8.5 + WT, 2.0, 1.3)],
+            r: [-8.5 + WT, -3.2 - WT, -0.4 + WT, 5.5 - WT]
+          }
+        ])
+        .map(s => ({ c: s.c.map(p => [p.x, p.y, p.z]), box: { x0: g(s.r[0]), x1: g(s.r[1]), z0: g(s.r[2]), z1: g(s.r[3]) } })),
+      spawn: { pos: v3(g(0.15), 0.03, g(2.9)), yaw: -Math.PI / 2 },
+      bounds: { x: [g(-8.6), g(8.6)], z: [g(-6.1), g(5.6)] }
+    });
+  }
   S.MAPS = {
     moose: {
       id: 'moose',
@@ -11971,8 +15121,18 @@
       blurb: 'A huge warehouse: rack aisles, container stacks, catwalks and skylights to dive through.',
       build: () => closeIn(S.surveyObstacles(edited('warehouse', buildWarehouse())))
     },
+    house: {
+      // bob, 2026-12-13: an ordinary house flown at bug scale (everything x 8); owner-only that morning, then in the rotation in
+      // Vessel Night Cruise's place ("swap it out with vessel night cruise and push it live")
+      id: 'house',
+      title: 'House of Giants',
+      blurb:
+        "The world didn't get bigger. You got smaller. A whole house to rip at bug scale: couch mountains, a desk city, a cave under the bed.",
+      build: () => closeIn(S.surveyObstacles(edited('house', buildHouse())))
+    },
     ship: {
       id: 'ship',
+      hidden: true, // out of the rotation (bob, 2026-12-13): it still builds, old flights and board runs re-fly on it, a pilot on it stays
       title: 'Vessel Night Cruise',
       blurb: 'An 80s cruise ship mid police raid: a neon atrium, a drained pool, slide tubes and lots of gaps.',
       build: () => closeIn(S.surveyObstacles(edited('ship', buildShip())))
@@ -11998,6 +15158,25 @@
         'A sticky New York block at golden hour: taxis, the El, fire escapes, round voids and a full-building dive. The bodega cat judges.',
       build: () => closeIn(S.surveyObstacles(edited('slackvegan', buildSlackvegan())))
     },
+    emptylot: {
+      // a blank base for the Map Editor (bob, 2026-12-13): never in the rotation, on a board or in K.W.A.D.
+      id: 'emptylot',
+      hidden: true,
+      blank: true,
+      title: 'Empty Lot',
+      blurb: 'A flat, empty asphalt lot with a 10 m grid painted on it: build a whole map of your own from nothing.',
+      build: () => closeIn(S.surveyObstacles(edited('emptylot', buildEmptyLot())))
+    },
+    mainframe: {
+      // bob, 2026-12-13: inside a giant working computer; owner-only for now
+      id: 'mainframe',
+      hidden: true,
+      owner: true,
+      title: 'Mainframe: The Machine',
+      blurb:
+        'Small drone. Big system. Fly the inside of a colossal working computer: the board, the CPU, a forest of RAM, the fans and the glowing data core.',
+      build: () => closeIn(S.surveyObstacles(edited('mainframe', buildMainframe())))
+    },
     training: {
       id: 'training',
       hidden: true,
@@ -12021,10 +15200,13 @@
     }
   };
   S.buildTraining = buildTraining;
+  S.buildEmptyLot = buildEmptyLot;
+  S.buildMainframe = buildMainframe;
   S.buildSchool = buildSchool;
   S.buildClappy = buildClappy;
   S.buildWarehouse = buildWarehouse;
   S.buildTCWarehouse = buildTCWarehouse;
+  S.buildHouse = buildHouse;
   S.buildMoose = buildMoose;
   S.buildMurderdome = buildMurderdome;
   S.buildSlackvegan = buildSlackvegan;

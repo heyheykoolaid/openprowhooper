@@ -476,7 +476,7 @@ function respawn() {
     raceRespawn();
     return;
   }
-  drone.reset(activeWorld.spawn, true);
+  drone.reset(activeWorld === world ? meFlyStart() : activeWorld.spawn, true);
   detector.reset();
   crashLock = false;
   if (coach.on) coachClock();

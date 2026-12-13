@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mebuild.js`, `meshape.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -697,7 +697,7 @@ local hosts (name, builds, tune moved; owner key and token not).
   quad drawn by WebGL after the frame (`fxRender` in play.js; Options → Screen effects, `store 'screenFx'`); the filter is
   gone. Keep CSS filters, blend modes and backdrop-filter off anything that covers the game view.
 
-## The Map Editor (src/mapedit.js, src/mehelpers.js; the edit layer in maps.js) — the owner's again since 2026-12-02 (every pilot's 2026-12-01..02)
+## The Map Editor (src/mapedit.js, src/mehelpers.js; the edit layer in maps.js) — every pilot's since 2026-12-13 (phase 4; the owner's 2026-12-02..13)
 A layout is a layer over the generated map (`pro-whooper-mapedit/1`: `moved` { key: { dx, dy, dz, ry°, s } }, `removed`
 [key], `added` [{ asset, x, y, z, ry, s }]), kept per map in `store 'mapEdits'` and applied at start-up (`MAP_EDITS` in
 game.js → `S.setMapEdits` → every `S.MAPS[id].build()` runs `applyMapEdits` before the Surveyor and `closeIn`). A piece
@@ -761,6 +761,13 @@ background tabs throttle timers, so no sleeps), and a genre read from title word
 scan is tools/musicscan-browser.js (paste it on archive.org); half / double tempo mistakes are possible. The player's Genre / BPM band / order selects
 (`MF`, `mMatch`; `store 'musicSort'`, `'musicGenre'`, `'musicBpm'`) filter the list and what the radio plays next; sorted, the radio
 plays in that order. New uploads to the items have no BPM until the scan is run again (`mInfo` gives 0 / Other).
+**The player's look** (bob, 2026-12-13: "make it … friendlier"; the mockup https://claude.ai/artifact/UbnZT7Nc6qUSkrh1qVk8Ue; `music` in
+shell.js, `#music` in index.template.html): a small bar (disc, song, artist · BPM · style, progress, prev / play / next / heart; a click on
+the song opens it), mini = a note only (bob: no BPM there; `store 'musicMini'`); open = a seekable bar (`#mProgT`), ＋ to a playlist (`#mPop`), volume
+(`#mVol`, Options keeps it in step) and tabs (`store 'musicTab'`) Radio / Favorites / Playlists / My tracks. What plays is `store
+'musicSrc'` radio | fav | pl:<n> | mine. Radio and Favorites share Style chips (`store 'musicGenres'`, several; the old `'musicGenre'` is
+read once), Tempo chips (`'musicBpm'`: slow / mid / fast / hyper = Chill / Cruise / Fast / Hyper) and the order (`'musicSort'` shuffle |
+bpm | bpmd). Keys: M play / pause, N next, Shift+M heart (F is the flag key). Checked in a headless browser with a mocked archive.org.
 Credits: the main menu and README thank 8BiT_ and Infinity Loops for the music. `assets/graffiti/` holds the wall art:
 the pilot's own pieces plus the MoPenguinz FPV and ByTe_Me logos (their makers' marks, added at the pilot's request,
 for this game only).
@@ -2175,7 +2182,7 @@ The Tricktionary has a search box in its top bar (`#tSearch`, `trickFilter` in m
 difficulty in lower case; every typed word must match; categories with no match hide; Esc clears it).
 
 ## RaceGOW: the 25 real layouts, and routes as steps (owner, 2026-11-25; `fromLayout`, `routeSteps` in src/racegow.js; test/racegow.js)
-**tracks/racegow/layouts.json** (`pro-whooper-racegow-layouts/1`, the owner's file, cleaned): RaceGOW 1 #1-10, 2 #1-4 and #6, 3 #1-5,
+**tracks/racegow/layouts.json** (`pro-whooper-racegow-layouts/1`, from 640kfpv's JSON files (credited in the README and the main menu), cleaned): RaceGOW 1 #1-10, 2 #1-4 and #6, 3 #1-5,
 6 #1-5 on a 24 in section grid (u, v across the floor, z up, in sections): `segs` (pipes), `cps` (the lap as ordered passes: an upright
 opening { axis 'u' | 'v' = its normal, u, v = the plane and the low end along it, size, z0, z1, direction, parts [[a0, a1, z0, z1]…] for
 a shaped one } or { kind 'dive', u, v, z, size, up }), `designer`, and for the older events `guide` (the flight line; in the repo, not
@@ -2700,7 +2707,7 @@ under or through something or past a pole (the detector's passes, at over 3 m/s)
 it falls silent outside flying. Not heard here (headless browser): the mix is a first guess for the owner's ears.
 
 ## The Map Editor's helpers and tools (owner, 2026-12-01: "I like all of your ideas on the editor. Let's party."; src/mehelpers.js, test/helpers.js)
-**The owner's again** (owner, 2026-12-02: "hide the map editor, as well, for everyone but me"): `openMapEditor`, the editor's click, the Maps screen's ✎ Map Editor (`#mapsEdBtn`, shown by `mapsRender`) and My maps' New map / Edit all ask `ghMenus()`; other pilots still fly, rename, share and download the maps they have. The editor's panel no longer has Delete map or Back to the official map (owner, same day; Delete stays on My maps). **Sharing a map** (`meShareMap`): every outcome is a message that stays until OK (`procNotice` in dropoff.js: not online, rename first, pick a pilot name, nothing changed yet, the relay's refusal with its status, an error in the game); after an upload the game reads the relay's list again (`cache: 'no-store'`) and says whether the map is listed; the Community tab reads with `no-store` too (the relay's list carried max-age 60). Until that day no shared map had ever reached the relay: maps/community/ did not exist in the data repo, while the relay itself accepts every shape of map the game builds (checked against tools/dropoff-worker.mjs); the old one-second flashes (likely "nothing to share yet" on an unchanged copy) were the only word the pilot got. **A new map starts by picking its base** (owner, 2026-12-02; `meBasePick` / `meBaseGo` in mapsui.js, `#meBaseModal`): the Maps screen's ✎ Map Editor and My maps' New map open a picker of the official maps (a name box, "loaded now" / "reloads into it") and the pilot's own maps; another base reloads into it (`store 'meNewPending'` { name }) and then makes the map. The pause menu's "Back to Map Editor" still goes straight back. **Assets are placed by dragging** a library tile onto the view (`mePlaceAt`, HTML drag and drop on the canvas), or by clicking the tile and then the view (Shift: place more). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
+**Every pilot's again since 2026-12-13** (bob: owner-only from 2026-12-02 until phase 4 of the upgrade was done): `openMapEditor`, the editor's click, the Maps screen's ✎ Map Editor (`#mapsEdBtn`) and My maps' New map / Edit no longer ask `ghMenus()`; Official map mode and publishing still do. The editor's panel no longer has Delete map or Back to the official map (owner, same day; Delete stays on My maps). **Sharing a map** (`meShareMap`): every outcome is a message that stays until OK (`procNotice` in dropoff.js: not online, rename first, pick a pilot name, nothing changed yet, the relay's refusal with its status, an error in the game); after an upload the game reads the relay's list again (`cache: 'no-store'`) and says whether the map is listed; the Community tab reads with `no-store` too (the relay's list carried max-age 60). Until that day no shared map had ever reached the relay: maps/community/ did not exist in the data repo, while the relay itself accepts every shape of map the game builds (checked against tools/dropoff-worker.mjs); the old one-second flashes (likely "nothing to share yet" on an unchanged copy) were the only word the pilot got. **A new map starts by picking its base** (owner, 2026-12-02; `meBasePick` / `meBaseGo` in mapsui.js, `#meBaseModal`): the Maps screen's ✎ Map Editor and My maps' New map open a picker of the official maps (a name box, "loaded now" / "reloads into it") and the pilot's own maps; another base reloads into it (`store 'meNewPending'` { name }) and then makes the map. The pause menu's "Back to Map Editor" still goes straight back. **Assets are placed by dragging** a library tile onto the view (`mePlaceAt`, HTML drag and drop on the canvas), or by clicking the tile and then the view (Shift: place more). **Its button is on the Maps screen** (✎ Map Editor beside Back, every tab; owner, 2026-12-01: "move the map editor button into the map section … visible to everyone"), no longer on the main menu. Official maps stay locked; pilots
 edit their own maps as before. **The layout's `helpers`** (still `pro-whooper-mapedit/1`, an optional field; maps.js `cleanHelpers`, the
 relay's identical `cleanHelpers` in tools/dropoff-worker.mjs, both in test/helpers.js; carried by map codes, sharing, publishing and
 tools/mapcode.js): `set` { "<piece key>#<i>" | "add:<n>#<i>": { ob, rd, gp, off } } replaces the hand-tagged over/under (`ob`), round
@@ -2750,7 +2757,68 @@ when over 400 KB: models) that the state chip compares with and File → Revert 
 visit that opens with changes since the last save says they were kept. `meShellOpen` / `meShellClose` from open / closeMapEditor. Keys
 sheet `#meKeys` (?). Tests: `window.__pw.me` (mehelpers.js) gained `ms`, `save`, `revert`, `view`. Checked in a headless browser (open,
 pick from Pieces, type a position, gizmo move on the 0.25 m grid, turn at 45°, save / revert / undo, box select of 118 pieces, side
-orthographic view, Assets tab); **not used by hand**. The editor is still the owner's (`ghMenus()`) until phase 4.
+orthographic view, Assets tab); **not used by hand**. Opened to every pilot with phase 4 (below).
+
+## The Map Editor: fly and come back, Diagnostics, the collision view (bob, 2026-12-13: phase 3 of 4; src/mediag.js after meshell.js, `MD`)
+▶ FLY (`data-mefly="start"`) flies from the map's start, its ▾ or V from where the view looks (`meViewSpawn`: 3 m short of the view's middle,
+1.2 m over the surface, clear of every collider; `MD.flyAt`, used by `meFlyStart()` in startFlyGo and input.js `respawn`). `meFly` keeps the
+editor in `MD.keep` (camera, ortho, selection, helper, tool, tab, undo / redo, scroll, official) and `openMapEditor` puts it back after a
+test flight (`meFlyBack`; undo / redo only when the layer is unchanged). `meFlyBegin` (startFlyGo): a flight the editor did not start ends
+the test flight (`ME.flyNext`); a restart while flying or paused keeps it. B while test flying goes back (a capturing keydown). **Diagnostics**
+tab (`meDiagRows` from HV.items, `meDiagHtml`, `meMismatch`: drawn-only and solid-only objects; `store 'meDiagK'`, `'meDiagMine'`). **Collision
+view** (`meColSet`, `mdColBuild`, `store 'meColView'`; Show ▾ or K): line segments of the prims within ~max(25, 1.8 x view distance), rebuilt
+in `meDiagTick` (from meShellTick). `window.__pw.me.testFly`, `md`, `diagRows`, `mismatch`, `col` (`fly` stays "Fly it"). Checked in a headless
+browser; not used by hand.
+
+## The Map Editor's building tools, checks, import report and tour (bob, 2026-12-13: phase 4 of 4; src/mebuild.js after mediag.js, `MB`; test/build4.js)
+**Faces** (`MS.snap.faces`, the snapping bar, `store 'meSnapCfg'`): `meFaceSnap(D, axes, e)` from the move drag (x / z, and y when Surface is
+off; Alt-drag y) and the move arrows (their axis), after the grid and surface snap: the dragged pieces' collider box (`meBoxOf`) against
+every other prim's box within 40 m (not edges, foliage, or anything over 40 m on a side) through **`S.snapBox(box, others, thr, axes)`**
+(maps.js, pure: per axis the nearest of touching or flush faces within `thr`, only boxes near on the other two axes); `thr` 0.08-0.4 m with
+the zoom; Ctrl off. `D.snapHit` / `D.snapBox`: a green Box3Helper (`MB.hl`) and "⇲ against …" in `#meCoord`. **Group turn / scale**
+(`meGroupOff` in mapedit.js): with several pieces picked a turn or scale (drag, handles, `meNudge`) moves each about their shared centre.
+**My assets** (`store 'meMyAssets'`, 60, this browser only): `meMineSave` (★ Save as my asset, `data-me4="mine"`) packs the picked pieces as
+layer entries (`S.assetPack` about the pivot: mean x / z, lowest y; through `meClean`; models copied in; a 160 x 120 picture `meMineThumb`);
+the library's **My assets** group (`meMineGroup`, tiles `mine:<id>`, ✎ rename / ✕ delete `data-memine`); `mePlaceAt` → `meMinePlace`
+(`S.assetPlace`: turned to the nearest quarter of the view's heading, models added if the map has room for 12, the pieces grouped). Nothing
+new in the layer format or the relay. **Checks** (`meChecks4`, `meChecks4Html`, `meCheckFix`; the Checks tab runs once per visit by
+itself, `MB.autoRun`): `meXChecks`'s rows plus the start inside something, the same added piece twice in one place, nothing added that
+counts for tricks, over 30k triangles of models; tiers error / warning / note; fixes `drop`, `dupe` (through `meDelete`), `spawn` (clear
+ground within 12 m); "Fix what is safe" (`data-mex4="fixall"`) runs the fixes that are not notes. **Import report** (`meImportReport`
+from `meAfterPlace`, which `mePlaceAt` calls after placing; `MB.rep` set by `meImportDo`): size from the model's collision boxes, triangles,
+boxes, the over/unders and gaps read on the placed piece, warnings. **The tour** (`TOUR`, `meTourStart`, `meTourTick`, `#meTour`,
+`store 'meTourDone'`; from `meShellOpen` unless back from a test flight; ? → Take the tour; Esc, Enter, ← →). `window.__pw.me`: `mb`,
+`faceSnap`, `mineSave`, `minePlace`, `mine`, `checks4`, `checkFix`, `tour`, `tourEnd`, `commit`, `scr`. Checked in a headless browser as a
+pilot who is not the owner; **not used by hand**.
+
+## The Map Editor's shapes and reshaping handles (bob, 2026-12-13: "a suite of primitive objects where you can drag the edges/corners to alter the shapes"; src/meshape.js after mebuild.js, `SH`; test/shapes.js)
+Block types `wedge` (vis shape `wedge`: a triangular prism rising toward +z, `moveObject` turns / scales it; solid as a thin slab on the
+slope and steps under it), `stairs`, `arch` (pipes; legs up to `dy - min(dx/2, dy)`, the top elliptical below that; gap + over/under),
+`tube` (a tunnel along z; gap + over/under), `ball` and `cone` (`T.round` 3 / 2: sizes kept equal); in `ME_ASSETS.Shapes` and the
+relay's `BLOCK_TYPES` (**redeploy the relay**). **Handles** (`meShapeTick` from meShellTick, a capturing mousedown on the canvas):
+one picked block gets `S.blockHandles(a)` (x± / z± at half height, y+ on top, four top corners `c±±`, in the block's ry frame, scale
+`s` counted) from `S.blockExt(type, d)` (outer half sizes and top, per type: a gate's posts, a ring's top…); a drag on the handle's
+plane (level, or upright facing the view for the top; the handle nearest the mouse on screen wins) gives `S.blockResize(a0, h, p, st)`:
+the far side stays, the size rounds to the grid step (`meSnapStep`; Ctrl free), at least 5 cm; the preview stretches the block's meshes;
+mouseup writes the entry ("Reshape …" in History). `#meCoord` shows `SH.txt`. `window.__pw.me.shape()`, `shapeDrag(id, p, st)`.
+Tilt is ignored by the handles. Checked in a headless browser with real drags; **not used by hand**.
+
+## The Map Editor's building blocks and map settings (bob, 2026-12-13: phase 2 of 4; `BLOCK_TYPES`, `cleanBlock`, `blockOf`, `cleanSettings`, `buildEmptyLot` in maps.js; `meBlockHtml`, `meSettingsHtml`, `meFoldHide` in meshell.js; `mapLookApply` in worldview.js; test/blocks.js)
+**The Empty Lot** (`emptylot`, `hidden` + `blank`): a flat asphalt lot x / z -60..60 with a painted 10 m grid and a low curb; never in the
+rotation, on a board (`lbResultsBox` refuses `blank` maps) or in K.W.A.D.; the base picker lists it first. test/maps.js only checks a `blank`
+map builds with a clear spawn. **Blocks**: an added entry with asset `block:<type>` (box, ramp, wall, deck, cyl, bar, gate, ring) may carry
+`d` [x, y, z] m, `rx` / `rz` tilt in degrees, `mat` (one of `BLOCK_MATS`), `col` '#rrggbb' (vis `col`: `colMat` in worldview.js tints a
+clone of the material, one per material and colour), `tag` (`BLOCK_TAGS`: auto = the Surveyor's reading, ou, gap, pole, wall, none) and
+`name`; missing fields are the type's defaults. A tilted block is lifted so it stands on the ground. Copy, duplicate, paste, array and
+mirror keep a block's fields (`meBlockOf`). **Map settings** (`cleanSettings`): `spawn` { x, y, z, yaw° } replaces `w.spawn`; `area`
+{ x0, x1, z0, z1 } (±250, 10 m at least) widens `w.bounds` (so the edges and the ground, which now grows to cover the edges, reach further;
+the ground only after a reload); `look` { sun, fill 0..2, fog off | light | thick } (`w.mapLook`, scaled onto the map's own directional /
+hemisphere / ambient lights by `mapLookApply` after buildScene and after each editor change); `meta` { desc } (300 characters);
+`folders` [{ name, ids, h }] (the Pieces tab; `h` hides them while editing only). **The relay has word-for-word copies of `cleanBlock`
+and `cleanSettings`** (test/blocks.js checks they agree); redeploy it when they change. Editor: the Blocks group in Assets, "From A to B"
+(`@two:<type>` place modes in `mePlaceAt`), Arrange → Mirror copy ↔ / ↕ (across x = 0 / z = 0), the start marker and
+"Set the start on the map" (`@spawn`). Checked in a headless browser (placing, inspector edits, two-point wall, mirror, a hidden folder,
+light, haze, the start, a test flight from it); **not used by hand**.
 
 ## Maps: Official / My maps / Community, and imported models (owner, 2026-12-01: "let er rip … plus the extras … import map geometry"; src/mapsui.js, src/meimport.js; test/helpers.js)
 **Maps has three tabs** (`MAPS_UI`, `mapsRender`, `store 'mapsTab'`): **Official** (the carousel; nobody changes these: the editor stays locked on
@@ -2880,6 +2948,72 @@ the hall. `Dip Rack` (x 10..13, z 7.6..8.7) is now a 4.45 m pallet rack with red
 **The hallway and graphics door back, the dip rack to the west slant** (bob, 2026-12-11: "make the red shelf wider, so it touches the other side of the wall? what happened to the little hallway and the door by the red shelf"): the 2026-12-10 removal of the small hallway, the `White Block` panel and the `Digital Department Door` is undone (slant ends at `ZH` 8.6 again, hallway open to the roof to x 19.7, the `Red Rack` back to z 2.75..5.45); the back office's door at x 9.5 stays gone; the west slant stays. The `Dip Rack` has a third bay to the west (x 8.52..13, uprights at 10 and 11.5), its back corner on the west slant; `Dip Gap` runs from x 8.2.
 **One rack along the dip's back wall** (bob, 2026-12-11, marking his screenshot: "the blocks still jut out of the wall in the dip … the christmas lights don't extend all the way … in the real footage … the shelf along the dip is actually all one shelf, along that back wall"; this replaces the west slant above): the dip's west side is a straight full-height wall at `XS` (about x 7.25) and its back wall runs on west to it; the `Dip Rack` is one rack of five bays from that wall to the east slant (x XS + 0.12..14.6, z 7.6..8.7), the cubbies under its second bay; `Dip Gap` spans XS..14.5. The white blocks were the office ceiling's strips poking through the west slant (gone with it). The south-wall Christmas lights run on into the dip, along the rack's top and back to the hall wall at the saw room corner; the teal Rack Run west of the dip stops at x 7. The east slant, hallway and graphics door are unchanged.
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.
+
+## Mainframe: The Machine (`mainframe`, `buildMainframe` in maps.js, theme 'machine'; bob, 2026-12-13; owner-only: hidden + owner)
+An original map inside a giant computer from bob's brief (docs/DESIGN-LOG.md 2026-12-13; plan https://claude.ai/artifact/2oa58D5tYsxnNso8FgMK3V).
+x east, z south: chassis x -110..110, z -90..90, lid 64 m (`noShadow` on its drawn pieces: `buildObjects` skips their shadows); the
+motherboard x -78..58, z -66..46 raised 3 m on standoffs (poles) with a crawlspace and five via holes (flat gaps "Down the …"). The
+data core at (0, -8): a 'building' to 52 m, eight pylons, three round over/under rings (16 / 28 / 40 m) and an overlook. CPU at (-44,
+-38) (socket, retention lever, fin tower with gaps, heat pipes, guarded fan); RAM DIMMs at x 18-54, z -60..-28 ('wall'); cooling east
+(radiator, three wall fans, the stopped Maintenance Fan with five gaps between its blades into the maintenance tunnel behind the east
+wall, the cooling duct); server canyons south (three rows of 10 m modules, drive-bay gaps, cable tray over/unders); the PSU (open east
+side) and bus bars south-west; the fibre junction, arches and loop north-west; the graphics card over the plains. A drawn-only neon
+block (`Neon`, `float`) at the end: holo signs (`mfSign*`, `signTex` clear), neon edges (`mfNeon*`), the core's light field (`mfBeam`).
+**Moving things are drawn only**: `fans` and `coreRings` on the world, drawn and turned by `machineBuild` / `machineTick` in
+worldview.js (one line in play.js); `MACH_STATES` IDLE / LOAD / BURST / COOL DOWN on a 50 s cycle scale fan speed, pulses and glow.
+Materials `mf*` in `machineMats`. Checks: gapcheck 47/47, floatcheck 0, clipcheck 0; the bot's Powerloop, Matty Flip and Split S 3/3
+on every hand-made over/under (traces, core rings, lever, RAM bracket, cable tray, bus bars, fibre arches); test/maps.js. Not in
+K.W.A.D., not on a board. **Not flown by hand.**
+
+## House of Giants (`house`, `buildHouse` in maps.js, theme 'house'; bob, 2026-12-13; owner-only)
+"The world didn't get bigger. You got smaller." An ordinary family home flown at bug scale, from bob's brief (original: nothing from the
+games and films it names). **Every number in `buildHouse` is the real house in metres** (x east, z south, floor 0, ceiling `HT` 2.5) and
+the helpers multiply by `G` 8 (bob's pick of 6 / 8 / 10): `B` (a box by real bounds), `Bc` (centre, half sizes, turns), `P`, `Ball`,
+`Cyl` (a drawn cylinder, solid as a capsule inside it; `pole: true` for a pole), `OU`, `GAP` (centre, normal, half sizes across / up),
+`pole`, `wall` (two objects per wall, one per face, kind 'wall', holes for doors, windows, arches, the mouse hole; baseboards), `trim`
+(door trim and a "Through the <name>" gap), `windowIn` (solid glass, no gap), `door` (an open leaf), `lamp`, `soft` (the existing
+`surf` hook: cushions, bedding, clothes bounce and never crash). Its own random stream `R` (seed 81321). **Owner-only until 7 pm that day** (see below; now in the rotation). The plan:
+docs/house-of-giants-plan.json (rooms, openings, secrets, objects; real metres). Rooms: **A living room** (x -1.8..8.5, z -0.4..5.5, the
+hub and spawn: couch, coffee table, TV stand, bookshelf 12 cm off the wall, armchair, floor lamp, houseplant, curtains on a rod, dining
+table and four chairs), **B kitchen** (x 3.4..8.5, z -6..-0.4: an L of counters on a toe kick, sink with faucet, dish rack, uppers,
+cooktop, fridge (kind 'wall'), island with three bar stools, fruit bowl, a cereal box on its back to fly into, pendants, trash can),
+**C study** (x -8.5..-3.2, z -0.4..5.5: trestle desk, monitor on a stand, a keyboard of keys on stems spaced so a whoop threads them
+(wider than real), mouse, speakers, headphones lying open as an arch, desk lamp, cables, an open-sided computer tower, office chair,
+bookcase, waste basket), **D bedroom** (x -8.5..-3.2, z -6..-0.4: bed with a cave under it and the duvet to the floor on one side,
+nightstand and dresser with drawers pulled open, mirror, laundry basket, the laundry pile cave and its sleeve tunnel, sneakers), **E
+hallway** (x -3.2..-1.8, z -6..5.5: the shut front door, shoe rack, coat rack (pole), hall table, pictures; one long sightline), **F toy
+room** (x -1.8..3.4, z -6..-0.4: toy chest on feet over the mouse hole's way out, block castle with a gate, the toy garage (three decks,
+ramp, helipad, car wash), a long-necked dinosaur with a tunnel under its belly, a track with a vertical loop, doll house, kids' table,
+bean bag, action figures). **Secrets** (named gaps): Under the Couch, Through the Slot Behind the Bookshelf / Through the Bookshelf,
+Through the Mouse Hole (hall to toy room, 9 cm), Toe-Kick Tunnel (three broken places in the kick plates, round the corner of the L),
+Through the Return Vent (a duct inside the study / bedroom wall, `Wall Chase`: the floor cannot be dug), Into the Laundry Cave /
+Through the Sleeve, Through the Toy Garage. The look (worldview.js `houseMats`, own LCG 60913, materials `h*`; `HOUSE` in
+`buildScene`): a daylight sky and grass outside the windows, warm hemisphere 2.1, the sun through the south windows, light fog; ~16
+point lights (lamps, pendants, monitor, under-cabinet, tower, a phone under the bed). Checks: gapcheck 56/56, floatcheck 0, clipcheck 0,
+the bot's Powerloop / Matty Flip / Split S 3/3 on 19 objects (Couch, Coffee Table, TV, Dining Table and Chair, Bar Stool and its
+Footrest, Faucet, Desk, Desk Stretcher, Monitor, Headphones, Bed, Hall Table, Car Wash, Dinosaur, Kids Table, Curtain Rod); test/maps.js.
+Thumbnail view `house` in tools/map_thumbs.py. **Not flown by hand.** Nothing outside the map, its materials, its thumbnail and its
+tests changed (no physics, detection, scoring or editor code).
+**Cozy lo-fi pass** (bob, same day: the keyboard "a little cursed", "the walls are quite barren, and the lighting is a bit... stark", then
+"think like cozy lo fi homework house, can we have some sun shafts and dust motes?"): the keyboard is a tenkeyless board on a 19 mm pitch;
+the last block of `buildHouse` (`Wall Art`, drawn only but for two wall shelves and the hanging plant's pot) adds crown moulding in every
+room, framed prints (`frame`: a frame, a mat board, the picture as a `sign`), sage leaf wallpaper behind the dining table and starry
+wallpaper round the bed's headboard (decal boxes), shelves by the TV with a salt lamp, a kitchen clock, calendar and chalkboard, a corkboard
+and a space poster in the study with a lava lamp shelf, fairy lights and polaroids in the bedroom, beadboard and a chair rail in the hall,
+and a mural, height chart, bunting, string lights and glow stars in the toy room (pictures drawn in `houseMats`, all original). Light: a
+lower golden sun (`HOUSE_SUN`), a softer warmer sky fill (1.7), the ceiling lights dimmer and warmer, five small warm lamps (21 lights).
+**Sun shafts and dust motes** (`houseShafts` / `houseTick` in worldview.js, from play.js): `world.shafts` (the four sunlit windows' corners
+and the room box each is cut to) become additive beams fading to the floor, ~1700 motes drift in them and ~900 faint ones in the rooms.
+**7 pm, and into the rotation** (bob, same day: "make it feel a bit more like... 7pm ish", "lets lean into that lo-fi", then "swap it out
+with vessel night cruise and push it live"): the sun 10 degrees up in the west-south-west, deep orange, a dusk sky (indigo to peach),
+a dimmer lilac sky fill, every house lamp 1.4 x brighter, orange shafts and motes, the kitchen clock at five to seven, a tabby asleep on
+the bed (`Sleepy Cat`, `cat: true`: it meows) and a mug by the keyboard. **House of Giants is in the rotation in Vessel Night Cruise's
+place** (`ship` is `hidden: true`: it still builds for old flights and board runs). No K.W.A.D. spots on the house yet (the book's fixed set).
+**Flicker fixes after bob flew it** (same day: "glitching on the stuff on the walls, and on the corners, it looks like edges overlap"):
+pictures are signs with `decal: 2` and mat boards `decal: 1` (a few mm in front of each other they fought from ~25 m); crown moulding
+runs and baseboards are butted in inside corners (the run along z stops at the face of the one along x) instead of sharing a block of
+textured trim; and the sun's shadow box is sized by the house's corner distance (`R` in buildScene for HOUSE): from the low sun the
+house's corners stood outside it, so sunlight leaked down the room corners as a bright strip.
 
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or

@@ -26,6 +26,8 @@ const meCamP = new THREE.PerspectiveCamera(55, 1, 0.05, 900),
   meCamO = new THREE.OrthographicCamera(-1, 1, 1, -1, -900, 1800);
 let meCam = meCamP; // the camera in use (meCamera); other files read it when they run
 const ME_ASSETS = {
+  Blocks: ['block:box', 'block:ramp', 'block:wall', 'block:deck', 'block:cyl', 'block:bar', 'block:gate', 'block:ring'],
+  Shapes: ['block:wedge', 'block:stairs', 'block:arch', 'block:tube', 'block:ball', 'block:cone'],
   Trees: ['Cedar', 'Big Cedar', 'Young Cedar', 'Hemlock', 'Birch', 'Split Birch', 'Maple', 'Sakura Tree'],
   Ground: ['Shrub', 'Bracken', 'Stump', 'Mossy Log', 'Boulder'],
   Park: ['Picnic Table', 'Bench', 'Bear Bin', 'Fence'],
@@ -36,7 +38,11 @@ const ME_SAME = { Bar: 'Over/Under Bar', Shrubs: 'Shrub' }; // map pieces that a
 const meEmpty = () => ({ format: 'pro-whooper-mapedit/1', map: MAP_ID, moved: {}, removed: [], added: [] });
 const meHas = E =>
   !!E &&
-  (Object.keys(E.moved || {}).length > 0 || (E.removed || []).length > 0 || (E.added || []).length > 0 || !!S.cleanHelpers(E.helpers));
+  (Object.keys(E.moved || {}).length > 0 ||
+    (E.removed || []).length > 0 ||
+    (E.added || []).length > 0 ||
+    !!S.cleanHelpers(E.helpers) ||
+    ['spawn', 'area', 'look'].some(k => S.cleanSettings(E)[k]));
 function meClean(E) {
   // a layer from a file or storage: only known fields, sane numbers, known assets
   const n = (v, d, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d),
@@ -55,18 +61,22 @@ function meClean(E) {
     if (typeof k === 'string' && k.length < 80) out.removed.push(k);
   const Mo = S.cleanModels(E.models);
   if (Mo) out.models = Mo;
-  for (const a of (Array.isArray(E.added) ? E.added : []).slice(0, 3000))
-    if (a && (S.ASSETS.includes(a.asset) || (Mo && typeof a.asset === 'string' && /^model:/.test(a.asset) && Mo[a.asset.slice(6)])))
+  for (const a of (Array.isArray(E.added) ? E.added : []).slice(0, 3000)) {
+    const B = S.cleanBlock(a); // a building block: its size, tilt, material, colour, tag and name (phase 2)
+    if (a && (B || S.ASSETS.includes(a.asset) || (Mo && typeof a.asset === 'string' && /^model:/.test(a.asset) && Mo[a.asset.slice(6)])))
       out.added.push({
         asset: a.asset,
         x: n(a.x, 0, -500, 500),
         y: n(a.y, 0, -50, 100),
         z: n(a.z, 0, -500, 500),
         ry: n(a.ry, 0, -3600, 3600),
-        s: n(a.s, 1, 0.1, 10)
+        s: n(a.s, 1, 0.1, 10),
+        ...(B || {})
       });
+  }
   const H = S.cleanHelpers(E.helpers);
   if (H) out.helpers = H;
+  Object.assign(out, S.cleanSettings(E)); // spawn, area, look, meta, folders (phase 2)
   if (Array.isArray(E.groups))
     out.groups = E.groups
       .slice(0, 500)
@@ -479,6 +489,8 @@ function meRebuild(merge) {
   drone.world = world;
   detector.reset();
   buildObjects(merge);
+  mapLookApply();
+  if (!merge && typeof meFoldHide === 'function') meFoldHide();
   ME.pieces = S.mapPieces(world);
   ME.byOid = new Map();
   for (const p of ME.pieces) for (const id of p.ids) ME.byOid.set(id, p);
@@ -555,7 +567,8 @@ function meRedo() {
 }
 
 function openMapEditor() {
-  if (!ghMenus()) return; // the owner's again (owner, 2026-12-02: "hide the map editor, as well, for everyone but me")
+  // every pilot's (bob, 2026-12-13: owner-only until phase 4 of the upgrade was done); official maps stay locked
+  const back = ME.testing; // back from a test flight: put the editor as it was (mediag.js)
   ME.E = meClean(MY_MAP ? MY_MAP.E : COMM_MAP ? COMM_MAP.E : null);
   ME.E.map = MAP_ID;
   ME.sel.clear();
@@ -581,6 +594,8 @@ function openMapEditor() {
   meShellOpen(); // the saved point for Revert, and what autosave kept since (meshell.js)
   meLibrary();
   mePanels();
+  if (back) meFlyBack();
+  else MD.keep = null;
 }
 function closeMapEditor(to) {
   ME.drag = null;
@@ -605,6 +620,7 @@ function closeMapEditor(to) {
   drone.reset(world.spawn);
   if (to === 'fly') {
     ME.testing = true;
+    ME.flyNext = true; // meFlyBegin (mediag.js) keeps it a test flight
     startFly(false);
   } else {
     ME.testing = false;
@@ -780,11 +796,29 @@ function mapEditFrame(dt) {
   }
 }
 // ---- live preview while dragging: each picked piece's meshes are transformed about its pivot, the map is rebuilt on release
+// several pieces turn and scale as one, about their shared centre (phase 4: a saved structure turns whole); one piece about its pivot
+function meGroupOff(D, it, dr, ds) {
+  const o = new THREE.Vector3();
+  if (!D.items || D.items.length < 2 || (!dr && ds === 1)) return o;
+  if (!D.c) {
+    D.c = new THREE.Vector3();
+    for (const x of D.items) D.c.add(x.pv);
+    D.c.multiplyScalar(1 / D.items.length);
+  }
+  const r = (dr * Math.PI) / 180,
+    c = Math.cos(r),
+    s = Math.sin(r),
+    x = it.pv.x - D.c.x,
+    y = it.pv.y - D.c.y,
+    z = it.pv.z - D.c.z;
+  return o.set((x * c + z * s) * ds - x, Math.max(-it.pv.y, y * ds - y), (-x * s + z * c) * ds - z);
+}
 function mePreview(d, dr, ds) {
   const D = ME.drag;
   for (const it of D.items) {
+    const g = meGroupOff(D, it, dr, ds);
     const M = new THREE.Matrix4()
-      .makeTranslation(it.pv.x + d.x, it.pv.y + d.y, it.pv.z + d.z)
+      .makeTranslation(it.pv.x + d.x + g.x, it.pv.y + d.y + g.y, it.pv.z + d.z + g.z)
       .multiply(new THREE.Matrix4().makeRotationY((dr * Math.PI) / 180))
       .multiply(new THREE.Matrix4().makeScale(ds, ds, ds))
       .multiply(new THREE.Matrix4().makeTranslation(-it.pv.x, -it.pv.y, -it.pv.z));
@@ -902,6 +936,63 @@ function mePlaceAt(e, asset, keep) {
     f.x = Math.round(f.x / gs) * gs;
     f.z = Math.round(f.z / gs) * gs;
   }
+  if (asset === '@spawn') {
+    // the Map settings' "Set the start": where the quad starts, facing the way the view looks
+    mePush('Move the start');
+    ME.E.spawn = {
+      x: +f.x.toFixed(2),
+      y: +Math.max(0, f.y || 0).toFixed(2),
+      z: +f.z.toFixed(2),
+      yaw: +(((((ME.cam.yaw * 180) / Math.PI) % 360) + 360) % 360).toFixed(1)
+    };
+    ME.place = null;
+    meCommit();
+    flash('<b>START MOVED</b><small>the quad starts here, facing the way the view looks</small>');
+    return true;
+  }
+  const two = /^@two:(\w+)$/.exec(asset);
+  if (two) {
+    // two-point blocks: click one end, then the other (a wall, a bar, a beam or a ramp from A to B)
+    if (!ME.twoA) {
+      ME.twoA = f.clone();
+      flash('<b>NOW CLICK THE OTHER END</b><small>Esc stops</small>');
+      return true;
+    }
+    const A = ME.twoA,
+      dx = f.x - A.x,
+      dz = f.z - A.z,
+      L = Math.hypot(dx, dz);
+    ME.twoA = keep ? f.clone() : null;
+    if (L < 0.1) return true;
+    const t = two[1],
+      ramp = t === 'ramp',
+      T = S.BLOCK_TYPES[t === 'beam' ? 'box' : t],
+      d = (T.d || [1, 1, 1]).slice();
+    if (ramp) d[2] = +L.toFixed(2);
+    else d[0] = +L.toFixed(2);
+    if (t === 'beam') ((d[1] = 0.2), (d[2] = 0.2));
+    mePush('Place ' + (t === 'beam' ? 'beam' : T.label.toLowerCase()) + ' A to B');
+    ME.E.added.push({
+      asset: 'block:' + (t === 'beam' ? 'box' : t),
+      x: +((A.x + f.x) / 2).toFixed(2),
+      y: t === 'beam' ? 2 : +Math.max(0, Math.min(A.y || 0, f.y || 0)).toFixed(2),
+      z: +((A.z + f.z) / 2).toFixed(2),
+      ry: +((((ramp ? Math.atan2(dx, dz) : Math.atan2(-dz, dx)) * 180) / Math.PI + 360) % 360).toFixed(1),
+      s: 1,
+      d,
+      ...(t === 'beam' ? { tag: 'ou', name: 'Beam' } : {})
+    });
+    if (!keep) {
+      ME.place = null;
+      meLibrary();
+    }
+    meCommit();
+    ME.sel = new Set(['add:' + (ME.E.added.length - 1)]);
+    meSelBox();
+    mePanels();
+    return true;
+  }
+  if (/^mine:/.test(asset)) return meMinePlace(asset, f, keep);
   mePush('Place ' + asset);
   const v = ME.vary;
   ME.E.added.push({
@@ -921,6 +1012,7 @@ function mePlaceAt(e, asset, keep) {
   ME.sel = new Set(['add:' + (ME.E.added.length - 1)]);
   meSelBox();
   mePanels();
+  if (typeof meAfterPlace === 'function') meAfterPlace(asset);
   return true;
 }
 // drag an asset from the library onto the view to place it there (owner, 2026-12-02); clicking it and then the view still works
@@ -1056,6 +1148,7 @@ addEventListener('mousemove', e => {
         m = +(Math.round((p0 + m) / st) * st - p0).toFixed(3);
       }
       D.d.set(g.dir.x * m, Math.max(-D.y0, g.dir.y * m), g.dir.z * m);
+      meFaceSnap(D, [{ x: 0, y: 1, z: 2 }[g.axis]], e);
     }
     if (g.mode === 'rotate') {
       let a = ((Math.atan2(e.clientY - D.sc.y, e.clientX - D.sc.x) - D.a0) * 180) / Math.PI;
@@ -1080,7 +1173,9 @@ addEventListener('mousemove', e => {
           D.d.set(+(Math.round((p0.x + D.d.x) / st) * st - p0.x).toFixed(3), 0, +(Math.round((p0.z + D.d.z) / st) * st - p0.z).toFixed(3));
       }
       if (f && D.f0) D.d.y = meXSnapDY(D); // surface snap: set down on whatever is under it
+      meFaceSnap(D, HV && HV.snap ? [0, 2] : [0, 2, 1], e); // faces and edges of the blocks around it (phase 4)
     }
+    if (D.alt) meFaceSnap(D, [1], e);
   }
   if (D.kind === 'rotate') D.dr = meSnapTurn(D, dx * 0.5, e);
   if (D.kind === 'scale') D.ds = meSnapScale(D, Math.max(0.2, Math.min(5, Math.exp(-dy * 0.006))), e);
@@ -1096,7 +1191,8 @@ addEventListener('mouseup', e => {
   }
   if (D.items && D.moved) {
     mePush((D.giz ? D.giz.mode : D.kind) === 'rotate' ? 'Turn' : (D.giz ? D.giz.mode : D.kind) === 'scale' ? 'Scale' : 'Move');
-    for (const it of D.items) meApply(it.p, D.d, D.dr, D.ds);
+    for (const it of D.items) meApply(it.p, D.d.clone().add(meGroupOff(D, it, D.dr, D.ds)), D.dr, D.ds);
+    if (D.snapHit) meFaceSnapDone();
     meCommit();
   }
 });
@@ -1116,7 +1212,8 @@ function meNudge(dr, ds) {
   const ps = [...ME.sel].map(mePiece).filter(Boolean);
   if (!ps.length) return;
   mePush(dr ? 'Turn' : 'Scale');
-  for (const p of ps) meApply(p, new THREE.Vector3(), dr, ds);
+  const D = { items: ps.map(p => ({ p, pv: mePivot(p) })) };
+  for (const it of D.items) meApply(it.p, meGroupOff(D, it, dr, ds), dr, ds);
   meCommit();
 }
 function meDelete() {
@@ -1138,6 +1235,14 @@ function meDelete() {
       };
     ME.E.groups = ME.E.groups.map(G => G.filter(i => !gone.has(i)).map(shift)).filter(G => G.length > 1);
   }
+  if (ME.E.folders) {
+    const gone = new Set(ps.map(meId)),
+      shift = id => {
+        const m = /^add:(\d+)$/.exec(id);
+        return m ? 'add:' + (+m[1] - adds.filter(i => i < +m[1]).length) : id;
+      };
+    for (const F of ME.E.folders) F.ids = F.ids.filter(i => !gone.has(i)).map(shift);
+  }
   meXRenumber(adds); // helpers set on added pieces follow their new numbers
   for (const p of ps)
     if (p.addIdx == null) {
@@ -1147,6 +1252,8 @@ function meDelete() {
   ME.sel.clear();
   meCommit();
 }
+// a building block's own settings (size, tilt, material, colour, tag, name), to carry over when it is copied
+const meBlockOf = p => (p && p.addIdx != null && S.cleanBlock(ME.E.added[p.addIdx])) || {};
 function meDuplicate() {
   const ps = [...ME.sel].map(mePiece).filter(Boolean),
     made = [];
@@ -1156,7 +1263,15 @@ function meDuplicate() {
     const pv = mePivot(p),
       xf = meXf(p);
     if (!made.length) mePush('Duplicate');
-    ME.E.added.push({ asset, x: +(pv.x + 1.5).toFixed(2), y: +pv.y.toFixed(2), z: +(pv.z + 1.5).toFixed(2), ry: xf.ry, s: xf.s });
+    ME.E.added.push({
+      asset,
+      x: +(pv.x + 1.5).toFixed(2),
+      y: +pv.y.toFixed(2),
+      z: +(pv.z + 1.5).toFixed(2),
+      ry: xf.ry,
+      s: xf.s,
+      ...meBlockOf(p)
+    });
     made.push('add:' + (ME.E.added.length - 1));
   }
   if (!made.length) {
@@ -1203,7 +1318,7 @@ function meCopy() {
     if (!asset) continue;
     const pv = mePivot(p),
       xf = meXf(p);
-    items.push({ asset, x: pv.x, y: pv.y, z: pv.z, ry: xf.ry, s: xf.s });
+    items.push({ asset, x: pv.x, y: pv.y, z: pv.z, ry: xf.ry, s: xf.s, blk: meBlockOf(p) });
   }
   if (!items.length) {
     flash('<b>NOTHING TO COPY</b><small>pick pieces that are in the asset library</small>', 'near');
@@ -1230,7 +1345,8 @@ function mePaste() {
       y: +it.y.toFixed(2),
       z: +(at.z + it.z).toFixed(2),
       ry: it.ry,
-      s: it.s
+      s: it.s,
+      ...(it.blk || {})
     });
     made.push('add:' + (ME.E.added.length - 1));
   }
@@ -1293,6 +1409,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') {
     if (ME.place) {
       ME.place = null;
+      ME.twoA = null;
       meLibrary();
       meToolbar();
     } else if (ME.sel.size) {
@@ -1334,8 +1451,7 @@ document.addEventListener('click', e => {
   if (mode !== 'mapedit') {
     const b = e.target.closest('[data-act="mapedit"]');
     if (b) {
-      // the owner's (every pilot's 2026-12-01..02)
-      if (!ghMenus()) return;
+      // every pilot's (bob, 2026-12-13, when phase 4 was done)
       const job = mode === 'paused' ? telCapture('mapedit') : null;
       if (job) procFlight(job, openMapEditor);
       else openMapEditor();
@@ -1463,7 +1579,7 @@ document.addEventListener('click', e => {
   if (k === 'pastecode') mePasteCode();
   if (k === 'import') $('#meFile').click();
   if (k === 'refload') $('#meRefFile').click();
-  if (k === 'fly') closeMapEditor('fly');
+  if (k === 'fly') meFly('start');
   if (k === 'done') closeMapEditor();
   if (k === 'mode-own' && ME.official) meMode(false);
   if (k === 'mode-off' && !ME.official) meMode(true);

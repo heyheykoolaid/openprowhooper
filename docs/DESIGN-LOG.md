@@ -4,6 +4,29 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-13: Mainframe: The Machine (a new map, owner-only)
+
+bob's brief: an original freestyle map inside a giant working computer, eight regions (motherboard hub, CPU, RAM, cooling, server
+canyons, power, fibre, data core), one connected world with height, secrets and landmarks, an "operating state" that shifts lights,
+pulses and fans, no changes to shared physics, detection, scoring or other maps. Plan and mockup first
+(https://claude.ai/artifact/2oa58D5tYsxnNso8FgMK3V); bob: "it looks a bit dark … more neon cyber futuristic glow … think cyberpunk!"
+**Decided / done**: owner-only like House of Giants (hidden + owner); a 220 x 180 m chassis, 64 m to the lid, the board raised 3 m
+on standoffs (a crawlspace under it, via holes down into it); fans and the core's rings are drawn turning only (fans behind solid
+guards, the rings turn about their own axis so their colliders never move); no air push from fans (visual only, not objected to);
+the look is neon: glowing PCB traces and chassis seams, a violet floor grid, holographic region signs, neon edges on racks, socket,
+fins, radiator, duct, a light field round the core. Operating states IDLE / LOAD / BURST / COOL DOWN on a 50 s cycle (drawn only).
+**Open**: whether it goes into the rotation or K.W.A.D.; a detail pass (a hidden room in a server module, more component detail);
+fan push as a real field (`world.fields`) if bob wants it.
+
+## 2026-12-13: The licence: AGPL-3.0
+
+bob chose the GNU AGPL, version 3 or any later version (`AGPL-3.0-or-later`, copyright heyheykoolaid) for the game's own code, knowing it allows
+commercial use as long as the copyright notices stay and anyone running or sharing a changed version publishes its source.
+`LICENSE`, a License section in the README listing what it does not cover (three.js MIT, Tyrantt's trick text and values, the
+Ghostrider track, the streamed radio music, the whoop model files, logos and graffiti, pilots' data) and `license` in
+package.json. **Also**: 640kfpv is credited for the RaceGOW layout JSON files (README, main menu), and those files are left out of the
+licence. **Open**: confirming no one else wrote code in the repository (git history shows only heyheykoolaid and Claude).
+
 ## 2026-12-09
 
 ### An OSD menu in Options (bob, from RodFPV's Discord asks)
@@ -2673,12 +2696,105 @@ what to show), snapping bar (grid, turn and scale steps, surface; Ctrl turns sna
 between the panels, Save marks a point that File → Revert goes back to (autosave still keeps every change between saves), Save as. Only
 the screen changed: every edit still goes through the same layer code.
 
+**Phase 2 built the same day** (bob: "yes" to the Empty Lot, then "Start" on phase 2): the **Empty Lot** (`emptylot`, hidden and `blank`:
+a flat 120 m asphalt lot with a painted 10 m grid, no board, offered first in the base picker); **building blocks** (Block, Ramp, Wall,
+Platform, Pole / column, Over/under bar, Gate, Round gate: an added `block:<type>` with its own size, tilt, material, colour, what the
+detector reads on it and a name; ramps stand on the ground and the Surveyor reads their slope); **two-point drawing** (wall, bar, a beam
+2 m up, ramp: click one end, then the other); **mirror copies** across x = 0 or z = 0; **folders** in the Pieces tab (pick, hide while
+editing, rename); **map settings** (where the quad starts, more room to fly, sun / sky fill / haze, a description). All optional fields of
+`pro-whooper-mapedit/1` (`added[].d / rx / rz / mat / col / tag / name`, `spawn`, `area`, `look`, `meta`, `folders`); the relay's
+cleanLayer keeps them through copies of `cleanBlock` / `cleanSettings` (test/blocks.js holds the two alike), so **the relay needs a
+redeploy** before maps with blocks can be shared. Choices made on the way: the room can only grow (the edges already sit 25 m past
+everything built) and is capped at ±250 m (the sky dome is 300 m); light and haze scale the map's own lights rather than replace them;
+mirroring only moves and turns a piece, so a piece that is not the same both ways (a slide) cannot truly flip; new room shows on the
+ground only after the map is reloaded. Not in phase 2: a materials picker for map pieces (only blocks), the old Training / Trick Park
+pieces as blocks.
+
+**Phase 3 built the same day** (bob: "'the word' ;D" after phase 2 merged; src/mediag.js): **fly and come back**: ▶ FLY flies from the map's
+start, its ▾ (or V) from where the view looks (3 m short of the view's middle toward the camera, 1.2 m over what is under it, stepped back and
+up until clear of every collider, facing the way the view looks; R comes back there). B or the pause menu's "Back to Map Editor" returns to
+the editor as it was: the camera, the view mode, what was picked (pieces and the trick helper), the tool, the open tab, the side panel's
+scroll, undo / redo (only when the layer is unchanged), the official draft. A flight not started by the editor ends it (startFlyGo);
+"run it back" during a test flight stays one. **Diagnostics** (a bottom tab): every over/under, round crown, gap and pole the detector
+reads, with its numbers (heights, length, gap size and in whoop widths of the pilot's own quad, Knife Edge / Ninja Star, gap points, low
+gaps, pole thickness), where it came from (the map, the Surveyor, the pilot's helper or piece), filters, "only what you changed", a search;
+a row picks the helper and frames it, so its handles and "Fly it" are a click away. Above it the map's size (colliders, objects, drawn
+pieces, lamps, draw calls, triangles) and the mismatches: drawn with nothing solid, solid with nothing drawn (the pilot's own first; most
+of the map's are trim on purpose). **The collision view** (Show ▾ or K): colliders near the view drawn as lines over the look, solid
+orange, foliage green, solid-and-not-drawn red, drawn-and-not-solid pieces in a cyan box, rebuilt as the view moves or the map changes;
+editor only. Reads the world only: no layer, physics or detector change. Checked in a headless browser (Moose: 505 rows, the collision
+view, fly from the view and back with camera, selection, helper, tab and undo kept, fly from the start, menu then Free Fly is not a test
+flight); **not used by hand**. Left for phase 4: the checks panel with fixes, the import report, the tour, tests, and opening it to everyone.
+
+**Phase 4 (bob, same day: "phase 4. however, one thing i want to address is, how do people build new structures and whatnot?"; he
+picked both building tools on the card).** **Face and edge snapping** (Faces in the snapping bar, on by default; Ctrl turns it off for
+a drag): a moved piece's box is pulled up to ~0.1-0.4 m (with the zoom) so a face touches the face beside it, sits on top of it, or
+lines up flush with its edge; a green box and "⇲ against …" in the coordinates show it. Pure: `S.snapBox` (test/build4.js). Boxes are
+the colliders' axis-aligned bounds, so a turned block snaps by its outer box. **My assets**: pick pieces, ★ Save as my asset (kept in
+this browser, 60 at most, with a picture), and they show in the library's My assets on every map; placing one adds its pieces as an
+ordinary group (blocks keep their size, tilt, material, colour, tag and name; models come along), so nothing new goes in the map format
+or the relay. **Several pieces now turn and scale as one** about their shared centre (drag, handle, Q / E, [ / ]): before, each turned on
+its own spot, which pulled a structure apart. **Checks** (the Checks tab runs itself the first time it opens): errors, warnings and
+notes, each a click from where it is; fixes where one is safe: drop a floating piece, remove the same piece placed twice in one place,
+move a start that sits inside something; "Fix what is safe" does those. Also: the start inside something, nothing added that counts for
+tricks, heavy imported models; the old blocked gap / over/under checks stay. Pieces past the map's edge were dropped as a check: the edge
+walls are made 25 m beyond everything built, so nothing can be past them. **Import report**: once an imported model is placed, its size,
+triangles, collision boxes and the over/unders and gaps the game reads on it, with warnings (no collision, thinner than 3 cm, over 60 m,
+nothing to trick on, heavy). **The tour**: seven steps the first time the editor opens (top bar, tools, assets, inspector, snapping,
+view, fly), again from ? → Take the tour. **The editor is every pilot's now**: the Maps screen's ✎ Map Editor, My maps' New map and
+Edit, B back from a test flight; official maps stay read-only and Official map mode stays the owner's. Checked in a headless browser as
+a pilot who is not the owner (the button, the base picker, the tour, checks and Fix what is safe, save / place / turn an asset, a real
+drag snapping a block against a wall, an STL import and its report, the start fix); **not used by hand**.
+
+**Shapes to reshape by hand (bob, same day: "okay, last request, can we have a suite of primitive objects where you can drag the
+edges/corners to alter the shapes?").** Six more block types in a **Shapes** group of the library: **Wedge** (a solid slope), **Stairs**
+(steps of 18 cm or so to its height), **Arch** (an opening with a round top, elliptical when lower than wide; a gap and an over/under),
+**Tunnel** (two walls and a roof; a gap through it and an over/under across it), **Ball** and **Cone** (scenery, solid). With one block
+or shape picked, white handles sit on its four sides and its top, yellow ones on its four top corners: dragging one moves that side (a
+corner two) while the far side stays where it is, snapped to the grid step (Shift 0.5 m, Ctrl free), shown live as "⇔ 3.50 × 1.00 ×
+2.00 m" in the coordinates, one undo step ("Reshape block"). A ball stays round, a pole or cone stays round across. The math is pure
+(`S.blockExt`, `S.blockHandles`, `S.blockResize` in maps.js; test/shapes.js). Tilted blocks take handles as if level. The relay's copy of
+`cleanBlock` knows the new types (**redeploy the relay** before sharing a map with them). Checked in a headless browser with real mouse
+drags (a turned block's side, its top, undo, a ball); not used by hand.
+
 ## 2026-12-13: BPM and genre for byTe_me Radio
 bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
 subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,
 2,446 by 8BiT_, 200 hours, 17.8 GB. Options put to bob: a one-time scan shipped as a table (picked), measuring in each player as songs
 play, or genre words only. BPM measured from a 40 s middle slice per song (~2.5 GB in all) in bob's linked browser; genre from title
 words (about a quarter name a style). Open: a style list from 8BiT_ would tag the rest; half / double tempo reads are not corrected.
+
+## 2026-12-13: House of Giants (a new map, the owner's for now)
+bob's brief: an original freestyle map where the pilot feels shrunk inside an ordinary family home (inspired by toy-army games, rat
+maps, arena shooters and the shrunk-kids films, nothing copied), six areas (living room hub, kitchen, desk, bedroom, hallway, toy zone),
+secret routes, realistic and warm, not gate-heavy, built with the existing map kit and no changes to physics, detection, scoring or other
+shared systems. The plan (docs/house-of-giants-plan.json, a top-down drawing in the project files) was shown first, with three scales
+(6x, 8x, 10x). **bob decided: 8x (a real house's metres times eight: the couch's 12 cm a 1 m tunnel, a door 16 m tall) and the map is
+owner-only** (hidden, `owner: true`) until he says otherwise. Built as `buildHouse` in src/maps.js with theme 'house' (materials and a
+daylight look in src/worldview.js). Secrets: under the couch, behind the bookshelf (a slot and missing-book holes), the mouse hole from
+the hallway into the toy room under the toy chest, the toe-kick tunnel under the kitchen cabinets, the return-air duct inside the study /
+bedroom wall, the laundry cave with a sleeve tunnel into it, the toy garage's three decks. Limits kept, not worked round: the floor
+cannot be dug (the vent runs inside a thick wall instead), nothing moves (fabric is solid with a soft bounce, the existing `surf` hook),
+keyboard keys are spaced wider than real ones so a whoop fits between them. No shared code changed. Open: whether to open it to every
+pilot, put it in the rotation and give it K.W.A.D. spots; a ceiling fan, open cupboards and more clutter once bob has flown it.
+
+### 2026-12-13 (later): House of Giants, the cozy lo-fi pass
+bob after a first look: the keyboard "a little cursed", the walls "quite barren", the lighting "a bit... stark"; then "think like cozy lo fi
+homework house, can we have some sun shafts and dust motes?" and "heck yeah big jazz". Done: a normal tenkeyless keyboard; wall dressing in
+every room (prints, wallpaper accents, shelves, clock, corkboard, mural, beadboard, crown moulding, fairy and string lights); a lower golden
+sun with a softer warm fill and dimmer ceiling lights; drawn sun shafts through the four sunlit windows and dust motes. Drawn only (two
+shelves and a plant pot collide); every gap, over/under and pole is as before (gapcheck 56/56, floatcheck 0, clipcheck 0).
+
+### 2026-12-13 (later still): House of Giants at 7 pm, into the rotation
+bob: "a bit more like... 7pm ish", "lets lean into that lo-fi", "swap it out with vessel night cruise and push it live". The sun is low and
+orange, the sky dusk, the lamps carry the rooms; a sleeping cat that meows and a mug of tea. The house takes Vessel Night Cruise's place in
+the rotation (the ship hidden, still built for old flights). Open: K.W.A.D. spots for the house (none yet: the book's fixed set).
+### 2026-12-13 (evening): House of Giants, wall and corner flicker
+bob flew it live: "there's some glitching on the stuff on the walls, and on the corners, it looks like edges overlap". Three causes, all
+drawn-only: picture and mat board a few millimetres apart (depth fighting from ~25 m: now depth-offset decals), crown moulding and
+baseboards overlapping in inside corners with misaligned texture (now butted), and a bright strip of sun down room corners (the sun's
+shadow box was square round the map's half size, too small for the house's corners seen from a low sun: now sized by the corner distance).
+Nothing that collides moved more than 12 mm (baseboard ends); every check clean, all suites passing.
 
 ## 2026-12-13: KISS rates
 bob: "can we add KISS rates to the game?" Added as a third rates type beside ACTUAL and BETAFLIGHT, by Betaflight's own `applyKissRates`
@@ -2696,3 +2812,14 @@ the K.W.A.D. test needed). His calls 7 -> 16 over 23 flights. Every labelled fli
 Also tried and NOT shipped (bob has not decided): a Flip reading waiting 3.2 s for a Powerloop's late pass back under (mid +3 / -3,
 all on one of toasty's flights). tools/tiltbench.js ALL=1 runs every Tricktionary clip; only 6 read at all.
 
+## 2026-12-13: The music player made friendlier
+bob: "the music player has grown a lot … make it work better / flow better / be friendlier?" Mockup first
+(https://claude.ai/artifact/UbnZT7Nc6qUSkrh1qVk8Ue), bob: "looks good big boss, build away." Built as drawn: a small bar while flying
+(spinning disc, song, artist · BPM · style, a thin progress line, prev / play / next / heart; a click on the song opens it), the mini
+button shows a note (bob, same day: the BPM there was "not for the tiniest version"). Open: the song with a seekable bar and times, ＋ to a playlist, volume, and four tabs (Radio, Favorites,
+Playlists, My tracks) in place of the source dropdown and the radio on / off button. Radio and Favorites share Style chips (several at
+once, top 8 by count and More…), Tempo chips Chill / Cruise / Fast / Hyper (one at a time) and Play: Shuffle / Slow → fast / Fast → slow;
+the radio and the favorites queue play only what matches. Playlists are cards (swatch, count, Play), opened to edit; ＋ on any song opens
+an "Add to…" popover. My tracks takes dropped files. Changed from the mockup: the heart key is **Shift+M**, not F (F flags a wrong call
+while flying, and the Map Editor and race editor use it too). Dropped: the Genre and Title orders (the chips do that job). Open:
+playlist lengths in minutes (archive.org's lengths are not in the table yet).

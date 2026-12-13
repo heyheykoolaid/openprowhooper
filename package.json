@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Tony Hawk-style tiny whoop FPV freestyle sim in the browser, built on Tyrantt's Pro Whooper trick library.",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "build": "python3 build.py",
     "test": "node test/all.js",

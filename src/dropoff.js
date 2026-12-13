@@ -1086,16 +1086,18 @@ function lbResultsBox() {
   const runs = (LB.runs || []).filter(e => e.map === L.map),
     name = pilotName(),
     done = LB.posted[L.id];
-  const can = lbBase() && L.total > 0,
+  const can = lbBase() && L.total > 0 && !(S.MAPS[L.map] && S.MAPS[L.map].blank),
     why = !lbBase()
       ? 'The leaderboard needs the online version of the game.'
-      : MAP_EDITS
-        ? 'This run was flown on a community map. The daily board is for the official maps: pick the official one in Maps to post.'
-        : L.total <= 0
-          ? 'Score something to post a run.'
-          : !lbNameOk(name)
-            ? 'Leaderboard names use letters, numbers, spaces and _ . - (2 to 24). Change yours in Options.'
-            : '';
+      : S.MAPS[L.map] && S.MAPS[L.map].blank
+        ? 'The Empty Lot is a base to build maps on: it has no board.'
+        : MAP_EDITS
+          ? 'This run was flown on a community map. The daily board is for the official maps: pick the official one in Maps to post.'
+          : L.total <= 0
+            ? 'Score something to post a run.'
+            : !lbNameOk(name)
+              ? 'Leaderboard names use letters, numbers, spaces and _ . - (2 to 24). Change yours in Options.'
+              : '';
   el.innerHTML = `<h3>TODAY'S LEADERBOARD <small>${esc(lbMapTitle(L.map))} · resets 00:00 UTC</small></h3>
     ${bdBeatNote(L)}${typeof bdEventNote === 'function' ? bdEventNote(L) : ''}${runs.length ? `<table class="lbT">${lbRows(runs, 5, name)}</table>` : `<p class="note">${esc(LB.msg || 'No runs posted on this map yet today. Yours could be first.')}</p>`}
     <div class="row">${done ? `<span class="note">✓ ${esc(done)}</span>` : can && !why ? `<button data-lb="post" class="primary">Post this run as ${esc(name)}</button>` : ''}<button data-lb="open">Full leaderboard</button></div>
