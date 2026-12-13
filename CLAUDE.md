@@ -3032,6 +3032,11 @@ pictures are signs with `decal: 2` and mat boards `decal: 1` (a few mm in front 
 runs and baseboards are butted in inside corners (the run along z stops at the face of the one along x) instead of sharing a block of
 textured trim; and the sun's shadow box is sized by the house's corner distance (`R` in buildScene for HOUSE): from the low sun the
 house's corners stood outside it, so sunlight leaked down the room corners as a bright strip.
+**Lamps solid, pots with soil** (bob, same night: "the lamps have no collision … the dirt in the potted plant looks weird"): `Solid` in
+`buildHouse` draws like `Cyl` but collides as octagons (two boxes 45 deg apart) inside the drawn shape, in bands up a cone; every lamp
+shade, lamp base, pendant and ceiling light uses it, the salt and lava lamps and the kitchen bulbs are solid (`Cyl`'s capsule shrinks to
+half the height, so a short wide shade had been a sliver, and the cones were `noCollide`). `Pot`: a pot, a rim standing proud round its
+top, the soil a round `decal` disc on the pot's top inside it (it was a square box level with the pot's top cap: corners out, flicker).
 
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or

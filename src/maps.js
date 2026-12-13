@@ -13326,6 +13326,34 @@
       }
       o.vis.push({ shape: 'pipe', a: V(x, y0, z), b: V(x, y1, z), r: g(r), mat, cone: opts.cone });
     };
+    // a lamp shade, a lamp base, a ceiling light: drawn as Cyl draws it, solid as octagons (two squares 45 deg apart) inside the
+    // drawn shape, in bands up a cone (Cyl's capsule shrinks to half the height, so a short wide shade was hardly solid: bob, 2026-12-13)
+    const Solid = (o, x, z, y0, y1, r, mat, opts = {}) => {
+      o.vis.push({ shape: 'pipe', a: V(x, y0, z), b: V(x, y1, z), r: g(r), mat, cone: opts.cone, glow: opts.glow });
+      const n = opts.cone ? 3 : 1;
+      for (let i = 0; i < (opts.cone ? 2 : 1); i++) {
+        const a = y0 + ((y1 - y0) * i) / n,
+          b = y0 + ((y1 - y0) * (i + 1)) / n,
+          s = (opts.cone ? r * (1 - (i + 1) / n) : r) * 0.9;
+        for (const ry of [0, Math.PI / 4]) Bc(o, x, (a + b) / 2, z, s, (b - a) / 2, s, mat, ry, 0, 0, { noDraw: true, noSurvey: true });
+      }
+    };
+    // a plant pot: the pot, a rim standing proud round its top, the soil a flat disc on the pot's top inside the rim
+    const Pot = (o, x, z, y0, y1, r, opts = {}) => {
+      const top = y1 - 0.025;
+      if (opts.solid) Solid(o, x, z, y0, top, r, 'hPot');
+      else o.vis.push({ shape: 'pipe', a: V(x, y0, z), b: V(x, top, z), r: g(r), mat: 'hPot' });
+      const N = 20,
+        w = ((2 * Math.PI * r) / N) * 0.56,
+        t = Math.max(0.006, r * 0.08);
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        Bc(o, x + Math.cos(a) * (r - t / 2), top + 0.0125, z + Math.sin(a) * (r - t / 2), t / 2, 0.0125, w, 'hPot', -a, 0, 0, {
+          noCollide: true
+        });
+      }
+      o.vis.push({ shape: 'pipe', a: V(x, top, z), b: V(x, top + 0.002, z), r: g(r - t * 0.6), mat: 'hSoil', decal: 1 });
+    };
     const OU = (o, x0, z0, x1, z1, under, over, extra = {}) => {
       o.obstacle = { a: V(x0, 0, z0), b: V(x1, 0, z1), under: g(under), over: g(over), ...extra };
       return o;
@@ -13788,7 +13816,7 @@
         if (hole < 9) GAP('Through the Bookshelf', [hole + 0.065, y + 0.17, z0 + 0.16], Z, 0.055, 0.14, X);
       });
       // on top: a plant and a picture frame
-      Cyl(books, -1.3, 5.16, 1.9, 2.02, 0.06, 'hPot');
+      Pot(books, -1.3, 5.16, 1.9, 2.02, 0.06, { solid: true });
       for (let i = 0; i < 6; i++)
         Bc(books, -1.3 + Math.cos(i) * 0.06, 2.05, 5.16 + Math.sin(i) * 0.06, 0.05, 0.004, 0.025, 'hLeaf', i, 0.5, 0, NS);
       Bc(books, -0.75, 2.02, 5.2, 0.1, 0.12, 0.01, 'hFrame', 0, -0.15, 0, NS);
@@ -13797,16 +13825,15 @@
     // ---- the floor lamp (a pole), the houseplant (a jungle), the curtains on a rod (an over/under)
     {
       const o = pole('Floor Lamp', 3.4, 3.55, 0.02, 1.4, 0.012, 'hBrass');
-      Cyl(o, 3.4, 3.55, 0, 0.025, 0.15, 'hBrass');
-      Cyl(o, 3.4, 3.55, 1.38, 1.62, 0.19, 'hShade');
+      Solid(o, 3.4, 3.55, 0, 0.025, 0.15, 'hBrass');
+      Solid(o, 3.4, 3.55, 1.38, 1.62, 0.19, 'hShade');
       lamp('Floor Lamp Light', [3.4, 1.42, 3.55], 0xffc98a, 30, 3.4);
     }
     {
       const o = O('Houseplant', 'deco'),
         x = 3.95,
         z = 4.95;
-      Cyl(o, x, z, 0, 0.36, 0.2, 'hPot');
-      B(o, x - 0.15, x + 0.15, 0.35, 0.36, z - 0.15, z + 0.15, 'hSoil', { noCollide: true });
+      Pot(o, x, z, 0, 0.36, 0.2, { solid: true });
       for (let i = 0; i < 9; i++) {
         const a = i * 2.39 + 0.3,
           rr = 0.18 + (i % 3) * 0.12,
@@ -13837,7 +13864,7 @@
     {
       const o = O('Pendant Light', 'deco');
       P(o, [1.8, HT, 1.95], [1.8, 2.05, 1.95], 0.004, 'hCable', NS);
-      Cyl(o, 1.8, 1.95, 1.85, 2.05, 0.2, 'hShade', { cone: false });
+      Solid(o, 1.8, 1.95, 1.85, 2.05, 0.2, 'hShade');
       lamp('Pendant', [1.8, 1.85, 1.95], 0xffd6a0, 40, 4.2);
     }
     // ---- the dining table and four chairs: legs, stretchers and spindles to thread
@@ -14128,9 +14155,9 @@
       // two pendants over the island
       for (const x of [5.4, 6.4]) {
         const p = O('Kitchen Pendant', 'deco');
-        P(p, [x, 1.62, -3.0], [x, HT, -3.0], 0.004, 'hBlack', { noCollide: true });
-        Cyl(p, x, -3.0, 1.5, 1.62, 0.12, 'hBlackGloss', { cone: true, noCollide: true });
-        Ball(p, [x, 1.5, -3.0], 0.04, 'hBulb', { noCollide: true });
+        P(p, [x, 1.62, -3.0], [x, HT, -3.0], 0.004, 'hBlack', NS);
+        Solid(p, x, -3.0, 1.5, 1.62, 0.12, 'hBlackGloss', { cone: true });
+        Ball(p, [x, 1.5, -3.0], 0.04, 'hBulb', NS);
         lamp('Kitchen Pendant Light', [x, 1.45, -3.0], 0xffd2a0, 26, 3.2);
       }
     }
@@ -14255,10 +14282,10 @@
       GAP('Under the Headphones', [-7.95, DT + 0.105, hz], X, hr - 0.045, 0.06, Z);
       // the desk lamp: base, two arms, a shade
       const l = O('Desk Lamp', 'deco');
-      Cyl(l, -8.3, 0.95, DT + 0.03, DT + 0.05, 0.07, 'hBlack');
+      Solid(l, -8.3, 0.95, DT + 0.03, DT + 0.05, 0.07, 'hBlack');
       P(l, [-8.3, DT + 0.05, 0.95], [-8.2, DT + 0.35, 0.98], 0.008, 'hBlack');
       P(l, [-8.2, DT + 0.35, 0.98], [-8.02, DT + 0.42, 1.02], 0.008, 'hBlack');
-      Cyl(l, -8.0, 1.02, DT + 0.32, DT + 0.42, 0.07, 'hBlackGloss', { cone: true, noCollide: true });
+      Solid(l, -8.0, 1.02, DT + 0.32, DT + 0.42, 0.07, 'hBlackGloss', { cone: true });
       lamp('Desk Lamp Light', [-8.0, DT + 0.28, 1.02], 0xffcf8a, 18, 2.0);
       // cables down the back of the desk to a power strip: vines to slalom
       const cb = O('Desk Cables', 'deco');
@@ -14361,7 +14388,7 @@
       Ball(w, [-7.55, 0.05, 3.3], 0.05, 'hPaper', { leafSolid: true });
       Ball(w, [-7.4, 0.03, 3.5], 0.035, 'hPaper', { leafSolid: true });
       lamp('Study Ceiling Light', [-5.85, 2.35, 2.5], 0xffd6a8, 12, 4.5);
-      Cyl(w, -5.85, 2.5, 2.44, HT, 0.16, 'hShade', { noCollide: true });
+      Solid(w, -5.85, 2.5, 2.44, HT, 0.16, 'hShade');
     }
     // ================================================================ D  the bedroom (x -8.5..-3.2, z -6..-0.4)
     // ---- the bed: a cave under it 2 m tall (in the game), a duvet hanging to the floor on one side, pillows, a bear
@@ -14426,7 +14453,7 @@
       Bc(o, x1 + 0.15, 0.38, (z0 + z1) / 2, 0.08, 0.008, 0.05, 'hSock', 0.3, 0, 0, NS);
       Cyl(o, x0 + 0.12, (z0 + z1) / 2 + 0.08, 0.55, 0.57, 0.06, 'hBrass');
       P(o, [x0 + 0.12, 0.57, (z0 + z1) / 2 + 0.08], [x0 + 0.12, 0.85, (z0 + z1) / 2 + 0.08], 0.008, 'hBrass');
-      Cyl(o, x0 + 0.12, (z0 + z1) / 2 + 0.08, 0.8, 0.95, 0.11, 'hShade', { cone: true, noCollide: true });
+      Solid(o, x0 + 0.12, (z0 + z1) / 2 + 0.08, 0.8, 0.95, 0.11, 'hShade', { cone: true });
       lamp('Bedside Lamp', [x0 + 0.12, 0.84, (z0 + z1) / 2 + 0.08], 0xffc480, 20, 2.6);
       Cyl(o, x1 - 0.08, z0 + 0.1, 0.55, 0.68, 0.035, 'hGlass');
     }
@@ -14517,7 +14544,7 @@
         Bc(sn, x + Math.cos(ry) * 0.04, 0.092, z - Math.sin(ry) * 0.04, 0.05, 0.002, 0.03, 'hLaces', ry, 0, 0, { noCollide: true });
       }
       lamp('Bedroom Ceiling Light', [-5.85, 2.35, -3.2], 0xffd6a8, 10, 4.5);
-      Cyl(sn, -5.85, -3.2, 2.44, HT, 0.16, 'hShade', { noCollide: true });
+      Solid(sn, -5.85, -3.2, 2.44, HT, 0.16, 'hShade');
     }
     // ================================================================ E  the hallway (x -3.2..-1.8, z -6..5.5)
     {
@@ -14576,7 +14603,7 @@
       for (let i = 0; i < 3; i++)
         P(t, [-3.03 + i * 0.03, 0.835, -0.32], [-3.0 + i * 0.03, 0.835, -0.26], 0.004, 'hBrass', { noCollide: true });
       Cyl(t, -3.02, 0.35, 0.8, 1.15, 0.025, 'hCeramic');
-      Cyl(t, -3.02, 0.35, 1.1, 1.3, 0.12, 'hShade', { cone: true, noCollide: true });
+      Solid(t, -3.02, 0.35, 1.1, 1.3, 0.12, 'hShade', { cone: true });
       lamp('Hall Table Lamp', [-3.02, 1.2, 0.35], 0xffcf8a, 16, 2.4);
       B(t, -3.14 - 0.012, -3.14, 1.15, 1.85, -0.45, 0.45, 'hFrame', { noCollide: true });
       B(t, -3.14, -3.136, 1.2, 1.8, -0.4, 0.4, 'hMirror', { noCollide: true });
@@ -14594,7 +14621,7 @@
       B(pf, -2.8, -2.2, 1.3, 1.75, 5.44 - 0.012, 5.44, 'hFrame', { noCollide: true });
       B(pf, -2.77, -2.23, 1.33, 1.72, 5.428 - 0.002, 5.428, 'hScreen', { noCollide: true });
       for (const z of [-3.6, 2.4]) {
-        Cyl(pf, -2.5, z, 2.44, HT, 0.12, 'hShade', { noCollide: true });
+        Solid(pf, -2.5, z, 2.44, HT, 0.12, 'hShade');
         lamp('Hall Light', [-2.5, 2.35, z], 0xffd6a8, 11, 4.0);
       }
     }
@@ -14849,7 +14876,7 @@
           for (const dz of [-0.09, 0.09]) P(c, [cx + dx, 0, cz + dz], [cx + dx, 0.27, cz + dz], 0.01, 'hToyRed', NS);
       }
       lamp('Toy Room Light', [0.8, 2.35, -3.2], 0xffd6a8, 14, 4.5);
-      Cyl(f, 0.8, -3.2, 2.44, HT, 0.18, 'hShade', { noCollide: true });
+      Solid(f, 0.8, -3.2, 2.44, HT, 0.18, 'hShade');
       toyCar('Toy Car', -0.2, -1.4, 2.2, 1, 'hToyOrange');
     }
     // ================================================================ wall dressing (bob, 2026-12-13: "the walls are quite barren, and the
@@ -14983,10 +15010,10 @@
         );
         bx += bw + 0.003;
       }
-      Ball(sh, [0.66, 1.53, LN + 0.1], 0.07, 'hSalt', { noCollide: true, glow: true });
+      Ball(sh, [0.66, 1.53, LN + 0.1], 0.07, 'hSalt', { noSurvey: true, glow: true });
       B(sh, 0.6, 0.72, 1.45, 1.475, LN + 0.04, LN + 0.16, 'hOakDark', NC);
       lamp('Salt Lamp', [0.66, 1.58, LN + 0.16], 0xff9a50, 7, 1.3);
-      Cyl(sh, 0.5, LN + 0.1, 1.85, 1.95, 0.06, 'hPot', NC);
+      Pot(sh, 0.5, LN + 0.1, 1.85, 1.95, 0.06);
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * 6.28,
           q = [0.5 + Math.cos(a) * 0.12, 1.8 - R() * 0.25, LN + 0.1 + Math.sin(a) * 0.08];
@@ -15033,7 +15060,7 @@
           const a = (i / 3) * 6.28;
           P(hp, [hx, HT, hz], [hx + Math.cos(a) * 0.08, 1.85, hz + Math.sin(a) * 0.08], 0.004, 'hWicker', NC);
         }
-        Cyl(hp, hx, hz, 1.72, 1.86, 0.09, 'hPot');
+        Pot(hp, hx, hz, 1.72, 1.86, 0.09, { solid: true });
         for (let i = 0; i < 7; i++) {
           const a = (i / 7) * 6.28 + R() * 0.4,
             L = 0.25 + R() * 0.3;
@@ -15055,8 +15082,8 @@
           F = 5.5 - WT;
         B(s, -5.2, -4.1, 1.475, 1.5, F - 0.2, F, 'hOak', NS);
         Cyl(s, -4.3, F - 0.1, 1.5, 1.54, 0.045, 'hBrass', NC);
-        Ball(s, [-4.3, 1.6, F - 0.1], 0.05, 'hLava', { noCollide: true, glow: true });
-        P(s, [-4.3, 1.62, F - 0.1], [-4.3, 1.74, F - 0.1], 0.035, 'hLava', { noCollide: true, glow: true });
+        Ball(s, [-4.3, 1.6, F - 0.1], 0.05, 'hLava', { noSurvey: true, glow: true });
+        P(s, [-4.3, 1.62, F - 0.1], [-4.3, 1.74, F - 0.1], 0.035, 'hLava', { noSurvey: true, glow: true });
         Ball(s, [-4.3, 1.75, F - 0.1], 0.025, 'hBrass', NC);
         lamp('Lava Lamp', [-4.3, 1.65, F - 0.2], 0xff5a8a, 7, 1.4);
         let x = -5.15;
