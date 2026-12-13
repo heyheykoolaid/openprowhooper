@@ -2517,6 +2517,7 @@ function mats() {
   duskMats();
   nycMats();
   parkMats();
+  machineMats();
   houseMats();
 }
 // More Warehouse's conveyor (world.belts, owner 2026-11-21): cleats that travel with the belt so it is seen to move (the physics
@@ -2892,7 +2893,7 @@ function buildObjects(merge = MERGE_STATIC) {
     for (const v of o.vis) {
       const m = visMesh(v, true);
       if (!m) continue;
-      m.castShadow = v.mat !== 'chainlink' && !v.glow && !v.alpha && !v.decal;
+      m.castShadow = v.mat !== 'chainlink' && !v.glow && !v.alpha && !v.decal && !v.noShadow;
       m.receiveShadow = !v.glow;
       if (v.glow) m.layers.enable(1);
       if (v.decal) m.material = decalMat(m.material, v.decal);
@@ -6003,6 +6004,411 @@ function mapLookApply() {
   scene.fog =
     L.fog === 'off' ? null : L.fog === 'light' ? new THREE.Fog(col, 50, 300) : L.fog === 'thick' ? new THREE.Fog(col, 10, 70) : f0;
 }
+// Mainframe: The Machine (bob, 2026-12-13): its materials. Plain colours and canvas textures with their own random stream (never rnd),
+// so the other maps look the same. The pulse, fibre, air and LED materials are animated by machineTick.
+function machineMats() {
+  let s = 90210;
+  const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const S2 = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.1, ...o }),
+    G = (hex, o = {}) => new THREE.MeshBasicMaterial({ color: hex, toneMapped: false, ...o });
+  const T = (w, h, draw, rep = 1, srgb = true) => {
+    const [c, g] = cnv(w, h);
+    draw(g, w, h);
+    return tex(c, rep, srgb);
+  };
+  // the board: dark green solder mask, thin traces at right angles, vias, a little silkscreen
+  // the board: dark solder mask, thin traces at right angles, vias, a little silkscreen; the traces also go into a second, emissive
+  // picture so the board's wiring glows (bob, 2026-12-13: "more neon cyber futuristic glow ... think cyberpunk")
+  const pcb = (base, line, glowCols) => {
+    const [c, g] = cnv(512, 512),
+      [ce, ge] = cnv(512, 512);
+    g.fillStyle = base;
+    g.fillRect(0, 0, 512, 512);
+    ge.fillStyle = '#000';
+    ge.fillRect(0, 0, 512, 512);
+    g.strokeStyle = line;
+    g.lineWidth = 3;
+    ge.lineWidth = 2;
+    for (let i = 0; i < 70; i++) {
+      let x = R() * 512,
+        y = R() * 512;
+      const pts = [[x, y]];
+      for (let k = 0; k < 4; k++) {
+        if (R() < 0.5) x += (R() - 0.5) * 220;
+        else y += (R() - 0.5) * 220;
+        if (R() < 0.3) {
+          const d = (R() - 0.5) * 80;
+          x += d;
+          y += d;
+        }
+        pts.push([x, y]);
+      }
+      const lit = R() < 0.55;
+      for (const [cx, col] of [
+        [g, line],
+        [ge, lit ? glowCols[i % glowCols.length] : '#000']
+      ]) {
+        cx.strokeStyle = col;
+        cx.beginPath();
+        cx.moveTo(pts[0][0], pts[0][1]);
+        for (const p of pts.slice(1)) cx.lineTo(p[0], p[1]);
+        cx.stroke();
+      }
+    }
+    g.fillStyle = '#7a8a70';
+    ge.fillStyle = '#36e8ff';
+    for (let i = 0; i < 90; i++) {
+      const x = R() * 512,
+        y = R() * 512,
+        r = 1.5 + R() * 1.5;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+      if (i % 3 === 0) {
+        ge.beginPath();
+        ge.arc(x, y, r, 0, Math.PI * 2);
+        ge.fill();
+      }
+    }
+    g.fillStyle = '#e8e4d066';
+    g.font = 'bold 14px monospace';
+    for (let i = 0; i < 10; i++) g.fillText(['C', 'R', 'U', 'Q', 'L'][(R() * 5) | 0] + ((R() * 400) | 0), R() * 512, R() * 512);
+    return [tex(c, 1), tex(ce, 1)];
+  };
+  const [pcbT, pcbE] = pcb('#0a2a22', '#14503e', ['#20e0ff', '#ff2ad0', '#20e0ff']);
+  pcbT.repeat.set(1 / 8, 1 / 8);
+  pcbE.repeat.set(1 / 8, 1 / 8);
+  MAT.mfPcb = S2({ map: pcbT, emissiveMap: pcbE, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.45, metalness: 0.2 });
+  const [pcbD, pcbDE] = pcb('#0a0f1a', '#14223a', ['#ff2ad0', '#9a4aff']);
+  pcbD.repeat.set(1 / 6, 1 / 6);
+  pcbDE.repeat.set(1 / 6, 1 / 6);
+  MAT.mfPcbDark = S2({ map: pcbD, emissiveMap: pcbDE, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.45 });
+  // brushed and dark metals
+  const brushed = T(256, 256, (g, w, h) => {
+    g.fillStyle = '#888';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = R() < 0.5 ? '#ffffff14' : '#00000014';
+      g.fillRect(0, R() * h, w, 1);
+    }
+  });
+  brushed.repeat.set(1 / 6, 1 / 6);
+  MAT.mfAlu = S2({ map: brushed, color: 0xc8ccd2, metalness: 0.85, roughness: 0.38 });
+  MAT.mfIhs = S2({ map: brushed, color: 0xd6d8dc, metalness: 0.9, roughness: 0.3 });
+  MAT.mfSteel = S2({ color: 0x8a9096, metalness: 0.75, roughness: 0.45 });
+  MAT.mfSteelDark = S2({ color: 0x3a3f47, metalness: 0.6, roughness: 0.55 });
+  const panels = T(512, 512, (g, w, h) => {
+    g.fillStyle = '#3a3e45';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#1c1e22';
+    g.lineWidth = 4;
+    for (let x = 0; x <= w; x += 128) g.strokeRect(x, 0, 128, h);
+    for (let y = 0; y <= h; y += 256) g.strokeRect(0, y, w, 256);
+    g.fillStyle = '#3a3e44';
+    for (let x = 12; x < w; x += 128)
+      for (let y = 12; y < h; y += 256)
+        for (const [dx, dy] of [
+          [0, 0],
+          [104, 0],
+          [0, 232],
+          [104, 232]
+        ])
+          g.fillRect(x + dx, y + dy, 6, 6);
+  });
+  panels.repeat.set(1 / 10, 1 / 10);
+  // the seams of the chassis glow (a neon panel grid)
+  const seams = T(512, 512, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#1aa8ff';
+    g.lineWidth = 3;
+    for (let x = 0; x <= w; x += 128) g.strokeRect(x, 0, 128, h);
+    g.strokeStyle = '#ff2ad0';
+    for (let y = 0; y <= h; y += 256) g.strokeRect(0, y, w, 256);
+  });
+  seams.repeat.set(1 / 10, 1 / 10);
+  MAT.mfChassis = S2({ map: panels, emissiveMap: seams, emissive: 0xffffff, emissiveIntensity: 0.9, metalness: 0.55, roughness: 0.5 });
+  MAT.mfChassisDark = S2({ color: 0x2c3036, metalness: 0.5, roughness: 0.6 });
+  MAT.mfLid = S2({
+    map: panels,
+    color: 0x5a5e6a,
+    emissiveMap: seams,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.8,
+    metalness: 0.5,
+    roughness: 0.7,
+    side: THREE.DoubleSide
+  });
+  MAT.mfCopper = S2({ color: 0xc07040, metalness: 0.9, roughness: 0.32 });
+  MAT.mfCopperWind = S2({ color: 0xb8622c, metalness: 0.8, roughness: 0.4 });
+  MAT.mfGold = S2({ color: 0xd8a83a, metalness: 0.95, roughness: 0.28 });
+  MAT.mfBrass = S2({ color: 0xb89a52, metalness: 0.85, roughness: 0.4 });
+  MAT.mfSolder = S2({ color: 0xbfc4c8, metalness: 0.9, roughness: 0.3 });
+  MAT.mfBlack = S2({ color: 0x141518, roughness: 0.75 });
+  MAT.mfChip = S2({ color: 0x18191c, roughness: 0.55, metalness: 0.2 });
+  MAT.mfCeramic = S2({ color: 0xd8cdb4, roughness: 0.6 });
+  MAT.mfFerrite = S2({ color: 0x3a3a3c, roughness: 0.9 });
+  MAT.mfCable = S2({ color: 0x1c1c1e, roughness: 0.85 });
+  MAT.mfLatch = S2({ color: 0xe8e8e4, roughness: 0.5 });
+  MAT.mfShroud = S2({ color: 0x24262a, metalness: 0.5, roughness: 0.45 });
+  MAT.mfCapBlue = S2({ color: 0x2a4a8c, metalness: 0.4, roughness: 0.45 });
+  MAT.mfCapBlack = S2({ color: 0x1a1a1e, metalness: 0.4, roughness: 0.45 });
+  MAT.mfAnodRed = S2({ color: 0x8a1e28, metalness: 0.7, roughness: 0.35 });
+  MAT.mfAnodBlue = S2({ color: 0x1e3a7a, metalness: 0.7, roughness: 0.35 });
+  MAT.mfCoreShell = S2({ color: 0x1a2028, metalness: 0.8, roughness: 0.3 });
+  MAT.mfFanHousing = S2({ color: 0x1e2024, metalness: 0.3, roughness: 0.6 });
+  MAT.mfFanBlade = S2({ color: 0x2c2e33, metalness: 0.2, roughness: 0.5, side: THREE.DoubleSide });
+  MAT.mfDuct = S2({ map: brushed, color: 0x9aa0a8, metalness: 0.7, roughness: 0.5, side: THREE.DoubleSide });
+  MAT.mfPsu = S2({ map: panels, color: 0x9098a0, metalness: 0.6, roughness: 0.5 });
+  MAT.mfFiberSheath = S2({ color: 0x2a2440, roughness: 0.4, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false });
+  MAT.mfRing = S2({ color: 0x30363e, metalness: 0.8, roughness: 0.3 });
+  // the socket's pin field: gold dots on black
+  const pins = T(256, 256, (g, w, h) => {
+    g.fillStyle = '#121214';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c89a3a';
+    for (let x = 8; x < w; x += 16) for (let y = 8; y < h; y += 16) g.fillRect(x - 3, y - 3, 6, 6);
+  });
+  pins.repeat.set(1 / 3, 1 / 3);
+  MAT.mfPins = S2({ map: pins, metalness: 0.6, roughness: 0.4 });
+  // a grating (cable trays, the overlook)
+  const grate = T(128, 128, (g, w, h) => {
+    g.fillStyle = '#0c0d10';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5a6068';
+    for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 4, h);
+    for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 3);
+  });
+  grate.repeat.set(1 / 2, 1 / 2);
+  MAT.mfGrate = S2({ map: grate, metalness: 0.6, roughness: 0.5 });
+  // a server module's face: drive bays, vents, handles
+  const rack = T(512, 512, (g, w, h) => {
+    g.fillStyle = '#1c1f24';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 64)
+      for (let x = 0; x < w; x += 128) {
+        g.fillStyle = '#2a2e35';
+        g.fillRect(x + 6, y + 6, 116, 52);
+        g.fillStyle = '#121418';
+        for (let k = 0; k < 9; k++) g.fillRect(x + 16 + k * 10, y + 16, 5, 32);
+        g.fillStyle = '#4a5058';
+        g.fillRect(x + 108, y + 18, 6, 28);
+      }
+  });
+  rack.repeat.set(1 / 8, 1 / 8);
+  const rackE = T(512, 512, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 64)
+      for (let x = 0; x < w; x += 128) {
+        g.fillStyle = R() < 0.5 ? '#20e8ff' : R() < 0.5 ? '#ff2ad0' : '#30ff90';
+        g.fillRect(x + 10, y + 50, 40 + R() * 60, 3);
+        if (R() < 0.6) g.fillRect(x + 108, y + 18, 6, 6);
+      }
+  });
+  rackE.repeat.set(1 / 8, 1 / 8);
+  MAT.mfRack = S2({ map: rack, emissiveMap: rackE, emissive: 0xffffff, emissiveIntensity: 1.3, metalness: 0.5, roughness: 0.45 });
+  // the floor of the chassis: dark steel tread plate
+  const tread = T(256, 256, (g, w, h) => {
+    g.fillStyle = '#2b2d31';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#3a3d42';
+    for (let x = 0; x < w; x += 32) for (let y = 0; y < h; y += 32) g.fillRect(x + ((y / 32) % 2) * 16, y + 8, 14, 4);
+  });
+  tread.repeat.set(1, 1);
+  // a neon grid in the floor, one line every 4 m (the ground's texture spans 4 m)
+  const grid = T(256, 256, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c020ff';
+    g.fillRect(0, 0, w, 3);
+    g.fillRect(0, 0, 3, h);
+  });
+  MAT.mfFloor = S2({ map: tread, emissiveMap: grid, emissive: 0xffffff, emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.35 });
+  // holographic signs: bare neon letters, seen from both sides
+  const holo = (t, col, glow) =>
+    new THREE.MeshBasicMaterial({
+      map: signTex([t], col, glow, 1024, 160, null, true),
+      toneMapped: false,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+  MAT.mfSignMain = holo('MAINFRAME', '#7af4ff', '#00c8ff');
+  MAT.mfSignCore = holo('DATA CORE // 07', '#ff6ae0', '#ff1ab8');
+  MAT.mfSignCpu = holo('PROCESSOR CORE', '#ffc060', '#ff7a1a');
+  MAT.mfSignRam = holo('MEMORY BANK 0-7', '#e07aff', '#a020ff');
+  MAT.mfSignCool = holo('COOLANT LOOP', '#8ae8ff', '#20a8ff');
+  MAT.mfSignRack = holo('NODE ARRAY', '#6affc0', '#00ff9a');
+  MAT.mfSignPwr = holo('PWR GRID 12V', '#ffaa40', '#ff5a00');
+  MAT.mfSignFiber = holo('UPLINK', '#c88aff', '#8a2aff');
+  MAT.mfSignWarn = holo('⚠ HIGH VOLTAGE', '#ffe040', '#ff8a00');
+  MAT.mfNeonPink = G(0xff2ad0);
+  MAT.mfNeonCyan = G(0x20e8ff);
+  MAT.mfNeonViolet = G(0x9a4aff);
+  MAT.mfNeonGreen = G(0x30ffa0);
+  MAT.mfBeam = new THREE.MeshBasicMaterial({
+    color: 0x40e8ff,
+    transparent: true,
+    opacity: 0.16,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
+  // a hazard board (the stopped fan)
+  MAT.mfHazard = new THREE.MeshBasicMaterial({
+    map: signTex(['MAINTENANCE · FAN 3 STOPPED'], '#ffcf40', '#ff8a20', 1024, 96),
+    toneMapped: false
+  });
+  // glowing things: restrained, by function
+  MAT.mfPanelLight = G(0xcfe6ff);
+  MAT.mfStripCyan = G(0x3fd8ff);
+  MAT.mfAmberRail = G(0xffa030);
+  MAT.mfCoreGlow = G(0x4ff0ff);
+  MAT.mfLedAmber = G(0xffa030);
+  MAT.mfLedGreen = G(0x40ff80);
+  MAT.mfLedViolet = G(0xb070ff);
+  MAT.mfFiberPort = G(0x80e8ff);
+  MAT.mfRgbBar = G(0xd060ff);
+  // data pulses: bright dashes travelling along the strip (X: along x, Z: along z; the offset is moved by machineTick)
+  const pulse = (along, col) => {
+    const t = T(256, 16, (g, w, h) => {
+      g.fillStyle = '#04121a';
+      g.fillRect(0, 0, w, h);
+      const gr = g.createLinearGradient(0, 0, 70, 0);
+      gr.addColorStop(0, col + '00');
+      gr.addColorStop(0.85, col);
+      gr.addColorStop(1, '#ffffff');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 70, h);
+    });
+    if (along === 'z') {
+      t.center.set(0.5, 0.5);
+      t.rotation = Math.PI / 2;
+    }
+    t.repeat.set(1 / 14, 1);
+    return G(0xffffff, { map: t });
+  };
+  MAT.mfPulseX = pulse('x', '#38d8ff');
+  MAT.mfPulseZ = pulse('z', '#38d8ff');
+  MAT.mfAirX = pulse('x', '#9fd8ff');
+  MAT.mfAirX.transparent = true;
+  MAT.mfAirX.opacity = 0.45;
+  MAT.mfFiberZ = pulse('z', '#b070ff');
+  // fibre strands: a pulse along a pipe (a pipe's v runs along it)
+  const fp = T(16, 256, (g, w, h) => {
+    g.fillStyle = '#2a1040';
+    g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, 0, 90);
+    gr.addColorStop(0, '#c070ff00');
+    gr.addColorStop(0.8, '#c070ff');
+    gr.addColorStop(1, '#ffffff');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, 90);
+  });
+  fp.repeat.set(1, 1);
+  MAT.mfFiberPulse = G(0xffffff, { map: fp });
+}
+// The machine at work: data pulses run, fans turn, LEDs blink, the core's rings turn and breathe. Every 50 s it changes operating
+// state (IDLE, LOAD, BURST, COOL DOWN): the pulses speed up, the fans spin harder, the core glows brighter, then it settles. Drawn only;
+// deterministic from the clock. Built on first use and again whenever the scene was rebuilt (FANS.root no longer in the scene).
+const MACH = { root: null, of: null, t: 0, fans: [], rings: [] };
+const MACH_STATES = [
+  { name: 'IDLE', pulse: 0.6, fan: 0.6, core: 0.75 },
+  { name: 'LOAD', pulse: 1.4, fan: 1.0, core: 1.0 },
+  { name: 'BURST', pulse: 3.0, fan: 1.6, core: 1.35 },
+  { name: 'COOL DOWN', pulse: 0.9, fan: 1.3, core: 0.85 }
+];
+function machineState(t) {
+  const P = 50,
+    k = Math.floor(t / P),
+    f = (t % P) / P,
+    a = MACH_STATES[k % 4],
+    b = MACH_STATES[(k + 1) % 4],
+    e = f < 0.85 ? 0 : (f - 0.85) / 0.15; // eases into the next state over its last 7.5 s
+  const L = (p, q) => p + (q - p) * e * e * (3 - 2 * e);
+  return { name: a.name, pulse: L(a.pulse, b.pulse), fan: L(a.fan, b.fan), core: L(a.core, b.core) };
+}
+function machineBuild() {
+  MACH.root = new THREE.Group();
+  MACH.of = playRoot;
+  playRoot.add(MACH.root);
+  MACH.fans = [];
+  MACH.rings = [];
+  for (const f of world.fans || []) {
+    if (f.stopped || !f.blades) continue;
+    const grp = new THREE.Group();
+    grp.position.set(f.c.x, f.c.y, f.c.z);
+    // the blades turn about +y in the group, then the group faces the fan's axis
+    const rot = new THREE.Group();
+    for (let i = 0; i < f.blades; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(f.r * 0.34, 0.12, f.r * 0.8), MAT.mfFanBlade),
+        arm = new THREE.Group();
+      b.position.z = f.r * 0.52;
+      b.rotation.z = 0.35;
+      arm.rotation.y = (i / f.blades) * Math.PI * 2;
+      arm.add(b);
+      rot.add(arm);
+    }
+    grp.add(rot);
+    if (f.n.x) grp.rotation.z = Math.PI / 2;
+    else if (f.n.z) grp.rotation.x = Math.PI / 2;
+    // the guard: a round of rings and spokes in front of the blades
+    const gm = new THREE.MeshStandardMaterial({ color: 0x6a7078, metalness: 0.7, roughness: 0.4 });
+    for (let r = f.r * 0.25; r <= f.r * 1.01; r += f.r * 0.18) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 6, 48), gm);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = f.r * 0.08;
+      grp.add(ring);
+    }
+    MACH.root.add(grp);
+    MACH.fans.push({ rot, rpm: f.rpm });
+  }
+  for (const r of world.coreRings || []) {
+    const t = new THREE.Mesh(new THREE.TorusGeometry(r.r, r.tube, 12, 96), MAT.mfRing);
+    t.rotation.x = Math.PI / 2;
+    t.position.set(r.c.x, r.c.y, r.c.z);
+    // lights riding the ring, so its turning can be seen
+    const lights = new THREE.Group();
+    lights.position.copy(t.position);
+    const n = 12,
+      gm = MAT.mfStripCyan;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2,
+        m = new THREE.Mesh(new THREE.BoxGeometry(0.5, r.tube * 2.08, 1.6), gm);
+      m.position.set(Math.cos(a) * r.r, 0, Math.sin(a) * r.r);
+      m.rotation.y = -a;
+      m.layers.enable(1);
+      lights.add(m);
+    }
+    MACH.root.add(t, lights);
+    MACH.rings.push({ lights, speed: r.speed });
+  }
+}
+function machineTick(dt) {
+  if (!MACH.root || MACH.of !== playRoot || !MACH.root.parent) machineBuild();
+  MACH.t += dt;
+  const st = machineState(MACH.t);
+  MACH.state = st.name;
+  const sh = (m, axis, v) => {
+    if (m && m.map) m.map.offset[axis] = (m.map.offset[axis] - v * dt) % 1;
+  };
+  sh(MAT.mfPulseX, 'x', 0.5 * st.pulse);
+  sh(MAT.mfPulseZ, 'y', 0.5 * st.pulse);
+  sh(MAT.mfFiberZ, 'y', 0.7 * st.pulse);
+  sh(MAT.mfAirX, 'x', 0.35 * st.fan);
+  sh(MAT.mfFiberPulse, 'y', 0.9 * st.pulse);
+  for (const f of MACH.fans) f.rot.rotation.y += ((f.rpm * st.fan * Math.PI * 2) / 60) * dt;
+  for (const r of MACH.rings) r.lights.rotation.y += r.speed * st.fan * dt;
+  const t = MACH.t;
+  MAT.mfCoreGlow.color.setScalar(1).multiplyScalar(0.55 + 0.45 * st.core * (0.85 + 0.15 * Math.sin(t * 2.1)));
+  MAT.mfCoreGlow.color.multiply(new THREE.Color(0x4ff0ff));
+  const blink = (m, hex, rate, ph) => m.color.setHex(hex).multiplyScalar(Math.sin(t * rate + ph) > -0.2 ? 1 : 0.25);
+  blink(MAT.mfLedAmber, 0xffa030, 3.1 * st.pulse, 0);
+  blink(MAT.mfLedGreen, 0x40ff80, 5.3 * st.pulse, 1.3);
+  blink(MAT.mfLedViolet, 0xb070ff, 2.2 * st.pulse, 2.1);
+  MAT.mfRgbBar.color.setHSL((0.78 + 0.08 * Math.sin(t * 0.3 * st.pulse)) % 1, 0.8, 0.55);
+}
 function buildScene() {
   const VAPOR = world.theme === 'vapor';
   const IND = world.theme === 'industrial'; // More Warehouse: indoors, under a roof with skylights; lit mostly by its own lights
@@ -6013,6 +6419,7 @@ function buildScene() {
   const PARK_ = world.theme === 'park',
     LIFT = PARK_ ? 1.05 : 1; // Clappy Park: 5 % brighter (owner, 2026-11-27: "a little dark")
   const LOFI = world.look === 'lofi'; // Koolaid School Haunt: the 'pnw' place under a lo-fi dusk (owner, 2026-11-29)
+  const MACH_ = world.theme === 'machine'; // Mainframe: inside a closed chassis, lit by its lid panels and its own lights (2026-12-13)
   const HOUSE = world.theme === 'house'; // House of Giants: a sunny afternoon outside, the light comes in through the windows
   const LAB = world.theme === 'lab'; // the Training Room: flat, even, shadowless light from the high windows; nothing else   // Slackvegan City: golden hour down the avenue
   if (VAPOR) vaporBackdrop();
@@ -6022,7 +6429,10 @@ function buildScene() {
     // sky
     const [sc, sg] = cnv(16, 512);
     const gr = sg.createLinearGradient(0, 0, 0, 512);
-    if (LAB) {
+    if (MACH_) {
+      gr.addColorStop(0, '#120a24');
+      gr.addColorStop(1, '#1c1230');
+    } else if (LAB) {
       gr.addColorStop(0, '#dfe3e6');
       gr.addColorStop(1, '#c9cdd0');
     } else if (HOUSE) {
@@ -6072,6 +6482,7 @@ function buildScene() {
     playRoot.add(sky); // drawn first: the backdrops' mountains paint over it
     // lights
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
+    else if (MACH_) playRoot.add(new THREE.HemisphereLight(0xa8b8ff, 0x5a2a6a, 3.6));
     else if (HOUSE)
       playRoot.add(new THREE.HemisphereLight(0xb8a2c8, 0x7a5640, 1.25)); // softer and warmer: the lamps and the sun do the rest
     else
@@ -6087,7 +6498,11 @@ function buildScene() {
       LOFI ? 0xc4d6ff : NYC_ ? 0xffb066 : PNW ? 0xffe2bc : 0xffcf98,
       (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
-    if (HOUSE) {
+    if (MACH_) {
+      sun.color.setHex(0xcfe2ff);
+      sun.intensity = 2.6;
+      sun.position.set(-14, 60, 22); // the lid's light panels, nearly overhead
+    } else if (HOUSE) {
       sun.position.set(...HOUSE_SUN); // a low golden afternoon from the south-west: long beams across the floors through the south windows
       sun.intensity = 3.9;
       sun.color.set(0xff9450);
@@ -6134,7 +6549,7 @@ function buildScene() {
       ),
       gnd = new THREE.Mesh(
         world.groundCuts ? groundWithCuts(GS, world.groundCuts) : new THREE.PlaneGeometry(GS, GS),
-        LAB ? MAT.labFloor : HOUSE ? MAT.hGrass : PNW ? MAT.grass : MAT.asphalt
+        LAB ? MAT.labFloor : MACH_ ? MAT.mfFloor : HOUSE ? MAT.hGrass : PNW ? MAT.grass : MAT.asphalt
       );
     gnd.rotation.x = -Math.PI / 2;
     gnd.receiveShadow = true;
@@ -6169,6 +6584,7 @@ function buildScene() {
   // lamp lights
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
+  if (MACH_) scene.fog = new THREE.Fog(0x1c1230, 120, 420);
   if (HOUSE) {
     scene.fog = new THREE.Fog(0xb88a7a, 140, 420);
     houseShafts();

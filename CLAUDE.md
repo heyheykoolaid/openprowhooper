@@ -2942,6 +2942,22 @@ the hall. `Dip Rack` (x 10..13, z 7.6..8.7) is now a 4.45 m pallet rack with red
 **One rack along the dip's back wall** (bob, 2026-12-11, marking his screenshot: "the blocks still jut out of the wall in the dip … the christmas lights don't extend all the way … in the real footage … the shelf along the dip is actually all one shelf, along that back wall"; this replaces the west slant above): the dip's west side is a straight full-height wall at `XS` (about x 7.25) and its back wall runs on west to it; the `Dip Rack` is one rack of five bays from that wall to the east slant (x XS + 0.12..14.6, z 7.6..8.7), the cubbies under its second bay; `Dip Gap` spans XS..14.5. The white blocks were the office ceiling's strips poking through the west slant (gone with it). The south-wall Christmas lights run on into the dip, along the rack's top and back to the hall wall at the saw room corner; the teal Rack Run west of the dip stops at x 7. The east slant, hallway and graphics door are unchanged.
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.
 
+## Mainframe: The Machine (`mainframe`, `buildMainframe` in maps.js, theme 'machine'; bob, 2026-12-13; owner-only: hidden + owner)
+An original map inside a giant computer from bob's brief (docs/DESIGN-LOG.md 2026-12-13; plan https://claude.ai/artifact/2oa58D5tYsxnNso8FgMK3V).
+x east, z south: chassis x -110..110, z -90..90, lid 64 m (`noShadow` on its drawn pieces: `buildObjects` skips their shadows); the
+motherboard x -78..58, z -66..46 raised 3 m on standoffs (poles) with a crawlspace and five via holes (flat gaps "Down the …"). The
+data core at (0, -8): a 'building' to 52 m, eight pylons, three round over/under rings (16 / 28 / 40 m) and an overlook. CPU at (-44,
+-38) (socket, retention lever, fin tower with gaps, heat pipes, guarded fan); RAM DIMMs at x 18-54, z -60..-28 ('wall'); cooling east
+(radiator, three wall fans, the stopped Maintenance Fan with five gaps between its blades into the maintenance tunnel behind the east
+wall, the cooling duct); server canyons south (three rows of 10 m modules, drive-bay gaps, cable tray over/unders); the PSU (open east
+side) and bus bars south-west; the fibre junction, arches and loop north-west; the graphics card over the plains. A drawn-only neon
+block (`Neon`, `float`) at the end: holo signs (`mfSign*`, `signTex` clear), neon edges (`mfNeon*`), the core's light field (`mfBeam`).
+**Moving things are drawn only**: `fans` and `coreRings` on the world, drawn and turned by `machineBuild` / `machineTick` in
+worldview.js (one line in play.js); `MACH_STATES` IDLE / LOAD / BURST / COOL DOWN on a 50 s cycle scale fan speed, pulses and glow.
+Materials `mf*` in `machineMats`. Checks: gapcheck 47/47, floatcheck 0, clipcheck 0; the bot's Powerloop, Matty Flip and Split S 3/3
+on every hand-made over/under (traces, core rings, lever, RAM bracket, cable tray, bus bars, fibre arches); test/maps.js. Not in
+K.W.A.D., not on a board. **Not flown by hand.**
+
 ## House of Giants (`house`, `buildHouse` in maps.js, theme 'house'; bob, 2026-12-13; owner-only)
 "The world didn't get bigger. You got smaller." An ordinary family home flown at bug scale, from bob's brief (original: nothing from the
 games and films it names). **Every number in `buildHouse` is the real house in metres** (x east, z south, floor 0, ceiling `HT` 2.5) and
