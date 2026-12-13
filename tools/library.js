@@ -106,7 +106,7 @@ async function challengeExamples(files) {
   const base = f => path.basename(f), inDir = (f, d) => path.basename(path.dirname(f)) === d;
   const ch = files.filter(f => inDir(f, 'challenges')), tr = files.filter(f => inDir(f, 'challenge-tries')); if (!ch.length) return { out: [], notes: [] };
   const mods = []; for (const f of files) if (inDir(f, 'challenge-mod')) mods.push(base(f));
-  const { challengesFrom } = await import(path.join(ROOT, 'tools', 'dropoff-worker.mjs'));
+  const { challengesFrom } = await import(require('url').pathToFileURL(path.join(ROOT, 'tools', 'dropoff-worker.mjs')).href);   // a file URL: import() refuses a bare Windows path (bob's run, 2026-12-13)
   const board = challengesFrom(ch.map(base), tr.map(base), mods), out = [], notes = [], pid = {}, read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8'), globalThis.Sim && globalThis.Sim.canonReviver); } catch { return null; } };
   const sigOk = g => g && Array.isArray(g.c) && g.c.length === 72 && g.c.every(Number.isFinite) && +g.d > 0;
   for (const c of board) { if (!c.confirmed || c.hidden || !c.name) continue;
