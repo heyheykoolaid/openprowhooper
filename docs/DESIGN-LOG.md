@@ -2679,3 +2679,17 @@ subject only "FPV; drone music…"; files list name / size / length; ID3 has tit
 2,446 by 8BiT_, 200 hours, 17.8 GB. Options put to bob: a one-time scan shipped as a table (picked), measuring in each player as songs
 play, or genre words only. BPM measured from a 40 s middle slice per song (~2.5 GB in all) in bob's linked browser; genre from title
 words (about a quarter name a style). Open: a style list from 8BiT_ would tag the rest; half / double tempo reads are not corrected.
+
+## 2026-12-13: House of Giants (a new map, the owner's for now)
+bob's brief: an original freestyle map where the pilot feels shrunk inside an ordinary family home (inspired by toy-army games, rat
+maps, arena shooters and the shrunk-kids films, nothing copied), six areas (living room hub, kitchen, desk, bedroom, hallway, toy zone),
+secret routes, realistic and warm, not gate-heavy, built with the existing map kit and no changes to physics, detection, scoring or other
+shared systems. The plan (docs/house-of-giants-plan.json, a top-down drawing in the project files) was shown first, with three scales
+(6x, 8x, 10x). **bob decided: 8x (a real house's metres times eight: the couch's 12 cm a 1 m tunnel, a door 16 m tall) and the map is
+owner-only** (hidden, `owner: true`) until he says otherwise. Built as `buildHouse` in src/maps.js with theme 'house' (materials and a
+daylight look in src/worldview.js). Secrets: under the couch, behind the bookshelf (a slot and missing-book holes), the mouse hole from
+the hallway into the toy room under the toy chest, the toe-kick tunnel under the kitchen cabinets, the return-air duct inside the study /
+bedroom wall, the laundry cave with a sleeve tunnel into it, the toy garage's three decks. Limits kept, not worked round: the floor
+cannot be dug (the vent runs inside a thick wall instead), nothing moves (fabric is solid with a soft bounce, the existing `surf` hook),
+keyboard keys are spaced wider than real ones so a whoop fits between them. No shared code changed. Open: whether to open it to every
+pilot, put it in the rotation and give it K.W.A.D. spots; a ceiling fan, open cupboards and more clutter once bob has flown it.

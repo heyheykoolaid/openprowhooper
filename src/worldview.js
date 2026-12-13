@@ -2517,6 +2517,7 @@ function mats() {
   duskMats();
   nycMats();
   parkMats();
+  houseMats();
 }
 // More Warehouse's conveyor (world.belts, owner 2026-11-21): cleats that travel with the belt so it is seen to move (the physics
 // that carries the quad is sim.js's surf.belt). Built on first use, and again whenever the scene was rebuilt
@@ -4126,6 +4127,387 @@ const PARK_SHOPS = [
   ['WHOOP SHOP', '#e0a020', '#1a1a1a', 'whoop'],
   ['LAUNDRY', '#8ac4dc', '#1e3c5a', 'laundry']
 ];
+// ============================================================ House of Giants (theme 'house', bob 2026-12-13): an ordinary home seen
+// by a bug. Its own random stream (no rnd()), so every other map looks as it did. Textures are drawn for the 8x scale: a 2 m tile
+// of floor is 25 cm of real oak (two planks), a metre of couch is 12 cm of real weave.
+function houseMats() {
+  const R = (() => {
+    let s = 60913;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  })();
+  const T = (w, h, draw, srgb = true) => {
+    const [c, g] = cnv(w, h);
+    draw(g, w, h);
+    return tex(c, 1, srgb);
+  };
+  const M = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...o });
+  const C = (hex, o = {}) => M({ color: hex, ...o });
+  // fine noise over a base colour: paint, plaster, plastic
+  const noisy = (base, cols, n, smin, smax, a) =>
+    T(256, 256, (g, w, h) => {
+      g.fillStyle = base;
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < n; i++) {
+        g.globalAlpha = a * R();
+        g.fillStyle = cols[(R() * cols.length) | 0];
+        const s = smin + R() * (smax - smin);
+        g.fillRect(R() * w, R() * h, s, s);
+      }
+      g.globalAlpha = 1;
+    });
+  // weave: threads both ways (couch, curtains, bedding)
+  const weave = (base, a, b, step) =>
+    T(256, 256, (g, w, h) => {
+      g.fillStyle = base;
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += step) {
+        g.fillStyle = a;
+        g.globalAlpha = 0.35 + R() * 0.2;
+        g.fillRect(0, y, w, step / 2);
+      }
+      for (let x = 0; x < w; x += step) {
+        g.fillStyle = b;
+        g.globalAlpha = 0.25 + R() * 0.2;
+        g.fillRect(x, 0, step / 2, h);
+      }
+      g.globalAlpha = 0.12;
+      for (let i = 0; i < 1500; i++) {
+        g.fillStyle = R() < 0.5 ? '#000' : '#fff';
+        g.fillRect(R() * w, R() * h, 1 + R() * 3, 1);
+      }
+      g.globalAlpha = 1;
+    });
+  // wood: long grain along u, planks across v
+  const wood = (base, dark, light, planks, joints) =>
+    T(512, 512, (g, w, h) => {
+      const ph = h / planks;
+      for (let p = 0; p < planks; p++) {
+        const tone = (R() - 0.5) * 18;
+        g.fillStyle = base;
+        g.fillRect(0, p * ph, w, ph);
+        g.globalAlpha = 0.25;
+        g.fillStyle = tone > 0 ? light : dark;
+        g.fillRect(0, p * ph, w, ph);
+        g.globalAlpha = 1;
+        for (let i = 0; i < 70; i++) {
+          const y = p * ph + R() * ph,
+            amp = 2 + R() * 6,
+            f = 0.004 + R() * 0.01,
+            ph0 = R() * 6;
+          g.strokeStyle = R() < 0.6 ? dark : light;
+          g.globalAlpha = 0.15 + R() * 0.25;
+          g.lineWidth = 0.6 + R() * 1.6;
+          g.beginPath();
+          for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x * f + ph0) * amp);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+        // a knot now and then
+        if (R() < 0.5) {
+          const kx = R() * w,
+            ky = p * ph + ph * (0.3 + R() * 0.4);
+          for (let r = 14; r > 2; r -= 3) {
+            g.strokeStyle = dark;
+            g.globalAlpha = 0.3;
+            g.beginPath();
+            g.ellipse(kx, ky, r * 2.2, r, 0, 0, 7);
+            g.stroke();
+          }
+          g.globalAlpha = 1;
+        }
+        g.fillStyle = 'rgba(30,18,8,0.55)';
+        g.fillRect(0, p * ph, w, 2);
+        if (joints) g.fillRect(((p * 0.37 + R() * 0.3) % 1) * w, p * ph, 2, ph);
+      }
+    });
+  TX.hOak = wood('#b98a58', '#6e4a28', '#d8b07c', 2, true);
+  TX.hOakDark = wood('#7a4f2e', '#3f2614', '#a0714a', 3, false);
+  TX.hWalnut = wood('#5c3b24', '#2e1b0e', '#80583a', 3, false);
+  TX.hOakLight = wood('#d2b083', '#8e6a42', '#ead0a6', 3, false);
+  MAT.hOak = M({ map: TX.hOak, roughness: 0.55 });
+  MAT.hOakDark = M({ map: TX.hOakDark, roughness: 0.5 });
+  MAT.hWalnut = M({ map: TX.hWalnut, roughness: 0.45 });
+  MAT.hOakLight = M({ map: TX.hOakLight, roughness: 0.6 });
+  MAT.hDoor = M({ map: noisy('#efe9df', ['#d8d0c4', '#ffffff'], 900, 1, 3, 0.25), roughness: 0.5 });
+  MAT.hTrim = M({ map: noisy('#f3efe8', ['#dcd6cc', '#ffffff'], 600, 1, 2, 0.2), roughness: 0.45 });
+  const paint = (base, a, b) => M({ map: noisy(base, [a, b], 3500, 1, 4, 0.18), roughness: 0.92 });
+  MAT.hPaint = paint('#e7dccb', '#d4c6b0', '#f3eadc'); // warm cream: the living room and kitchen
+  MAT.hPaintHall = paint('#d9d4c6', '#c7c0ae', '#e9e4d6');
+  MAT.hPaintStudy = paint('#b9c4bd', '#a3afa6', '#ccd6cf'); // sage
+  MAT.hPaintBed = paint('#c8bcd2', '#b2a5bd', '#d9cfe2'); // lilac
+  MAT.hPaintToy = paint('#f2d98a', '#e2c56e', '#fbe7a6'); // sunny yellow
+  MAT.hSiding = M({
+    map: T(256, 256, (g, w, h) => {
+      g.fillStyle = '#9fb0b4';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 32) {
+        g.fillStyle = 'rgba(40,50,55,0.35)';
+        g.fillRect(0, y, w, 3);
+        g.fillStyle = 'rgba(255,255,255,0.12)';
+        g.fillRect(0, y + 3, w, 4);
+      }
+    }),
+    roughness: 0.8
+  });
+  MAT.hCeiling = M({ map: noisy('#f1ede6', ['#d9d4cb', '#ffffff', '#c9c3ba'], 9000, 1, 3, 0.3), roughness: 1 });
+  MAT.hTileWall = M({
+    map: T(256, 256, (g, w, h) => {
+      g.fillStyle = '#eef0ec';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#c8ccc6';
+      for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 3);
+      for (let y = 0; y < h; y += 64) for (let x = (y / 64) % 2 ? 64 : 0; x < w; x += 128) g.fillRect(x, y, 3, 64);
+    }),
+    roughness: 0.3
+  });
+  MAT.hTile = M({
+    map: T(512, 512, (g, w, h) => {
+      g.fillStyle = '#d9d2c4';
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2500; i++) {
+        g.globalAlpha = 0.15 * R();
+        g.fillStyle = R() < 0.5 ? '#a89e8a' : '#f2ece0';
+        g.fillRect(R() * w, R() * h, 2 + R() * 6, 2 + R() * 6);
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = '#8f8676';
+      g.fillRect(0, 0, w, 10);
+      g.fillRect(0, 0, 10, h);
+    }),
+    roughness: 0.35
+  });
+  const pile = (base, cols) => M({ map: noisy(base, cols, 16000, 1, 3, 0.45), roughness: 1 });
+  MAT.hCarpet = pile('#b8a68c', ['#8f7f68', '#d1c2a8', '#a39279']);
+  MAT.hCarpetToy = pile('#6f9ab8', ['#557f9c', '#88b2cf', '#5d88a6']);
+  MAT.hGrass = M({ map: noisy('#5f7f3a', ['#4a6a2c', '#7a9a4a', '#3c5a24'], 14000, 1, 4, 0.5), roughness: 1 });
+  // the living room rug: a repeating diamond motif, about 16 cm of real rug per 2 m tile
+  MAT.hRug = M({
+    map: T(256, 256, (g, w, h) => {
+      g.fillStyle = '#8c2f2a';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#e2c08a';
+      g.lineWidth = 10;
+      g.beginPath();
+      g.moveTo(w / 2, 12);
+      g.lineTo(w - 12, h / 2);
+      g.lineTo(w / 2, h - 12);
+      g.lineTo(12, h / 2);
+      g.closePath();
+      g.stroke();
+      g.fillStyle = '#23384f';
+      g.beginPath();
+      g.moveTo(w / 2, 60);
+      g.lineTo(w - 60, h / 2);
+      g.lineTo(w / 2, h - 60);
+      g.lineTo(60, h / 2);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#d8a54e';
+      g.fillRect(w / 2 - 14, h / 2 - 14, 28, 28);
+      for (let i = 0; i < 9000; i++) {
+        g.globalAlpha = 0.18 * R();
+        g.fillStyle = R() < 0.5 ? '#000' : '#fff';
+        g.fillRect(R() * w, R() * h, 1, 1 + R() * 2);
+      }
+      g.globalAlpha = 1;
+    }),
+    roughness: 1
+  });
+  MAT.hRunner = M({ map: weave('#3f5a4a', '#2c4034', '#6f8a6a', 8), roughness: 1 });
+  MAT.hBedRug = pile('#e8e2d6', ['#cfc8ba', '#ffffff', '#d8d2c6']);
+  MAT.hCouch = M({ map: weave('#56707a', '#40565e', '#7d959c', 6), roughness: 0.95 });
+  MAT.hCushion = M({ map: weave('#5f7a84', '#486068', '#86a0a6', 6), roughness: 0.95 });
+  MAT.hArmchair = M({ map: weave('#b07a3a', '#8a5a26', '#cf9a58', 6), roughness: 0.95 });
+  MAT.hPillowA = M({ map: weave('#d9a441', '#b8862e', '#f0c46a', 5), roughness: 0.95 });
+  MAT.hPillowB = M({ map: weave('#c6533e', '#a03c2b', '#e07a62', 5), roughness: 0.95 });
+  MAT.hCurtain = M({ map: weave('#e4d9c2', '#cfc3aa', '#f6eedc', 4), roughness: 1, side: THREE.DoubleSide });
+  MAT.hBedding = M({ map: weave('#f1efe9', '#d9d6ce', '#ffffff', 4), roughness: 1 });
+  MAT.hDuvet = M({ map: weave('#6c86a8', '#56708f', '#8ea6c4', 5), roughness: 1 });
+  MAT.hPillowBed = M({ map: weave('#f6f3ec', '#ddd8cc', '#ffffff', 3), roughness: 1 });
+  MAT.hDenim = M({ map: weave('#3d5578', '#2c405e', '#6a84a8', 3), roughness: 1 });
+  MAT.hShirt = M({ map: weave('#c94f4f', '#a33a3a', '#e57a72', 3), roughness: 1 });
+  MAT.hTowel = M({ map: noisy('#7fb3a6', ['#6a9e91', '#9cc9bc'], 9000, 1, 3, 0.5), roughness: 1 });
+  MAT.hSock = M({ map: weave('#d8d6cf', '#b9b6ae', '#f0eee8', 3), roughness: 1 });
+  MAT.hDust = C(0x8d8780, { roughness: 1, transparent: true, opacity: 0.85 });
+  const plastic = (hex, rough = 0.38) => C(hex, { roughness: rough, metalness: 0.02 });
+  MAT.hBlack = plastic(0x1c1d20, 0.45);
+  MAT.hBlackGloss = plastic(0x111214, 0.15);
+  MAT.hWhitePlastic = plastic(0xe9e8e3, 0.4);
+  MAT.hGrey = plastic(0x8d9196, 0.5);
+  MAT.hToyRed = plastic(0xd8302a);
+  MAT.hToyBlue = plastic(0x2a62c8);
+  MAT.hToyYellow = plastic(0xf2c21a);
+  MAT.hToyGreen = plastic(0x3aa24a);
+  MAT.hToyOrange = plastic(0xf07818);
+  MAT.hToyPurple = plastic(0x8a4cc8);
+  MAT.hDino = M({ map: noisy('#4f9a46', ['#3d7f36', '#6cb25e', '#2f6a2a'], 3000, 2, 6, 0.4), roughness: 0.5 });
+  MAT.hBlockRed = M({ map: TX.hOakLight, color: 0xe0584a, roughness: 0.6 });
+  MAT.hBlockBlue = M({ map: TX.hOakLight, color: 0x5a8ee0, roughness: 0.6 });
+  MAT.hBlockYellow = M({ map: TX.hOakLight, color: 0xf4cf4a, roughness: 0.6 });
+  MAT.hBlockGreen = M({ map: TX.hOakLight, color: 0x6ac46a, roughness: 0.6 });
+  MAT.hBlockWood = M({ map: TX.hOakLight, roughness: 0.6 });
+  MAT.hChrome = C(0xdfe3e6, { metalness: 0.9, roughness: 0.18 });
+  MAT.hSteel = C(0xb7bcc0, { metalness: 0.75, roughness: 0.32 });
+  MAT.hBrass = C(0xc49a4a, { metalness: 0.8, roughness: 0.3 });
+  MAT.hGlass = new THREE.MeshStandardMaterial({
+    color: 0xcfe6f2,
+    roughness: 0.05,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false
+  });
+  MAT.hGlassDark = C(0x2a3a48, { roughness: 0.1, metalness: 0.4 });
+  MAT.hMirror = C(0xdfe8ee, { metalness: 1, roughness: 0.04 });
+  MAT.hFrontDoor = C(0x2f4a3c, { roughness: 0.5 });
+  MAT.hFrontPanel = C(0x263e32, { roughness: 0.5 });
+  MAT.hDark = new THREE.MeshBasicMaterial({ color: 0x080706 });
+  MAT.hMat = C(0x9a3a2a);
+  MAT.hCrumb = C(0xd6b06a);
+  MAT.hDuct = C(0x9aa0a4, { metalness: 0.6, roughness: 0.45 });
+  MAT.hDuctGrille = M({
+    map: T(128, 128, (g, w, h) => {
+      g.fillStyle = '#e8e6e0';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#4a4a48';
+      for (let y = 10; y < h - 6; y += 14) g.fillRect(8, y, w - 16, 7);
+    }),
+    roughness: 0.6
+  });
+  MAT.hMug = C(0xe8e0cf, { roughness: 0.25 });
+  MAT.hMagazineA = M({
+    map: T(256, 320, (g, w, h) => {
+      g.fillStyle = '#2c7fb8';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff';
+      g.font = 'bold 44px sans-serif';
+      g.fillText('WHOOP', 18, 58);
+      g.fillStyle = '#f4c542';
+      g.beginPath();
+      g.arc(128, 190, 70, 0, 7);
+      g.fill();
+    }),
+    roughness: 0.4
+  });
+  MAT.hMagazineB = M({
+    map: T(256, 320, (g, w, h) => {
+      g.fillStyle = '#e9e2d0';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#b23a2a';
+      g.font = 'bold 40px serif';
+      g.fillText('HOME', 20, 54);
+      g.fillStyle = '#6b8f5a';
+      g.fillRect(20, 80, 216, 200);
+    }),
+    roughness: 0.4
+  });
+  for (const [k, hex] of [
+    ['Red', 0x8e2a26],
+    ['Blue', 0x2a4a7a],
+    ['Green', 0x2f5a3c],
+    ['Cream', 0xe2d6b8],
+    ['Black', 0x24221f],
+    ['Ochre', 0xc08a2c]
+  ])
+    MAT['hBook' + k] = C(hex, { roughness: 0.7 });
+  MAT.hGameBox = C(0x3a6ab0, { roughness: 0.5 });
+  MAT.hBasket = M({ map: weave('#b08a52', '#8a6838', '#d0aa6e', 10), roughness: 1 });
+  MAT.hScreen = new THREE.MeshBasicMaterial({
+    toneMapped: false,
+    map: T(512, 288, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#3a6ea8');
+      gr.addColorStop(0.55, '#a9cbe0');
+      gr.addColorStop(0.56, '#4a7a3a');
+      gr.addColorStop(1, '#2a4a22');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#5a6a7a';
+      g.beginPath();
+      g.moveTo(0, 170);
+      for (let x = 0; x <= w; x += 32) g.lineTo(x, 120 + Math.sin(x * 0.03) * 30 + R() * 14);
+      g.lineTo(w, 170);
+      g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.0)';
+    })
+  });
+  MAT.hMonitor = new THREE.MeshBasicMaterial({
+    toneMapped: false,
+    map: T(512, 288, (g, w, h) => {
+      g.fillStyle = '#10141c';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#1f2a3a';
+      g.fillRect(0, 0, w, 22);
+      for (let i = 0; i < 18; i++) {
+        g.fillStyle = ['#7fd1ff', '#ffd27f', '#9cff8a', '#c8c8c8'][i % 4];
+        g.fillRect(18 + (i % 3) * 8, 36 + i * 13, 60 + R() * 300, 6);
+      }
+    })
+  });
+  MAT.hCable = C(0x1a1a1c, { roughness: 0.6 });
+  MAT.hCableWhite = C(0xeeeeea, { roughness: 0.5 });
+  MAT.hPot = M({ map: noisy('#b5623e', ['#9a4e30', '#cf7a52'], 2000, 1, 3, 0.4), roughness: 0.9 });
+  MAT.hSoil = C(0x3a2a1e, { roughness: 1 });
+  MAT.hLeaf = C(0x2f6a32, { roughness: 0.7, side: THREE.DoubleSide, emissive: 0x0c1e0c });
+  MAT.hStem = C(0x4f7a3a, { roughness: 0.8 });
+  MAT.hFrame = C(0x2a2622, { roughness: 0.4 });
+  MAT.hShade = C(0xf2e6cc, { roughness: 0.9, emissive: 0x6a5030, side: THREE.DoubleSide });
+  MAT.hBulb = new THREE.MeshBasicMaterial({ color: 0xfff2d0, toneMapped: false });
+  MAT.hVase = C(0x5a8a9a, { roughness: 0.2 });
+  MAT.hFlowerA = C(0xe8507a, { roughness: 0.8 });
+  MAT.hFlowerB = C(0xf4d24a, { roughness: 0.8 });
+  MAT.hPlacemat = M({ map: weave('#c8b88f', '#a8986e', '#e2d4ae', 6), roughness: 1 });
+  MAT.hCrayon = C(0x2a7ad8, { roughness: 0.6 });
+  MAT.hCabinet = M({ map: noisy('#f0ede6', ['#dcd8cf', '#ffffff'], 1200, 1, 3, 0.2), roughness: 0.4 });
+  MAT.hCounter = M({ map: noisy('#3d3b38', ['#6a6660', '#25231f', '#8a8680', '#ffffff'], 9000, 1, 3, 0.45), roughness: 0.25 });
+  MAT.hFridge = C(0xd8dcdf, { metalness: 0.65, roughness: 0.28 });
+  MAT.hCeramic = C(0xf4f2ee, { roughness: 0.15 });
+  MAT.hCardboard = M({ map: noisy('#c49a62', ['#a87e4a', '#dab27a'], 4000, 1, 3, 0.35), roughness: 0.95 });
+  MAT.hCereal = M({
+    map: T(256, 384, (g, w, h) => {
+      g.fillStyle = '#f2a51c';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#c4281c';
+      g.font = 'bold 54px sans-serif';
+      g.fillText('LOOPS', 30, 80);
+      for (let i = 0; i < 14; i++) {
+        g.strokeStyle = ['#e94b3c', '#f7d23e', '#7ac14a', '#9a5cc6'][i % 4];
+        g.lineWidth = 9;
+        g.beginPath();
+        g.arc(50 + R() * 160, 150 + R() * 200, 16, 0, 7);
+        g.stroke();
+      }
+    }),
+    roughness: 0.6
+  });
+  MAT.hCerealBit = C(0xe9b04a, { roughness: 0.8 });
+  MAT.hApple = C(0xc22a24, { roughness: 0.35 });
+  MAT.hOrange = C(0xf08a1c, { roughness: 0.6 });
+  MAT.hBanana = C(0xf2d24a, { roughness: 0.6 });
+  MAT.hWicker = M({ map: weave('#c9a46a', '#a5834c', '#e4c48a', 12), roughness: 1 });
+  MAT.hRubber = C(0x2a2826, { roughness: 0.9 });
+  MAT.hSneaker = C(0xe8e8e4, { roughness: 0.7 });
+  MAT.hLaces = C(0xd84a3a, { roughness: 0.8 });
+  MAT.hPaper = M({
+    map: T(256, 256, (g, w, h) => {
+      g.fillStyle = '#f7f5ef';
+      g.fillRect(0, 0, w, h);
+      g.lineWidth = 6;
+      for (let i = 0; i < 6; i++) {
+        g.strokeStyle = ['#e94b3c', '#2a7ad8', '#3aa24a', '#f2c21a'][i % 4];
+        g.beginPath();
+        g.moveTo(R() * w, R() * h);
+        for (let k = 0; k < 6; k++) g.lineTo(R() * w, R() * h);
+        g.stroke();
+      }
+    }),
+    roughness: 0.9
+  });
+  MAT.hTrack = plastic(0xf07818, 0.35);
+  MAT.hFigure = plastic(0x5a7a3a, 0.5);
+  MAT.hSkin = plastic(0xe2b48a, 0.5);
+  MAT.hPlush = M({ map: noisy('#a8754a', ['#8a5a34', '#c49066'], 9000, 1, 3, 0.5), roughness: 1 });
+}
 function parkMats() {
   const R = (() => {
     let s = 2727;
@@ -4775,6 +5157,7 @@ function buildScene() {
   const PARK_ = world.theme === 'park',
     LIFT = PARK_ ? 1.05 : 1; // Clappy Park: 5 % brighter (owner, 2026-11-27: "a little dark")
   const LOFI = world.look === 'lofi'; // Koolaid School Haunt: the 'pnw' place under a lo-fi dusk (owner, 2026-11-29)
+  const HOUSE = world.theme === 'house'; // House of Giants: a sunny afternoon outside, the light comes in through the windows
   const LAB = world.theme === 'lab'; // the Training Room: flat, even, shadowless light from the high windows; nothing else   // Slackvegan City: golden hour down the avenue
   if (VAPOR) vaporBackdrop();
   else if (VICE_) viceBackdrop();
@@ -4786,6 +5169,11 @@ function buildScene() {
     if (LAB) {
       gr.addColorStop(0, '#dfe3e6');
       gr.addColorStop(1, '#c9cdd0');
+    } else if (HOUSE) {
+      gr.addColorStop(0, '#4f86c6');
+      gr.addColorStop(0.5, '#9cc4e6');
+      gr.addColorStop(0.62, '#e4eef2');
+      gr.addColorStop(1, '#7a8a62');
     } else if (NYC_) {
       gr.addColorStop(0, '#4e6a9e');
       gr.addColorStop(0.4, '#9aaabc');
@@ -4827,6 +5215,7 @@ function buildScene() {
     playRoot.add(sky); // drawn first: the backdrops' mountains paint over it
     // lights
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
+    else if (HOUSE) playRoot.add(new THREE.HemisphereLight(0xfff3e4, 0xd2bc9c, 2.1));
     else
       playRoot.add(
         new THREE.HemisphereLight(
@@ -4840,7 +5229,11 @@ function buildScene() {
       LOFI ? 0xc4d6ff : NYC_ ? 0xffb066 : PNW ? 0xffe2bc : 0xffcf98,
       (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
-    if (LOFI)
+    if (HOUSE) {
+      sun.position.set(-38, 40, 62); // a sunny afternoon from the south-west: beams across the floors through the south windows
+      sun.intensity = 3.4;
+      sun.color.set(0xffe0b0);
+    } else if (LOFI)
       sun.position.set(-34, 30, 39); // the moon, low in the south-west over Mt Begbie
     else if (NYC_) sun.position.set(-62, 17, 9);
     else if (PNW) sun.position.set(-26, 17, 30);
@@ -4877,7 +5270,7 @@ function buildScene() {
     const GS = NYC_ || PARK_ || LOFI ? 480 : 240, // Haunt reaches x 117 with Hauntland (2026-11-30)
       gnd = new THREE.Mesh(
         world.groundCuts ? groundWithCuts(GS, world.groundCuts) : new THREE.PlaneGeometry(GS, GS),
-        LAB ? MAT.labFloor : PNW ? MAT.grass : MAT.asphalt
+        LAB ? MAT.labFloor : HOUSE ? MAT.hGrass : PNW ? MAT.grass : MAT.asphalt
       );
     gnd.rotation.x = -Math.PI / 2;
     gnd.receiveShadow = true;
@@ -4912,6 +5305,7 @@ function buildScene() {
   // lamp lights
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
+  if (HOUSE) scene.fog = new THREE.Fog(0xd8d0c2, 140, 420);
   if (PNW) {
     scene.fog = new THREE.Fog(LOFI ? 0x283042 : 0xc6d4de, LOFI ? 35 : 60, LOFI ? 175 : 220);
     pnwBackdrop(LOFI);

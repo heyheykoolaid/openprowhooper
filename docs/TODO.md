@@ -33,6 +33,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    section B, Tyrantt on Orbits / Pole Dance, the Segmented demo in the trick library, the unfound Beginner Matty and Loop to Matty labels.
    Watch the new Jump Rope calls.
 
+3c. **House of Giants** (built 2026-12-13, owner-only, docs/house-of-giants-plan.json): bob flies it and says what is off; then decide
+   whether it opens to every pilot, joins the rotation and gets K.W.A.D. spots.
+
 ## Next
 4b. **RaceGOW from the real layouts** (owner, 2026-11-25): the importer and routes-as-steps are built (all 25 layouts ship;
    test/racegow.js). The click tools (Grid: Pipe / Paint / Lap) and RaceGOW 2 (racing line, guidance, judge, practice, review,
