@@ -876,14 +876,14 @@ function meXHelperPanel() {
     <div class="meFields">${fields}</div>
     <div class="row">${it.t === 'ou' || it.t === 'rd' ? `<button data-mex="flyit" ${F && F.busy ? 'disabled' : ''} title="The bot flies a Powerloop, a Matty Flip and a Split S here, 3 times each, and the game judges them">✈ Fly it</button>` : ''}${it.t === 'gap' ? '<button data-mex="gapcheck">Check the opening</button>' : ''}${!ME.locked && it.t !== 'pole' ? `<button data-mex="hoff" class="ghost">${it.src === 'add' ? 'Delete' : 'Turn off'}</button>` : ''}${changed ? '<button data-mex="hreset" class="ghost">Put back</button>' : ''}</div>${flyH}${gapH}`;
 }
-function meXSections() {
+// the workspace (meshell.js) puts these in its own places: the helpers' switches in the inspector, the checks and the history
+// in the bottom panel's tabs
+function meXHelpersHtml() {
   if (!HV) return '';
   const n = HV.items.length && HV.of === world.objs ? HV.items : [],
     cnt = t =>
-      n.filter(i => (t === 'auto' ? i.src === 'auto' : (t === 'ou' ? i.t === 'ou' || i.t === 'rd' : i.t === t) && i.src !== 'auto')).length,
-    C = HV.checks;
-  const hist = ME.undo.slice(-10).reverse();
-  return `<h4>Trick helpers</h4><div class="row"><button data-mex="helpers" class="${HV.on ? 'on' : ''}" title="H">◈ ${HV.on ? 'Hide' : 'Show'} helpers</button>${!ME.locked ? '<button data-mex="addou" title="A new over/under line where you are looking">＋ Over/under</button><button data-mex="addgap">＋ Gap</button>' : ''}</div>
+      n.filter(i => (t === 'auto' ? i.src === 'auto' : (t === 'ou' ? i.t === 'ou' || i.t === 'rd' : i.t === t) && i.src !== 'auto')).length;
+  return `<div class="row"><button data-mex="helpers" class="${HV.on ? 'on' : ''}" title="H">◈ ${HV.on ? 'Hide' : 'Show'} helpers</button>${!ME.locked ? '<button data-mex="addou" title="A new over/under line where you are looking">＋ Over/under</button><button data-mex="addgap">＋ Gap</button>' : ''}</div>
     ${
       HV.on
         ? `<div class="meHelpKey">${[
@@ -898,10 +898,19 @@ function meXSections() {
             )
             .join('')}</div><p class="note">Yellow: fly below it to go under. Blue: above it to go over. Click a helper to pick it.</p>`
         : ''
-    }
-    <div class="row"><button data-mex="checks" title="Blocked gaps, over/unders with no room, floating and overlapping pieces, in what you changed">✓ Check the map</button>${C ? `<span class="note">${C.length ? C.length + ' to look at' : 'all good'}</span>` : ''}</div>
-    ${C && C.length ? `<div class="meChecks">${C.map((c, i) => `<button data-mexcheck="${i}" class="${c.bad ? 'bad' : ''}">${esc(c.txt)}</button>`).join('')}</div>` : ''}
-    ${hist.length ? `<h4>History</h4><div class="meHist">${hist.map((u, i) => `<button data-mexundo="${i + 1}" title="Go back to before this">↶ ${esc(u.l)} <small>${new Date(u.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></button>`).join('')}</div>` : ''}`;
+    }`;
+}
+function meXChecksHtml() {
+  if (!HV) return '';
+  const C = HV.checks;
+  return `<div class="row"><button data-mex="checks" title="Blocked gaps, over/unders with no room, floating and overlapping pieces, in what you changed">✓ Check the map</button>${C ? `<span class="note">${C.length ? C.length + ' to look at · click one to go to it' : 'All good: nothing to look at in what you changed.'}</span>` : '<span class="note">Looks at what you moved or added: blocked gaps, over/unders with no room under them, floating pieces, pieces run into others.</span>'}</div>
+    ${C && C.length ? `<div class="meList">${C.map((c, i) => `<button data-mexcheck="${i}" class="${c.bad ? 'bad' : 'warnRow'}">${c.bad ? '✗' : '!'} ${esc(c.txt)}</button>`).join('')}</div>` : ''}`;
+}
+function meXHistHtml(max = 40) {
+  const hist = ME.undo.slice(-max).reverse();
+  return hist.length
+    ? `<div class="meList"><button class="sel" disabled>● Now</button>${hist.map((u, i) => `<button data-mexundo="${i + 1}" title="Go back to before this (it can be redone)">↶ ${esc(u.l)} <small>${new Date(u.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></button>`).join('')}</div>`
+    : '<p class="note">Nothing changed yet in this visit. Every change gets a line here; click one to go back to before it.</p>';
 }
 function meXSelTools(ps) {
   if (!HV || ME.locked) return '';
@@ -916,11 +925,6 @@ function meXSelTools(ps) {
       .map(([v, l]) => `<option value="${v}" ${(HV.arrD || 'facing') === v ? 'selected' : ''}>${l}</option>`)
       .join('')}</select></label></div><div class="row"><button data-mex="array">Make copies</button></div></details>`;
 }
-function meXToolbar() {
-  if (!HV) return '';
-  return `<span class="sep"></span><button data-mex="helpers" class="${HV.on ? 'on' : ''}" title="Show the trick helpers (H)">◈ Helpers</button><button data-mex="measure" class="${HV.measure.on ? 'on' : ''}" title="Measure between two points (M)">📏 Measure</button><button data-mex="snap" class="${HV.snap ? 'on' : ''}" title="Set pieces down on what is under them">⤓ Snap</button>${HV.measure.pts.length === 2 ? `<span class="mePlacing">${hvMeasureTxt()}</span>` : HV.measure.on ? '<span class="mePlacing">click two points · Esc stops</span>' : ''}`;
-}
-
 // ---- surface snapping
 function hvHit(e, skip) {
   if (!objRoot) return null;
@@ -1046,7 +1050,10 @@ document.addEventListener(
     }
     if (k === 'hoff' && it) meXHelperOff(it);
     if (k === 'hreset' && it) meXHelperReset(it);
-    if (k === 'checks') meXChecks();
+    if (k === 'checks') {
+      meTab('checks', true);
+      meXChecks();
+    }
     if (k === 'measure') {
       HV.measure.on = !HV.measure.on;
       HV.measure.pts = [];
@@ -1225,7 +1232,7 @@ function meXArrange(k) {
 }
 // tests
 window.__pw = window.__pw || {};
-window.__pw.me = {
+window.__pw.me = Object.assign(window.__pw.me || {}, {
   HV,
   ME: () => ME,
   items: () => (HV.of === world.objs ? HV.items : (hvRebuild(), HV.items)),
@@ -1242,4 +1249,4 @@ window.__pw.me = {
     const h = HV.hgrp.children.find(x => x.userData.h === k);
     return h ? hvScreen(h.position) : null;
   }
-};
+});

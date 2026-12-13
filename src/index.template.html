@@ -368,22 +368,75 @@ details.optExplain > summary { cursor: pointer; color: #cfc6b4; } details.optExp
 @media (prefers-reduced-motion: reduce) { #menuThanks { overflow-x: auto; -webkit-mask-image: none; mask-image: none; } #menuThanks .tkTrack { animation: none; } }
 
 body.meOn #music { display: none !important; }
-#mapEditUI { position: absolute; inset: 0; pointer-events: none; } #mapEditUI > * { pointer-events: auto; }
-#meLib { position: absolute; left: 0; top: 0; bottom: 26px; width: 250px; overflow: auto; } #meSide { position: absolute; right: 0; top: 0; bottom: 26px; width: 300px; overflow: auto; }
-#meLib h4, #meSide h4 { margin: 12px 0 4px; font: 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--acid); } #meLib .meGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-#meLib .meGrid button { padding: 5px 4px; font-size: 11px; min-width: 0; } #meLib .meGrid .meTile { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 3px; } #meLib .meTile img { width: 100%; aspect-ratio: 4 / 3; background: rgba(255,255,255,.06); border-radius: 2px; } #meLib .meTile span { font-size: 10px; line-height: 1.15; overflow-wrap: anywhere; } #meQ { width: 100%; box-sizing: border-box; margin: 4px 0 6px; } #meLib .meGrid button.on, #meBar button.on { background: var(--acid); color: #111; }
-#meBar { position: absolute; left: 262px; right: 312px; bottom: 34px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; background: rgba(14,13,12,.9); border: 2px solid #0b0a09; width: max-content; max-width: calc(100% - 574px); }
-#meExit { position: absolute; left: 262px; top: 10px; z-index: 5; padding: 7px 14px; font: 700 14px var(--mono); background: rgba(14,13,12,.9); color: #fff; border: 2px solid var(--acid); cursor: pointer; } #meExit:hover { background: var(--acid); color: #000; }
-#meLib .meTile { position: relative; } #meLib .meFav { position: absolute; top: 2px; right: 3px; font-style: normal; font-size: 12px; color: #fff5; cursor: pointer; text-shadow: 0 0 2px #000; } #meLib .meFav.on { color: #ffd34d; } #meLib .meFav:hover { color: #fff; }
+/* ---- the Map Editor's workspace (src/meshell.js): top bar, tool rail, viewport, inspector, bottom panel (owner, 2026-12-13) */
+#mapEditUI { --meT: 46px; --meL: 52px; --meR: 330px; --meB: 260px; position: absolute; inset: 0; pointer-events: none; font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #d8dce4; }
+#mapEditUI.bOff { --meB: 34px; } #mapEditUI > * { pointer-events: auto; }
+#mapEditUI button { font: 12px system-ui, sans-serif; background: #1e222b; color: #cfd4de; border: 1px solid #2f3542; border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+#mapEditUI button:hover:not(:disabled) { border-color: #59617a; color: #fff; } #mapEditUI button:disabled { opacity: .4; cursor: default; }
+#mapEditUI button.on { background: #2c3a1a; border-color: var(--acid); color: var(--acid); } #mapEditUI button.primary { background: var(--acid); color: #111; border-color: var(--acid); font-weight: 700; }
+#mapEditUI input[type=number], #mapEditUI input[type=search], #mapEditUI input[type=text], #mapEditUI input:not([type]), #mapEditUI select, #mapEditUI input[type=password] { background: #11141a; border: 1px solid #2c3240; border-radius: 5px; color: #dfe3ea; padding: 4px 6px; font: 12px ui-monospace, monospace; }
+#mapEditUI .note { color: #8a92a3; font-size: 12px; margin: 4px 0; } #mapEditUI .row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin: 5px 0; }
+#mapEditUI .bad { color: #ff7a6b; } #mapEditUI .warn { color: #e7b74d; } #mapEditUI .ok { color: #7ee29c; }
+#meTop { position: absolute; left: 0; right: 0; top: 0; height: var(--meT); background: #181b22; border-bottom: 1px solid #2a2f3a; display: flex; align-items: center; gap: 6px; padding: 0 10px; z-index: 3; }
+#meTop .meLogo { width: 28px; height: 28px; border-radius: 7px; background: var(--acid); color: #111; display: grid; place-items: center; font: 700 11px var(--mono); flex: none; }
+#meTop .meName { display: flex; flex-direction: column; min-width: 0; max-width: 300px; } #meTop .meName b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #meTop .meName b.click { cursor: text; } #meTop .meName small { color: #8a92a3; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#meTop .meState { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; } #meTop .meState i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+#meTop .meState.saved { color: #7ee29c; } #meTop .meState.dirty { color: #e7b74d; } #meTop .meState.locked { color: #8a92a3; } #meTop .meState.draft { color: #46d4f0; }
+#meTop .meMid { margin: 0 auto; display: flex; gap: 4px; align-items: center; } #meTop .sep { width: 1px; align-self: stretch; background: #2f3542; margin: 8px 4px; }
+#meTop .meFly { background: #3ad17a; color: #0c1a12; border-color: #3ad17a; font-weight: 800; letter-spacing: .06em; padding: 6px 16px; }
+#meRail { position: absolute; left: 0; top: var(--meT); bottom: 0; width: var(--meL); background: #181b22; border-right: 1px solid #2a2f3a; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0; z-index: 2; }
+#meRail button { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; font-size: 17px; position: relative; background: transparent; border-color: transparent; border-radius: 8px; }
+#meRail button.on { background: #2c3a1a; border-color: var(--acid); color: var(--acid); } #meRail button small { position: absolute; right: 3px; bottom: 1px; font-size: 9px; color: #6d7586; }
+#meRail hr { width: 30px; border: 0; border-top: 1px solid #2a2f3a; margin: 3px 0; }
+#meVpBar { position: absolute; left: calc(var(--meL) + 10px); top: calc(var(--meT) + 10px); display: flex; gap: 4px; flex-wrap: wrap; max-width: calc(100% - var(--meL) - var(--meR) - 30px); }
+#meVpBar button { background: rgba(24,27,34,.88); } #meVpBar .sep { width: 8px; }
+#meTop .meMenuWrap, .meMenuWrap { position: relative; } .meMenu { position: absolute; top: 34px; left: 0; background: #181b22; border: 1px solid #2f3542; border-radius: 8px; padding: 5px; display: flex; flex-direction: column; gap: 2px; z-index: 6; min-width: 210px; box-shadow: 0 8px 24px #0008; }
+.meMenu button { text-align: left; border: 0 !important; background: transparent !important; } .meMenu button:hover:not(:disabled) { background: #232834 !important; } .meMenu hr { border: 0; border-top: 1px solid #2a2f3a; margin: 3px 0; width: 100%; }
+#meShow { position: relative; } #meShowMenu { position: absolute; top: 30px; left: 0; background: #181b22; border: 1px solid #2f3542; border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; z-index: 5; min-width: 180px; }
+#meShowMenu label { display: flex; gap: 8px; align-items: center; font-size: 12px; white-space: nowrap; }
+#meSnapBar { position: absolute; left: calc(var(--meL) + 10px); bottom: calc(var(--meB) + 10px); display: flex; gap: 6px; align-items: center; background: rgba(24,27,34,.9); border: 1px solid #2f3542; border-radius: 8px; padding: 5px 8px; font-size: 12px; flex-wrap: wrap; max-width: calc(100% - var(--meL) - var(--meR) - 260px); }
+#meSnapBar label { display: flex; gap: 4px; align-items: center; } #meSnapBar select { padding: 2px 4px; } #meSnapBar small { color: #6d7586; }
+#meCoord { pointer-events: none; position: absolute; right: calc(var(--meR) + 10px); bottom: calc(var(--meB) + 10px); background: rgba(24,27,34,.88); border-radius: 6px; padding: 4px 8px; font: 12px ui-monospace, monospace; color: #9aa3b3; white-space: nowrap; }
+#meHint { position: absolute; left: calc(var(--meL) + 10px); right: calc(var(--meR) + 10px); top: calc(var(--meT) + 46px); text-align: center; pointer-events: none; font-size: 12px; color: var(--acid); text-shadow: 0 1px 2px #000; }
+#meHint:empty { display: none; }
+#meBox { position: absolute; border: 1px dashed var(--acid); background: rgba(215,242,58,.08); pointer-events: none; display: none; }
+#meSide { position: absolute; right: 0; top: var(--meT); bottom: 0; width: var(--meR); background: #181b22; border-left: 1px solid #2a2f3a; overflow: auto; z-index: 2; padding-bottom: 40px; box-sizing: border-box; }
+#meSide .meHead { padding: 12px 14px 8px; border-bottom: 1px solid #2a2f3a; } #meSide .meHead h3 { margin: 0; font-size: 15px; font-family: system-ui, sans-serif; } #meSide .meHead small { color: #8a92a3; }
+#meSide details.meGrp { border-bottom: 1px solid #242934; } #meSide details.meGrp > summary { list-style: none; cursor: pointer; padding: 9px 14px; font-weight: 600; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #aeb5c3; display: flex; justify-content: space-between; }
+#meSide details.meGrp > summary::-webkit-details-marker { display: none; } #meSide details.meGrp > summary::after { content: '▸'; color: #6d7586; } #meSide details.meGrp[open] > summary::after { content: '▾'; }
+#meSide .meGb { padding: 0 14px 12px; } #meSide h4 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #aeb5c3; }
+#meSide .meXyz { display: grid; grid-template-columns: 58px 1fr 1fr 1fr; gap: 5px; align-items: center; margin: 4px 0; } #meSide .meXyz > span { color: #8a92a3; font-size: 12px; }
+#meSide .meXyz label { display: flex; align-items: center; background: #11141a; border: 1px solid #2c3240; border-radius: 5px; padding-left: 5px; } #meSide .meXyz label i { font-style: normal; font-weight: 700; font-size: 11px; }
+#meSide .meXyz label input { border: 0; background: transparent; width: 100%; min-width: 0; padding: 4px; } #meSide .meXyz .dis { opacity: .4; font-size: 11px; padding: 4px 6px; }
+#meSide .ax { color: #ff6b6b; } #meSide .ay { color: #5ee08a; } #meSide .az { color: #6aa8ff; }
+#meSide .meKv { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin: 3px 0; } #meSide .meKv span { color: #8a92a3; } #meSide .meKv b { font-weight: 600; }
+#meSide .meFields { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; } #meSide .meFields label { display: flex; flex-direction: column; font-size: 11px; color: #8a92a3; } #meSide .meFields input, #meSide .meFields select { width: 100%; box-sizing: border-box; }
+#meSide .meLocked { border: 1px solid var(--acid); border-radius: 8px; padding: 10px; margin: 8px 0; background: rgba(214,255,60,.06); } #meSide .meLocked p { margin: 0 0 8px; font-size: 13px; line-height: 1.4; } #meSide .meLocked input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; }
+#meSide .meMode button.on { background: var(--acid); color: #111; }
+#meBottom { position: absolute; left: var(--meL); right: var(--meR); bottom: 0; height: var(--meB); background: #15181e; border-top: 1px solid #2a2f3a; display: flex; flex-direction: column; z-index: 2; }
+#meTabs { display: flex; gap: 2px; padding: 0 8px; align-items: flex-end; border-bottom: 1px solid #2a2f3a; height: 34px; flex: none; }
+#meTabs button { border: 0; border-radius: 6px 6px 0 0; background: transparent; color: #8a92a3; padding: 8px 14px; } #meTabs button.on { background: #1e222b; color: #e5e9f0; box-shadow: inset 0 2px 0 var(--acid); }
+#meTabs button b { background: #e7b74d; color: #1a1305; border-radius: 8px; padding: 0 5px; font-size: 11px; margin-left: 4px; } #meTabs .grow { flex: 1; } #meTabs .meFold { border: 0; background: transparent; padding: 6px 10px; }
+#meBottom .mePane { flex: 1; min-height: 0; overflow: auto; } #mapEditUI.bOff .mePane { display: none; }
+#meLib { display: grid; grid-template-columns: 190px 1fr; height: 100%; } #meLib .meCats { border-right: 1px solid #2a2f3a; padding: 8px; overflow: auto; }
+#meLib .meCats input { width: 100%; box-sizing: border-box; margin-bottom: 6px; } #meLib .meCats button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
+#meLib .meCats button.on { background: #22304a; color: #9cc2ff; } #meLib .meCats button small { color: #6d7586; float: right; }
+#meLibList { overflow: auto; padding: 8px 10px; } #meLibList h4 { margin: 8px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #8a92a3; }
+#meLibList .meGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+#meLibList .meTile { display: flex; flex-direction: column; gap: 4px; padding: 4px; position: relative; text-align: center; white-space: normal; border-radius: 7px; }
+#meLibList .meTile img { width: 100%; aspect-ratio: 4 / 3; background: #252b36; border-radius: 5px; } #meLibList .meTile span { font-size: 11px; line-height: 1.15; overflow-wrap: anywhere; }
+#meLibList .meTile.on { border-color: var(--acid); } #meLibList .meFav { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 13px; color: #fff5; cursor: pointer; text-shadow: 0 0 2px #000; } #meLibList .meFav.on { color: #ffd34d; } #meLibList .meFav:hover { color: #fff; }
+#meLibTop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; } #meLibTop label { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #aeb5c3; }
+.mePaneIn { padding: 8px 12px; } .meList { display: flex; flex-direction: column; gap: 2px; } .meList button { text-align: left; border: 0; background: transparent; padding: 4px 8px; display: flex; gap: 8px; align-items: center; }
+.meList button:hover { background: #1e222b; } .meList button.sel { background: #3a2e17; color: #ffcf80; } .meList button small { margin-left: auto; color: #6d7586; } .meList h5 { margin: 8px 0 2px; font-size: 11px; color: #8a92a3; text-transform: uppercase; letter-spacing: .06em; }
+.meList button.bad { color: #ff8a7a; } .meList button.warnRow { color: #e7b74d; }
 .meHelpKey { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; } .meHelpKey label { display: flex; align-items: center; gap: 6px; font-size: 12px; } .meHelpKey i { display: inline-block; width: 14px; height: 3px; }
-.meChecks, .meHist { display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow: auto; margin: 4px 0; } .meChecks button, .meHist button { text-align: left; font-size: 11px; padding: 4px 6px; } .meChecks button.bad { border-color: #ff6b6b; } .meHist small { opacity: .6; margin-left: 4px; }
 .meFly { margin: 6px 0; font-size: 12px; display: flex; flex-direction: column; gap: 3px; } .meFly .ok { color: #8df59a; } .meFly .some { color: #ffd34d; } .meFly .bad { color: #ff8a8a; } .meFly small { color: #ccc; }
-.meArray summary { cursor: pointer; font-size: 12px; margin: 6px 0 2px; } #meSide button[data-mex].on, #meBar button[data-mex].on { background: var(--acid); color: #111; }
-#meBar button { padding: 5px 10px; font-size: 12px; } #meBar .sep { width: 14px; } #meBar .mePlacing { margin-left: 12px; font: 12px var(--mono); color: var(--acid); }
-#meSide .meFields { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; } #meSide .meFields label { display: flex; flex-direction: column; font: 11px var(--mono); } #meSide .meFields input { width: 100%; box-sizing: border-box; }
-#meSide .meLocked { border: 1px solid var(--acid); padding: 10px; margin: 8px 0 12px; background: rgba(214,255,60,.06); } #meSide .meLocked p { margin: 0 0 8px; font-size: 13px; line-height: 1.4; } #meSide .meLocked input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; }
-#meSide .meEnd { margin-top: 16px; } #meSide .meMode button.on { background: var(--acid); color: #111; } #meSide .bad { color: #ff7a5c; }
-#meHint { position: absolute; left: 250px; right: 300px; bottom: 0; height: 24px; padding: 4px 10px; font: 11px var(--mono); color: #cfc6b4; background: rgba(14,13,12,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meArray summary { cursor: pointer; font-size: 12px; margin: 6px 0 2px; }
+#meKeys { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 10; } #meKeys > div { background: #181b22; border: 1px solid #2f3542; border-radius: 12px; padding: 18px 22px; width: min(760px, 92vw); max-height: 86vh; overflow: auto; }
+#meKeys h3 { margin: 0 0 8px; font-family: system-ui, sans-serif; } #meKeys .kc { columns: 2; column-gap: 28px; } #meKeys .kc div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; break-inside: avoid; font-size: 12px; border-bottom: 1px solid #22262f; }
+#meKeys kbd { background: #11141a; border: 1px solid #2f3542; border-radius: 4px; padding: 1px 6px; font: 11px ui-monospace, monospace; color: #e5e9f0; white-space: nowrap; }
+@media (max-width: 1150px) { #mapEditUI { --meR: 270px; } #meTop .meHideS { display: none; } }
 #recapUI { position: absolute; inset: 0; pointer-events: none; } #recapUI > * { pointer-events: auto; }
 #recapSide { position: absolute; right: 0; top: 0; bottom: 0; width: 350px; overflow: auto; background: #12141aee; padding: 10px 12px; color: #eee; font-size: 13px; }
 #recapUI.quick #recapBar, #recapUI.quick #recapSticks { display: none; } #pause [data-act=quick] small { display: block; font-size: 11px; opacity: .75; } #recapUI.quick #recapSide { padding-bottom: 14px !important; top: auto; bottom: 22px; right: auto; left: 50%; transform: translateX(-50%); width: min(560px, 94vw); padding: 14px 18px; border: 2px solid var(--cyan); }
@@ -913,7 +966,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 
 <button id="fbTab" title="Send feedback about anything in the game">Feedback</button>
 <div id="fbModal" class="hide"></div><div id="pilotModal" class="hide"></div><div id="procModal" class="hide"></div><div id="fbToast"></div>
-<div id="mapEditUI" class="hide"><button id="meExit" data-me="done" title="Leave the Map Editor (Esc)">✕ Exit</button><div id="meBar"></div><div id="meLib" class="rvSide"></div><div id="meSide" class="rvSide"></div><div id="meHint"></div></div>
+<div id="mapEditUI" class="hide"><div id="meTop"></div><div id="meRail"></div><div id="meVpBar"></div><div id="meSnapBar"></div><div id="meCoord"></div><div id="meHint"></div><div id="meBox"></div><div id="meSide"></div><div id="meBottom"><div id="meTabs"></div><div class="mePane" id="mePaneAssets"><div id="meLib"></div></div><div class="mePane" id="mePaneOther"></div></div></div>
 <div id="fvBar" class="hide"></div>
 <div id="recapUI" class="hide"><div id="hubNav" class="hide"></div><div id="recapSide" class="rvSide"></div><div id="recapNow"></div><canvas id="recapSticks" width="260" height="120"></canvas><div id="recapBar"></div></div>
 <div id="warmBox" class="hide"></div>

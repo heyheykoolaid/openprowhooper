@@ -2656,3 +2656,19 @@ the flick speed read a slow 1.1 s pitch over as one (test/phase2.js caught it).
 
 ## 2026-12-13: Yaw Spin loosened to 265-455 deg
 Last item of the high-camera ranking. Probing the missed high-camera Yaw Spins showed the heading turn (from the nose's level direction) agrees with the gyro's yaw: wonkyfpv flies short spins (287-290 deg) and one long one (442), not a picture problem. Loosening `Y*360` to `Y*~360`: low 155 -> 155, mid 321 -> 321, high 368 -> 371 confirmed found; rejected calls still made unchanged in every band; ~80 new unlabelled Yaw Spin calls over whole flights. Offered with a recommendation to leave it; bob chose "Loosen it and push".
+
+## 2026-12-13: The Map Editor upgrade: plan, and phase 1 (the workspace)
+bob sent a long brief for a professional, approachable level editor (layout, assets, snapping, building blocks, hierarchy, materials,
+lighting, map settings, fly-and-return, recognition-aware diagnostics, validation, save / revert / recovery, import / export, tests) and
+said to leave out the flight-path overlay and its timeline ("kinda weird"). The plan (https://claude.ai/artifact/FMWk7V8GbMGfnVuiRTda7h)
+splits it into four phases: 1 the workspace, 2 building blocks (sizes, tilt, materials, tags, two-point tools, hierarchy folders, map
+settings, lighting), 3 fly / return keeping state, diagnostics, collision view, 4 the checks panel, import report, a tour, tests. Nothing
+in any phase changes physics, controls, collisions, trick detection or scoring; the layer stays `pro-whooper-mapedit/1` with optional new
+fields (the relay's cleanLayer has to learn them in phase 2). **bob decided: the editor stays the owner's until phase 4 is done, then
+opens to every pilot.** Still open: an "Empty Lot" base map, and whether workspace or building blocks comes first (went workspace first).
+**Phase 1 built** (src/meshell.js): top bar (name, saved state, undo / redo, Save, File menu, FLY, Exit), tool rail, inspector with
+collapsible groups (a piece's transform, what the detector reads on it, the piece; several pieces edited at once; the map when nothing is
+picked), bottom tabs (Assets with categories, Pieces, Checks, History), view bar (perspective / orthographic, top / front / side, frame,
+what to show), snapping bar (grid, turn and scale steps, surface; Ctrl turns snapping off while dragging), box select, the 3D view centred
+between the panels, Save marks a point that File → Revert goes back to (autosave still keeps every change between saves), Save as. Only
+the screen changed: every edit still goes through the same layer code.

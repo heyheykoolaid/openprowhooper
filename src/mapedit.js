@@ -22,7 +22,9 @@ const ME = {
   testing: false,
   ref: null
 };
-const meCam = new THREE.PerspectiveCamera(55, 1, 0.05, 900);
+const meCamP = new THREE.PerspectiveCamera(55, 1, 0.05, 900),
+  meCamO = new THREE.OrthographicCamera(-1, 1, 1, -1, -900, 1800);
+let meCam = meCamP; // the camera in use (meCamera); other files read it when they run
 const ME_ASSETS = {
   Trees: ['Cedar', 'Big Cedar', 'Young Cedar', 'Hemlock', 'Birch', 'Split Birch', 'Maple', 'Sakura Tree'],
   Ground: ['Shrub', 'Bracken', 'Stump', 'Mossy Log', 'Boulder'],
@@ -576,9 +578,9 @@ function openMapEditor() {
   ME.cam.dist = Math.min(110, Math.max(45, (B.x[1] - B.x[0]) * 0.55));
   ME.cam.pitch = 1.05;
   /* start on a high overview */ meRebuild(false);
+  meShellOpen(); // the saved point for Revert, and what autosave kept since (meshell.js)
   meLibrary();
   mePanels();
-  meHint();
 }
 function closeMapEditor(to) {
   ME.drag = null;
@@ -592,6 +594,7 @@ function closeMapEditor(to) {
     ME.locked = !MY_MAP;
   }
   meRebuild(true);
+  meShellClose();
   $('#mapEditUI').classList.add('hide');
   document.body.classList.remove('bbr', 'meOn');
   if (ME.box) {
@@ -610,51 +613,6 @@ function closeMapEditor(to) {
   }
 }
 // ---- the screen
-function meLibrary() {
-  // the hand-made assets, then every map's pieces (S.assetCatalog), filtered by the search box
-  $('#meLib').innerHTML =
-    `<h3>ASSETS</h3><input id="meQ" type="search" placeholder="search ${S.ASSETS.length} assets…" value="${esc(ME.q || '')}" autocomplete="off">
-    <label class="chk" title="Each one placed gets a random turn and a size from 85 to 115% (trees look planted, not stamped)"><input type="checkbox" id="meVary" ${ME.vary ? 'checked' : ''}> vary turn &amp; size</label>
-    <div class="row"><button data-me="importmodel" title="A .glb, .gltf, .obj or .stl file: placed like any asset, solid, saved with your map">⬆ Import model…</button></div>
-    <div id="meLibList"></div><p class="note">Click an asset, then click the ground to place it. Hold Shift to keep placing. Esc stops.</p>`;
-  meLibList();
-}
-function meLibList() {
-  const q = (ME.q || '').trim().toLowerCase(),
-    cat = S.assetCatalog(),
-    groups = [
-      ...meImportGroup(),
-      ...(typeof meXLibGroups === 'function' ? meXLibGroups() : []),
-      ...Object.entries(ME_ASSETS),
-      ...Object.entries(cat).map(([m, l]) => ['From ' + (S.MAPS[m] ? S.MAPS[m].title : m), l])
-    ],
-    favs = store.get('meFav', []);
-  const html = groups
-    .map(([g, list]) => {
-      const L = list.filter(a => !q || a.toLowerCase().includes(q) || g.toLowerCase().includes(q));
-      return L.length
-        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button draggable="true" data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(meAssetLabel(a))}: drag it onto the view, or click it and then click where it goes">${/^model:/.test(a) ? '<img alt="" class="meModelTile">' : `<img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}>`}<span>${esc(meAssetLabel(a))}</span><i class="meFav ${favs.includes(a) ? 'on' : ''}" data-mefav="${esc(a)}" title="Favourite">★</i></button>`).join('')}</div>`
-        : '';
-    })
-    .join('');
-  const el = $('#meLibList');
-  if (!el) return;
-  el.innerHTML = html || '<p class="note">Nothing matches.</p>';
-  if (!THUMB.io)
-    THUMB.io = new IntersectionObserver(
-      es => {
-        for (const x of es)
-          if (x.isIntersecting) {
-            const n = x.target.dataset.thumb;
-            THUMB.io.unobserve(x.target);
-            if (!THUMB.cache.has(n)) THUMB.queue.push(x.target);
-          }
-        if (THUMB.queue.length) meThumbPump();
-      },
-      { root: $('#meLib'), rootMargin: '200px' }
-    );
-  for (const im of el.querySelectorAll('img[data-thumb]')) if (!im.getAttribute('src')) THUMB.io.observe(im);
-}
 // ---- asset thumbnails: each asset built on its own (S.assetObjs), drawn once by a small second renderer, kept as an image
 const THUMB = { r: null, scene: null, cam: null, cache: new Map(), queue: [], busy: false, io: null };
 function meThumb(name) {
@@ -719,96 +677,6 @@ function meThumbPump() {
   };
   requestAnimationFrame(step);
 }
-function mePanels() {
-  const el = $('#meSide'),
-    ps = [...ME.sel].map(mePiece).filter(Boolean),
-    E = ME.E,
-    nMoved = Object.keys(E.moved).length;
-  let selH = '<p class="note">Click a piece to pick it (Shift-click for more). Drag to move; Alt-drag to raise.</p>';
-  if (ps.length === 1) {
-    const p = ps[0],
-      pv = mePivot(p),
-      xf = meXf(p),
-      f = (k, v, st) => `<label>${k}<input type="number" step="${st}" data-mefield="${k}" value="${(+v).toFixed(st < 1 ? 2 : 0)}"></label>`;
-    selH = `<h4>${esc(p.name)}${p.addIdx != null ? ' <small>(added)</small>' : E.moved[p.key] ? ' <small>(moved)</small>' : ''}</h4><div class="meFields">${f('x', pv.x, 0.1)}${f('z', pv.z, 0.1)}${f('height', pv.y, 0.1)}${f('turn °', xf.ry, 1)}${f('scale', xf.s, 0.05)}</div>
-      <div class="row"><button data-me="dup" title="D">Duplicate</button><button data-me="del" title="Delete">Remove</button>${p.addIdx == null && E.moved[p.key] ? '<button data-me="reset1">Put back</button>' : ''}</div>`;
-  } else if (ps.length > 1) selH = `<h4>${ps.length} pieces picked</h4><div class="row"><button data-me="del">Remove all</button></div>`;
-  if (ps.length) selH += meXSelTools(ps); // align, space evenly, array
-  if (HV && HV.sel) selH = meXHelperPanel();
-  const R = ME.ref;
-  const own = ghMenus(),
-    pub = mePublished();
-  const modeH = own
-    ? `<div class="row meMode"><button data-me="mode-own" class="${ME.official ? '' : 'on'}">Your maps</button><button data-me="mode-off" class="${ME.official ? 'on' : ''}">Official map</button></div>
-    ${
-      ME.official
-        ? `<p class="note"><b>Editing the official ${esc(world.title || MAP_ID)}</b>: what every pilot flies. Your changes are a draft until you publish.${pub && pub.at ? ` Last published ${esc(new Date(pub.at).toLocaleString())}.` : ' Not published yet.'}</p>
-      ${
-        lbBase() && store.get('ownerKey', '')
-          ? `<p class="note">Owner key: saved in this browser ✓ (publishes through the drop-off)</p><div class="row"><input id="meOwnerKey" type="password" autocomplete="off" placeholder="new owner key (replaces it)"><button data-me="savekey">Save key</button><button data-me="forgetkey" class="ghost">Forget key</button></div>`
-          : gh.token && !lbBase()
-            ? `<p class="note">GitHub token: saved in this browser ✓ (publishes to ${GAME_REPO})</p>`
-            : `<div class="meLocked"><p><b>Owner key needed to publish.</b> The passphrase you set as <code>OWNER_KEY</code> on the drop-off in Cloudflare. It is kept only in this browser.</p><input id="meOwnerKey" type="password" autocomplete="off" placeholder="owner key"><div class="row"><button data-me="savekey">Save key</button></div>
-          ${gh.token ? '<p class="note">(A GitHub token is saved too: it is used only if there is no owner key.)</p>' : ''}</div>`
-      }
-      <div class="row"><button data-me="publish" class="primary">Publish for everyone</button><button data-me="discard" class="ghost">Discard draft</button></div>${ME.pubMsg ? `<p class="note">${esc(ME.pubMsg)}</p>` : ''}`
-        : ''
-    }`
-    : '';
-  const baseT = esc(world.baseTitle || MAP_ID),
-    mine = MY_MAPS.filter(m => m.base === MAP_ID && m !== MY_MAP);
-  const ownH = ME.official
-    ? ''
-    : ME.locked
-      ? `<div class="meLocked"><p>${COMM_MAP ? `<b>${esc(COMM_MAP.name)}</b> is ${esc(COMM_MAP.by)}'s map, built on ${baseT}. It can't be changed here, but you can make your own map from it (it starts as a copy).` : `<b>${baseT} is an official map.</b> Players can't change it. Make your own map from it: it is listed with ${baseT} in Maps, and the original stays as it is.`}</p>
-      <label>Name <input id="meNewName" maxlength="40" value="${esc(COMM_MAP ? COMM_MAP.name : world.baseTitle || MAP_ID)} remix"></label><div class="row"><button data-me="newmap" class="primary">Make my own map</button><button data-me="pastecode">Paste a map code</button></div>
-      ${mine.length ? `<p class="note">Your maps from ${baseT}: ${mine.map(m => `<b>${esc(m.name)}</b>`).join(', ')}. Pick one in Maps (main menu) to fly or edit it.</p>` : ''}</div>`
-      : `<p class="note"><b>${esc(MY_MAP.name)}</b> · your map, based on ${baseT}. Saved as you go, in this browser.</p><div class="row"><button data-me="sharemap" class="primary" title="List it with ${baseT} in Maps for every pilot, with your pilot name">${MY_MAP.shared ? 'Share the update' : 'Share with the community'}</button><button data-me="renamemap">Rename</button></div>${MY_MAP.shared ? `<p class="note">Shared ${esc(new Date(MY_MAP.shared).toLocaleString())}. Changes since then stay yours until you share the update.</p>` : ''}`;
-  el.innerHTML = `<h3>MAP EDITOR <small>${esc(world.title || MAP_ID)}</small></h3>${modeH}${ownH}${ME.locked ? '' : selH}
-    ${meXSections()}
-    <h4>Layout</h4><p class="note">${nMoved} moved · ${E.removed.length} removed · ${E.added.length} added${world.edits && world.edits.lost ? ` · <span class="bad">${world.edits.lost} no longer match the map</span>` : ''}. ${ME.official ? 'A draft, kept in this browser until you publish.' : ME.locked ? 'The official layout.' : 'Saved as you go, in this browser.'}</p>
-    <div class="row"><button data-me="copycode" title="The whole layout as one line of text to paste anywhere">Copy map code</button><button data-me="pastecode" title="Load a layout someone shared as a map code">Paste map code</button></div>
-    <div class="row"><button data-me="export">Export</button><button data-me="import">Import…</button><button data-me="resetall" class="ghost">Reset map</button></div>
-    <h4>Reference image</h4><p class="note">Lay a photo or satellite view on the ground and place trees over it. It stays on this computer and goes away when you leave.</p>
-    <div class="row"><button data-me="refload">${R ? 'Change image…' : 'Load image…'}</button>${R ? `<label class="chk"><input type="checkbox" id="meRefOn" ${R.mesh.visible ? 'checked' : ''}> show</label>` : ''}</div>
-    ${
-      R
-        ? `<div class="meFields">${[
-            ['width m', R.w, 1],
-            ['x', R.x, 0.5],
-            ['z', R.z, 0.5],
-            ['turn °', R.r, 1],
-            ['opacity', R.o, 0.05]
-          ]
-            .map(([k, v, st]) => `<label>${k}<input type="number" step="${st}" data-meref="${k}" value="${v}"></label>`)
-            .join('')}</div>`
-        : ''
-    }
-    <div class="row meEnd"><button data-me="fly" class="primary" title="Fly your layout (the pause menu brings you back)">Test fly</button><button data-me="done">Done</button></div>
-    <input type="file" id="meFile" accept=".json,application/json" class="hide"><input type="file" id="meRefFile" accept="image/*" class="hide">`;
-  meToolbar();
-}
-function meToolbar() {
-  $('#meBar').innerHTML =
-    [
-      ['move', 'Move (G)'],
-      ['rotate', 'Turn (R)'],
-      ['scale', 'Scale (S)']
-    ]
-      .map(([t, l]) => `<button data-metool="${t}" class="${ME.tool === t && !ME.place ? 'on' : ''}">${l}</button>`)
-      .join('') +
-    `<span class="sep"></span><button data-me="undo" ${ME.undo.length ? '' : 'disabled'} title="Ctrl+Z">↶ Undo</button><button data-me="redo" ${ME.redo.length ? '' : 'disabled'} title="Ctrl+Y">↷ Redo</button>` +
-    `<span class="sep"></span><button data-me="copy" title="Ctrl+C">Copy</button><button data-me="paste" title="Ctrl+V: at the mouse">Paste</button><button data-me="dup" title="D or Ctrl+D">Duplicate</button><button data-me="group" title="Ctrl+G">Group</button><button data-me="ungroup" title="Ctrl+Shift+G">Ungroup</button><button data-me="del" title="Delete">Delete</button>` +
-    `<span class="sep"></span><button data-me="top" title="T">Top view</button>` +
-    meXToolbar() +
-    (ME.place
-      ? `<span class="mePlacing">placing <b>${esc(ME.place)}</b> · click where it goes (Shift: place more) · Esc stops</span>`
-      : '');
-}
-function meHint() {
-  $('#meHint').textContent =
-    'Drag the handles: arrows move, ring turns, cube scales (Shift snaps) · Shift/Ctrl-click: pick more · Alt-click: one piece of a group · Ctrl+C / V copy, paste · D duplicate · Ctrl+G group · Del · Right-drag orbit · Middle-drag pan · Wheel zoom · WASD · F focus · Ctrl+Z / Y';
-}
 function meSelBox() {
   if (ME.box) {
     scene.remove(ME.box);
@@ -827,17 +695,31 @@ function meSelBox() {
   });
   if (bb.isEmpty()) return;
   ME.box = new THREE.Box3Helper(bb, 0xffd34d);
+  ME.box.visible = !MS.noSelBox;
   ME.box.renderOrder = 30;
   ME.box.material.depthTest = false;
   scene.add(ME.box);
 }
 // ---- camera and picking
 function meCamera() {
+  // perspective or orthographic (meshell.js MS.ortho), centred on the free part of the screen between the panels
   const c = ME.cam,
-    cp = Math.cos(c.pitch);
+    cp = Math.cos(c.pitch),
+    W = innerWidth,
+    H = innerHeight,
+    R = meViewRect();
+  meCam = MS.ortho ? meCamO : meCamP;
   meCam.position.set(c.t.x + Math.sin(c.yaw) * cp * c.dist, c.t.y + Math.sin(c.pitch) * c.dist, c.t.z + Math.cos(c.yaw) * cp * c.dist);
   meCam.lookAt(c.t);
-  meCam.aspect = innerWidth / innerHeight;
+  if (meCam.isPerspectiveCamera) meCam.aspect = W / H;
+  else {
+    const hh = c.dist * Math.tan((27.5 * Math.PI) / 180);
+    meCam.top = hh;
+    meCam.bottom = -hh;
+    meCam.left = (-hh * W) / H;
+    meCam.right = (hh * W) / H;
+  }
+  meCam.setViewOffset(W, H, -(R.l - R.r) / 2, -(R.t - R.b) / 2, W, H);
   meCam.updateProjectionMatrix();
   return meCam;
 }
@@ -885,6 +767,7 @@ function mapEditFrame(dt) {
   const cam = meCamera();
   meGizUpdate(cam);
   meXTick(dt, cam); // helper overlay, measure line
+  meShellTick(); // the grid, the coordinates (meshell.js)
   droneMesh.visible = false;
   renderer.render(scene, cam);
   droneMesh.visible = true;
@@ -1014,6 +897,11 @@ function meStartDrag(e, kind) {
 function mePlaceAt(e, asset, keep) {
   const f = meXPlaceAt(e) || meFloor(e);
   if (!f) return false;
+  const gs = meSnapStep(e);
+  if (gs) {
+    f.x = Math.round(f.x / gs) * gs;
+    f.z = Math.round(f.z / gs) * gs;
+  }
   mePush('Place ' + asset);
   const v = ME.vary;
   ME.E.added.push({
@@ -1103,11 +991,8 @@ canvas.addEventListener('mousedown', e => {
   const p = mePick(e),
     multi = e.shiftKey || e.ctrlKey || e.metaKey;
   if (!p) {
-    if (!multi) {
-      ME.sel.clear();
-      meSelBox();
-      mePanels();
-    }
+    // empty ground: drag a box to pick everything whose middle is inside it; a plain click lets go of the selection
+    ME.drag = { kind: 'box', x: e.clientX, y: e.clientY, add: multi, moved: false };
     return;
   }
   const ids = e.altKey ? [meId(p)] : meGroupOf(meId(p)); /* a click picks the whole group (Alt: just this piece) */
@@ -1134,7 +1019,13 @@ addEventListener('mousemove', e => {
   const D = ME.drag,
     dx = e.clientX - D.x,
     dy = e.clientY - D.y;
+  if (D.kind === 'box') {
+    if (Math.abs(dx) + Math.abs(dy) > 4) D.moved = true;
+    meBoxDraw(D, e);
+    return;
+  }
   if (D.kind === 'orbit') {
+    meOrbitStart();
     ME.cam.yaw -= dx * 0.008;
     ME.cam.pitch = Math.max(0.08, Math.min(1.56, ME.cam.pitch + dy * 0.006));
     D.x = e.clientX;
@@ -1158,7 +1049,12 @@ addEventListener('mousemove', e => {
     if (g.mode === 'move') {
       const L2 = D.sdir.lengthSq() || 1;
       let m = Math.sqrt(L2) < 30 ? (g.dir.y ? -dy : dx) * ME.cam.dist * 0.0015 : (dx * D.sdir.x + dy * D.sdir.y) / L2;
-      /* an arrow seen end-on: a steady drag speed */ m = e.shiftKey ? Math.round(m * 2) / 2 : +m.toFixed(2);
+      /* an arrow seen end-on: a steady drag speed */ m = +m.toFixed(3);
+      const st = meSnapStep(e);
+      if (st) {
+        const p0 = D.items[0].pv[g.axis];
+        m = +(Math.round((p0 + m) / st) * st - p0).toFixed(3);
+      }
       D.d.set(g.dir.x * m, Math.max(-D.y0, g.dir.y * m), g.dir.z * m);
     }
     if (g.mode === 'rotate') {
@@ -1166,10 +1062,9 @@ addEventListener('mousemove', e => {
       while (a > 180) a -= 360;
       while (a < -180) a += 360;
       a = D.toward >= 0 ? -a : a;
-      if (e.shiftKey) a = Math.round(a / 15) * 15;
-      D.dr = Math.round(a);
+      D.dr = meSnapTurn(D, a, e);
     }
-    if (g.mode === 'scale') D.ds = +Math.max(0.2, Math.min(5, Math.exp(-dy * 0.006))).toFixed(3);
+    if (g.mode === 'scale') D.ds = meSnapScale(D, Math.max(0.2, Math.min(5, Math.exp(-dy * 0.006))), e);
     mePreview(D.d, D.dr, D.ds);
     return;
   }
@@ -1177,22 +1072,28 @@ addEventListener('mousemove', e => {
     if (D.alt) D.d.set(0, Math.max(-D.y0, +(-dy * ME.cam.dist * 0.0015).toFixed(2)), 0);
     else {
       const f = meFloor(e, D.y0);
-      if (f && D.f0) D.d.set(+(f.x - D.f0.x).toFixed(2), 0, +(f.z - D.f0.z).toFixed(2));
+      if (f && D.f0) {
+        D.d.set(+(f.x - D.f0.x).toFixed(3), 0, +(f.z - D.f0.z).toFixed(3));
+        const st = meSnapStep(e),
+          p0 = D.items[0].pv;
+        if (st)
+          D.d.set(+(Math.round((p0.x + D.d.x) / st) * st - p0.x).toFixed(3), 0, +(Math.round((p0.z + D.d.z) / st) * st - p0.z).toFixed(3));
+      }
       if (f && D.f0) D.d.y = meXSnapDY(D); // surface snap: set down on whatever is under it
     }
   }
-  if (D.kind === 'rotate') {
-    let a = dx * 0.5;
-    if (e.shiftKey) a = Math.round(a / 15) * 15;
-    D.dr = Math.round(a);
-  }
-  if (D.kind === 'scale') D.ds = +Math.max(0.2, Math.min(5, Math.exp(-dy * 0.006))).toFixed(3);
+  if (D.kind === 'rotate') D.dr = meSnapTurn(D, dx * 0.5, e);
+  if (D.kind === 'scale') D.ds = meSnapScale(D, Math.max(0.2, Math.min(5, Math.exp(-dy * 0.006))), e);
   mePreview(D.d, D.dr, D.ds);
 });
-addEventListener('mouseup', () => {
+addEventListener('mouseup', e => {
   if (mode !== 'mapedit' || !ME.drag) return;
   const D = ME.drag;
   ME.drag = null;
+  if (D.kind === 'box') {
+    meBoxEnd(D, e);
+    return;
+  }
   if (D.items && D.moved) {
     mePush((D.giz ? D.giz.mode : D.kind) === 'rotate' ? 'Turn' : (D.giz ? D.giz.mode : D.kind) === 'scale' ? 'Scale' : 'Move');
     for (const it of D.items) meApply(it.p, D.d, D.dr, D.ds);
@@ -1419,8 +1320,8 @@ addEventListener('keydown', e => {
     meToolbar();
   }
   if (e.code === 'KeyD' && ME.sel.size && !ctrl) meDuplicate();
-  if (e.code === 'KeyF') meFocus();
-  if (e.code === 'KeyT') ME.cam.pitch = 1.55;
+  if (e.code === 'KeyF') meFrameSel();
+  if (e.code === 'KeyT') meView('top');
   if (e.code === 'KeyQ') meNudge(15, 1);
   if (e.code === 'KeyE') meNudge(-15, 1);
   if (e.code === 'BracketLeft') meNudge(0, 1 / 1.1);
@@ -1536,7 +1437,7 @@ document.addEventListener('click', e => {
   if (k === 'ungroup') meUngroup();
   if (k === 'undo') meUndo();
   if (k === 'redo') meRedo();
-  if (k === 'top') ME.cam.pitch = 1.55;
+  if (k === 'top') meView('top');
   if (k === 'del') meDelete();
   if (k === 'dup') meDuplicate();
   if (k === 'reset1') {
