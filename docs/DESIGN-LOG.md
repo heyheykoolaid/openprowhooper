@@ -2679,3 +2679,10 @@ subject only "FPV; drone music…"; files list name / size / length; ID3 has tit
 2,446 by 8BiT_, 200 hours, 17.8 GB. Options put to bob: a one-time scan shipped as a table (picked), measuring in each player as songs
 play, or genre words only. BPM measured from a 40 s middle slice per song (~2.5 GB in all) in bob's linked browser; genre from title
 words (about a quarter name a style). Open: a style list from 8BiT_ would tag the rest; half / double tempo reads are not corrected.
+
+## 2026-12-13: KISS rates
+bob: "can we add KISS rates to the game?" Added as a third rates type beside ACTUAL and BETAFLIGHT, by Betaflight's own `applyKissRates`
+(src/main/fc/rc.c): RC Rate, Rate and RC Curve, kept in the same three numbers Betaflight stores for its own rates (`rcRate`,
+`superRate`, `rcExpo`; the CLI's `rc_rate`, `srate`, `expo`), so a `diff all` with `rates_type = KISS` and a Blackbox log with
+rates_type 2 (read as Betaflight rates before) now come in as KISS. ACTUAL and BETAFLIGHT give exactly what they did (test/rates.js);
+the default stays ACTUAL. Trick detection reads the gyro, never the rates, so nothing there changes. Open: nothing.

@@ -383,7 +383,7 @@ function garRateRead(hasStick) {
 function garCli() {
   const A = tune.ratesType === 'ACTUAL',
     cl = (v, hi) => Math.max(0, Math.min(hi, Math.round(v)));
-  const L = ['# rates from Open Pro Whooper', `set rates_type = ${A ? 'ACTUAL' : 'BETAFLIGHT'}`];
+  const L = ['# rates from Open Pro Whooper', `set rates_type = ${A ? 'ACTUAL' : tune.ratesType === 'KISS' ? 'KISS' : 'BETAFLIGHT'}`];
   for (const ax of AX3) {
     const r = tune.rates[ax];
     L.push(`set ${ax}_rc_rate = ${A ? cl(r.center / 10, 255) : cl(r.rcRate * 100, 255)}`);
@@ -472,6 +472,7 @@ function garTick() {
 function garRatesHtml() {
   const R = tune.rates,
     isA = tune.ratesType === 'ACTUAL',
+    isK = tune.ratesType === 'KISS',
     profs = rateProfiles(),
     cur = tune.rateProfile || '';
   const rateRow = ax =>
@@ -494,11 +495,13 @@ function garRatesHtml() {
       'The numbers',
       isA
         ? 'Centre: how fast it turns for small stick moves. Max: at full stick. Expo: how much of the stick stays soft round the middle'
-        : 'Betaflight’s own three: RC rate, Super rate and Expo',
-      `<table class="tt gRateT"><tr><th></th>${isA ? '<th>Centre</th><th>Max</th><th>Expo</th>' : '<th>RC rate</th><th>Super</th><th>Expo</th>'}</tr>${AX3.map(rateRow).join('')}</table>`,
+        : isK
+          ? 'KISS’s three: RC Rate, Rate and RC Curve (Betaflight’s rates type KISS)'
+          : 'Betaflight’s own three: RC rate, Super rate and Expo',
+      `<table class="tt gRateT"><tr><th></th>${isA ? '<th>Centre</th><th>Max</th><th>Expo</th>' : isK ? '<th>RC Rate</th><th>Rate</th><th>RC Curve</th>' : '<th>RC rate</th><th>Super</th><th>Expo</th>'}</tr>${AX3.map(rateRow).join('')}</table>`,
       { wide: true }
     )}
-    ${optRow('Rates type', 'Which three numbers describe the curve. Use the one your real quad uses', `<select id="gRT"><option ${isA ? 'selected' : ''}>ACTUAL</option><option ${!isA ? 'selected' : ''}>BETAFLIGHT</option></select>`)}
+    ${optRow('Rates type', 'Which three numbers describe the curve. Use the one your real quad uses', `<select id="gRT"><option ${isA ? 'selected' : ''}>ACTUAL</option><option ${!isA && !isK ? 'selected' : ''}>BETAFLIGHT</option><option ${isK ? 'selected' : ''}>KISS</option></select>`)}
     ${optRow(
       'Saved rates',
       `<span id="gRPMsg">${cur ? `Flying "${esc(cur)}".` : 'Name your rates to keep them and switch between sets.'}</span>`,
@@ -762,7 +765,7 @@ document.addEventListener('click', e => {
 // The flight mode (acro / angle / 3D) is not part of a setup: it is how you are flying today, and it has its own keys.
 const GS_CODE = /^PWSETUP1-([A-Za-z0-9_-]{8,60000})$/;
 const GS_ENUM = {
-  ratesType: ['ACTUAL', 'BETAFLIGHT'],
+  ratesType: ['ACTUAL', 'BETAFLIGHT', 'KISS'],
   gyroLpfType: ['PT1', 'PT2', 'PT3', 'BIQUAD'],
   gyroLpf2Type: ['PT1', 'PT2', 'PT3', 'BIQUAD'],
   dtermLpfType: ['PT1', 'PT2', 'PT3', 'BIQUAD'],
