@@ -2696,6 +2696,22 @@ mirroring only moves and turns a piece, so a piece that is not the same both way
 ground only after the map is reloaded. Not in phase 2: a materials picker for map pieces (only blocks), the old Training / Trick Park
 pieces as blocks.
 
+**Phase 3 built the same day** (bob: "'the word' ;D" after phase 2 merged; src/mediag.js): **fly and come back**: ▶ FLY flies from the map's
+start, its ▾ (or V) from where the view looks (3 m short of the view's middle toward the camera, 1.2 m over what is under it, stepped back and
+up until clear of every collider, facing the way the view looks; R comes back there). B or the pause menu's "Back to Map Editor" returns to
+the editor as it was: the camera, the view mode, what was picked (pieces and the trick helper), the tool, the open tab, the side panel's
+scroll, undo / redo (only when the layer is unchanged), the official draft. A flight not started by the editor ends it (startFlyGo);
+"run it back" during a test flight stays one. **Diagnostics** (a bottom tab): every over/under, round crown, gap and pole the detector
+reads, with its numbers (heights, length, gap size and in whoop widths of the pilot's own quad, Knife Edge / Ninja Star, gap points, low
+gaps, pole thickness), where it came from (the map, the Surveyor, the pilot's helper or piece), filters, "only what you changed", a search;
+a row picks the helper and frames it, so its handles and "Fly it" are a click away. Above it the map's size (colliders, objects, drawn
+pieces, lamps, draw calls, triangles) and the mismatches: drawn with nothing solid, solid with nothing drawn (the pilot's own first; most
+of the map's are trim on purpose). **The collision view** (Show ▾ or K): colliders near the view drawn as lines over the look, solid
+orange, foliage green, solid-and-not-drawn red, drawn-and-not-solid pieces in a cyan box, rebuilt as the view moves or the map changes;
+editor only. Reads the world only: no layer, physics or detector change. Checked in a headless browser (Moose: 505 rows, the collision
+view, fly from the view and back with camera, selection, helper, tab and undo kept, fly from the start, menu then Free Fly is not a test
+flight); **not used by hand**. Left for phase 4: the checks panel with fixes, the import report, the tour, tests, and opening it to everyone.
+
 ## 2026-12-13: BPM and genre for byTe_me Radio
 bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
 subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,

@@ -258,7 +258,11 @@ function meToolbar() {
       <span class="meMenuWrap"><button data-mes="menu-file" class="${MS.menu === 'file' ? 'on' : ''}">File ▾</button>${fileM}</span>
       <button data-mes="keys" title="Keyboard shortcuts (?)">?</button>
     </div>
-    <button data-me="fly" class="meFly" title="Fly this layout (the pause menu brings you back)">▶ FLY</button><button data-me="done" title="Leave the editor (Esc)">Exit</button>`;
+    <span class="meMenuWrap meFlyWrap"><button data-mefly="start" class="meFly" title="Fly this layout from its start (B or the pause menu brings you back)">▶ FLY</button><button data-mes="menu-fly" class="meFly meFlyMore ${MS.menu === 'fly' ? 'on' : ''}" title="Where to fly from">▾</button>${
+      MS.menu === 'fly'
+        ? `<div class="meMenu">${item('start', 'From the start', false, 'data-mefly')}${item('view', 'From where the view looks (V)', false, 'data-mefly')}</div>`
+        : ''
+    }</span><button data-me="done" title="Leave the editor (Esc)">Exit</button>`;
   const tool = (t, ic, l, k) =>
     `<button data-metool="${t}" class="${ME.tool === t && !ME.place && !HV.measure.on ? 'on' : ''}" title="${l} (${k})">${ic}<small>${k}</small></button>`;
   $('#meRail').innerHTML = `${tool('move', '✥', 'Move', 'G')}${tool('rotate', '⟳', 'Turn', 'R')}${tool('scale', '⤢', 'Scale', 'S')}<hr>
@@ -272,7 +276,7 @@ function meToolbar() {
     <button data-mes="framesel" ${ME.sel.size ? '' : 'disabled'} title="F">Frame selection</button><button data-mes="framemap" title="Home">Frame map</button><span class="sep"></span>
     <span class="meMenuWrap" id="meShow"><button data-mes="menu-show" class="${MS.menu === 'show' ? 'on' : ''}">Show ▾</button>${
       MS.menu === 'show'
-        ? `<div id="meShowMenu"><label><input type="checkbox" data-messhow="grid" ${MS.grid ? 'checked' : ''}> Grid (1 m)</label><label><input type="checkbox" data-messhow="helpers" ${HV.on ? 'checked' : ''}> Trick helpers</label><label><input type="checkbox" data-messhow="selbox" ${MS.noSelBox ? '' : 'checked'}> Box round what is picked</label>${ME.ref ? `<label><input type="checkbox" data-messhow="ref" ${ME.ref.mesh.visible ? 'checked' : ''}> Reference image</label>` : ''}</div>`
+        ? `<div id="meShowMenu"><label><input type="checkbox" data-messhow="grid" ${MS.grid ? 'checked' : ''}> Grid (1 m)</label><label><input type="checkbox" data-messhow="helpers" ${HV.on ? 'checked' : ''}> Trick helpers</label><label><input type="checkbox" data-messhow="selbox" ${MS.noSelBox ? '' : 'checked'}> Box round what is picked</label><label><input type="checkbox" data-messhow="col" ${MD.col ? 'checked' : ''}> Collision (K)</label>${ME.ref ? `<label><input type="checkbox" data-messhow="ref" ${ME.ref.mesh.visible ? 'checked' : ''}> Reference image</label>` : ''}</div>`
         : ''
     }</span>`;
   const opt = (k, list, fmt) =>
@@ -630,7 +634,7 @@ function meTabs() {
   const nC = HV && HV.checks ? HV.checks.length : 0,
     t = (k, l, b) => `<button data-mestab="${k}" class="${MS.tab === k ? 'on' : ''}">${l}${b ? `<b>${b}</b>` : ''}</button>`;
   $('#meTabs').innerHTML =
-    `${t('assets', 'Assets')}${t('pieces', 'Pieces')}${t('checks', 'Checks', nC)}${t('history', 'History', ME.undo.length || '')}<span class="grow"></span><button class="meFold" data-mes="fold" title="${MS.bOff ? 'Open' : 'Fold'} the panel">${MS.bOff ? '▴' : '▾'}</button>`;
+    `${t('assets', 'Assets')}${t('pieces', 'Pieces')}${t('checks', 'Checks', nC)}${t('history', 'History', ME.undo.length || '')}${t('diag', 'Diagnostics')}<span class="grow"></span><button class="meFold" data-mes="fold" title="${MS.bOff ? 'Open' : 'Fold'} the panel">${MS.bOff ? '▴' : '▾'}</button>`;
   const A = $('#mePaneAssets'),
     O = $('#mePaneOther');
   A.style.display = MS.tab === 'assets' ? '' : 'none';
@@ -644,6 +648,17 @@ function meTabs() {
     O.innerHTML = `<div class="mePaneIn"><div class="row"><input id="mePQ" type="search" placeholder="find a piece by name…" value="${esc(MS.pq)}" autocomplete="off"></div><div id="mePList">${mePiecesHtml()}</div></div>`;
     if (keep) {
       const q = $('#mePQ');
+      q.focus();
+      q.setSelectionRange(q.value.length, q.value.length);
+    }
+  }
+  if (MS.tab === 'diag') {
+    const keep = O.querySelector('#meDQ') === document.activeElement,
+      sc = O.firstElementChild ? O.firstElementChild.scrollTop : 0;
+    O.innerHTML = `<div class="mePaneIn">${meDiagHtml()}</div>`;
+    O.firstElementChild.scrollTop = sc;
+    if (keep) {
+      const q = $('#meDQ');
       q.focus();
       q.setSelectionRange(q.value.length, q.value.length);
     }
@@ -826,6 +841,7 @@ function meLibList() {
 
 // ---- every frame: the grid, the coordinates
 function meShellTick() {
+  meDiagTick();
   MS.gridObj.visible = mode === 'mapedit' && MS.grid;
   const so = MS.startObj,
     sp = world.spawn;
@@ -933,7 +949,7 @@ document.addEventListener('click', e => {
     meToolbar();
     meRevert();
   }
-  if (k === 'menu-file' || k === 'menu-show') {
+  if (k === 'menu-file' || k === 'menu-show' || k === 'menu-fly') {
     const m = k.slice(5);
     MS.menu = MS.menu === m ? null : m;
     meToolbar();
@@ -1016,6 +1032,7 @@ document.addEventListener('change', e => {
       if (ME.box) ME.box.visible = t.checked;
     }
     if (k === 'ref' && ME.ref) ME.ref.mesh.visible = t.checked;
+    if (k === 'col') meColSet(t.checked);
     return;
   }
   if (t.dataset.mesmulti && !ME.locked) {
@@ -1073,6 +1090,9 @@ function meKeys(on) {
     ['Frame what is picked / the map', 'F / Home'],
     ['Top / front / side', '7 or T / 1 / 3'],
     ['Perspective ↔ orthographic', 'O'],
+    ['Collision view', 'K'],
+    ['Fly from where the view looks', 'V'],
+    ['Back to the editor while test flying', 'B'],
     ['Trick helpers', 'H'],
     ['Measure', 'M'],
     ['Back out one step (placing, picked, editor)', 'Esc'],

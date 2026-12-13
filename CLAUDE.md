@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -2751,6 +2751,17 @@ visit that opens with changes since the last save says they were kept. `meShellO
 sheet `#meKeys` (?). Tests: `window.__pw.me` (mehelpers.js) gained `ms`, `save`, `revert`, `view`. Checked in a headless browser (open,
 pick from Pieces, type a position, gizmo move on the 0.25 m grid, turn at 45°, save / revert / undo, box select of 118 pieces, side
 orthographic view, Assets tab); **not used by hand**. The editor is still the owner's (`ghMenus()`) until phase 4.
+
+## The Map Editor: fly and come back, Diagnostics, the collision view (bob, 2026-12-13: phase 3 of 4; src/mediag.js after meshell.js, `MD`)
+▶ FLY (`data-mefly="start"`) flies from the map's start, its ▾ or V from where the view looks (`meViewSpawn`: 3 m short of the view's middle,
+1.2 m over the surface, clear of every collider; `MD.flyAt`, used by `meFlyStart()` in startFlyGo and input.js `respawn`). `meFly` keeps the
+editor in `MD.keep` (camera, ortho, selection, helper, tool, tab, undo / redo, scroll, official) and `openMapEditor` puts it back after a
+test flight (`meFlyBack`; undo / redo only when the layer is unchanged). `meFlyBegin` (startFlyGo): a flight the editor did not start ends
+the test flight (`ME.flyNext`); a restart while flying or paused keeps it. B while test flying goes back (a capturing keydown). **Diagnostics**
+tab (`meDiagRows` from HV.items, `meDiagHtml`, `meMismatch`: drawn-only and solid-only objects; `store 'meDiagK'`, `'meDiagMine'`). **Collision
+view** (`meColSet`, `mdColBuild`, `store 'meColView'`; Show ▾ or K): line segments of the prims within ~max(25, 1.8 x view distance), rebuilt
+in `meDiagTick` (from meShellTick). `window.__pw.me.testFly`, `md`, `diagRows`, `mismatch`, `col` (`fly` stays "Fly it"). Checked in a headless
+browser; not used by hand.
 
 ## The Map Editor's building blocks and map settings (bob, 2026-12-13: phase 2 of 4; `BLOCK_TYPES`, `cleanBlock`, `blockOf`, `cleanSettings`, `buildEmptyLot` in maps.js; `meBlockHtml`, `meSettingsHtml`, `meFoldHide` in meshell.js; `mapLookApply` in worldview.js; test/blocks.js)
 **The Empty Lot** (`emptylot`, `hidden` + `blank`): a flat asphalt lot x / z -60..60 with a painted 10 m grid and a low curb; never in the
