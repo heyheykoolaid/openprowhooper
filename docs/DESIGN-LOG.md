@@ -2712,6 +2712,37 @@ editor only. Reads the world only: no layer, physics or detector change. Checked
 view, fly from the view and back with camera, selection, helper, tab and undo kept, fly from the start, menu then Free Fly is not a test
 flight); **not used by hand**. Left for phase 4: the checks panel with fixes, the import report, the tour, tests, and opening it to everyone.
 
+**Phase 4 (bob, same day: "phase 4. however, one thing i want to address is, how do people build new structures and whatnot?"; he
+picked both building tools on the card).** **Face and edge snapping** (Faces in the snapping bar, on by default; Ctrl turns it off for
+a drag): a moved piece's box is pulled up to ~0.1-0.4 m (with the zoom) so a face touches the face beside it, sits on top of it, or
+lines up flush with its edge; a green box and "⇲ against …" in the coordinates show it. Pure: `S.snapBox` (test/build4.js). Boxes are
+the colliders' axis-aligned bounds, so a turned block snaps by its outer box. **My assets**: pick pieces, ★ Save as my asset (kept in
+this browser, 60 at most, with a picture), and they show in the library's My assets on every map; placing one adds its pieces as an
+ordinary group (blocks keep their size, tilt, material, colour, tag and name; models come along), so nothing new goes in the map format
+or the relay. **Several pieces now turn and scale as one** about their shared centre (drag, handle, Q / E, [ / ]): before, each turned on
+its own spot, which pulled a structure apart. **Checks** (the Checks tab runs itself the first time it opens): errors, warnings and
+notes, each a click from where it is; fixes where one is safe: drop a floating piece, remove the same piece placed twice in one place,
+move a start that sits inside something; "Fix what is safe" does those. Also: the start inside something, nothing added that counts for
+tricks, heavy imported models; the old blocked gap / over/under checks stay. Pieces past the map's edge were dropped as a check: the edge
+walls are made 25 m beyond everything built, so nothing can be past them. **Import report**: once an imported model is placed, its size,
+triangles, collision boxes and the over/unders and gaps the game reads on it, with warnings (no collision, thinner than 3 cm, over 60 m,
+nothing to trick on, heavy). **The tour**: seven steps the first time the editor opens (top bar, tools, assets, inspector, snapping,
+view, fly), again from ? → Take the tour. **The editor is every pilot's now**: the Maps screen's ✎ Map Editor, My maps' New map and
+Edit, B back from a test flight; official maps stay read-only and Official map mode stays the owner's. Checked in a headless browser as
+a pilot who is not the owner (the button, the base picker, the tour, checks and Fix what is safe, save / place / turn an asset, a real
+drag snapping a block against a wall, an STL import and its report, the start fix); **not used by hand**.
+
+**Shapes to reshape by hand (bob, same day: "okay, last request, can we have a suite of primitive objects where you can drag the
+edges/corners to alter the shapes?").** Six more block types in a **Shapes** group of the library: **Wedge** (a solid slope), **Stairs**
+(steps of 18 cm or so to its height), **Arch** (an opening with a round top, elliptical when lower than wide; a gap and an over/under),
+**Tunnel** (two walls and a roof; a gap through it and an over/under across it), **Ball** and **Cone** (scenery, solid). With one block
+or shape picked, white handles sit on its four sides and its top, yellow ones on its four top corners: dragging one moves that side (a
+corner two) while the far side stays where it is, snapped to the grid step (Shift 0.5 m, Ctrl free), shown live as "⇔ 3.50 × 1.00 ×
+2.00 m" in the coordinates, one undo step ("Reshape block"). A ball stays round, a pole or cone stays round across. The math is pure
+(`S.blockExt`, `S.blockHandles`, `S.blockResize` in maps.js; test/shapes.js). Tilted blocks take handles as if level. The relay's copy of
+`cleanBlock` knows the new types (**redeploy the relay** before sharing a map with them). Checked in a headless browser with real mouse
+drags (a turned block's side, its top, undo, a ball); not used by hand.
+
 ## 2026-12-13: BPM and genre for byTe_me Radio
 bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
 subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,

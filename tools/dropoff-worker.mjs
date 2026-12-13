@@ -174,7 +174,9 @@ function cleanLayer(p) {
 // building blocks in a layout (the Map Editor, phase 2, 2026-12-13): the same cleaning as src/maps.js cleanBlock (test/blocks.js)
 const BLOCK_TYPES = { box: { d: [2, 1, 2], tags: ['auto', 'ou', 'wall', 'none'] }, ramp: { d: [2, 0.12, 4], rx: -20, tags: ['auto', 'ou', 'none'] }, wall: { d: [6, 3, 0.2], tags: ['wall', 'ou', 'none'] },
   deck: { d: [3, 1.5, 3], tags: ['auto', 'ou', 'none'] }, cyl: { d: [0.16, 4, 0.16], tags: ['pole', 'none'] }, bar: { d: [2.6, 1.6, 0.08], tags: ['ou', 'none'] },
-  gate: { d: [1.4, 1.6, 0.18], tags: ['gap', 'ou', 'none'] }, ring: { d: [1.6, 1.0, 0.12], tags: ['gap', 'none'] } };
+  gate: { d: [1.4, 1.6, 0.18], tags: ['gap', 'ou', 'none'] }, ring: { d: [1.6, 1.0, 0.12], tags: ['gap', 'none'] },
+  wedge: { d: [2, 1, 3], tags: ['auto', 'none'] }, stairs: { d: [1.5, 1.2, 2.4], tags: ['auto', 'none'] }, arch: { d: [3, 2.6, 0.3], tags: ['gap', 'ou', 'none'] },
+  tube: { d: [1.6, 1.4, 3], tags: ['gap', 'ou', 'none'] }, ball: { d: [1.2, 1.2, 1.2], tags: ['auto', 'none'] }, cone: { d: [1.2, 1.8, 1.2], tags: ['auto', 'none'] } };
 const BLOCK_MATS = ['labBlock', 'concrete', 'brick', 'wood', 'oldWood', 'galv', 'darkMetal', 'rust', 'chrome', 'paintRed', 'paintBlue', 'paintGreen', 'paintOrange', 'plasticYellow', 'rubberBlack', 'asphalt'];
 function cleanBlock(a) {
   const m = a && typeof a.asset === 'string' && /^block:([a-z]{2,8})$/.exec(a.asset), T = m && Object.prototype.hasOwnProperty.call(BLOCK_TYPES, m[1]) && BLOCK_TYPES[m[1]];

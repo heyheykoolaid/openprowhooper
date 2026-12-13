@@ -10,7 +10,7 @@ const MS = {
   bOff: store.get('meBOff', false),
   grp: store.get('meGrp', {}), // inspector groups the pilot closed
   cat: store.get('meCat', 'All'),
-  snap: Object.assign({ grid: true, step: 0.25, ang: 0, scl: 0 }, store.get('meSnapCfg', {})),
+  snap: Object.assign({ grid: true, step: 0.25, ang: 0, scl: 0, faces: true }, store.get('meSnapCfg', {})),
   ortho: false,
   autoOrtho: false, // a view preset turned orthographic on: orbiting turns it off again
   grid: store.get('meGridOn', true),
@@ -67,6 +67,8 @@ function meMarkSaved() {
 }
 function meShellOpen() {
   MS.menu = null;
+  MB.autoRun = false;
+  if (!ME.testing) HV.checks = null;
   MS.keys = false;
   MS.savedS = null;
   meMapUI().classList.toggle('bOff', MS.bOff);
@@ -80,6 +82,7 @@ function meShellOpen() {
     meMarkSaved(); // first visit: what is there counts as saved
   else if (MY_MAP && meSavedS() !== JSON.stringify(ME.E))
     flash('<b>CHANGES KEPT</b><small>what you changed since your last save is still here (autosave) · File → Revert goes back</small>');
+  if (!ME.testing) meTourMaybe();
 }
 function meShellClose() {
   MS.gridObj.visible = false;
@@ -284,7 +287,7 @@ function meToolbar() {
   $('#meSnapBar').innerHTML =
     `<label title="Moving and placing land on the grid"><input type="checkbox" data-messnap="grid" ${MS.snap.grid ? 'checked' : ''}> Grid</label>${opt('step', [0.1, 0.25, 0.5, 1, 2], v => v + ' m')}
     <label>Turn ${opt('ang', [0, 5, 15, 45, 90], v => (v ? v + '°' : 'free'))}</label><label>Scale ${opt('scl', [0, 0.05, 0.1, 0.25], v => (v ? '×' + v : 'free'))}</label>
-    <button data-mex="snap" class="${HV.snap ? 'on' : ''}" title="Set pieces down on what is under them">⤓ Surface</button><small>Shift: 0.5 m / 15° · Ctrl while dragging: no snap</small>`;
+    <button data-mex="snap" class="${HV.snap ? 'on' : ''}" title="Set pieces down on what is under them">⤓ Surface</button><label title="Moving a piece pulls it up against the faces and edges of the blocks around it"><input type="checkbox" data-messnap="faces" ${MS.snap.faces ? 'checked' : ''}> Faces</label><small>Shift: 0.5 m / 15° · Ctrl while dragging: no snap</small>`;
   meHint();
 }
 function meHint() {
@@ -393,7 +396,7 @@ function meInspector() {
       )}
       ${meBlockHtml([p])}
       ${meGrp('facts', 'Trick helpers', meFacts(p))}
-      ${meGrp('piece', 'Piece', `<div class="row"><button data-me="dup" title="D">Duplicate</button><button data-me="copy" title="Ctrl+C">Copy</button><button data-me="del" title="Delete">Remove</button>${g ? '<button data-me="ungroup">Ungroup</button>' : ''}</div>${meXSelTools(ps)}`)}`;
+      ${meGrp('piece', 'Piece', `<div class="row"><button data-me="dup" title="D">Duplicate</button><button data-me="copy" title="Ctrl+C">Copy</button><button data-me="del" title="Delete">Remove</button>${g ? '<button data-me="ungroup">Ungroup</button>' : ''}</div><div class="row"><button data-me4="mine" title="Keep it in My assets, to place again on any of your maps">★ Save as my asset</button></div>${meXSelTools(ps)}`)}`;
   }
   if (ps.length > 1 && !ME.locked) {
     const same = f => {
@@ -416,7 +419,7 @@ function meInspector() {
         <p class="note">A number typed here goes to every picked piece. A box showing – means they differ.</p><div class="row"><button data-mes="drop">⤓ Drop to ground</button></div>`
       )}
       ${meBlockHtml(ps)}
-      ${meGrp('piece', 'Pieces', `<div class="row"><button data-me="dup">Duplicate</button><button data-me="copy">Copy</button><button data-me="group" title="Ctrl+G">Group</button><button data-me="ungroup">Ungroup</button><button data-me="del">Remove all</button></div>`)}
+      ${meGrp('piece', 'Pieces', `<div class="row"><button data-me="dup">Duplicate</button><button data-me="copy">Copy</button><button data-me="group" title="Ctrl+G">Group</button><button data-me="ungroup">Ungroup</button><button data-me="del">Remove all</button></div><div class="row"><button data-me4="mine" title="Keep the whole set in My assets, to place again on any of your maps (it is placed as a group)">★ Save as my asset</button></div>`)}
       ${meGrp('arr', 'Arrange', meXSelTools(ps))}`;
   }
   // nothing picked: the map
@@ -571,7 +574,13 @@ function meBlockHtml(ps) {
       cyl: ['Thickness', 'Height', '–'],
       bar: ['Length', 'Height', 'Thickness'],
       gate: ['Opening width', 'Opening height', 'Bar thickness'],
-      ring: ['Opening across', 'Centre height', 'Tube thickness']
+      ring: ['Opening across', 'Centre height', 'Tube thickness'],
+      wedge: ['Width', 'Height', 'Length'],
+      stairs: ['Width', 'Height', 'Length'],
+      arch: ['Opening width', 'Opening height', 'Thickness'],
+      tube: ['Opening width', 'Opening height', 'Length'],
+      ball: ['Across', '–', '–'],
+      cone: ['Across', 'Height', '–']
     }[one.type],
     num = (k, v, lab, st = 0.05) =>
       lab === '–'
@@ -583,6 +592,7 @@ function meBlockHtml(ps) {
     T.label,
     `<label class="meWide">Name<input data-meblock="name" maxlength="40" value="${esc(one.name || '')}" placeholder="${esc(T.label)}"></label>
     <div class="meFields">${num('d0', one.d[0], labs[0])}${num('d1', one.d[1], labs[1])}${num('d2', one.d[2], labs[2], 0.01)}</div>
+    <p class="note">Or drag the handles on it in the view: white on the sides and top, yellow on the corners.</p>
     ${['cyl', 'box', 'ramp', 'wall', 'deck'].includes(one.type) ? `<div class="meFields"><label>Tilt forward °<input type="number" step="1" min="-89" max="89" data-meblock="rx" value="${one.rx || 0}"></label><label>Tilt sideways °<input type="number" step="1" min="-89" max="89" data-meblock="rz" value="${one.rz || 0}"></label></div>` : ''}
     ${look}
     <label class="meWide">For tricks<select data-meblock="tag">${tags}</select></label>
@@ -663,7 +673,13 @@ function meTabs() {
       q.setSelectionRange(q.value.length, q.value.length);
     }
   }
-  if (MS.tab === 'checks') O.innerHTML = `<div class="mePaneIn">${meXChecksHtml()}</div>`;
+  if (MS.tab === 'checks') {
+    if (!HV.checks && !MB.autoRun) {
+      MB.autoRun = true; // the first time the tab opens in a visit: run it once
+      setTimeout(meChecks4, 0);
+    }
+    O.innerHTML = `<div class="mePaneIn">${meChecks4Html()}</div>`;
+  }
   if (MS.tab === 'history')
     O.innerHTML = `<div class="mePaneIn">${meXHistHtml()}${ME.redo.length ? `<p class="note">${ME.redo.length} step${ME.redo.length > 1 ? 's' : ''} to redo (Ctrl+Y).</p>` : ''}</div>`;
 }
@@ -775,6 +791,7 @@ function meLibGroups() {
   const cat = S.assetCatalog();
   return [
     ...meImportGroup(),
+    ...meMineGroup(),
     ...(typeof meXLibGroups === 'function' ? meXLibGroups() : []),
     ...Object.entries(ME_ASSETS),
     ...Object.entries(cat).map(([m, l]) => ['From ' + (S.MAPS[m] ? S.MAPS[m].title : m), l])
@@ -803,7 +820,7 @@ function meLibList() {
         a => !q || a.toLowerCase().includes(q) || g.toLowerCase().includes(q) || meAssetLabel(a).toLowerCase().includes(q)
       );
       return L.length
-        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button draggable="true" data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(meAssetLabel(a))}: drag it onto the view, or click it and then click where it goes">${/^model:/.test(a) ? '<img alt="" class="meModelTile">' : `<img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}>`}<span>${esc(meAssetLabel(a))}</span><i class="meFav ${favs.includes(a) ? 'on' : ''}" data-mefav="${esc(a)}" title="Favourite">★</i></button>`).join('')}</div>`
+        ? `<h4>${esc(g)}</h4><div class="meGrid">${L.map(a => `<button draggable="true" data-measset="${esc(a)}" class="meTile ${ME.place === a ? 'on' : ''}" title="${esc(meAssetLabel(a))}: drag it onto the view, or click it and then click where it goes">${/^mine:/.test(a) ? `<img alt="" class="meModelTile" ${meMineThumbSrc(a) ? `src="${meMineThumbSrc(a)}"` : ''}>` : /^model:/.test(a) ? '<img alt="" class="meModelTile">' : `<img data-thumb="${esc(a)}" alt="" ${THUMB.cache.has(a) ? `src="${THUMB.cache.get(a)}"` : ''}>`}<span>${esc(meAssetLabel(a))}</span>${/^mine:/.test(a) ? `<i class="meMineOp" data-memine="ren:${esc(a.slice(5))}" title="Rename">✎</i><i class="meMineOp del" data-memine="del:${esc(a.slice(5))}" title="Delete from my assets">✕</i>` : `<i class="meFav ${favs.includes(a) ? 'on' : ''}" data-mefav="${esc(a)}" title="Favourite">★</i>`}</button>`).join('')}</div>`
         : '';
     })
     .join('');
@@ -818,7 +835,7 @@ function meLibList() {
           .map(([k, l]) => `<button data-me2="two:${k}" class="${ME.place === '@two:' + k ? 'on' : ''}">${l}</button>`)
           .join('')}<span class="note">click one end, then the other; Shift keeps drawing from the last end</span></div>`
       : ''
-  }${html || '<p class="note">Nothing matches.</p>'}`;
+  }${!q && (MS.cat === 'All' || MS.cat === 'Blocks' || MS.cat === 'Shapes') ? '<p class="note meShapeNote">Pick one block or shape and drag the white handles on its sides and top, or the yellow ones on its corners, to reshape it.</p>' : ''}${html || '<p class="note">Nothing matches.</p>'}`;
   if (THUMB.io && THUMB.io.root !== el) {
     THUMB.io.disconnect();
     THUMB.io = null;
@@ -854,8 +871,10 @@ function meShellTick() {
   if (!c) return;
   const f = ME.mouseFloor,
     pv = ME.sel.size ? meGizPivot() : null,
-    t = `${f ? `x ${f.x.toFixed(2)}  z ${f.z.toFixed(2)}` : '—'}${pv ? `   ·   picked ${pv.x.toFixed(2)}, ${pv.y.toFixed(2)}, ${pv.z.toFixed(2)}` : ''}   ·   ${MS.ortho ? 'ortho' : 'persp'}`;
+    t = `${f ? `x ${f.x.toFixed(2)}  z ${f.z.toFixed(2)}` : '—'}${pv ? `   ·   picked ${pv.x.toFixed(2)}, ${pv.y.toFixed(2)}, ${pv.z.toFixed(2)}` : ''}   ·   ${MS.ortho ? 'ortho' : 'persp'}${ME.drag && ME.drag.snapHit ? `   ·   ⇲ against ${ME.drag.snapHit.slice(0, 2).join(', ')}` : ''}${SH.txt ? `   ·   ⇔ ${SH.txt}` : ''}`;
   if (c.textContent !== t) c.textContent = t;
+  meBuildTick();
+  meShapeTick();
 }
 // set the picked pieces down on what is under them (their lowest drawn point on the surface below, or the ground)
 function meDrop() {
@@ -1010,7 +1029,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.messnap) {
     const k = t.dataset.messnap;
-    MS.snap[k] = k === 'grid' ? t.checked : +t.value;
+    MS.snap[k] = t.type === 'checkbox' ? t.checked : +t.value;
     store.set('meSnapCfg', MS.snap);
     return;
   }
@@ -1096,9 +1115,10 @@ function meKeys(on) {
     ['Trick helpers', 'H'],
     ['Measure', 'M'],
     ['Back out one step (placing, picked, editor)', 'Esc'],
-    ['This sheet', '?']
+    ['This sheet', '?'],
+    ['Snapping off for one drag (grid and faces)', 'hold Ctrl']
   ];
-  k.innerHTML = `<div><h3>Map Editor shortcuts</h3><div class="kc">${L.map(([a, b]) => `<div><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div><div class="row"><button data-mes="keys">Close</button></div></div>`;
+  k.innerHTML = `<div><h3>Map Editor shortcuts</h3><div class="kc">${L.map(([a, b]) => `<div><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div><div class="row"><button data-metour="start" onclick="meKeys(false)">Take the tour</button><button data-mes="keys">Close</button></div></div>`;
 }
 addEventListener(
   'keydown',

@@ -2735,6 +2735,19 @@ function visMesh(v, art) {
     m = new THREE.Mesh(g, MAT[v.mat] || MAT.concrete);
     m.position.set(v.c.x, v.y0, v.c.z);
     m.rotation.y = v.ry || 0;
+  } else if (v.shape === 'wedge') {
+    // a building block's wedge (the Map Editor): a triangular prism w across x, rising from z -len/2 to hgt at +len/2, turned by ry
+    const sh = new THREE.Shape();
+    sh.moveTo(-v.len / 2, 0);
+    sh.lineTo(v.len / 2, 0);
+    sh.lineTo(v.len / 2, v.hgt);
+    sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: v.w, bevelEnabled: false });
+    g.translate(0, 0, -v.w / 2);
+    g.rotateY(-Math.PI / 2);
+    m = new THREE.Mesh(g, MAT[v.mat] || MAT.concrete);
+    m.position.set(v.c.x, v.c.y, v.c.z);
+    m.rotation.y = v.ry || 0;
   } else if (v.shape === 'tube') {
     // an open tube lying along x or z, both faces drawn (TC Warehouse's sonotube)
     m = new THREE.Mesh(new THREE.CylinderGeometry(v.r, v.r, v.l, 40, 1, true), MAT[v.mat] || MAT.concrete);

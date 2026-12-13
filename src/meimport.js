@@ -350,6 +350,7 @@ function meImportDo() {
   $('#meImport').classList.add('hide');
   meCommit();
   ME.place = 'model:' + id;
+  MB.rep = ME.place; // the import report, once it is placed (mebuild.js)
   ME.sel.clear();
   meLibrary();
   meToolbar();
@@ -363,11 +364,13 @@ function meImportGroup() {
   return Object.keys(M).length ? [['Imported', Object.keys(M).map(id => 'model:' + id)]] : [];
 }
 const meAssetLabel = a =>
-  /^model:/.test(a)
-    ? ((ME.E.models || {})[a.slice(6)] || {}).name || 'Model'
-    : /^block:/.test(a)
-      ? (S.BLOCK_TYPES[a.slice(6)] || {}).label || 'Block'
-      : a;
+  /^mine:/.test(a)
+    ? meMineLabel(a)
+    : /^model:/.test(a)
+      ? ((ME.E.models || {})[a.slice(6)] || {}).name || 'Model'
+      : /^block:/.test(a)
+        ? (S.BLOCK_TYPES[a.slice(6)] || {}).label || 'Block'
+        : a;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-imp]');
   if (b) {

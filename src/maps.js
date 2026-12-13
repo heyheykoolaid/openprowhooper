@@ -6019,6 +6019,12 @@
         n.ry = (v.ry || 0) + ry;
         n.s = (v.s || 1) * s;
       }
+      if (v.shape === 'wedge') {
+        n.ry = (v.ry || 0) + ry;
+        n.w = v.w * s;
+        n.hgt = v.hgt * s;
+        n.len = v.len * s;
+      }
       if (v.shape === 'arcwall') {
         n.ry = (v.ry || 0) + ry;
         n.r0 = v.r0 * s;
@@ -6617,7 +6623,14 @@
     cyl: { label: 'Pole / column', d: [0.16, 4, 0.16], tags: ['pole', 'none'], tag: 'pole' },
     bar: { label: 'Over/under bar', d: [2.6, 1.6, 0.08], tags: ['ou', 'none'], tag: 'ou' },
     gate: { label: 'Gate', d: [1.4, 1.6, 0.18], tags: ['gap', 'ou', 'none'], tag: 'gap' },
-    ring: { label: 'Round gate', d: [1.6, 1.0, 0.12], tags: ['gap', 'none'], tag: 'gap' }
+    ring: { label: 'Round gate', d: [1.6, 1.0, 0.12], tags: ['gap', 'none'], tag: 'gap' },
+    // the shapes (bob, 2026-12-13: "a suite of primitive objects where you can drag the edges/corners to alter the shapes")
+    wedge: { label: 'Wedge', d: [2, 1, 3], tags: ['auto', 'none'], tag: 'auto' },
+    stairs: { label: 'Stairs', d: [1.5, 1.2, 2.4], tags: ['auto', 'none'], tag: 'auto' },
+    arch: { label: 'Arch', d: [3, 2.6, 0.3], tags: ['gap', 'ou', 'none'], tag: 'gap' },
+    tube: { label: 'Tunnel', d: [1.6, 1.4, 3], tags: ['gap', 'ou', 'none'], tag: 'gap' },
+    ball: { label: 'Ball', d: [1.2, 1.2, 1.2], tags: ['auto', 'none'], tag: 'auto', round: 3 },
+    cone: { label: 'Cone', d: [1.2, 1.8, 1.2], tags: ['auto', 'none'], tag: 'auto', round: 2 }
   };
   const BLOCK_MATS = {
     labBlock: 'Plain',
@@ -6681,12 +6694,22 @@
       rz = ((B.rz || 0) * Math.PI) / 180,
       tag = B.tag || T.tag,
       name = B.name || T.label,
-      mat = B.mat || (type === 'bar' || type === 'cyl' ? 'galv' : type === 'gate' || type === 'ring' ? 'paintBlue' : 'labBlock'),
+      mat =
+        B.mat ||
+        (type === 'bar' || type === 'cyl'
+          ? 'galv'
+          : type === 'gate' || type === 'ring' || type === 'arch'
+            ? 'paintBlue'
+            : type === 'ball'
+              ? 'plasticYellow'
+              : type === 'cone'
+                ? 'paintOrange'
+                : 'labBlock'),
       vo = B.col ? { col: B.col } : {},
       none = tag === 'none';
     return K =>
       K.together(() => {
-        const { O, box, pipe } = K,
+        const { O, box, pipe, ball } = K,
           kind = tag === 'wall' ? 'wall' : tag === 'pole' ? 'pole' : tag === 'ou' ? 'overunder' : 'block',
           o = O(name, kind, { block: type });
         const ou = (c, hx, hz, lo, hi) => {
@@ -6754,9 +6777,209 @@
           if (dy - R - t > 0.05) pipe(o, v3(0, 0, 0), v3(0, dy - R - 2 * t, 0), t, mat, { noSurvey: true, ...vo });
           if (tag === 'gap')
             O(name + ' opening', 'gap', { gap: { c: v3(0, dy, 0), n: v3(0, 0, 1), hu: R, hv: R, u: v3(1, 0, 0), round: true } });
+        } else if (type === 'wedge') {
+          // a solid slope rising toward +z: drawn as a triangular prism, solid as a thin slab on the slope and steps under it
+          const L = Math.hypot(dy, dz),
+            t = Math.min(0.05, dy / 4, dz / 4),
+            a = Math.atan2(dy, dz),
+            N = Math.max(2, Math.min(24, Math.ceil(dz / 0.25)));
+          o.vis.push({ shape: 'wedge', c: v3(0, 0, 0), w: dx, hgt: dy, len: dz, ry: 0, mat, ...vo });
+          box(o, v3(0, dy / 2 - (t * dz) / L, (t * dy) / L), v3(dx / 2, t, L / 2), mat, 0, -a, 0, { noDraw: true, noSurvey: none });
+          for (let i = 0; i < N; i++) {
+            const h = (dy * i) / N;
+            if (h > 0.02)
+              box(o, v3(0, h / 2, -dz / 2 + (dz * (i + 0.5)) / N), v3(dx / 2, h / 2, dz / 2 / N), mat, 0, 0, 0, {
+                noDraw: true,
+                noSurvey: true
+              });
+          }
+        } else if (type === 'stairs') {
+          // steps rising toward +z, each from the ground up
+          const N = Math.max(2, Math.min(40, Math.round(dy / 0.18)));
+          for (let i = 0; i < N; i++)
+            box(
+              o,
+              v3(0, (dy * (i + 1)) / N / 2, -dz / 2 + (dz * (i + 0.5)) / N),
+              v3(dx / 2, (dy * (i + 1)) / N / 2, dz / 2 / N),
+              mat,
+              0,
+              0,
+              0,
+              {
+                noSurvey: none,
+                ...vo
+              }
+            );
+        } else if (type === 'arch') {
+          // an arch standing across x: dx across the opening, dy the top of the opening, dz the tube's thickness; legs up to where
+          // the curve springs (an elliptical top when it is lower than it is wide)
+          const W = dx / 2,
+            t = Math.max(0.03, dz / 2),
+            rv = Math.min(W, dy),
+            sp = Math.max(0, dy - rv),
+            N = 12,
+            P = k => {
+              const th = (k / N) * Math.PI;
+              return v3(Math.cos(th) * (W + t), Math.max(t, sp + Math.sin(th) * (rv + t)), 0); // its feet rest on the ground
+            };
+          for (let k = 0; k < N; k++) pipe(o, P(k), P(k + 1), t, mat, { noSurvey: true, ...vo });
+          if (sp > t) for (const s of [-1, 1]) pipe(o, v3(s * (W + t), t, 0), v3(s * (W + t), sp, 0), t, mat, { noSurvey: true, ...vo });
+          if (tag === 'ou' || tag === 'gap') ou(v3(0, 0, 0), W, 0, dy, dy + 2 * t);
+          const top = sp + rv * 0.6;
+          if (tag === 'gap' && W > 0.12 && top > 0.12)
+            O(name + ' opening', 'gap', {
+              gap: { c: v3(0, top / 2, 0), n: v3(0, 0, 1), hu: W * 0.8 - 0.05, hv: top / 2 - 0.03, u: v3(1, 0, 0) }
+            });
+        } else if (type === 'tube') {
+          // a square tunnel along z: dx and dy the opening, dz its length; two walls and a roof
+          const W = dx / 2,
+            H = dy,
+            t = 0.08,
+            so = { noSurvey: true, ...vo };
+          for (const s of [-1, 1]) box(o, v3(s * (W + t), (H + 2 * t) / 2, 0), v3(t, (H + 2 * t) / 2, dz / 2), mat, 0, 0, 0, so);
+          box(o, v3(0, H + t, 0), v3(W, t, dz / 2), mat, 0, 0, 0, so);
+          if (tag === 'ou' || tag === 'gap') ou(v3(0, 0, 0), W, 0, H, H + 2 * t);
+          if (tag === 'gap' && W > 0.08 && H > 0.12)
+            O(name + ' opening', 'gap', { gap: { c: v3(0, H / 2, 0), n: v3(0, 0, 1), hu: W - 0.05, hv: H / 2 - 0.05, u: v3(1, 0, 0) } });
+        } else if (type === 'ball') {
+          const r = Math.max(0.05, Math.min(dx, dy, dz) / 2);
+          ball(o, v3(0, r, 0), r, mat, vo);
+        } else if (type === 'cone') {
+          const R = Math.max(0.05, Math.min(dx, dz) / 2);
+          pipe(o, v3(0, 0, 0), v3(0, dy, 0), R, mat, { noCollide: true, cone: true, ...vo });
+          K.coneSolid(o, v3(0, 0, 0), v3(0, dy, 0), R, 0.95, Math.max(2, Math.min(8, Math.round(dy / 0.5))));
         }
       });
   }
+  // ---- the Map Editor's building tools (phase 4, bob 2026-12-13): pure, so Node can test them
+  // Face and edge snapping: a box being moved ([x0, y0, z0, x1, y1, z1]) is pulled up to `thr` along each axis so a face touches
+  // a neighbour's face (side by side, stacked) or lines up flush with it (same edge). Neighbours are boxes { b, name }; only one
+  // within `thr` of the moved box on the other two axes counts. Axes are snapped in the order given, each on the box as it stands.
+  S.snapBox = (box, others, thr, axes = [0, 2, 1]) => {
+    const b = box.slice(),
+      d = [0, 0, 0],
+      hit = [null, null, null];
+    for (const a of axes) {
+      let best = null;
+      for (const o of others) {
+        const B = o.b;
+        let near = true;
+        for (let k = 0; k < 3 && near; k++) if (k !== a && !(b[k] - thr < B[k + 3] && b[k + 3] + thr > B[k])) near = false;
+        if (!near) continue;
+        for (const off of [B[a + 3] - b[a], B[a] - b[a + 3], B[a] - b[a], B[a + 3] - b[a + 3]])
+          if (Math.abs(off) <= thr && (!best || Math.abs(off) < Math.abs(best.off) - 1e-9)) best = { off, name: o.name };
+      }
+      if (best) {
+        d[a] = +best.off.toFixed(4);
+        b[a] += best.off;
+        b[a + 3] += best.off;
+        hit[a] = best.name;
+      }
+    }
+    return { d, hit, box: b };
+  };
+  // "My assets": a picked set of pieces saved once and placed again on any map. Items are layer entries (an asset name, a block or
+  // a model) relative to the set's pivot on the ground; placing turns them about it by ry degrees.
+  S.assetPack = (items, pv) =>
+    items.map(a => ({ ...a, x: +(a.x - pv.x).toFixed(3), y: +((a.y || 0) - (pv.y || 0)).toFixed(3), z: +(a.z - pv.z).toFixed(3) }));
+  S.assetPlace = (items, x, y, z, ry = 0) => {
+    const r = (ry * Math.PI) / 180,
+      c = Math.cos(r),
+      s = Math.sin(r);
+    return items.map(a => ({
+      ...a,
+      // the layer turns pieces by ry about +y (three.js): x' = x cos + z sin, z' = -x sin + z cos
+      x: +(x + a.x * c + a.z * s).toFixed(2),
+      y: +Math.max(0, y + (a.y || 0)).toFixed(2),
+      z: +(z - a.x * s + a.z * c).toFixed(2),
+      ry: +(((((a.ry || 0) + ry) % 360) + 360) % 360).toFixed(1)
+    }));
+  };
+  // ---- shaping blocks by their edges and corners (bob, 2026-12-13): pure, so Node can test them. A block's outer extent in its own
+  // frame (half across x, half along z, its top), the handles on it, and the block after one handle is dragged.
+  S.blockExt = (type, d) => {
+    const [dx, dy, dz] = d,
+      T = BLOCK_TYPES[type] || {};
+    if (T.round === 3) {
+      const r = Math.min(dx, dy, dz) / 2;
+      return { x: r, z: r, top: 2 * r };
+    }
+    if (T.round === 2 || type === 'cyl') {
+      const r = Math.min(dx, dz) / 2;
+      return { x: r, z: r, top: dy };
+    }
+    const x = { gate: dx / 2 + dz, ring: dx / 2 + dz, arch: dx / 2 + dz, tube: dx / 2 + 0.16, bar: dx / 2 + dz / 2 }[type],
+      z = { gate: dz / 2, ring: dz / 2, bar: dz / 2, arch: dz / 2 }[type],
+      top = { gate: dy + dz, bar: dy + dz / 2, ring: dy + dx / 2 + dz, arch: dy + dz, tube: dy + 0.16 }[type];
+    return { x: x != null ? x : dx / 2, z: z != null ? z : dz / 2, top: top != null ? top : dy };
+  };
+  // the handles: four sides at half height, the top, and four top corners; axes it changes (0 x, 1 height, 2 z) and which way out
+  S.blockHandles = a => {
+    const B = cleanBlock(a);
+    if (!B) return [];
+    const E = S.blockExt(a.asset.slice(6), B.d),
+      s = a.s || 1,
+      r = ((a.ry || 0) * Math.PI) / 180,
+      c = Math.cos(r),
+      sn = Math.sin(r),
+      W = (lx, ly, lz) => [a.x + (lx * c + lz * sn) * s, (a.y || 0) + ly * s, a.z + (-lx * sn + lz * c) * s],
+      hs = [];
+    for (const sx of [-1, 1]) hs.push({ id: sx > 0 ? 'x+' : 'x-', ax: [0], sg: [sx, 0, 0], p: W(sx * E.x, E.top / 2, 0) });
+    for (const sz of [-1, 1]) hs.push({ id: sz > 0 ? 'z+' : 'z-', ax: [2], sg: [0, 0, sz], p: W(0, E.top / 2, sz * E.z) });
+    hs.push({ id: 'y+', ax: [1], sg: [0, 1, 0], p: W(0, E.top, 0) });
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        hs.push({
+          id: 'c' + (sx > 0 ? '+' : '-') + (sz > 0 ? '+' : '-'),
+          ax: [0, 2],
+          sg: [sx, 0, sz],
+          corner: true,
+          p: W(sx * E.x, E.top, sz * E.z)
+        });
+    return hs;
+  };
+  // the block a0 with handle h dragged to the world point p: the opposite side stays where it is. st: a grid step to round the new
+  // size to (0 = centimetres). Round shapes keep their roundness (a ball all three sizes, a pole or cone both across).
+  S.blockResize = (a0, h, p, st = 0) => {
+    const B = cleanBlock(a0);
+    if (!B) return a0;
+    const type = a0.asset.slice(6),
+      T = BLOCK_TYPES[type],
+      E = S.blockExt(type, B.d),
+      s = a0.s || 1,
+      r = ((a0.ry || 0) * Math.PI) / 180,
+      c = Math.cos(r),
+      sn = Math.sin(r),
+      wx = (p[0] - a0.x) / s,
+      wz = (p[2] - a0.z) / s,
+      loc = [wx * c - wz * sn, (p[1] - (a0.y || 0)) / s, wx * sn + wz * c],
+      ext = [E.x, E.top, E.z],
+      d = B.d.slice(),
+      sh = [0, 0];
+    const rd = v => {
+      const q = st ? Math.round(v / st) * st : v;
+      return +Math.max(0.05, Math.min(60, q)).toFixed(3);
+    };
+    for (const k of T.round ? h.ax.slice(0, 1) : h.ax) {
+      const sg = h.sg[k],
+        // how far the dragged side is from where it was (the far side stays: its outer size grows by that much)
+        grow = k === 1 ? loc[1] - ext[1] : (loc[k] + sg * ext[k]) * sg - 2 * ext[k],
+        base = T.round === 3 ? Math.min(...d) : T.round === 2 && k !== 1 ? Math.min(d[0], d[2]) : d[k],
+        nd = rd(base + grow),
+        dd = nd - base;
+      if (T.round === 3) d[0] = d[1] = d[2] = nd;
+      else if (T.round === 2 && k !== 1) d[0] = d[2] = nd;
+      else d[k] = nd;
+      if (k !== 1) sh[k === 0 ? 0 : 1] += (sg * dd) / 2; // the middle moves half as far as the dragged side
+    }
+    const out = { ...a0, d };
+    const lx = sh[0],
+      lz = sh[1];
+    out.x = +(a0.x + (lx * c + lz * sn) * s).toFixed(3);
+    out.z = +(a0.z + (-lx * sn + lz * c) * s).toFixed(3);
+    Object.assign(out, cleanBlock(out));
+    return out;
+  };
   S.cleanBlock = cleanBlock;
   S.BLOCK_TYPES = BLOCK_TYPES;
   S.BLOCK_MATS = BLOCK_MATS;
