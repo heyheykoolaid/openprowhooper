@@ -93,6 +93,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Aff
   this repository or the build. `assets/radio-tracks.json` holds only titles and measured tempos.
 - `assets/meshes/`: the Air65 frame (BetaFPV), the "Beast Brain" canopy (_tcmore) and the Killa 65 frame (BirdyFPV).
 - Logos and graffiti art in `assets/flags/` and `assets/graffiti/` (clubs', pilots' and the owner's): used in this game only.
+- `tracks/racegow/layouts.json`: the RaceGOW track layouts, from 640kfpv's JSON files.
 - Pilots' own data (flights, Blackbox logs, labels) in `calibration/` and `blackbox/` belongs to the pilots who sent it.
 
 ## Credits
@@ -102,6 +103,7 @@ Thanks and credit to Tyrantt, Pro Whooper, IGOW, RaceGOW, Skittles, Infinity Loo
 Trick names, descriptions and point values: Tyrantt's Pro Whooper (prowhooper.com) calculator.
 
 - **Music:** 8BiT_ and the Infinity Loops community. The in-game byTe_me Radio streams their free-to-use collection from archive.org; rights remain with the artists.
+- **RaceGOW track layouts:** 640kfpv made the JSON files of the RaceGOW event tracks (`tracks/racegow/layouts.json`) that the game's 25 RaceGOW layouts are built from.
 - **Whoop model:** the Air65 frame is BetaFPV's design and the "Beast Brain" canopy is by _tcmore, and the Killa 65 frame is by BirdyFPV; the game draws them from their model files (`assets/meshes/`). They belong to their makers and are used in this game only.
 - **Slackvegan City:** the start box is painted with the Static Massive logo (`assets/flags/staticmassive.webp`), added at the owner's request, for this game only; it belongs to its makers.
 - **Clappy Park:** the East Campus flag carries the IGOW logo (`assets/flags/igow.webp`), added at the owner's request, for this game only; it belongs to its makers.

@@ -2175,7 +2175,7 @@ The Tricktionary has a search box in its top bar (`#tSearch`, `trickFilter` in m
 difficulty in lower case; every typed word must match; categories with no match hide; Esc clears it).
 
 ## RaceGOW: the 25 real layouts, and routes as steps (owner, 2026-11-25; `fromLayout`, `routeSteps` in src/racegow.js; test/racegow.js)
-**tracks/racegow/layouts.json** (`pro-whooper-racegow-layouts/1`, the owner's file, cleaned): RaceGOW 1 #1-10, 2 #1-4 and #6, 3 #1-5,
+**tracks/racegow/layouts.json** (`pro-whooper-racegow-layouts/1`, from 640kfpv's JSON files (credited in the README and the main menu), cleaned): RaceGOW 1 #1-10, 2 #1-4 and #6, 3 #1-5,
 6 #1-5 on a 24 in section grid (u, v across the floor, z up, in sections): `segs` (pipes), `cps` (the lap as ordered passes: an upright
 opening { axis 'u' | 'v' = its normal, u, v = the plane and the low end along it, size, z0, z1, direction, parts [[a0, a1, z0, z1]…] for
 a shaped one } or { kind 'dive', u, v, z, size, up }), `designer`, and for the older events `guide` (the flight line; in the repo, not
