@@ -133,6 +133,52 @@ const music = (() => {
   // { title, artist, src } so a list plays without the radio's list loaded. Tracks added from the pilot's own files are left out
   // (their address dies on reload). `store 'musicSrc'`: 'radio' (shuffle), 'fav', or 'pl:<n>' plays that list in order.
   const MQ = { src: store.get('musicSrc', 'radio'), i: 0, find: '' };
+  // BPM and genre (bob, 2026-12-13): archive.org carries neither, so tools/musicinfo.js measured each track's tempo from a 40 s
+  // slice and read a style from its title (window.PW_MUSIC: { g: [genre names], t: { key: [bpm, genre index] } }, key = the
+  // file's long number, else its name). Tracks it does not know have no BPM and genre "Other". `store 'musicSort'` shuffle |
+  // bpm | bpmd | genre | title, `'musicGenre'` (a name or ''), `'musicBpm'` (a band key or ''): the radio plays only matching
+  // tracks, in that order when sorted, and the list shows them.
+  const MINFO = window.PW_MUSIC && window.PW_MUSIC.t ? window.PW_MUSIC : { g: [], t: {} };
+  function mInfo(name) {
+    const m = /__(\d{10,})__/.exec(name),
+      r = MINFO.t[m ? m[1] : name];
+    return r ? { bpm: r[0] || 0, genre: MINFO.g[r[1]] || 'Other' } : { bpm: 0, genre: 'Other' };
+  }
+  const M_BANDS = { slow: ['Under 100', 0, 100], mid: ['100-129', 100, 130], fast: ['130-159', 130, 160], hyper: ['160 and up', 160, 999] };
+  const MF = { sort: store.get('musicSort', 'shuffle'), genre: store.get('musicGenre', ''), bpm: store.get('musicBpm', '') };
+  const mFiltered = () => MF.genre || MF.bpm || MF.sort !== 'shuffle';
+  function mMatch(list) {
+    const b = M_BANDS[MF.bpm];
+    let out = list.filter(t => (!MF.genre || t.genre === MF.genre) && (!b || (t.bpm >= b[1] && t.bpm < b[2])));
+    const by = {
+      bpm: (a, c) => (a.bpm || 999) - (c.bpm || 999) || a.title.localeCompare(c.title),
+      bpmd: (a, c) => c.bpm - a.bpm || a.title.localeCompare(c.title),
+      genre: (a, c) => a.genre.localeCompare(c.genre) || (a.bpm || 999) - (c.bpm || 999),
+      title: (a, c) => a.title.localeCompare(c.title)
+    }[MF.sort];
+    if (by) out = out.slice().sort(by);
+    return out;
+  }
+  function mFilterOpts() {
+    const all = RADIO.list || [],
+      n = g => all.filter(t => t.genre === g).length;
+    const names = [...new Set((MINFO.g || []).concat(['Other']))].filter(g => !all.length || n(g) || g === MF.genre);
+    const o = (v, t, on) => `<option value="${hesc(v)}"${on ? ' selected' : ''}>${hesc(t)}</option>`;
+    $('#mGenre').innerHTML =
+      o('', 'All genres', !MF.genre) + names.map(g => o(g, all.length ? `${g} (${n(g)})` : g, g === MF.genre)).join('');
+    $('#mBpm').innerHTML =
+      o('', 'Any BPM', !MF.bpm) +
+      Object.entries(M_BANDS)
+        .map(([k, b]) => o(k, `${b[0]} BPM`, k === MF.bpm))
+        .join('');
+    $('#mSort').value = MF.sort;
+  }
+  function mFilterSet(k, v) {
+    MF[k] = v;
+    store.set({ sort: 'musicSort', genre: 'musicGenre', bpm: 'musicBpm' }[k], v);
+    if (!RADIO.list && !RADIO.loading) radioList().then(mRender);
+    mRender();
+  }
   const mFavs = () => store.get('musicFav', []);
   const mLists = () => store.get('musicLists', []);
   const mKeep = t => t && t.src && !/^blob:/.test(t.src);
@@ -202,7 +248,8 @@ const music = (() => {
     );
   }
   function mRow(t, on, extra) {
-    return `<li class="${on ? 'on' : ''}" data-src="${hesc(t.src)}"><b class="mT">${hesc(t.title)}<span>${hesc(t.artist || '')}</span></b>${
+    const tag = t.radio ? `<em class="mTag">${t.bpm ? Math.round(t.bpm) + ' · ' : ''}${hesc(t.genre || 'Other')}</em>` : '';
+    return `<li class="${on ? 'on' : ''}" data-src="${hesc(t.src)}"><b class="mT">${hesc(t.title)}<span>${hesc(t.artist || '')}</span></b>${tag}${
       mKeep(t) ? `<i data-mfav class="${isFav(t) ? 'is' : ''}" title="Favorite">♥</i>` : ''
     }${extra || ''}</li>`;
   }
@@ -226,6 +273,7 @@ const music = (() => {
     if (plSel) plSel.disabled = !mKeep(cur);
     const del = $('#mPlDel');
     if (del) del.classList.toggle('hide', !/^pl:/.test(MQ.src));
+    if ($('#mGenre')) mFilterOpts();
     const list = $('#mList');
     if (!list) return;
     if (MQ.find) {
@@ -238,6 +286,25 @@ const music = (() => {
       return;
     }
     const q = MQ.src !== 'radio' ? mQueue() : null;
+    if (!q && mFiltered()) {
+      const all = RADIO.list || [],
+        hits = mMatch(all),
+        k = cur ? hits.findIndex(t => t.src === cur.src) : -1,
+        from = Math.max(0, Math.min(k - 20, hits.length - 200));
+      list.innerHTML = all.length
+        ? `<li class="mNone">${hits.length} song${hits.length === 1 ? '' : 's'}${hits.length > 200 ? `, ${from + 1}-${from + 200} shown` : ''}</li>` +
+          hits
+            .slice(from, from + 200)
+            .map(t => mRow(t, cur && cur.src === t.src))
+            .join('')
+        : '<li class="mNone">Loading the radio…</li>';
+      const on = list.querySelector('li.on');
+      if (on && MQ.scrollTo !== cur.src) {
+        MQ.scrollTo = cur.src;
+        on.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
     if (q)
       list.innerHTML = q.map((t, k) => mRow(t, k === MQ.i && !RADIO.on, `<i data-mrm="${k}" title="Take it off this list">✕</i>`)).join('');
     else if (RADIO.cur) list.innerHTML = mRow(RADIO.cur, true);
@@ -292,7 +359,8 @@ const music = (() => {
               title: tidy(ttl) || tidy(base),
               artist: tidy(art).replace(/ +_/g, ' ').replace(/_ +/g, ' ') || 'Infinity Loops community',
               src: `https://archive.org/download/${id}/${encodeURIComponent(f.name)}`,
-              radio: true
+              radio: true,
+              ...mInfo(f.name)
             };
           });
       })
@@ -317,7 +385,14 @@ const music = (() => {
       RADIO.hist.pop();
       t = RADIO.hist[RADIO.hist.length - 1];
     } else {
-      t = list[Math.floor(Math.random() * list.length)];
+      const pool = mFiltered() ? mMatch(list) : list,
+        k = RADIO.cur ? pool.findIndex(x => x.src === RADIO.cur.src) : -1;
+      if (!pool.length) radioNote('No song matches the genre and BPM picked; playing from every song.');
+      t = !pool.length
+        ? list[Math.floor(Math.random() * list.length)]
+        : MF.sort !== 'shuffle'
+          ? pool[(k + 1) % pool.length]
+          : pool[Math.floor(Math.random() * pool.length)];
       RADIO.hist.push(t);
       if (RADIO.hist.length > 50) RADIO.hist.shift();
     }
@@ -590,6 +665,12 @@ const music = (() => {
   });
   // the panel's own controls
   $('#mSrc').addEventListener('change', e => mSrcSet(e.target.value));
+  for (const [id, k] of [
+    ['#mSort', 'sort'],
+    ['#mGenre', 'genre'],
+    ['#mBpm', 'bpm']
+  ])
+    $(id).addEventListener('change', e => mFilterSet(k, e.target.value));
   $('#mFind').addEventListener('input', e => mFindSet(e.target.value));
   $('#mFind').addEventListener('keydown', e => {
     if (e.key === 'Escape') {
