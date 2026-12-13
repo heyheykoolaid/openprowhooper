@@ -916,6 +916,7 @@ function meXSelTools(ps) {
   if (!HV || ME.locked) return '';
   const many = ps.length > 1;
   return `<div class="row">${many ? '<button data-mex="alignx" title="Same x as the first one picked">Line up ↔</button><button data-mex="alignz" title="Same z as the first one picked">Line up ↕</button><button data-mex="aligny" title="Same height as the first one picked">Same height</button>' : ''}${ps.length > 2 ? '<button data-mex="space">Space evenly</button>' : ''}</div>
+    <div class="row"><button data-mex="mirx" title="Copies on the other side of the line x = 0 (the map's middle, west to east)">Mirror copy ↔</button><button data-mex="mirz" title="Copies on the other side of the line z = 0 (the map's middle, north to south)">Mirror copy ↕</button></div>
     <details class="meArray"><summary>Array copies…</summary><div class="meFields"><label>copies<input id="meArrN" type="number" min="1" max="50" value="${HV.arrN || 4}"></label><label>step m<input id="meArrS" type="number" step="0.1" value="${HV.arrS || 2}"></label><label>along<select id="meArrD">${[
       ['facing', 'its facing'],
       ['x', 'x'],
@@ -1064,7 +1065,7 @@ document.addEventListener(
       store.set('meSnap', HV.snap);
       meToolbar();
     }
-    if (/^align[xyz]$|^space$|^array$/.test(k)) meXArrange(k);
+    if (/^align[xyz]$|^space$|^array$|^mir[xz]$/.test(k)) meXArrange(k);
   },
   true
 );
@@ -1189,6 +1190,35 @@ function meXArrange(k) {
     });
     meCommit();
   }
+  if (k === 'mirx' || k === 'mirz') {
+    // mirror copies across the line x = 0 or z = 0 through the map's middle (symmetric maps): the copy's place mirrored, its turn
+    // mirrored, a block's tilt with it. A piece that is not the same both ways (a slide, a house) can only turn, not flip.
+    const made = [];
+    for (const p of ps) {
+      const asset = p.addIdx != null ? ME.E.added[p.addIdx].asset : S.ASSETS.includes(p.name) ? p.name : ME_SAME[p.name];
+      if (!asset) continue;
+      const v0 = mePivot(p),
+        xf = meXf(p),
+        b = { ...meBlockOf(p) };
+      if (!made.length) mePush('Mirror ' + (k === 'mirx' ? 'across x = 0' : 'across z = 0'));
+      const X = k === 'mirx' ? -v0.x : v0.x,
+        Z = k === 'mirz' ? -v0.z : v0.z;
+      let r = k === 'mirx' ? -xf.ry : 180 - xf.ry;
+      if (k === 'mirx' && b.rz) b.rz = -b.rz;
+      if (k === 'mirz' && b.rx) b.rx = -b.rx;
+      if (k === 'mirz' && b.rz) b.rz = -b.rz; // the half turn (180 - ry) turns the sideways tilt round too
+      r = ((r % 360) + 360) % 360;
+      ME.E.added.push({ asset, x: +X.toFixed(2), y: +v0.y.toFixed(2), z: +Z.toFixed(2), ry: +r.toFixed(1), s: xf.s, ...b });
+      made.push('add:' + (ME.E.added.length - 1));
+    }
+    if (!made.length)
+      return flash('<b>NOTHING TO MIRROR</b><small>only pieces that are in the asset library can be copied</small>', 'near');
+    meCommit();
+    ME.sel = new Set(made);
+    meSelBox();
+    mePanels();
+    return;
+  }
   if (k === 'array') {
     const N = HV.arrN || 4,
       step = HV.arrS || 2,
@@ -1216,7 +1246,15 @@ function meXArrange(k) {
           x += -Math.sin(ry) * step * i;
           z += -Math.cos(ry) * step * i;
         }
-        ME.E.added.push({ asset, x: +x.toFixed(2), y: +v0.y.toFixed(2), z: +z.toFixed(2), ry: +(r % 360).toFixed(1), s: xf.s });
+        ME.E.added.push({
+          asset,
+          x: +x.toFixed(2),
+          y: +v0.y.toFixed(2),
+          z: +z.toFixed(2),
+          ry: +(r % 360).toFixed(1),
+          s: xf.s,
+          ...meBlockOf(p)
+        });
         made.push('add:' + (ME.E.added.length - 1));
       }
     }

@@ -6,7 +6,8 @@ let ok = 0, n = 0; const check = (name, pass, extra = '') => { n++; if (pass) ok
 const OBJS = { school: ['Test Bar 2.2 m', 'Hall Beam'], playground: ['Test Bar 1.6 m', 'Swing Set', 'Power Lines'], clappy: ['Clappy Bars', 'Footbridge', 'Alley Walkway', 'Overhead Wires'], moose: ['Swing Set', 'Climbing Bars', 'Power Lines'], warehouse: ['Rack Beam', 'Catwalk', 'Crane Bridge'], tcwarehouse: ['Dust Trunk', 'Dust Duct', 'Rack Beam', 'Assembly Bench', 'Boardroom Table'], ship: ['Sawhorse Barricade', 'Lifeboat', 'Crime Scene Tape'], slackvegan: ['Bakery Low Gate', 'Water Tower', 'Laundry Line'], murderdome: ['Blood Oath Gantry', 'Witness Me Finish', 'Chain Gate 1', 'Ring Truss', 'Dome Rib'] };
 for (const id of Object.keys(S.MAPS)) {
   const w = S.MAPS[id].build(), sv = w.survey || {};
-  check(`${id}: builds with things to trick on`, w.objs.length > 50 && sv.overUnders > 20 && sv.poles > 5 && sv.gaps > 5, JSON.stringify(sv));
+  if (S.MAPS[id].blank) check(`${id}: a blank base (hidden, nothing to trick on yet)`, S.MAPS[id].hidden === true && w.objs.length > 0 && !sv.overUnders, JSON.stringify(sv));   /* the Empty Lot (2026-12-13) */
+  else check(`${id}: builds with things to trick on`, w.objs.length > 50 && sv.overUnders > 20 && sv.poles > 5 && sv.gaps > 5, JSON.stringify(sv));
   const sp = w.spawn.pos, near = w.prims.filter(p => p.aabb && sp.x > p.aabb.min.x - 0.4 && sp.x < p.aabb.max.x + 0.4 && sp.z > p.aabb.min.z - 0.4 && sp.z < p.aabb.max.z + 0.4 && p.aabb.max.y > sp.y + 0.02 && p.aabb.min.y < sp.y + 2.5);   /* from the spawn's own height (the ship's starts on its pier) */
   check(`${id}: the spawn is clear`, near.length === 0, near.map(p => (w.objs.find(o => o.id === p.owner) || {}).name).join(', '));
   let got = 0, tot = 0; const miss = [];

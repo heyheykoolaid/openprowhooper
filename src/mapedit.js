@@ -26,6 +26,7 @@ const meCamP = new THREE.PerspectiveCamera(55, 1, 0.05, 900),
   meCamO = new THREE.OrthographicCamera(-1, 1, 1, -1, -900, 1800);
 let meCam = meCamP; // the camera in use (meCamera); other files read it when they run
 const ME_ASSETS = {
+  Blocks: ['block:box', 'block:ramp', 'block:wall', 'block:deck', 'block:cyl', 'block:bar', 'block:gate', 'block:ring'],
   Trees: ['Cedar', 'Big Cedar', 'Young Cedar', 'Hemlock', 'Birch', 'Split Birch', 'Maple', 'Sakura Tree'],
   Ground: ['Shrub', 'Bracken', 'Stump', 'Mossy Log', 'Boulder'],
   Park: ['Picnic Table', 'Bench', 'Bear Bin', 'Fence'],
@@ -36,7 +37,11 @@ const ME_SAME = { Bar: 'Over/Under Bar', Shrubs: 'Shrub' }; // map pieces that a
 const meEmpty = () => ({ format: 'pro-whooper-mapedit/1', map: MAP_ID, moved: {}, removed: [], added: [] });
 const meHas = E =>
   !!E &&
-  (Object.keys(E.moved || {}).length > 0 || (E.removed || []).length > 0 || (E.added || []).length > 0 || !!S.cleanHelpers(E.helpers));
+  (Object.keys(E.moved || {}).length > 0 ||
+    (E.removed || []).length > 0 ||
+    (E.added || []).length > 0 ||
+    !!S.cleanHelpers(E.helpers) ||
+    ['spawn', 'area', 'look'].some(k => S.cleanSettings(E)[k]));
 function meClean(E) {
   // a layer from a file or storage: only known fields, sane numbers, known assets
   const n = (v, d, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d),
@@ -55,18 +60,22 @@ function meClean(E) {
     if (typeof k === 'string' && k.length < 80) out.removed.push(k);
   const Mo = S.cleanModels(E.models);
   if (Mo) out.models = Mo;
-  for (const a of (Array.isArray(E.added) ? E.added : []).slice(0, 3000))
-    if (a && (S.ASSETS.includes(a.asset) || (Mo && typeof a.asset === 'string' && /^model:/.test(a.asset) && Mo[a.asset.slice(6)])))
+  for (const a of (Array.isArray(E.added) ? E.added : []).slice(0, 3000)) {
+    const B = S.cleanBlock(a); // a building block: its size, tilt, material, colour, tag and name (phase 2)
+    if (a && (B || S.ASSETS.includes(a.asset) || (Mo && typeof a.asset === 'string' && /^model:/.test(a.asset) && Mo[a.asset.slice(6)])))
       out.added.push({
         asset: a.asset,
         x: n(a.x, 0, -500, 500),
         y: n(a.y, 0, -50, 100),
         z: n(a.z, 0, -500, 500),
         ry: n(a.ry, 0, -3600, 3600),
-        s: n(a.s, 1, 0.1, 10)
+        s: n(a.s, 1, 0.1, 10),
+        ...(B || {})
       });
+  }
   const H = S.cleanHelpers(E.helpers);
   if (H) out.helpers = H;
+  Object.assign(out, S.cleanSettings(E)); // spawn, area, look, meta, folders (phase 2)
   if (Array.isArray(E.groups))
     out.groups = E.groups
       .slice(0, 500)
@@ -479,6 +488,8 @@ function meRebuild(merge) {
   drone.world = world;
   detector.reset();
   buildObjects(merge);
+  mapLookApply();
+  if (!merge && typeof meFoldHide === 'function') meFoldHide();
   ME.pieces = S.mapPieces(world);
   ME.byOid = new Map();
   for (const p of ME.pieces) for (const id of p.ids) ME.byOid.set(id, p);
@@ -902,6 +913,62 @@ function mePlaceAt(e, asset, keep) {
     f.x = Math.round(f.x / gs) * gs;
     f.z = Math.round(f.z / gs) * gs;
   }
+  if (asset === '@spawn') {
+    // the Map settings' "Set the start": where the quad starts, facing the way the view looks
+    mePush('Move the start');
+    ME.E.spawn = {
+      x: +f.x.toFixed(2),
+      y: +Math.max(0, f.y || 0).toFixed(2),
+      z: +f.z.toFixed(2),
+      yaw: +(((((ME.cam.yaw * 180) / Math.PI) % 360) + 360) % 360).toFixed(1)
+    };
+    ME.place = null;
+    meCommit();
+    flash('<b>START MOVED</b><small>the quad starts here, facing the way the view looks</small>');
+    return true;
+  }
+  const two = /^@two:(\w+)$/.exec(asset);
+  if (two) {
+    // two-point blocks: click one end, then the other (a wall, a bar, a beam or a ramp from A to B)
+    if (!ME.twoA) {
+      ME.twoA = f.clone();
+      flash('<b>NOW CLICK THE OTHER END</b><small>Esc stops</small>');
+      return true;
+    }
+    const A = ME.twoA,
+      dx = f.x - A.x,
+      dz = f.z - A.z,
+      L = Math.hypot(dx, dz);
+    ME.twoA = keep ? f.clone() : null;
+    if (L < 0.1) return true;
+    const t = two[1],
+      ramp = t === 'ramp',
+      T = S.BLOCK_TYPES[t === 'beam' ? 'box' : t],
+      d = (T.d || [1, 1, 1]).slice();
+    if (ramp) d[2] = +L.toFixed(2);
+    else d[0] = +L.toFixed(2);
+    if (t === 'beam') ((d[1] = 0.2), (d[2] = 0.2));
+    mePush('Place ' + (t === 'beam' ? 'beam' : T.label.toLowerCase()) + ' A to B');
+    ME.E.added.push({
+      asset: 'block:' + (t === 'beam' ? 'box' : t),
+      x: +((A.x + f.x) / 2).toFixed(2),
+      y: t === 'beam' ? 2 : +Math.max(0, Math.min(A.y || 0, f.y || 0)).toFixed(2),
+      z: +((A.z + f.z) / 2).toFixed(2),
+      ry: +((((ramp ? Math.atan2(dx, dz) : Math.atan2(-dz, dx)) * 180) / Math.PI + 360) % 360).toFixed(1),
+      s: 1,
+      d,
+      ...(t === 'beam' ? { tag: 'ou', name: 'Beam' } : {})
+    });
+    if (!keep) {
+      ME.place = null;
+      meLibrary();
+    }
+    meCommit();
+    ME.sel = new Set(['add:' + (ME.E.added.length - 1)]);
+    meSelBox();
+    mePanels();
+    return true;
+  }
   mePush('Place ' + asset);
   const v = ME.vary;
   ME.E.added.push({
@@ -1138,6 +1205,14 @@ function meDelete() {
       };
     ME.E.groups = ME.E.groups.map(G => G.filter(i => !gone.has(i)).map(shift)).filter(G => G.length > 1);
   }
+  if (ME.E.folders) {
+    const gone = new Set(ps.map(meId)),
+      shift = id => {
+        const m = /^add:(\d+)$/.exec(id);
+        return m ? 'add:' + (+m[1] - adds.filter(i => i < +m[1]).length) : id;
+      };
+    for (const F of ME.E.folders) F.ids = F.ids.filter(i => !gone.has(i)).map(shift);
+  }
   meXRenumber(adds); // helpers set on added pieces follow their new numbers
   for (const p of ps)
     if (p.addIdx == null) {
@@ -1147,6 +1222,8 @@ function meDelete() {
   ME.sel.clear();
   meCommit();
 }
+// a building block's own settings (size, tilt, material, colour, tag, name), to carry over when it is copied
+const meBlockOf = p => (p && p.addIdx != null && S.cleanBlock(ME.E.added[p.addIdx])) || {};
 function meDuplicate() {
   const ps = [...ME.sel].map(mePiece).filter(Boolean),
     made = [];
@@ -1156,7 +1233,15 @@ function meDuplicate() {
     const pv = mePivot(p),
       xf = meXf(p);
     if (!made.length) mePush('Duplicate');
-    ME.E.added.push({ asset, x: +(pv.x + 1.5).toFixed(2), y: +pv.y.toFixed(2), z: +(pv.z + 1.5).toFixed(2), ry: xf.ry, s: xf.s });
+    ME.E.added.push({
+      asset,
+      x: +(pv.x + 1.5).toFixed(2),
+      y: +pv.y.toFixed(2),
+      z: +(pv.z + 1.5).toFixed(2),
+      ry: xf.ry,
+      s: xf.s,
+      ...meBlockOf(p)
+    });
     made.push('add:' + (ME.E.added.length - 1));
   }
   if (!made.length) {
@@ -1203,7 +1288,7 @@ function meCopy() {
     if (!asset) continue;
     const pv = mePivot(p),
       xf = meXf(p);
-    items.push({ asset, x: pv.x, y: pv.y, z: pv.z, ry: xf.ry, s: xf.s });
+    items.push({ asset, x: pv.x, y: pv.y, z: pv.z, ry: xf.ry, s: xf.s, blk: meBlockOf(p) });
   }
   if (!items.length) {
     flash('<b>NOTHING TO COPY</b><small>pick pieces that are in the asset library</small>', 'near');
@@ -1230,7 +1315,8 @@ function mePaste() {
       y: +it.y.toFixed(2),
       z: +(at.z + it.z).toFixed(2),
       ry: it.ry,
-      s: it.s
+      s: it.s,
+      ...(it.blk || {})
     });
     made.push('add:' + (ME.E.added.length - 1));
   }
@@ -1293,6 +1379,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') {
     if (ME.place) {
       ME.place = null;
+      ME.twoA = null;
       meLibrary();
       meToolbar();
     } else if (ME.sel.size) {

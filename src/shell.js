@@ -8,6 +8,7 @@
   makeTextures();
   mats();
   buildScene();
+  mapLookApply();
   buildDroneMesh();
   resize();
   homeRender(); // the main menu's "your best" card (menuhome.js; it replaced the old best score line)
