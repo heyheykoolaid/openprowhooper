@@ -161,12 +161,58 @@ function cleanLayer(p) {
   const num = v => Number.isFinite(v) && Math.abs(v) <= 5000, M = p.moved, R = p.removed, A = p.added;
   if (!M || typeof M !== 'object' || Array.isArray(M) || Object.keys(M).length > 5000 || !Object.entries(M).every(([k, m]) => k.length <= 80 && m && typeof m === 'object' && ['dx', 'dy', 'dz', 'ry', 's'].every(f => m[f] === undefined || num(m[f])) && Object.keys(m).length <= 5)) return null;
   if (!Array.isArray(R) || R.length > 5000 || !R.every(k => str(k, 80))) return null;
-  if (!Array.isArray(A) || A.length > 3000 || !A.every(a => a && typeof a === 'object' && str(a.asset, 40) && ['x', 'y', 'z', 'ry', 's'].every(f => a[f] === undefined || num(a[f])) && Object.keys(a).length <= 6)) return null;
+  if (!Array.isArray(A) || A.length > 3000 || !A.every(a => a && typeof a === 'object' && str(a.asset, 40) && ['x', 'y', 'z', 'ry', 's'].every(f => a[f] === undefined || num(a[f])) && Object.keys(a).length <= (/^block:/.test(a.asset) ? 13 : 6))) return null;
   const out = { moved: Object.fromEntries(Object.entries(M).map(([k, m]) => [k, { dx: +m.dx || 0, dy: +m.dy || 0, dz: +m.dz || 0, ry: +m.ry || 0, s: m.s === undefined ? 1 : +m.s }])),
-    removed: R.slice(), added: A.map(a => ({ asset: a.asset, x: +a.x || 0, y: +a.y || 0, z: +a.z || 0, ry: +a.ry || 0, s: a.s === undefined ? 1 : +a.s })) };
+    removed: R.slice(), added: A.map(a => ({ asset: a.asset, x: +a.x || 0, y: +a.y || 0, z: +a.z || 0, ry: +a.ry || 0, s: a.s === undefined ? 1 : +a.s, ...(cleanBlock(a) || {}) })) };
+  if (out.added.some(a => /^block:/.test(a.asset) && !cleanBlock(a))) out.added = out.added.filter(a => !/^block:/.test(a.asset) || cleanBlock(a));
   const H = cleanHelpers(p.helpers); if (H) out.helpers = H;
   const Mo = cleanModels(p.models); if (Mo) out.models = Mo;
+  Object.assign(out, cleanSettings(p));
   if (A.some(a => /^model:/.test(a.asset) && !(Mo && Mo[a.asset.slice(6)]))) out.added = out.added.filter(a => !/^model:/.test(a.asset) || (Mo && Mo[a.asset.slice(6)]));
+  return out;
+}
+// building blocks in a layout (the Map Editor, phase 2, 2026-12-13): the same cleaning as src/maps.js cleanBlock (test/blocks.js)
+const BLOCK_TYPES = { box: { d: [2, 1, 2], tags: ['auto', 'ou', 'wall', 'none'] }, ramp: { d: [2, 0.12, 4], rx: -20, tags: ['auto', 'ou', 'none'] }, wall: { d: [6, 3, 0.2], tags: ['wall', 'ou', 'none'] },
+  deck: { d: [3, 1.5, 3], tags: ['auto', 'ou', 'none'] }, cyl: { d: [0.16, 4, 0.16], tags: ['pole', 'none'] }, bar: { d: [2.6, 1.6, 0.08], tags: ['ou', 'none'] },
+  gate: { d: [1.4, 1.6, 0.18], tags: ['gap', 'ou', 'none'] }, ring: { d: [1.6, 1.0, 0.12], tags: ['gap', 'none'] } };
+const BLOCK_MATS = ['labBlock', 'concrete', 'brick', 'wood', 'oldWood', 'galv', 'darkMetal', 'rust', 'chrome', 'paintRed', 'paintBlue', 'paintGreen', 'paintOrange', 'plasticYellow', 'rubberBlack', 'asphalt'];
+function cleanBlock(a) {
+  const m = a && typeof a.asset === 'string' && /^block:([a-z]{2,8})$/.exec(a.asset), T = m && Object.prototype.hasOwnProperty.call(BLOCK_TYPES, m[1]) && BLOCK_TYPES[m[1]];
+  if (!T) return null;
+  const n = (v, d, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d), out = {}, D = Array.isArray(a.d) && a.d.length === 3 ? a.d : T.d;
+  out.d = D.map((v, i) => +n(v, T.d[i], 0.02, 60).toFixed(3));
+  const rx = n(a.rx, T.rx || 0, -89, 89), rz = n(a.rz, 0, -89, 89);
+  if (rx) out.rx = +rx.toFixed(2); if (rz) out.rz = +rz.toFixed(2);
+  if (typeof a.mat === 'string' && BLOCK_MATS.includes(a.mat)) out.mat = a.mat;
+  if (typeof a.col === 'string' && /^#[0-9a-f]{6}$/i.test(a.col)) out.col = a.col.toLowerCase();
+  if (typeof a.tag === 'string' && T.tags.includes(a.tag)) out.tag = a.tag;
+  const nm = typeof a.name === 'string' ? a.name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) : '';
+  if (nm) out.name = nm;
+  return out;
+}
+// a layout's map settings (the Map Editor, phase 2): the same cleaning as src/maps.js cleanSettings (test/blocks.js)
+function cleanSettings(E) {
+  const out = {};
+  if (!E || typeof E !== 'object') return out;
+  const n = (v, lo, hi) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : null),
+    txt = (v, L) => (typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f<>]/g, '').trim().slice(0, L) : '');
+  const sp = E.spawn;
+  if (sp && typeof sp === 'object') { const x = n(sp.x, -500, 500), z = n(sp.z, -500, 500);
+    if (x != null && z != null) out.spawn = { x: +x.toFixed(2), y: +(n(sp.y, 0, 100) || 0).toFixed(2), z: +z.toFixed(2), yaw: +(n(sp.yaw, -360, 360) || 0).toFixed(1) }; }
+  const ar = E.area;
+  if (ar && typeof ar === 'object') { const x0 = n(ar.x0, -250, 250), x1 = n(ar.x1, -250, 250), z0 = n(ar.z0, -250, 250), z1 = n(ar.z1, -250, 250);
+    if (x0 != null && x1 != null && z0 != null && z1 != null && x1 - x0 >= 10 && z1 - z0 >= 10) out.area = { x0: Math.round(x0), x1: Math.round(x1), z0: Math.round(z0), z1: Math.round(z1) }; }
+  const lk = E.look;
+  if (lk && typeof lk === 'object') { const L = {}, sun = n(lk.sun, 0, 2), fill = n(lk.fill, 0, 2);
+    if (sun != null && sun !== 1) L.sun = +sun.toFixed(2); if (fill != null && fill !== 1) L.fill = +fill.toFixed(2);
+    if (['off', 'light', 'thick'].includes(lk.fog)) L.fog = lk.fog; if (Object.keys(L).length) out.look = L; }
+  const desc = E.meta && typeof E.meta === 'object' ? txt(E.meta.desc, 300) : '';
+  if (desc) out.meta = { desc };
+  if (Array.isArray(E.folders)) {
+    const F = E.folders.slice(0, 100).filter(f => f && typeof f === 'object' && Array.isArray(f.ids)).map(f => {
+      const g = { name: txt(f.name, 40) || 'Folder', ids: f.ids.filter(i => typeof i === 'string' && i.length < 80).slice(0, 500) }; if (f.h) g.h = 1; return g; });
+    if (F.length) out.folders = F;
+  }
   return out;
 }
 // imported models in a layout (the Map Editor's import, 2026-12-01): the same cleaning as src/maps.js cleanModels (test/helpers.js)
@@ -621,4 +667,4 @@ async function handle(request, env, fetchImpl = fetch) {
   return r.ok ? reply(200, 'ok') : reply(502, 'could not store it');
 }
 export default { fetch: (request, env) => handle(request, env) };
-export { scoreCard, badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapHidden, mapFile, cleanLayer, cleanHelpers, cleanModels, trackFile, lapFile, lapsFrom };
+export { scoreCard, badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapHidden, mapFile, cleanLayer, cleanHelpers, cleanModels, cleanBlock, cleanSettings, trackFile, lapFile, lapsFrom };

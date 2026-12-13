@@ -5,11 +5,12 @@
 // to pass next, your pinned badges and a line of your last ten sessions. Under it: the map's board (Today / Week / Event / All time,
 // the top five and your own row), this week's event in one line, and the news folded to one line. Board text is other people's:
 // always escaped. Nothing here is sent anywhere; it reads what boards.js and mytricks.js already keep.
-const HOME = { tab: store.get('homeTab', 'today'), at: 0, busy: false };
+// This week's event board is shown first every time the game loads (bob, 2026-12-13); a tab picked later holds for that visit.
+const HOME = { tab: 'event', at: 0, busy: false };
 const HOME_TABS = [
+  ['event', 'Event'],
   ['today', 'Today'],
   ['week', 'Week'],
-  ['event', 'Event'],
   ['all', 'All time']
 ];
 const homeMe = () => ({ id: telPilot(), name: pilotName() });

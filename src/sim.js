@@ -296,7 +296,7 @@
     return {
       ratesType: 'ACTUAL',
       rates: {
-        // ACTUAL: center (deg/s), max (deg/s), expo (0-1). BETAFLIGHT: rcRate, superRate, expo
+        // ACTUAL: center (deg/s), max (deg/s), expo (0-1). BETAFLIGHT: rcRate, superRate, expo. KISS: RC Rate, Rate, RC Curve in the same three
         // pilot's request: 150 centre, 680 max, 0.5 expo on all three
         roll: { center: 150, max: 680, expo: 0.5, rcRate: 1.0, superRate: 0.7, rcExpo: 0.0 },
         pitch: { center: 150, max: 680, expo: 0.5, rcRate: 1.0, superRate: 0.7, rcExpo: 0.0 },
@@ -541,6 +541,14 @@
       let rate = 200 * rc * x;
       if (r.superRate) rate *= 1 / clamp(1 - x * r.superRate, 0.01, 1);
       return sgn * Math.min(rate, 1998);
+    }
+    if (type === 'KISS') {
+      // Betaflight's applyKissRates: RC Rate (rcRate), Rate (superRate), RC Curve (rcExpo); the same three numbers Betaflight keeps
+      // for its own rates, read another way: the curve is a cube on the stick, the Rate factor uses the raw stick, no boost over 2
+      const c = r.rcExpo || 0,
+        x = a * a * a * c + a * (1 - c),
+        use = 1 / clamp(1 - a * (r.superRate || 0), 0.01, 1);
+      return sgn * Math.min(200 * r.rcRate * x * use, 1998);
     }
     // ACTUAL
     const expof = a * (Math.pow(a, 5) * r.expo + a * (1 - r.expo));
@@ -10580,8 +10588,8 @@
       if (d4 !== undefined && d4 > 0) t.pid[ax].d = Math.max(t.pid[ax].d, d4);
     }
     if (set.rates_type) {
-      t.ratesType =
-        set.rates_type.toUpperCase() === 'ACTUAL' ? 'ACTUAL' : set.rates_type.toUpperCase() === 'BETAFLIGHT' ? 'BETAFLIGHT' : t.ratesType;
+      const rt = set.rates_type.toUpperCase();
+      t.ratesType = rt === 'ACTUAL' || rt === 'BETAFLIGHT' || rt === 'KISS' ? rt : t.ratesType;
       found.push('rates_type');
     }
     for (const ax of ['roll', 'pitch', 'yaw']) {

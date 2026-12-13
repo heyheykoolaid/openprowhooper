@@ -31,6 +31,19 @@ const MS = {
   g.visible = false;
   MS.gridObj = g;
   scene.add(g);
+  // where the quad starts: a ring on the ground and an arrow the way it faces (drawn only in the editor)
+  const st = new THREE.Group(),
+    m = new THREE.MeshBasicMaterial({ color: 0x4dff9a, transparent: true, opacity: 0.85, depthTest: false }),
+    ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 40), m),
+    arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 16), m);
+  ring.rotation.x = -Math.PI / 2;
+  arrow.rotation.x = -Math.PI / 2;
+  arrow.position.set(0, 0.05, -0.75);
+  st.add(ring, arrow);
+  st.renderOrder = 5;
+  st.visible = false;
+  MS.startObj = st;
+  scene.add(st);
 })();
 const meMapUI = () => $('#mapEditUI');
 // the free part of the screen between the panels (the CSS variables of #mapEditUI)
@@ -70,6 +83,7 @@ function meShellOpen() {
 }
 function meShellClose() {
   MS.gridObj.visible = false;
+  MS.startObj.visible = false;
   MS.menu = null;
 }
 function meStateOf() {
@@ -244,7 +258,11 @@ function meToolbar() {
       <span class="meMenuWrap"><button data-mes="menu-file" class="${MS.menu === 'file' ? 'on' : ''}">File ▾</button>${fileM}</span>
       <button data-mes="keys" title="Keyboard shortcuts (?)">?</button>
     </div>
-    <button data-me="fly" class="meFly" title="Fly this layout (the pause menu brings you back)">▶ FLY</button><button data-me="done" title="Leave the editor (Esc)">Exit</button>`;
+    <span class="meMenuWrap meFlyWrap"><button data-mefly="start" class="meFly" title="Fly this layout from its start (B or the pause menu brings you back)">▶ FLY</button><button data-mes="menu-fly" class="meFly meFlyMore ${MS.menu === 'fly' ? 'on' : ''}" title="Where to fly from">▾</button>${
+      MS.menu === 'fly'
+        ? `<div class="meMenu">${item('start', 'From the start', false, 'data-mefly')}${item('view', 'From where the view looks (V)', false, 'data-mefly')}</div>`
+        : ''
+    }</span><button data-me="done" title="Leave the editor (Esc)">Exit</button>`;
   const tool = (t, ic, l, k) =>
     `<button data-metool="${t}" class="${ME.tool === t && !ME.place && !HV.measure.on ? 'on' : ''}" title="${l} (${k})">${ic}<small>${k}</small></button>`;
   $('#meRail').innerHTML = `${tool('move', '✥', 'Move', 'G')}${tool('rotate', '⟳', 'Turn', 'R')}${tool('scale', '⤢', 'Scale', 'S')}<hr>
@@ -258,7 +276,7 @@ function meToolbar() {
     <button data-mes="framesel" ${ME.sel.size ? '' : 'disabled'} title="F">Frame selection</button><button data-mes="framemap" title="Home">Frame map</button><span class="sep"></span>
     <span class="meMenuWrap" id="meShow"><button data-mes="menu-show" class="${MS.menu === 'show' ? 'on' : ''}">Show ▾</button>${
       MS.menu === 'show'
-        ? `<div id="meShowMenu"><label><input type="checkbox" data-messhow="grid" ${MS.grid ? 'checked' : ''}> Grid (1 m)</label><label><input type="checkbox" data-messhow="helpers" ${HV.on ? 'checked' : ''}> Trick helpers</label><label><input type="checkbox" data-messhow="selbox" ${MS.noSelBox ? '' : 'checked'}> Box round what is picked</label>${ME.ref ? `<label><input type="checkbox" data-messhow="ref" ${ME.ref.mesh.visible ? 'checked' : ''}> Reference image</label>` : ''}</div>`
+        ? `<div id="meShowMenu"><label><input type="checkbox" data-messhow="grid" ${MS.grid ? 'checked' : ''}> Grid (1 m)</label><label><input type="checkbox" data-messhow="helpers" ${HV.on ? 'checked' : ''}> Trick helpers</label><label><input type="checkbox" data-messhow="selbox" ${MS.noSelBox ? '' : 'checked'}> Box round what is picked</label><label><input type="checkbox" data-messhow="col" ${MD.col ? 'checked' : ''}> Collision (K)</label>${ME.ref ? `<label><input type="checkbox" data-messhow="ref" ${ME.ref.mesh.visible ? 'checked' : ''}> Reference image</label>` : ''}</div>`
         : ''
     }</span>`;
   const opt = (k, list, fmt) =>
@@ -273,7 +291,11 @@ function meHint() {
   const h = $('#meHint');
   if (!h) return;
   h.textContent = ME.place
-    ? `Placing ${meAssetLabel(ME.place)}: click where it goes · Shift keeps placing · Esc stops`
+    ? ME.place === '@spawn'
+      ? 'Click where the quad starts: it faces the way the view looks · Esc stops'
+      : /^@two:/.test(ME.place)
+        ? `${ME.twoA ? 'Now click the other end' : 'Click one end'} of the ${ME.place.slice(5)} · Shift keeps drawing · Esc stops`
+        : `Placing ${meAssetLabel(ME.place)}: click where it goes · Shift keeps placing · Esc stops`
     : HV.measure.on
       ? HV.measure.pts.length === 2
         ? hvMeasureTxt()
@@ -369,6 +391,7 @@ function meInspector() {
         <p class="note">Y is the height. Pieces turn on the ground only, and scale the same every way.</p>
         <div class="row"><button data-mes="drop" title="Set it down on what is under it">⤓ Drop to ground</button>${p.addIdx == null && E.moved[p.key] ? '<button data-me="reset1">Put back</button>' : ''}</div>`
       )}
+      ${meBlockHtml([p])}
       ${meGrp('facts', 'Trick helpers', meFacts(p))}
       ${meGrp('piece', 'Piece', `<div class="row"><button data-me="dup" title="D">Duplicate</button><button data-me="copy" title="Ctrl+C">Copy</button><button data-me="del" title="Delete">Remove</button>${g ? '<button data-me="ungroup">Ungroup</button>' : ''}</div>${meXSelTools(ps)}`)}`;
   }
@@ -392,6 +415,7 @@ function meInspector() {
         <div class="meFields">${inp('ry', fr, 1, '', '').replace('<label>', '<label>Turn °')}${inp('s', fs, 0.05, '', '').replace('<label>', '<label>Scale')}</div>
         <p class="note">A number typed here goes to every picked piece. A box showing – means they differ.</p><div class="row"><button data-mes="drop">⤓ Drop to ground</button></div>`
       )}
+      ${meBlockHtml(ps)}
       ${meGrp('piece', 'Pieces', `<div class="row"><button data-me="dup">Duplicate</button><button data-me="copy">Copy</button><button data-me="group" title="Ctrl+G">Group</button><button data-me="ungroup">Ungroup</button><button data-me="del">Remove all</button></div>`)}
       ${meGrp('arr', 'Arrange', meXSelTools(ps))}`;
   }
@@ -429,6 +453,7 @@ function meInspector() {
       'Layout',
       `${meKv('Moved', nMoved)}${meKv('Removed', E.removed.length)}${meKv('Added', E.added.length)}${(E.groups || []).length ? meKv('Groups', E.groups.length) : ''}${world.edits && world.edits.lost ? `<p class="note bad">${world.edits.lost} changes no longer match the map</p>` : ''}${ME.locked ? '' : '<div class="row"><button data-me="resetall" class="ghost">Reset map</button></div>'}`
     )}
+    ${ME.locked ? '' : meGrp('mapset', 'Map settings', meSettingsHtml())}
     ${meGrp('helpers', 'Trick helpers', meXHelpersHtml())}
     ${meGrp(
       'ref',
@@ -450,6 +475,152 @@ function meInspector() {
     }`
     )}`;
 }
+// ---- the map's settings (phase 2): where the quad starts, more room, the light and haze, and a description for the Community tab
+function meSettingsHtml() {
+  const St = S.cleanSettings(ME.E),
+    sp = St.spawn || {
+      x: world.spawn.pos.x,
+      y: Math.max(0, world.spawn.pos.y - 0.03),
+      z: world.spawn.pos.z,
+      yaw: (world.spawn.yaw * 180) / Math.PI
+    },
+    B = world.bounds || { x: [-30, 30], z: [-30, 30] },
+    ar = St.area || { x0: Math.floor(B.x[0]), x1: Math.ceil(B.x[1]), z0: Math.floor(B.z[0]), z1: Math.ceil(B.z[1]) },
+    L = St.look || {},
+    f = (grp, k, v, st, lab) =>
+      `<label>${lab}<input type="number" step="${st}" data-meset="${grp}.${k}" value="${(+v).toFixed(st < 1 ? 2 : 0)}"></label>`;
+  return `<h5>Start</h5><div class="meFields">${f('spawn', 'x', sp.x, 0.5, 'x')}${f('spawn', 'z', sp.z, 0.5, 'z')}${f('spawn', 'y', sp.y, 0.1, 'height')}${f('spawn', 'yaw', sp.yaw, 5, 'facing °')}</div>
+    <div class="row"><button data-me2="spawnpick" class="${ME.place === '@spawn' ? 'on' : ''}" title="Click the ground where the quad should start: it faces the way the view looks">📍 Set the start on the map</button>${St.spawn ? '<button data-me2="spawnreset" class="ghost">Map\'s own start</button>' : ''}</div>
+    <h5>Room to fly</h5><div class="meFields">${f('area', 'x0', ar.x0, 1, 'west x')}${f('area', 'x1', ar.x1, 1, 'east x')}${f('area', 'z0', ar.z0, 1, 'north z')}${f('area', 'z1', ar.z1, 1, 'south z')}</div>
+    <p class="note">The invisible walls at the map's edge stand 25 m beyond this and beyond everything built.${St.area ? '' : ' (Now: what the map has.)'}</p>
+    <h5>Light</h5><div class="meFields"><label>Sun %<input type="number" step="10" min="0" max="200" data-meset="look.sun" value="${Math.round((L.sun ?? 1) * 100)}"></label><label>Sky fill %<input type="number" step="10" min="0" max="200" data-meset="look.fill" value="${Math.round((L.fill ?? 1) * 100)}"></label>
+    <label>Haze<select data-meset="look.fog"><option value="">as the map has it</option>${['off', 'light', 'thick'].map(k => `<option value="${k}" ${L.fog === k ? 'selected' : ''}>${{ off: 'none', light: 'light', thick: 'thick' }[k]}</option>`).join('')}</select></label></div>
+    <h5>Description</h5><textarea data-meset="meta.desc" maxlength="300" rows="3" placeholder="What is this map? Shown with it in the Community tab.">${esc((St.meta || {}).desc || '')}</textarea>`;
+}
+document.addEventListener('change', e => {
+  const t = e.target,
+    k = mode === 'mapedit' && !ME.locked && t.dataset && t.dataset.meset;
+  if (!k) return;
+  const [g, f] = k.split('.'),
+    E = ME.E;
+  mePush({ spawn: 'Move the start', area: 'Room to fly', look: 'Light', meta: 'Description' }[g]);
+  if (g === 'spawn') {
+    const sp = world.spawn;
+    E.spawn = Object.assign({ x: sp.pos.x, y: Math.max(0, sp.pos.y - 0.03), z: sp.pos.z, yaw: (sp.yaw * 180) / Math.PI }, E.spawn || {}, {
+      [f]: +t.value
+    });
+  } else if (g === 'area') {
+    const B = world.bounds || { x: [-30, 30], z: [-30, 30] };
+    E.area = Object.assign({ x0: Math.floor(B.x[0]), x1: Math.ceil(B.x[1]), z0: Math.floor(B.z[0]), z1: Math.ceil(B.z[1]) }, E.area || {}, {
+      [f]: +t.value
+    });
+  } else if (g === 'look') {
+    E.look = Object.assign({}, E.look || {}, { [f]: f === 'fog' ? t.value || undefined : +t.value / 100 });
+  } else if (g === 'meta') E.meta = { desc: t.value };
+  Object.assign(E, { spawn: undefined, area: undefined, look: undefined, meta: undefined }, S.cleanSettings(E));
+  for (const q of ['spawn', 'area', 'look', 'meta']) if (E[q] === undefined) delete E[q];
+  meCommit();
+});
+document.addEventListener('click', e => {
+  const b = mode === 'mapedit' && !ME.locked && e.target.closest('[data-me2]');
+  if (!b) return;
+  const k = b.dataset.me2;
+  if (k === 'spawnpick') {
+    ME.place = ME.place === '@spawn' ? null : '@spawn';
+    if (ME.place) flash('<b>CLICK WHERE THE QUAD STARTS</b><small>it faces the way the view looks · Esc stops</small>');
+    mePanels();
+  }
+  if (k.startsWith('two:')) {
+    const t = '@' + k;
+    ME.place = ME.place === t ? null : t;
+    ME.twoA = null;
+    if (ME.place) flash('<b>CLICK ONE END</b><small>then the other · Esc stops</small>');
+    meLibList();
+  }
+  if (k === 'spawnreset') {
+    mePush('Map’s own start');
+    delete ME.E.spawn;
+    meCommit();
+  }
+});
+// ---- building blocks (phase 2): their size, tilt, material, colour, what the detector reads on them, and their name. One block shows
+// everything; several blocks show what they can share (material, colour), typed into all of them at once.
+const meBlockIdx = ps => ps.map(p => (p && p.addIdx != null && /^block:/.test((ME.E.added[p.addIdx] || {}).asset) ? p.addIdx : -1));
+function meBlockHtml(ps) {
+  const ix = meBlockIdx(ps);
+  if (!ix.length || ix.some(i => i < 0)) return '';
+  const Bs = ix.map(i => ({ type: ME.E.added[i].asset.slice(6), ...S.cleanBlock(ME.E.added[i]) })),
+    one = Bs.length === 1 ? Bs[0] : null,
+    same = k => (Bs.every(b => (b[k] || '') === (Bs[0][k] || '')) ? Bs[0][k] || '' : null),
+    mat = same('mat'),
+    col = same('col'),
+    mats = Object.entries(S.BLOCK_MATS)
+      .map(([k, l]) => `<option value="${k}" ${mat === k || (mat === '' && k === 'labBlock') ? 'selected' : ''}>${l}</option>`)
+      .join(''),
+    look = `<div class="meFields"><label>Material<select data-meblock="mat">${mat == null ? '<option value="" selected>–</option>' : ''}${mats}</select></label>
+      <label>Colour<input type="color" data-meblock="col" value="${col || '#9c9ea0'}"></label></div>
+      <div class="row">${col ? '<button data-meblk="nocol" title="Back to the material\'s own colour">No colour</button>' : ''}</div>`;
+  if (!one)
+    return meGrp('blk', `Blocks (${Bs.length})`, look + '<p class="note">A material or colour picked here goes to every picked block.</p>');
+  const T = S.BLOCK_TYPES[one.type],
+    labs = {
+      box: ['Width', 'Height', 'Depth'],
+      ramp: ['Width', 'Thickness', 'Length'],
+      wall: ['Length', 'Height', 'Thickness'],
+      deck: ['Width', 'Height', 'Depth'],
+      cyl: ['Thickness', 'Height', '–'],
+      bar: ['Length', 'Height', 'Thickness'],
+      gate: ['Opening width', 'Opening height', 'Bar thickness'],
+      ring: ['Opening across', 'Centre height', 'Tube thickness']
+    }[one.type],
+    num = (k, v, lab, st = 0.05) =>
+      lab === '–'
+        ? ''
+        : `<label>${lab} m<input type="number" step="${st}" min="0.02" max="60" data-meblock="${k}" value="${(+v).toFixed(2)}"></label>`,
+    tags = T.tags.map(t => `<option value="${t}" ${(one.tag || T.tag) === t ? 'selected' : ''}>${S.BLOCK_TAGS[t]}</option>`).join('');
+  return meGrp(
+    'blk',
+    T.label,
+    `<label class="meWide">Name<input data-meblock="name" maxlength="40" value="${esc(one.name || '')}" placeholder="${esc(T.label)}"></label>
+    <div class="meFields">${num('d0', one.d[0], labs[0])}${num('d1', one.d[1], labs[1])}${num('d2', one.d[2], labs[2], 0.01)}</div>
+    ${['cyl', 'box', 'ramp', 'wall', 'deck'].includes(one.type) ? `<div class="meFields"><label>Tilt forward °<input type="number" step="1" min="-89" max="89" data-meblock="rx" value="${one.rx || 0}"></label><label>Tilt sideways °<input type="number" step="1" min="-89" max="89" data-meblock="rz" value="${one.rz || 0}"></label></div>` : ''}
+    ${look}
+    <label class="meWide">For tricks<select data-meblock="tag">${tags}</select></label>
+    <p class="note">${{ auto: 'The game reads it like any map piece: the Surveyor finds over/unders, gaps and slopes on it.', ou: 'An over/under along its long side, from its bottom to its top.', gap: 'Flying through the opening is a gap (and over / under its top bar counts).', pole: 'A pole for orbits and trippies (up to 1.2 m thick).', wall: 'A wall for wall taps and wall rides.', none: 'Scenery: nothing counts on it.' }[one.tag || T.tag]} The name shows in the call-outs.</p>`
+  );
+}
+document.addEventListener('change', e => {
+  const t = e.target,
+    k = mode === 'mapedit' && !ME.locked && t.dataset && t.dataset.meblock;
+  if (!k) return;
+  const ix = meBlockIdx([...ME.sel].map(mePiece).filter(Boolean));
+  if (!ix.length || ix.some(i => i < 0)) return;
+  if (k === 'mat' && !t.value) return;
+  mePush({ mat: 'Material', col: 'Colour', tag: 'Tag', name: 'Rename', rx: 'Tilt', rz: 'Tilt' }[k] || 'Size');
+  for (const i of ix) {
+    const a = ME.E.added[i],
+      B = S.cleanBlock(a);
+    if (/^d\d$/.test(k)) {
+      const v = +t.value;
+      if (!(v > 0)) continue;
+      a.d = B.d.slice();
+      a.d[+k[1]] = v;
+    } else if (k === 'rx' || k === 'rz') a[k] = +t.value || 0;
+    else a[k] = t.value;
+    Object.assign(a, S.cleanBlock(a)); // what is kept is what the map builds
+    if (k === 'name' && !a.name) delete a.name;
+  }
+  meCommit();
+});
+document.addEventListener('click', e => {
+  const b = mode === 'mapedit' && !ME.locked && e.target.closest('[data-meblk="nocol"]');
+  if (!b) return;
+  const ix = meBlockIdx([...ME.sel].map(mePiece).filter(Boolean)).filter(i => i >= 0);
+  if (!ix.length) return;
+  mePush('Colour');
+  for (const i of ix) delete ME.E.added[i].col;
+  meCommit();
+});
 function meTab(t, show) {
   MS.tab = t;
   store.set('meTab', t);
@@ -463,7 +634,7 @@ function meTabs() {
   const nC = HV && HV.checks ? HV.checks.length : 0,
     t = (k, l, b) => `<button data-mestab="${k}" class="${MS.tab === k ? 'on' : ''}">${l}${b ? `<b>${b}</b>` : ''}</button>`;
   $('#meTabs').innerHTML =
-    `${t('assets', 'Assets')}${t('pieces', 'Pieces')}${t('checks', 'Checks', nC)}${t('history', 'History', ME.undo.length || '')}<span class="grow"></span><button class="meFold" data-mes="fold" title="${MS.bOff ? 'Open' : 'Fold'} the panel">${MS.bOff ? '▴' : '▾'}</button>`;
+    `${t('assets', 'Assets')}${t('pieces', 'Pieces')}${t('checks', 'Checks', nC)}${t('history', 'History', ME.undo.length || '')}${t('diag', 'Diagnostics')}<span class="grow"></span><button class="meFold" data-mes="fold" title="${MS.bOff ? 'Open' : 'Fold'} the panel">${MS.bOff ? '▴' : '▾'}</button>`;
   const A = $('#mePaneAssets'),
     O = $('#mePaneOther');
   A.style.display = MS.tab === 'assets' ? '' : 'none';
@@ -477,6 +648,17 @@ function meTabs() {
     O.innerHTML = `<div class="mePaneIn"><div class="row"><input id="mePQ" type="search" placeholder="find a piece by name…" value="${esc(MS.pq)}" autocomplete="off"></div><div id="mePList">${mePiecesHtml()}</div></div>`;
     if (keep) {
       const q = $('#mePQ');
+      q.focus();
+      q.setSelectionRange(q.value.length, q.value.length);
+    }
+  }
+  if (MS.tab === 'diag') {
+    const keep = O.querySelector('#meDQ') === document.activeElement,
+      sc = O.firstElementChild ? O.firstElementChild.scrollTop : 0;
+    O.innerHTML = `<div class="mePaneIn">${meDiagHtml()}</div>`;
+    O.firstElementChild.scrollTop = sc;
+    if (keep) {
+      const q = $('#meDQ');
       q.focus();
       q.setSelectionRange(q.value.length, q.value.length);
     }
@@ -504,10 +686,22 @@ function mePiecesHtml() {
       .join('')}${L.length > 150 ? '<p class="note">…the first 150</p>' : ''}`;
     return `<div class="meList">${h}</div>`;
   }
+  if ((E.folders || []).length || sel.size)
+    h += `<h5>Folders</h5>${(E.folders || [])
+      .map(
+        (F, i) =>
+          `<div class="meFolder">${row(
+            F.ids.filter(id => mePiece(id)),
+            `🗀 ${esc(F.name)}`,
+            F.ids.length + ' pieces' + (F.h ? ' · hidden' : ''),
+            F.h ? 'dim' : ''
+          )}<button data-mefold="h:${i}" title="${F.h ? 'Show' : 'Hide'} it while editing (flying shows everything)">${F.h ? '◌' : '👁'}</button>${sel.size ? `<button data-mefold="add:${i}" title="Put the picked pieces in this folder">＋</button>` : ''}<button data-mefold="ren:${i}" title="Rename">✎</button><button data-mefold="del:${i}" title="Take the folder away (its pieces stay)">✕</button></div>`
+      )
+      .join('')}${sel.size ? `<button data-mefold="new">＋ New folder of the ${sel.size} picked</button>` : ''}`;
   if ((E.groups || []).length)
     h += `<h5>Groups</h5>${E.groups.map((G, i) => row(G, `▣ Group ${i + 1}: ${[...new Set(G.map(nameOf))].slice(0, 3).join(', ')}`, G.length + ' pieces')).join('')}`;
   if (E.added.length)
-    h += `<h5>Added (${E.added.length})</h5>${E.added.map((a, i) => row(['add:' + i], '＋ ' + esc(meAssetLabel(a.asset)), `${a.x.toFixed(1)}, ${a.z.toFixed(1)}`)).join('')}`;
+    h += `<h5>Added (${E.added.length})</h5>${E.added.map((a, i) => row(['add:' + i], '＋ ' + esc(a.name || meAssetLabel(a.asset)), `${a.x.toFixed(1)}, ${a.z.toFixed(1)}`)).join('')}`;
   const mv = Object.keys(E.moved);
   if (mv.length)
     h += `<h5>Moved (${mv.length})</h5>${mv.map(k => (mePiece(k) ? row([k], '✥ ' + nameOf(k), '') : `<button disabled class="bad">✥ ${nameOf(k)} <small>no longer on the map</small></button>`)).join('')}`;
@@ -517,6 +711,55 @@ function mePiecesHtml() {
     ? `<div class="meList">${h}</div><p class="note">${ME.pieces.length} pieces on the map: search above to find one.</p>`
     : `<p class="note">Nothing changed yet. ${ME.pieces.length} pieces on the map: search above to find one.</p>`;
 }
+// ---- folders (phase 2): named sets of pieces to find, pick and hide while editing (E.folders: [{ name, ids, h }]); a piece is in one at most
+function meFoldHide() {
+  if (mode !== 'mapedit' || !objRoot) return;
+  const hide = new Set(
+    (ME.E.folders || [])
+      .filter(F => F.h)
+      .flatMap(F => F.ids)
+      .map(mePiece)
+      .filter(Boolean)
+      .flatMap(p => p.ids)
+  );
+  objRoot.traverse(o => {
+    if (o.isMesh && o.userData.oid != null) o.visible = !hide.has(o.userData.oid);
+  });
+}
+document.addEventListener('click', e => {
+  const b = mode === 'mapedit' && !ME.locked && e.target.closest('[data-mefold]');
+  if (!b) return;
+  const [k, n] = b.dataset.mefold.split(':'),
+    F = ME.E.folders || [],
+    picked = [...ME.sel];
+  const out = ids => F.forEach(G => (G.ids = G.ids.filter(i => !ids.includes(i))));
+  if (k === 'new') {
+    const name = (prompt('Folder name', 'Folder ' + (F.length + 1)) || '').trim();
+    if (!name) return;
+    mePush('New folder');
+    out(picked);
+    ME.E.folders = [...F, { name, ids: picked }];
+  } else if (k === 'add') {
+    mePush('Into folder');
+    out(picked);
+    F[+n].ids.push(...picked);
+  } else if (k === 'h') {
+    mePush(F[+n].h ? 'Show folder' : 'Hide folder');
+    if (F[+n].h) delete F[+n].h;
+    else F[+n].h = 1;
+  } else if (k === 'ren') {
+    const name = (prompt('Folder name', F[+n].name) || '').trim();
+    if (!name) return;
+    mePush('Rename folder');
+    F[+n].name = name;
+  } else if (k === 'del') {
+    mePush('Take folder away');
+    F.splice(+n, 1);
+  }
+  Object.assign(ME.E, { folders: S.cleanSettings({ folders: ME.E.folders }).folders });
+  if (!ME.E.folders) delete ME.E.folders;
+  meCommit();
+});
 function mePanels() {
   const ui = meMapUI();
   if (!ui || !ME.E) return;
@@ -564,7 +807,18 @@ function meLibList() {
         : '';
     })
     .join('');
-  el.innerHTML = `<div id="meLibTop"><label title="Each one placed gets a random turn and a size from 85 to 115% (trees look planted, not stamped)"><input type="checkbox" id="meVary" ${ME.vary ? 'checked' : ''}> vary turn &amp; size</label><button data-me="importmodel" title="A .glb, .gltf, .obj or .stl file: placed like any asset, solid, saved with your map">⬆ Import model…</button><span class="note">Drag a tile onto the view, or click it and then the ground. Shift keeps placing. Esc stops.</span></div>${html || '<p class="note">Nothing matches.</p>'}`;
+  el.innerHTML = `<div id="meLibTop"><label title="Each one placed gets a random turn and a size from 85 to 115% (trees look planted, not stamped)"><input type="checkbox" id="meVary" ${ME.vary ? 'checked' : ''}> vary turn &amp; size</label><button data-me="importmodel" title="A .glb, .gltf, .obj or .stl file: placed like any asset, solid, saved with your map">⬆ Import model…</button><span class="note">Drag a tile onto the view, or click it and then the ground. Shift keeps placing. Esc stops.</span></div>${
+    !q && (MS.cat === 'All' || MS.cat === 'Blocks')
+      ? `<div class="meTwo"><b>From A to B:</b>${[
+          ['wall', 'Wall'],
+          ['bar', 'Bar'],
+          ['beam', 'Beam (2 m up)'],
+          ['ramp', 'Ramp']
+        ]
+          .map(([k, l]) => `<button data-me2="two:${k}" class="${ME.place === '@two:' + k ? 'on' : ''}">${l}</button>`)
+          .join('')}<span class="note">click one end, then the other; Shift keeps drawing from the last end</span></div>`
+      : ''
+  }${html || '<p class="note">Nothing matches.</p>'}`;
   if (THUMB.io && THUMB.io.root !== el) {
     THUMB.io.disconnect();
     THUMB.io = null;
@@ -587,7 +841,15 @@ function meLibList() {
 
 // ---- every frame: the grid, the coordinates
 function meShellTick() {
+  meDiagTick();
   MS.gridObj.visible = mode === 'mapedit' && MS.grid;
+  const so = MS.startObj,
+    sp = world.spawn;
+  so.visible = mode === 'mapedit' && !!sp;
+  if (so.visible) {
+    so.position.set(sp.pos.x, sp.pos.y + 0.02, sp.pos.z);
+    so.rotation.y = sp.yaw || 0;
+  }
   const c = $('#meCoord');
   if (!c) return;
   const f = ME.mouseFloor,
@@ -687,7 +949,7 @@ document.addEventListener('click', e => {
     meToolbar();
     meRevert();
   }
-  if (k === 'menu-file' || k === 'menu-show') {
+  if (k === 'menu-file' || k === 'menu-show' || k === 'menu-fly') {
     const m = k.slice(5);
     MS.menu = MS.menu === m ? null : m;
     meToolbar();
@@ -770,6 +1032,7 @@ document.addEventListener('change', e => {
       if (ME.box) ME.box.visible = t.checked;
     }
     if (k === 'ref' && ME.ref) ME.ref.mesh.visible = t.checked;
+    if (k === 'col') meColSet(t.checked);
     return;
   }
   if (t.dataset.mesmulti && !ME.locked) {
@@ -827,6 +1090,9 @@ function meKeys(on) {
     ['Frame what is picked / the map', 'F / Home'],
     ['Top / front / side', '7 or T / 1 / 3'],
     ['Perspective ↔ orthographic', 'O'],
+    ['Collision view', 'K'],
+    ['Fly from where the view looks', 'V'],
+    ['Back to the editor while test flying', 'B'],
     ['Trick helpers', 'H'],
     ['Measure', 'M'],
     ['Back out one step (placing, picked, editor)', 'Esc'],
@@ -874,4 +1140,12 @@ addEventListener('resize', () => {
   if (mode === 'mapedit') mePanels();
 });
 // tests (mehelpers.js made window.__pw.me)
-Object.assign(window.__pw.me, { ms: MS, save: meSaveNow, revert: meRevert, view: meView });
+Object.assign(window.__pw.me, {
+  ms: MS,
+  save: meSaveNow,
+  revert: meRevert,
+  view: meView,
+  select: ids => ((ME.sel = new Set(ids)), meSelBox(), mePanels()),
+  dup: () => meDuplicate(),
+  tab: t => (meTab(t, true), mePanels())
+});

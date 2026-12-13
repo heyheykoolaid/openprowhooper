@@ -4,6 +4,15 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-13: The licence: AGPL-3.0
+
+bob chose the GNU AGPL, version 3 or any later version (`AGPL-3.0-or-later`, copyright heyheykoolaid) for the game's own code, knowing it allows
+commercial use as long as the copyright notices stay and anyone running or sharing a changed version publishes its source.
+`LICENSE`, a License section in the README listing what it does not cover (three.js MIT, Tyrantt's trick text and values, the
+Ghostrider track, the streamed radio music, the whoop model files, logos and graffiti, pilots' data) and `license` in
+package.json. **Also**: 640kfpv is credited for the RaceGOW layout JSON files (README, main menu), and those files are left out of the
+licence. **Open**: confirming no one else wrote code in the repository (git history shows only heyheykoolaid and Claude).
+
 ## 2026-12-09
 
 ### An OSD menu in Options (bob, from RodFPV's Discord asks)
@@ -2673,6 +2682,36 @@ what to show), snapping bar (grid, turn and scale steps, surface; Ctrl turns sna
 between the panels, Save marks a point that File → Revert goes back to (autosave still keeps every change between saves), Save as. Only
 the screen changed: every edit still goes through the same layer code.
 
+**Phase 2 built the same day** (bob: "yes" to the Empty Lot, then "Start" on phase 2): the **Empty Lot** (`emptylot`, hidden and `blank`:
+a flat 120 m asphalt lot with a painted 10 m grid, no board, offered first in the base picker); **building blocks** (Block, Ramp, Wall,
+Platform, Pole / column, Over/under bar, Gate, Round gate: an added `block:<type>` with its own size, tilt, material, colour, what the
+detector reads on it and a name; ramps stand on the ground and the Surveyor reads their slope); **two-point drawing** (wall, bar, a beam
+2 m up, ramp: click one end, then the other); **mirror copies** across x = 0 or z = 0; **folders** in the Pieces tab (pick, hide while
+editing, rename); **map settings** (where the quad starts, more room to fly, sun / sky fill / haze, a description). All optional fields of
+`pro-whooper-mapedit/1` (`added[].d / rx / rz / mat / col / tag / name`, `spawn`, `area`, `look`, `meta`, `folders`); the relay's
+cleanLayer keeps them through copies of `cleanBlock` / `cleanSettings` (test/blocks.js holds the two alike), so **the relay needs a
+redeploy** before maps with blocks can be shared. Choices made on the way: the room can only grow (the edges already sit 25 m past
+everything built) and is capped at ±250 m (the sky dome is 300 m); light and haze scale the map's own lights rather than replace them;
+mirroring only moves and turns a piece, so a piece that is not the same both ways (a slide) cannot truly flip; new room shows on the
+ground only after the map is reloaded. Not in phase 2: a materials picker for map pieces (only blocks), the old Training / Trick Park
+pieces as blocks.
+
+**Phase 3 built the same day** (bob: "'the word' ;D" after phase 2 merged; src/mediag.js): **fly and come back**: ▶ FLY flies from the map's
+start, its ▾ (or V) from where the view looks (3 m short of the view's middle toward the camera, 1.2 m over what is under it, stepped back and
+up until clear of every collider, facing the way the view looks; R comes back there). B or the pause menu's "Back to Map Editor" returns to
+the editor as it was: the camera, the view mode, what was picked (pieces and the trick helper), the tool, the open tab, the side panel's
+scroll, undo / redo (only when the layer is unchanged), the official draft. A flight not started by the editor ends it (startFlyGo);
+"run it back" during a test flight stays one. **Diagnostics** (a bottom tab): every over/under, round crown, gap and pole the detector
+reads, with its numbers (heights, length, gap size and in whoop widths of the pilot's own quad, Knife Edge / Ninja Star, gap points, low
+gaps, pole thickness), where it came from (the map, the Surveyor, the pilot's helper or piece), filters, "only what you changed", a search;
+a row picks the helper and frames it, so its handles and "Fly it" are a click away. Above it the map's size (colliders, objects, drawn
+pieces, lamps, draw calls, triangles) and the mismatches: drawn with nothing solid, solid with nothing drawn (the pilot's own first; most
+of the map's are trim on purpose). **The collision view** (Show ▾ or K): colliders near the view drawn as lines over the look, solid
+orange, foliage green, solid-and-not-drawn red, drawn-and-not-solid pieces in a cyan box, rebuilt as the view moves or the map changes;
+editor only. Reads the world only: no layer, physics or detector change. Checked in a headless browser (Moose: 505 rows, the collision
+view, fly from the view and back with camera, selection, helper, tab and undo kept, fly from the start, menu then Free Fly is not a test
+flight); **not used by hand**. Left for phase 4: the checks panel with fixes, the import report, the tour, tests, and opening it to everyone.
+
 ## 2026-12-13: BPM and genre for byTe_me Radio
 bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
 subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,
@@ -2705,3 +2744,21 @@ shelves and a plant pot collide); every gap, over/under and pole is as before (g
 bob: "a bit more like... 7pm ish", "lets lean into that lo-fi", "swap it out with vessel night cruise and push it live". The sun is low and
 orange, the sky dusk, the lamps carry the rooms; a sleeping cat that meows and a mug of tea. The house takes Vessel Night Cruise's place in
 the rotation (the ship hidden, still built for old flights). Open: K.W.A.D. spots for the house (none yet: the book's fixed set).
+## 2026-12-13: KISS rates
+bob: "can we add KISS rates to the game?" Added as a third rates type beside ACTUAL and BETAFLIGHT, by Betaflight's own `applyKissRates`
+(src/main/fc/rc.c): RC Rate, Rate and RC Curve, kept in the same three numbers Betaflight stores for its own rates (`rcRate`,
+`superRate`, `rcExpo`; the CLI's `rc_rate`, `srate`, `expo`), so a `diff all` with `rates_type = KISS` and a Blackbox log with
+rates_type 2 (read as Betaflight rates before) now come in as KISS. ACTUAL and BETAFLIGHT give exactly what they did (test/rates.js);
+the default stays ACTUAL. Trick detection reads the gyro, never the rates, so nothing there changes. Open: nothing.
+
+## 2026-12-13: The music player made friendlier
+bob: "the music player has grown a lot … make it work better / flow better / be friendlier?" Mockup first
+(https://claude.ai/artifact/UbnZT7Nc6qUSkrh1qVk8Ue), bob: "looks good big boss, build away." Built as drawn: a small bar while flying
+(spinning disc, song, artist · BPM · style, a thin progress line, prev / play / next / heart; a click on the song opens it), the mini
+button shows a note (bob, same day: the BPM there was "not for the tiniest version"). Open: the song with a seekable bar and times, ＋ to a playlist, volume, and four tabs (Radio, Favorites,
+Playlists, My tracks) in place of the source dropdown and the radio on / off button. Radio and Favorites share Style chips (several at
+once, top 8 by count and More…), Tempo chips Chill / Cruise / Fast / Hyper (one at a time) and Play: Shuffle / Slow → fast / Fast → slow;
+the radio and the favorites queue play only what matches. Playlists are cards (swatch, count, Play), opened to edit; ＋ on any song opens
+an "Add to…" popover. My tracks takes dropped files. Changed from the mockup: the heart key is **Shift+M**, not F (F flags a wrong call
+while flying, and the Map Editor and race editor use it too). Dropped: the Genre and Title orders (the chips do that job). Open:
+playlist lengths in minutes (archive.org's lengths are not in the table yet).

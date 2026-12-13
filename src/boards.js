@@ -11,7 +11,7 @@ const BD = {
   at: 0,
   msg: '',
   busy: null,
-  tab: store.get('lbTab', 'today'),
+  tab: 'event', // this week's event first on every load (bob, 2026-12-13)
   beat: null,
   info: false,
   pilot: null,

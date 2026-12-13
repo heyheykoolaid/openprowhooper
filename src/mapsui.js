@@ -423,11 +423,12 @@ function meBasePick() {
   const old = $('#meBaseModal');
   if (old) old.remove();
   const thumbs = window.PW_MAPTHUMBS || {},
-    ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden || k === MAP_ID || (S.MAPS[k].owner && ghMenus()));
+    ids = Object.keys(S.MAPS).filter(k => S.MAPS[k].blank || !S.MAPS[k].hidden || k === MAP_ID || (S.MAPS[k].owner && ghMenus()));
+  ids.sort((a, b) => !!S.MAPS[b].blank - !!S.MAPS[a].blank); // the Empty Lot first: start from nothing
   const cards = ids
     .map(
       k =>
-        `<button class="mbCard" data-mbbase="${esc(k)}"><span class="mbPic" style="background-image:url('${thumbs[k] || ''}')"></span><b>${esc(lbMapTitle(k))}</b>${k === MAP_ID ? '<small>loaded now</small>' : '<small>reloads into it</small>'}</button>`
+        `<button class="mbCard" data-mbbase="${esc(k)}"><span class="mbPic${S.MAPS[k].blank ? ' mbBlank' : ''}" style="background-image:url('${thumbs[k] || ''}')"></span><b>${esc(lbMapTitle(k))}</b>${k === MAP_ID ? '<small>loaded now</small>' : '<small>reloads into it</small>'}</button>`
     )
     .join('');
   const mine = MY_MAPS.length
@@ -439,7 +440,7 @@ function meBasePick() {
   document.body.insertAdjacentHTML(
     'beforeend',
     `<div id="meBaseModal"><div class="mbPanel"><div class="mbHead"><h3>NEW MAP: PICK A BASE</h3><button data-mbclose title="Close (Esc)">✕</button></div>
-    <p class="note">Every map you make is built on one of the official maps. Pick the one to start from; it stays as it is, your changes go in a copy of your own.</p>
+    <p class="note">Every map you make is built on one of the official maps, or on the Empty Lot to start from nothing. The base stays as it is; your changes go in a copy of your own.</p>
     <label class="mbName">Name <input id="mbName" maxlength="40" placeholder="(the base's name + remix)"></label>
     <div class="mbGrid">${cards}</div>${mine}</div></div>`
   );

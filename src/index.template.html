@@ -114,19 +114,61 @@ tr.nodet { opacity: .45; } td.desc { color: #a89f8e; font-size: 12px; max-width:
 .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 code { color: var(--acid); }
 .bb li { margin: 6px 0; }
-#music { position: fixed; right: 16px; bottom: 104px; z-index: 1000; display: grid; grid-template-columns: 46px 190px auto; align-items: center; gap: 10px; background: rgba(14,13,12,.82); border: 2px solid #0b0a09; box-shadow: 4px 4px 0 rgba(0,0,0,.5); padding: 7px 9px; transform: skew(-4deg); font: 12px var(--mono); }
-#mArt { width: 46px; height: 46px; background: #333 center/cover; border: 2px solid #111; }
-#mTitle { font-family: 'Bungee'; font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #mArtist { color: #a89f8e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mProgT { height: 3px; background: #333; margin-top: 5px; } #mProg { display: block; height: 100%; width: 0; background: var(--acid); }
-.mBtns { display: flex; gap: 4px; } .mBtns button { font-size: 13px; padding: 4px 7px; box-shadow: 2px 2px 0 #111; border-width: 2px; transform: none; font-family: system-ui; }
-#music.mini { grid-template-columns: auto; padding: 4px 6px; right: 12px; bottom: auto; top: 66px; gap: 4px; } #music.mini #mArt, #music.mini .mInfo, #music.mini .mMore, #music.mini .tap, #music.mini [data-m=prev], #music.mini [data-m=next], #music.mini [data-m=list] { display: none !important; } #music.mini .mBtns button { padding: 3px 6px; font-size: 12px; }
-.mMore { display: none; grid-column: 1 / -1; } #music.open .mMore { display: block; } #music.open { grid-template-columns: 46px 190px auto; }
-#mList { margin: 6px 0; padding-left: 18px; max-height: 160px; overflow: auto; } #mList li { cursor: pointer; padding: 2px 0; } #mList li.on { color: var(--acid); } #mList li span { color: #776f62; margin-left: 6px; }
-#music .mRow { display: flex; gap: 6px; margin: 6px 0; } #music .mRow > * { flex: 1; min-width: 0; } #music select, #music #mFind, #music #mPlName { font: 12px var(--mono); background: #1d1b18; color: #eee; border: 1px solid #3a352e; padding: 3px 4px; } #music #mFind { width: 100%; box-sizing: border-box; }
-#mFav { color: #776f62; } #mFav.is { color: #ff4fa3; } #mFav:disabled { opacity: .35; } #music.mini #mFav { display: none !important; }
-#mList li { display: flex; align-items: baseline; gap: 6px; } #mList li .mT { flex: 1; font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #mList li i { font-style: normal; color: #5d564b; cursor: pointer; padding: 0 2px; } #mList li i:hover { color: #eee; } #mList li i.is { color: #ff4fa3; } #mList li.mNone { color: #776f62; cursor: default; } #mList li .mTag { font-style: normal; color: #8f8574; font-size: 11px; white-space: nowrap; } #music .mFilt select { padding: 3px 2px; }
-#music .tap { display: none; grid-column: 1 / -1; color: var(--acid); } #music.needsTap .tap { display: block; }
-#music.playing #mArt { animation: spinArt 6s linear infinite; border-radius: 50%; } @keyframes spinArt { to { transform: rotate(360deg); } }
+#music { position: fixed; right: 16px; bottom: 104px; z-index: 1000; width: 300px; display: flex; flex-direction: column; gap: 7px; background: rgba(14,13,12,.9); border: 2px solid #0b0a09; box-shadow: 4px 4px 0 rgba(0,0,0,.5); padding: 9px 10px; font: 13px system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); box-sizing: border-box; }
+#music .mIc { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+#music button { transform: none; box-shadow: none; font: inherit; cursor: pointer; } #music button:disabled { opacity: .35; cursor: default; }
+#music .mBar { display: flex; gap: 10px; align-items: center; }
+#mArt { width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; background: radial-gradient(circle, #2a2620 22%, var(--acid) 23%, var(--acid) 27%, #3a352e 28%) center/cover; }
+#music.playing #mArt { animation: spinArt 6s linear infinite; } @keyframes spinArt { to { transform: rotate(360deg); } }
+#music .mInfo { flex: 1; min-width: 0; cursor: pointer; } #music .mInfo:hover #mTitle { color: var(--acid); }
+#mFrom { display: none; font-size: 10px; letter-spacing: 1px; color: #b8ad98; } #music.open #mFrom { display: block; }
+#mTitle { font-family: 'Bungee'; font-size: 13px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mArtist { font-size: 12px; color: #b8ad98; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #mArtist b { color: var(--acid); font-weight: 400; }
+#music .mX { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; background: transparent; border: 1px solid #3a352e; color: #b8ad98; flex-shrink: 0; } #music .mX:hover { color: #fff; }
+#music [data-m=close] { display: none; } #music.open [data-m=close] { display: grid; }
+.mSeek { display: flex; align-items: center; gap: 8px; font: 11px var(--mono); color: #b8ad98; } .mSeek span { display: none; min-width: 30px; } .mSeek span:last-child { text-align: right; } #music.open .mSeek span { display: block; }
+.mProgT { flex: 1; height: 4px; background: #3a352e; border-radius: 2px; position: relative; cursor: pointer; touch-action: none; } .mProgT::before { content: ''; position: absolute; inset: -7px 0; }
+#mProg { display: block; height: 100%; width: 0; background: var(--acid); border-radius: 2px; pointer-events: none; }
+#mKnob { display: none; position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; pointer-events: none; } #music.open #mKnob, .mProgT:hover #mKnob { display: block; } #music.open .mProgT { height: 5px; }
+.mBtns { display: flex; gap: 6px; align-items: center; } .mBtns .mSp { flex: 1; }
+.mBtns button { width: 36px; height: 32px; padding: 0; display: grid; place-items: center; background: #1f1c19; border: 1px solid #3a352e; color: var(--ink); } .mBtns button:hover:not(:disabled) { border-color: #6b6356; }
+.mBtns #mPlay { width: 46px; background: var(--acid); color: #151311; border: 0; }
+#mFav.is { color: #ff5fae; } #mFav.is .mIc { fill: #ff5fae; }
+#mAdd, .mVol { display: none !important; } #music.open #mAdd { display: grid !important; } #music.open .mVol { display: flex !important; }
+.mVol { align-items: center; gap: 6px; color: #b8ad98; } .mVol input { width: 84px; accent-color: var(--acid); }
+.mBtns [data-m=mini] { background: transparent; color: #b8ad98; width: 30px; }
+#mMiniBtn { display: none; height: 34px; padding: 0 12px; gap: 7px; align-items: center; background: transparent; border: 0; color: var(--acid); font: 13px var(--mono); }
+#music.mini { width: auto; padding: 0; right: 12px; bottom: auto; top: 66px; } #music.mini > * { display: none !important; } #music.mini #mMiniBtn { display: flex !important; }
+#music.open { width: 440px; height: min(700px, calc(100vh - 130px)); background: #0e0d0c; padding: 14px 16px; gap: 10px; } #music.open #mArt { width: 58px; height: 58px; } #music.open #mTitle { font-size: 15px; }
+.mMore { display: none; flex-direction: column; gap: 10px; min-height: 0; flex: 1; } #music.open .mMore { display: flex; }
+#mTabs { display: flex; border-bottom: 1px solid #2a2620; margin: 0 -16px; padding: 0 8px; } #mTabs button { flex: 1; height: 38px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: #b8ad98; font-size: 13px; padding: 0 4px; } #mTabs button span { opacity: .6; font-size: 11px; } #mTabs button.on { color: #fff; font-weight: 700; border-bottom-color: var(--acid); } #mTabs button:hover { color: #fff; }
+.mTools { display: flex; flex-direction: column; gap: 9px; } #music:not([data-tab=radio]):not([data-tab=fav]) .mTools, #music:not([data-tab=radio]):not([data-tab=fav]) #mCount { display: none; }
+#mFind { height: 34px; box-sizing: border-box; width: 100%; background: #1f1c19; border: 1px solid #3a352e; color: var(--ink); font: 13px system-ui; padding: 0 10px; outline: none; } #mFind:focus { border-color: #6b6356; }
+.mLab { font-size: 10px; letter-spacing: 1px; color: #b8ad98; margin-bottom: 5px; }
+#mStyle, #mTempo { display: flex; flex-wrap: wrap; gap: 5px; } #music .mChip { height: 28px; padding: 0 9px; font-size: 12px; border: 1px solid #3a352e; background: #1f1c19; color: var(--ink); } #music .mChip span { opacity: .6; } #music .mChip.on { background: var(--acid); border-color: var(--acid); color: #151311; } #music .mChip:hover:not(.on) { border-color: #6b6356; }
+#mTempo .mChip { flex: 1; height: 40px; text-align: left; line-height: 1.15; } #mTempo .mChip b { display: block; font-weight: 600; } #mTempo .mChip small { font-size: 10px; opacity: .7; }
+.mPlayRow { display: flex; gap: 10px; align-items: center; } #mOrder { display: flex; border: 1px solid #3a352e; } #mOrder button { height: 28px; padding: 0 9px; font-size: 12px; border: 0; background: transparent; color: #b8ad98; } #mOrder button.on { background: #3a352e; color: #fff; }
+#mCount { font-size: 12px; color: #b8ad98; border-top: 1px solid #2a2620; padding-top: 8px; display: flex; gap: 8px; align-items: baseline; } #mCount b { color: #fff; } #mCount .mLink { margin-left: auto; }
+#music .mLink { background: transparent; border: 0; color: var(--acid); padding: 0; font-size: 12px; } #music .mLink:hover { color: #fff; } #music .mDel { color: #ff7a5c; }
+#mList { list-style: none; margin: 0 -4px; padding: 0; overflow-y: auto; flex: 1; min-height: 80px; }
+#mList li { display: flex; gap: 8px; align-items: center; padding: 5px 4px; border-bottom: 1px solid #1f1c19; cursor: pointer; } #mList li:hover { background: #1c1916; } #mList li.on { background: #262219; }
+#mList .mN { width: 24px; font: 11px var(--mono); color: #8f8574; flex-shrink: 0; } #mList li.on .mN { color: var(--acid); }
+#mList .mT { flex: 1; min-width: 0; } #mList .mT b { display: block; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #mList li.on .mT b { color: var(--acid); } #mList .mT small { display: block; font-size: 11px; color: #8f8574; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mList .mBpm { font: 12px var(--mono); font-style: normal; color: var(--acid); width: 30px; text-align: right; flex-shrink: 0; }
+#mList li i { width: 26px; height: 26px; display: grid; place-items: center; color: #5d564b; flex-shrink: 0; } #mList li i .mIc { width: 15px; height: 15px; } #mList li i:hover { color: #fff; } #mList li i.is { color: #ff5fae; } #mList li i.is .mIc { fill: #ff5fae; }
+#mList li.mNone { color: #8f8574; cursor: default; padding: 14px 4px; display: block; } #mList li.mNone .mIc { display: inline; vertical-align: -3px; width: 14px; height: 14px; } #mList li.mNone:hover, #mList li.mNew:hover, #mList li.mDrop:hover, #mList li.mHead:hover { background: none; }
+#mList li.mCard { background: #1f1c19; border: 1px solid #3a352e; margin-bottom: 6px; padding: 8px 10px; } #mList li.mCard:hover { border-color: #6b6356; } #mList .mCard .mT b { font-weight: 600; }
+#music .mSw { width: 30px; height: 30px; flex-shrink: 0; } #mList .mHead .mSw { width: 14px; height: 14px; } #mList li.mHead { cursor: default; gap: 10px; } #mList .mHead b { flex: 1; }
+#music .mGo { height: 30px; min-width: 34px; padding: 0 10px; display: grid; place-items: center; background: var(--acid); color: #151311; border: 0; font-size: 12px; }
+#music .mDash { width: 100%; height: 36px; background: transparent; border: 1px dashed #5d564b; color: var(--acid); font-size: 13px; } #music .mDash:hover { border-color: var(--acid); }
+#mList li.mNew { cursor: default; border: 0; padding: 4px 0; } #music .mNew input, #mPopName { flex: 1; height: 32px; box-sizing: border-box; background: #151311; border: 1px solid #3a352e; color: var(--ink); font: 13px system-ui; padding: 0 8px; outline: none; }
+#mList li.mDrop { cursor: default; flex-direction: column; gap: 6px; border: 1px dashed #5d564b; padding: 16px; margin-bottom: 8px; text-align: center; } #mList .mDrop span, #mList .mDrop small { color: #8f8574; font-size: 12px; } #music.drag #mList li.mDrop { border-color: var(--acid); background: #1c1f12; }
+#mNote { margin: 0; font-size: 11px; color: #8f8574; } #mNote:empty { display: none; } #music.open #mKeys { display: block; } #mKeys { display: none; margin: 0; font-size: 11px; color: #6b6356; }
+#mPop { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); width: 320px; z-index: 2; background: #1f1c19; border: 1px solid var(--acid); box-shadow: 6px 6px 0 rgba(0,0,0,.6); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+#mPop .mPopT { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #b8ad98; } #mPop .mPopT b { color: #fff; } #mPop .mPopT .mX { margin-left: auto; width: 26px; height: 26px; }
+#mPop .mPopRow { display: flex; gap: 8px; align-items: center; height: 34px; background: #151311; border: 1px solid #3a352e; padding: 0 10px; color: var(--ink); text-align: left; font-size: 13px; } #mPop .mPopRow:hover { border-color: #6b6356; } #mPop .mSw { width: 12px; height: 12px; } #mPop .mT { flex: 1; } #mPop .mC { color: #8f8574; font-size: 12px; } #mPop .mPopRow.has .mC { color: var(--acid); }
+#mPop .mNew { display: flex; gap: 6px; }
+#music .tap { display: none; color: var(--acid); font-size: 12px; } #music.needsTap .tap { display: block; }
 #nowPlaying { position: fixed; left: 0; top: 38%; z-index: 999; pointer-events: none; background: #f3ead8; color: #111; padding: 8px 18px 8px 22px; transform: translateX(-110%) skew(-6deg); border: 3px solid #111; box-shadow: 5px 5px 0 #111; }
 #nowPlaying.show { animation: np 4.5s ease forwards; } @keyframes np { 0% { transform: translateX(-110%) skew(-6deg) } 10%, 85% { transform: translateX(-8px) skew(-6deg) } 100% { transform: translateX(-110%) skew(-6deg) } }
 #nowPlaying small { display: block; font: 11px var(--mono); color: #e2312b; } #nowPlaying b { font-family: 'Bungee'; font-weight: 400; font-size: 20px; display: block; } #nowPlaying span { font: 12px var(--mono); }
@@ -391,6 +433,14 @@ body.meOn #music { display: none !important; }
 #meVpBar { position: absolute; left: calc(var(--meL) + 10px); top: calc(var(--meT) + 10px); display: flex; gap: 4px; flex-wrap: wrap; max-width: calc(100% - var(--meL) - var(--meR) - 30px); }
 #meVpBar button { background: rgba(24,27,34,.88); } #meVpBar .sep { width: 8px; }
 #meTop .meMenuWrap, .meMenuWrap { position: relative; } .meMenu { position: absolute; top: 34px; left: 0; background: #181b22; border: 1px solid #2f3542; border-radius: 8px; padding: 5px; display: flex; flex-direction: column; gap: 2px; z-index: 6; min-width: 210px; box-shadow: 0 8px 24px #0008; }
+#meTop .meFlyWrap { display: flex; } #meTop .meFlyWrap > .meFly:first-child { border-radius: 6px 0 0 6px; } #meTop .meFlyWrap > .meFlyMore { padding: 6px 8px; border-radius: 0 6px 6px 0; margin-left: 1px; } #meTop .meFlyWrap .meMenu { left: auto; right: 0; } #meTop .meFlyWrap .meMenu button { background: transparent; color: inherit; font-weight: 400; letter-spacing: 0; }
+/* ---- the Map Editor's Diagnostics tab and collision view (src/mediag.js, phase 3) */
+.meDiag { display: flex; flex-direction: column; gap: 8px; } .meDiagTop { display: flex; gap: 14px; flex-wrap: wrap; } .meDiagStats { display: grid; grid-template-columns: auto auto; gap: 4px 22px; font-size: 12px; min-width: 300px; align-content: start; } .meDiagStats .meKv { display: flex; justify-content: space-between; gap: 12px; } .meDiagStats .meKv span { color: #9aa3b2; }
+.meDiagMm { flex: 1; min-width: 260px; font-size: 12px; } .meDiagMm .row { display: flex; gap: 8px; align-items: center; } .meDiagMm details { margin: 4px 0; } .meDiagMm summary { cursor: pointer; } .meDiagMm .meList { max-height: 140px; overflow: auto; }
+.meDiagMm button.warnRow { color: #ffd34d; } .meDiagBar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; } .meDiagBar button.on { background: #2e3a52; border-color: #5b7bd6; } .meDiagBar #meDQ { width: 160px; }
+.meDiagList { display: flex; flex-direction: column; gap: 1px; } .meDiagList button { display: grid; grid-template-columns: 118px minmax(120px, 1.3fr) 1.6fr 1.2fr 90px; gap: 8px; align-items: center; text-align: left; font-size: 12px; padding: 4px 6px; }
+.meDiagList button.sel { background: #2e3a52; } .meDiagList .k { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: #333a48; text-align: center; } .meDiagList .k-ou { background: #4a4420; } .meDiagList .k-rd { background: #4a3a20; } .meDiagList .k-gap { background: #203d4a; } .meDiagList .k-pole { background: #3a2a4a; }
+.meDiagList .n { color: #cfd6e2; } .meDiagList .tg i { font-style: normal; font-size: 11px; background: #22303a; color: #9fe0ff; border-radius: 4px; padding: 0 5px; margin-right: 3px; } .meDiagList small { color: #8a93a3; }
 .meMenu button { text-align: left; border: 0 !important; background: transparent !important; } .meMenu button:hover:not(:disabled) { background: #232834 !important; } .meMenu hr { border: 0; border-top: 1px solid #2a2f3a; margin: 3px 0; width: 100%; }
 #meShow { position: relative; } #meShowMenu { position: absolute; top: 30px; left: 0; background: #181b22; border: 1px solid #2f3542; border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; z-index: 5; min-width: 180px; }
 #meShowMenu label { display: flex; gap: 8px; align-items: center; font-size: 12px; white-space: nowrap; }
@@ -429,7 +479,8 @@ body.meOn #music { display: none !important; }
 #meLibTop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; } #meLibTop label { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #aeb5c3; }
 .mePaneIn { padding: 8px 12px; } .meList { display: flex; flex-direction: column; gap: 2px; } .meList button { text-align: left; border: 0; background: transparent; padding: 4px 8px; display: flex; gap: 8px; align-items: center; }
 .meList button:hover { background: #1e222b; } .meList button.sel { background: #3a2e17; color: #ffcf80; } .meList button small { margin-left: auto; color: #6d7586; } .meList h5 { margin: 8px 0 2px; font-size: 11px; color: #8a92a3; text-transform: uppercase; letter-spacing: .06em; }
-.meList button.bad { color: #ff8a7a; } .meList button.warnRow { color: #e7b74d; }
+.meList button.bad { color: #ff8a7a; } .meList button.warnRow { color: #e7b74d; } .meList .meFolder { display: flex; align-items: center; gap: 2px; } .meList .meFolder > button:first-child { flex: 1; } .meList .meFolder > button:not(:first-child) { padding: 4px 6px; } .meList button.dim { opacity: .55; } #meLibList .meTwo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; } #meLibList .meTwo button.on { background: #e7ff4d; color: #111; }
+#meSide .meWide { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8a92a3; margin: 4px 0; } #meSide .meWide input, #meSide .meWide select { flex: 1; min-width: 0; } #meSide textarea { width: 100%; box-sizing: border-box; background: #12151b; color: #e6e9ef; border: 1px solid #2c3240; border-radius: 4px; padding: 6px; font: 12px system-ui, sans-serif; resize: vertical; } #meSide h5 { margin: 10px 0 4px; font-size: 11px; color: #8a92a3; text-transform: uppercase; letter-spacing: .06em; }
 .meHelpKey { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; } .meHelpKey label { display: flex; align-items: center; gap: 6px; font-size: 12px; } .meHelpKey i { display: inline-block; width: 14px; height: 3px; }
 .meFly { margin: 6px 0; font-size: 12px; display: flex; flex-direction: column; gap: 3px; } .meFly .ok { color: #8df59a; } .meFly .some { color: #ffd34d; } .meFly .bad { color: #ff8a8a; } .meFly small { color: #ccc; }
 .meArray summary { cursor: pointer; font-size: 12px; margin: 6px 0 2px; }
@@ -618,7 +669,7 @@ body.rcWide #recapBar { right: 12px; }
 #meBaseModal .mbName { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; } #meBaseModal .mbName input { flex: 1; max-width: 320px; }
 #meBaseModal .mbGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
 #meBaseModal .mbCard { display: flex; flex-direction: column; align-items: stretch; padding: 6px; text-align: left; gap: 3px; } #meBaseModal .mbCard small { opacity: .6; }
-#meBaseModal .mbPic { display: block; height: 96px; background: #222 center / cover; border-radius: 4px; } #meBaseModal .mbMine { display: flex; flex-wrap: wrap; gap: 6px; }
+#meBaseModal .mbPic { display: block; height: 96px; background: #222 center / cover; border-radius: 4px; } #meBaseModal .mbMine { display: flex; flex-wrap: wrap; gap: 6px; } #meBaseModal .mbPic.mbBlank { background: repeating-linear-gradient(0deg, transparent 0 15px, #8a8d90 15px 16px), repeating-linear-gradient(90deg, transparent 0 15px, #8a8d90 15px 16px), #3c3e41; }
 #advModal { position: fixed; inset: 0; z-index: 3050; background: #000b; display: flex; align-items: center; justify-content: center; }
 #advModal .advPanel { width: min(720px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: #15130f; border: 3px solid #0b0a09; color: #eee; font: 14px/1.4 system-ui, sans-serif; }
 #advModal .advHead { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 6px; } #advModal h3 { margin: 0; font-size: 20px; } #advModal h4 { margin: 12px 0 2px; color: #ffd25a; }
@@ -921,10 +972,37 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 <div id="judgeBox" class="hide"></div><canvas id="judgeSticks" class="hide" width="260" height="120" title="The bot's sticks (V)"></canvas>
 <div id="askBox" class="hide"><div id="askBody"></div></div>
 <div id="music">
-  <div id="mArt"></div>
-  <div class="mInfo"><div id="mTitle">—</div><div id="mArtist"></div><div class="mProgT"><i id="mProg"></i></div></div>
-  <div class="mBtns"><button data-m="prev" title="Previous">⏮</button><button data-m="play" id="mPlay" title="Play / pause (M)">▶</button><button data-m="next" title="Next (N)">⏭</button><button data-m="fav" id="mFav" title="Favorite this song">♥</button><button data-m="list" title="Favorites, playlists and search">☰</button><button data-m="mini" id="mMini" title="Shrink the player to a small button (expand it again from there)">–</button></div>
-  <div class="mMore"><label>Music<input id="mVol" type="range" min="0" max="1" step="0.01"></label><div class="mRow"><select id="mSrc" title="What plays"></select><select id="mAddTo" title="Add this song to a playlist"></select></div><div class="mRow hide" id="mPlNew"><input id="mPlName" maxlength="40" placeholder="Playlist name"><button id="mPlMake" class="ghost">Make it</button></div><div class="mRow mFilt"><select id="mGenre" title="Only this genre"></select><select id="mBpm" title="Only this tempo"></select><select id="mSort" title="Order of the list and the radio"><option value="shuffle">Shuffle</option><option value="bpm">BPM, slow first</option><option value="bpmd">BPM, fast first</option><option value="genre">Genre</option><option value="title">Title</option></select></div><input id="mFind" placeholder="Find a song…" autocomplete="off"><ol id="mList"></ol><button data-m="pldel" id="mPlDel" class="ghost hide">Delete this playlist</button><button data-m="radio" id="mRadio" class="ghost">📻 byTe_me Radio: off</button><p class="note" id="mRadioNote"></p><button data-m="add" class="ghost">+ Add your own tracks</button><p class="note">Added tracks last until you reload. M play/pause · N next</p></div>
+  <div class="mBar">
+    <div id="mArt"></div>
+    <div class="mInfo" data-m="open" title="Open the music player"><div id="mFrom"></div><div id="mTitle">—</div><div id="mArtist"></div></div>
+    <button data-m="close" class="mX" title="Close the player"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="mSeek"><span id="mT0">0:00</span><div class="mProgT" id="mProgT" title="Click or drag to jump"><i id="mProg"></i><b id="mKnob"></b></div><span id="mT1">0:00</span></div>
+  <div class="mBtns">
+    <button data-m="prev" title="Previous" aria-label="Previous"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button>
+    <button data-m="play" id="mPlay" title="Play (M)" aria-label="Play or pause"></button>
+    <button data-m="next" title="Next (N)" aria-label="Next"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg></button>
+    <button data-m="fav" id="mFav" title="Favorite this song (Shift+M)" aria-label="Favorite"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+    <button data-m="addcur" id="mAdd" title="Add this song to a playlist" aria-label="Add to a playlist"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <span class="mSp"></span>
+    <label class="mVol" title="Music volume"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><input id="mVol" type="range" min="0" max="1" step="0.01" aria-label="Music volume"></label>
+    <button data-m="mini" title="Shrink the player to a small button" aria-label="Shrink"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  </div>
+  <div class="mMore">
+    <div id="mTabs" role="tablist"></div>
+    <div class="mTools">
+      <input id="mFind" placeholder="Find a song or artist" autocomplete="off" aria-label="Find a song">
+      <div><div class="mLab">STYLE</div><div id="mStyle"></div></div>
+      <div><div class="mLab">TEMPO</div><div id="mTempo"></div></div>
+      <div class="mPlayRow"><div class="mLab" style="margin:0">PLAY</div><div id="mOrder"></div></div>
+    </div>
+    <div id="mCount"></div>
+    <ol id="mList"></ol>
+    <p id="mNote"></p>
+    <p id="mKeys">M play / pause · N next · Shift+M heart</p>
+  </div>
+  <div id="mPop" class="hide"></div>
+  <button id="mMiniBtn" data-m="unmini" title="Show the music player"></button>
   <span class="tap">tap anywhere for music</span>
   <input type="file" id="mFile" accept="audio/*" multiple hidden>
 </div>
@@ -958,7 +1036,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <p class="note" id="menuDevice"></p>
   <div id="browserNote" class="browserNote" title="Radios (EdgeTX / OpenTX in USB joystick mode) show up through the browser's gamepad support, which works properly in Chrome and Edge">📡 Flying with a radio? Use <b>Chrome</b> or <b>Edge</b>: other browsers may not detect it.</div>
 </div>
-<div class="homeFoot"><p class="pwCredit">Tricks and scoring from <a href="https://prowhooper.com/" target="_blank" rel="noopener" title="Tyrantt's Pro Whooper: the Tricktionary every trick in this game comes from">Tyrantt's Pro Whooper Tricktionary ↗ <b>prowhooper.com</b></a> · v0.1</p><div id="menuThanks" title="Credits: hover to pause"><div class="tkTrack"><span class="tkItem">Thanks and credit to <b>Tyrantt</b> · <b>Pro Whooper</b> · <b>IGOW</b> · <b>RaceGOW</b> · <b>Skittles</b> · <b>Infinity Loops</b> · and <b>the Whoop Community!</b> ✦ Music: <b>8BiT_</b> · Air65 frame: <b>BetaFPV</b> · Beast Brain canopy: <b>_tcmore</b> · Killa 65 frame: <b>BirdyFPV</b> · The Murderdome: <b>Dirtbag FPV</b> (their logo on the start flag) and <b>Spider Sugar FPV</b> · Slackvegan City's start box: <b>Static Massive</b> (their logo) · the Playground's sign: <b>Metal Craft FPV</b> · wall art: <b>MoPenguinz FPV</b>, <b>ByTe_Me</b>, <b>FPV Your World</b>, <b>RidgeRipper FPV</b>, <b>RodFpv</b>, <b>Alligator Man</b>, <b>toasty.fpv</b> ✦ </span></div></div></div>
+<div class="homeFoot"><p class="pwCredit">Tricks and scoring from <a href="https://prowhooper.com/" target="_blank" rel="noopener" title="Tyrantt's Pro Whooper: the Tricktionary every trick in this game comes from">Tyrantt's Pro Whooper Tricktionary ↗ <b>prowhooper.com</b></a> · v0.1</p><div id="menuThanks" title="Credits: hover to pause"><div class="tkTrack"><span class="tkItem">Thanks and credit to <b>Tyrantt</b> · <b>Pro Whooper</b> · <b>IGOW</b> · <b>RaceGOW</b> · <b>Skittles</b> · <b>Infinity Loops</b> · and <b>the Whoop Community!</b> ✦ Music: <b>8BiT_</b> · Air65 frame: <b>BetaFPV</b> · Beast Brain canopy: <b>_tcmore</b> · Killa 65 frame: <b>BirdyFPV</b> · RaceGOW track layouts: <b>640kfpv</b> · The Murderdome: <b>Dirtbag FPV</b> (their logo on the start flag) and <b>Spider Sugar FPV</b> · Slackvegan City's start box: <b>Static Massive</b> (their logo) · the Playground's sign: <b>Metal Craft FPV</b> · wall art: <b>MoPenguinz FPV</b>, <b>ByTe_Me</b>, <b>FPV Your World</b>, <b>RidgeRipper FPV</b>, <b>RodFpv</b>, <b>Alligator Man</b>, <b>toasty.fpv</b> ✦ </span></div></div></div>
 </div></div></div>
 
 <div id="pause" class="screen hide"><div class="pauseCol"><div class="panel pauseInfo hide"><div id="pauseKwad" class="kwadBox hide"></div><div id="pauseTotw" class="kwadBox hide"></div><div id="pauseMt" class="kwadBox hide"></div></div><div class="panel pauseBtns"><h2>Paused</h2><div class="menuBtns">

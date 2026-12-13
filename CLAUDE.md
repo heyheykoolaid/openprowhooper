@@ -5,7 +5,7 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
-`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
+`mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
 ## Golden rules
@@ -761,6 +761,13 @@ background tabs throttle timers, so no sleeps), and a genre read from title word
 scan is tools/musicscan-browser.js (paste it on archive.org); half / double tempo mistakes are possible. The player's Genre / BPM band / order selects
 (`MF`, `mMatch`; `store 'musicSort'`, `'musicGenre'`, `'musicBpm'`) filter the list and what the radio plays next; sorted, the radio
 plays in that order. New uploads to the items have no BPM until the scan is run again (`mInfo` gives 0 / Other).
+**The player's look** (bob, 2026-12-13: "make it … friendlier"; the mockup https://claude.ai/artifact/UbnZT7Nc6qUSkrh1qVk8Ue; `music` in
+shell.js, `#music` in index.template.html): a small bar (disc, song, artist · BPM · style, progress, prev / play / next / heart; a click on
+the song opens it), mini = a note only (bob: no BPM there; `store 'musicMini'`); open = a seekable bar (`#mProgT`), ＋ to a playlist (`#mPop`), volume
+(`#mVol`, Options keeps it in step) and tabs (`store 'musicTab'`) Radio / Favorites / Playlists / My tracks. What plays is `store
+'musicSrc'` radio | fav | pl:<n> | mine. Radio and Favorites share Style chips (`store 'musicGenres'`, several; the old `'musicGenre'` is
+read once), Tempo chips (`'musicBpm'`: slow / mid / fast / hyper = Chill / Cruise / Fast / Hyper) and the order (`'musicSort'` shuffle |
+bpm | bpmd). Keys: M play / pause, N next, Shift+M heart (F is the flag key). Checked in a headless browser with a mocked archive.org.
 Credits: the main menu and README thank 8BiT_ and Infinity Loops for the music. `assets/graffiti/` holds the wall art:
 the pilot's own pieces plus the MoPenguinz FPV and ByTe_Me logos (their makers' marks, added at the pilot's request,
 for this game only).
@@ -912,6 +919,8 @@ tipped about 45° into the wall at ~30 % it holds with authority to spare, and p
 way pilots leave a wall). After a long hold at zero throttle airmode's wound-up I-term can keep it on the wall (no I-term
 windup limit in the sim's FC yet). test/wallgrip.js. **Frame in FPV**: `showFrame` (input.js, `store 'showFrame'`, on by
 default): H while flying, or "Show the frame in FPV" in the Garage, hides the whoop's own model in the FPV view only.
+
+**KISS rates** (bob, 2026-12-13; `applyRate` type 'KISS' in sim.js; test/rates.js): a third rates type in the Garage, Betaflight's `applyKissRates`: RC Rate, Rate, RC Curve in the `rcRate` / `superRate` / `rcExpo` fields (the CLI's `rc_rate` / `srate` / `expo`); `importDiff` and Blackbox headers (rates_type 2) read it, Copy as CLI writes `rates_type = KISS`. ACTUAL and BETAFLIGHT unchanged.
 
 **Same rates on every axis** (Metal Craft Fpv via the owner, 2026-12-07; `rateLinked`, `rateLinkFrom` in menus.js, `#gRateLink`, `store 'rateLink'`):
 a Garage checkbox under the rates table: ticking it copies roll's rates to pitch and yaw, and while it is on a change to any axis goes to
@@ -2173,7 +2182,7 @@ The Tricktionary has a search box in its top bar (`#tSearch`, `trickFilter` in m
 difficulty in lower case; every typed word must match; categories with no match hide; Esc clears it).
 
 ## RaceGOW: the 25 real layouts, and routes as steps (owner, 2026-11-25; `fromLayout`, `routeSteps` in src/racegow.js; test/racegow.js)
-**tracks/racegow/layouts.json** (`pro-whooper-racegow-layouts/1`, the owner's file, cleaned): RaceGOW 1 #1-10, 2 #1-4 and #6, 3 #1-5,
+**tracks/racegow/layouts.json** (`pro-whooper-racegow-layouts/1`, from 640kfpv's JSON files (credited in the README and the main menu), cleaned): RaceGOW 1 #1-10, 2 #1-4 and #6, 3 #1-5,
 6 #1-5 on a 24 in section grid (u, v across the floor, z up, in sections): `segs` (pipes), `cps` (the lap as ordered passes: an upright
 opening { axis 'u' | 'v' = its normal, u, v = the plane and the low end along it, size, z0, z1, direction, parts [[a0, a1, z0, z1]…] for
 a shaped one } or { kind 'dive', u, v, z, size, up }), `designer`, and for the older events `guide` (the flight line; in the repo, not
@@ -2742,6 +2751,34 @@ visit that opens with changes since the last save says they were kept. `meShellO
 sheet `#meKeys` (?). Tests: `window.__pw.me` (mehelpers.js) gained `ms`, `save`, `revert`, `view`. Checked in a headless browser (open,
 pick from Pieces, type a position, gizmo move on the 0.25 m grid, turn at 45°, save / revert / undo, box select of 118 pieces, side
 orthographic view, Assets tab); **not used by hand**. The editor is still the owner's (`ghMenus()`) until phase 4.
+
+## The Map Editor: fly and come back, Diagnostics, the collision view (bob, 2026-12-13: phase 3 of 4; src/mediag.js after meshell.js, `MD`)
+▶ FLY (`data-mefly="start"`) flies from the map's start, its ▾ or V from where the view looks (`meViewSpawn`: 3 m short of the view's middle,
+1.2 m over the surface, clear of every collider; `MD.flyAt`, used by `meFlyStart()` in startFlyGo and input.js `respawn`). `meFly` keeps the
+editor in `MD.keep` (camera, ortho, selection, helper, tool, tab, undo / redo, scroll, official) and `openMapEditor` puts it back after a
+test flight (`meFlyBack`; undo / redo only when the layer is unchanged). `meFlyBegin` (startFlyGo): a flight the editor did not start ends
+the test flight (`ME.flyNext`); a restart while flying or paused keeps it. B while test flying goes back (a capturing keydown). **Diagnostics**
+tab (`meDiagRows` from HV.items, `meDiagHtml`, `meMismatch`: drawn-only and solid-only objects; `store 'meDiagK'`, `'meDiagMine'`). **Collision
+view** (`meColSet`, `mdColBuild`, `store 'meColView'`; Show ▾ or K): line segments of the prims within ~max(25, 1.8 x view distance), rebuilt
+in `meDiagTick` (from meShellTick). `window.__pw.me.testFly`, `md`, `diagRows`, `mismatch`, `col` (`fly` stays "Fly it"). Checked in a headless
+browser; not used by hand.
+
+## The Map Editor's building blocks and map settings (bob, 2026-12-13: phase 2 of 4; `BLOCK_TYPES`, `cleanBlock`, `blockOf`, `cleanSettings`, `buildEmptyLot` in maps.js; `meBlockHtml`, `meSettingsHtml`, `meFoldHide` in meshell.js; `mapLookApply` in worldview.js; test/blocks.js)
+**The Empty Lot** (`emptylot`, `hidden` + `blank`): a flat asphalt lot x / z -60..60 with a painted 10 m grid and a low curb; never in the
+rotation, on a board (`lbResultsBox` refuses `blank` maps) or in K.W.A.D.; the base picker lists it first. test/maps.js only checks a `blank`
+map builds with a clear spawn. **Blocks**: an added entry with asset `block:<type>` (box, ramp, wall, deck, cyl, bar, gate, ring) may carry
+`d` [x, y, z] m, `rx` / `rz` tilt in degrees, `mat` (one of `BLOCK_MATS`), `col` '#rrggbb' (vis `col`: `colMat` in worldview.js tints a
+clone of the material, one per material and colour), `tag` (`BLOCK_TAGS`: auto = the Surveyor's reading, ou, gap, pole, wall, none) and
+`name`; missing fields are the type's defaults. A tilted block is lifted so it stands on the ground. Copy, duplicate, paste, array and
+mirror keep a block's fields (`meBlockOf`). **Map settings** (`cleanSettings`): `spawn` { x, y, z, yaw° } replaces `w.spawn`; `area`
+{ x0, x1, z0, z1 } (±250, 10 m at least) widens `w.bounds` (so the edges and the ground, which now grows to cover the edges, reach further;
+the ground only after a reload); `look` { sun, fill 0..2, fog off | light | thick } (`w.mapLook`, scaled onto the map's own directional /
+hemisphere / ambient lights by `mapLookApply` after buildScene and after each editor change); `meta` { desc } (300 characters);
+`folders` [{ name, ids, h }] (the Pieces tab; `h` hides them while editing only). **The relay has word-for-word copies of `cleanBlock`
+and `cleanSettings`** (test/blocks.js checks they agree); redeploy it when they change. Editor: the Blocks group in Assets, "From A to B"
+(`@two:<type>` place modes in `mePlaceAt`), Arrange → Mirror copy ↔ / ↕ (across x = 0 / z = 0), the start marker and
+"Set the start on the map" (`@spawn`). Checked in a headless browser (placing, inspector edits, two-point wall, mirror, a hidden folder,
+light, haze, the start, a test flight from it); **not used by hand**.
 
 ## Maps: Official / My maps / Community, and imported models (owner, 2026-12-01: "let er rip … plus the extras … import map geometry"; src/mapsui.js, src/meimport.js; test/helpers.js)
 **Maps has three tabs** (`MAPS_UI`, `mapsRender`, `store 'mapsTab'`): **Official** (the carousel; nobody changes these: the editor stays locked on

@@ -2790,7 +2790,21 @@ function visMesh(v, art) {
       m.scale.setScalar(v.s || 1);
     }
   }
+  if (m && v.col) m.material = colMat(m.material, v.col); // a building block's colour (the Map Editor, 2026-12-13)
   return m || null;
+}
+// a material tinted to a colour, one per material and colour (so scenery batching still merges blocks of the same look). On a plain
+// material the colour is the colour; on a textured one it tints the texture.
+const COL_MATS = new Map();
+function colMat(base, col) {
+  const k = base.uuid + col;
+  let m = COL_MATS.get(k);
+  if (!m) {
+    m = base.clone();
+    if (m.color) m.color.set(col);
+    COL_MATS.set(k, m);
+  }
+  return m;
 }
 const MODEL_GEO = new Map(),
   MODEL_MAT = new Map();
@@ -5958,6 +5972,24 @@ function groundWithCuts(GS, cuts) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4, uv.getY(i) / 4);
   return g;
 }
+// a map of the pilot's own may turn the sun and the sky's fill up or down and set the haze (the Map Editor's Light settings, phase 2:
+// world.mapLook from the layout's `look`). Every map's own lighting is the 1 of each; called after buildScene and after every editor change.
+function mapLookApply() {
+  const L = world.mapLook || {};
+  playRoot.traverse(o => {
+    if (!o.isLight || !(o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) return;
+    if (o.userData.i0 == null) o.userData.i0 = o.intensity;
+    o.intensity = o.userData.i0 * (o.isDirectionalLight ? (L.sun ?? 1) : (L.fill ?? 1));
+  });
+  if (!scene.userData.fogKept) {
+    scene.userData.fogKept = true;
+    scene.userData.fog0 = scene.fog;
+  }
+  const f0 = scene.userData.fog0,
+    col = f0 ? f0.color.getHex() : 0xc4ccd4;
+  scene.fog =
+    L.fog === 'off' ? null : L.fog === 'light' ? new THREE.Fog(col, 50, 300) : L.fog === 'thick' ? new THREE.Fog(col, 10, 70) : f0;
+}
 function buildScene() {
   const VAPOR = world.theme === 'vapor';
   const IND = world.theme === 'industrial'; // More Warehouse: indoors, under a roof with skylights; lit mostly by its own lights
@@ -6080,7 +6112,11 @@ function buildScene() {
     playRoot.add(sun);
     playRoot.add(sun.target);
     // ground
-    const GS = NYC_ || PARK_ || LOFI ? 480 : 240, // Haunt reaches x 117 with Hauntland (2026-11-30)
+    const E_ = world.edges,
+      GS = Math.max(
+        NYC_ || PARK_ || LOFI ? 480 : 240, // Haunt reaches x 117 with Hauntland (2026-11-30)
+        E_ ? 2 * Math.ceil(Math.max(...E_.x.map(Math.abs), ...E_.z.map(Math.abs)) + 10) : 0 // a pilot's map with more room (phase 2)
+      ),
       gnd = new THREE.Mesh(
         world.groundCuts ? groundWithCuts(GS, world.groundCuts) : new THREE.PlaneGeometry(GS, GS),
         LAB ? MAT.labFloor : HOUSE ? MAT.hGrass : PNW ? MAT.grass : MAT.asphalt

@@ -503,7 +503,7 @@
         ? { center: type === 3 ? rc[i] * 10 : rc[i] * 2, max: sr[i] * 10, expo: ex[i] / 100 }
         : { rcRate: rc[i] / 100, superRate: sr[i] / 100, rcExpo: ex[i] / 100 };
     });
-    return { type: actual ? 'ACTUAL' : 'BETAFLIGHT', rates: out };
+    return { type: actual ? 'ACTUAL' : type === 2 ? 'KISS' : 'BETAFLIGHT', rates: out };
   }
   root.BBL = { decode, findLogs, parseHeaders, decodeLog, ratesFromHeaders };
 })(typeof window !== 'undefined' ? window : globalThis);
