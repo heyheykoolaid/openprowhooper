@@ -2656,3 +2656,10 @@ the flick speed read a slow 1.1 s pitch over as one (test/phase2.js caught it).
 
 ## 2026-12-13: Yaw Spin loosened to 265-455 deg
 Last item of the high-camera ranking. Probing the missed high-camera Yaw Spins showed the heading turn (from the nose's level direction) agrees with the gyro's yaw: wonkyfpv flies short spins (287-290 deg) and one long one (442), not a picture problem. Loosening `Y*360` to `Y*~360`: low 155 -> 155, mid 321 -> 321, high 368 -> 371 confirmed found; rejected calls still made unchanged in every band; ~80 new unlabelled Yaw Spin calls over whole flights. Offered with a recommendation to leave it; bob chose "Loosen it and push".
+
+## 2026-12-13: BPM and genre for byTe_me Radio
+bob: "an option to sort by bpm, and genre? do we get genre info?" Checked all three archive.org items: no genre or BPM anywhere (item
+subject only "FPV; drone music…"; files list name / size / length; ID3 has title, artist and a "made with Suno" comment). 2,450 songs,
+2,446 by 8BiT_, 200 hours, 17.8 GB. Options put to bob: a one-time scan shipped as a table (picked), measuring in each player as songs
+play, or genre words only. BPM measured from a 40 s middle slice per song (~2.5 GB in all) in bob's linked browser; genre from title
+words (about a quarter name a style). Open: a style list from 8BiT_ would tag the rest; half / double tempo reads are not corrected.

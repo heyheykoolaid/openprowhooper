@@ -40,6 +40,9 @@ drop = drop if drop and drop.startswith('https://') else ''
 t = t.replace('<script>/*DROPOFF_URL*/</script>', '<script>window.PW_DROPOFF=' + json.dumps(drop) + ';</script>')
 # the main menu's News box: one plain-text file (news.txt), shown escaped; empty or missing = no box
 news = (root / 'news.txt').read_text().strip() if (root / 'news.txt').exists() else ''
+# BPM and genre of the radio's tracks (tools/musicinfo.js; archive.org carries neither)
+_mi = root / 'assets' / 'radio-tracks.json'
+t = t.replace('<script>/*NEWS*/</script>', '<script>window.PW_MUSIC=' + (json.dumps(json.loads(_mi.read_text()), separators=(',', ':')) if _mi.exists() else 'null') + ';</script><script>/*NEWS*/</script>', 1)
 t = t.replace('<script>/*NEWS*/</script>', '<script>window.PW_NEWS=' + json.dumps(news).replace('</', '<\\/') + ';</script>')
 # totw.txt: Trick of the Week weeks set by hand (bob, 2026-12-10); weeks not listed rotate on their own
 totw = (root / 'totw.txt').read_text() if (root / 'totw.txt').exists() else ''
