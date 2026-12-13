@@ -319,7 +319,7 @@ const BD_TIME = ['today', 'yday', 'week', 'month', 'all'];
 const bdMeIs = (c, me) => !!c && ((me.id && c.p === me.id) || (me.name && String(c.n).toLowerCase() === String(me.name).toLowerCase()));
 const bdNum = v => Number(v || 0).toLocaleString();
 // a pilot's name that opens their profile
-const bdName = n => `<a href="#" class="bdName" data-pilot="${esc(n)}" title="${esc(n)}'s profile">${esc(n)}</a>`;
+const bdName = n => `<a href="#" class="bdName" data-pfname="${esc(n)}" title="${esc(n)}'s profile">${esc(n)}</a>`;
 const bdWhenWord = tab =>
   ({ today: 'today', yday: 'yesterday', week: 'this week', month: 'this season', all: 'all time' })[tab] || 'this week';
 function bdLeftTxt(ms) {
@@ -613,11 +613,11 @@ function bdPilotHtml(name) {
 document.addEventListener(
   'click',
   e => {
-    const a = e.target.closest('[data-pilot]');
+    const a = e.target.closest('[data-pfname]');
     if (!a) return;
     e.preventDefault();
     e.stopPropagation();
-    bdPilotOpen(a.dataset.pilot);
+    bdPilotOpen(a.dataset.pfname);
   },
   true
 );
