@@ -2719,6 +2719,31 @@ subject only "FPV; drone music…"; files list name / size / length; ID3 has tit
 play, or genre words only. BPM measured from a 40 s middle slice per song (~2.5 GB in all) in bob's linked browser; genre from title
 words (about a quarter name a style). Open: a style list from 8BiT_ would tag the rest; half / double tempo reads are not corrected.
 
+## 2026-12-13: House of Giants (a new map, the owner's for now)
+bob's brief: an original freestyle map where the pilot feels shrunk inside an ordinary family home (inspired by toy-army games, rat
+maps, arena shooters and the shrunk-kids films, nothing copied), six areas (living room hub, kitchen, desk, bedroom, hallway, toy zone),
+secret routes, realistic and warm, not gate-heavy, built with the existing map kit and no changes to physics, detection, scoring or other
+shared systems. The plan (docs/house-of-giants-plan.json, a top-down drawing in the project files) was shown first, with three scales
+(6x, 8x, 10x). **bob decided: 8x (a real house's metres times eight: the couch's 12 cm a 1 m tunnel, a door 16 m tall) and the map is
+owner-only** (hidden, `owner: true`) until he says otherwise. Built as `buildHouse` in src/maps.js with theme 'house' (materials and a
+daylight look in src/worldview.js). Secrets: under the couch, behind the bookshelf (a slot and missing-book holes), the mouse hole from
+the hallway into the toy room under the toy chest, the toe-kick tunnel under the kitchen cabinets, the return-air duct inside the study /
+bedroom wall, the laundry cave with a sleeve tunnel into it, the toy garage's three decks. Limits kept, not worked round: the floor
+cannot be dug (the vent runs inside a thick wall instead), nothing moves (fabric is solid with a soft bounce, the existing `surf` hook),
+keyboard keys are spaced wider than real ones so a whoop fits between them. No shared code changed. Open: whether to open it to every
+pilot, put it in the rotation and give it K.W.A.D. spots; a ceiling fan, open cupboards and more clutter once bob has flown it.
+
+### 2026-12-13 (later): House of Giants, the cozy lo-fi pass
+bob after a first look: the keyboard "a little cursed", the walls "quite barren", the lighting "a bit... stark"; then "think like cozy lo fi
+homework house, can we have some sun shafts and dust motes?" and "heck yeah big jazz". Done: a normal tenkeyless keyboard; wall dressing in
+every room (prints, wallpaper accents, shelves, clock, corkboard, mural, beadboard, crown moulding, fairy and string lights); a lower golden
+sun with a softer warm fill and dimmer ceiling lights; drawn sun shafts through the four sunlit windows and dust motes. Drawn only (two
+shelves and a plant pot collide); every gap, over/under and pole is as before (gapcheck 56/56, floatcheck 0, clipcheck 0).
+
+### 2026-12-13 (later still): House of Giants at 7 pm, into the rotation
+bob: "a bit more like... 7pm ish", "lets lean into that lo-fi", "swap it out with vessel night cruise and push it live". The sun is low and
+orange, the sky dusk, the lamps carry the rooms; a sleeping cat that meows and a mug of tea. The house takes Vessel Night Cruise's place in
+the rotation (the ship hidden, still built for old flights). Open: K.W.A.D. spots for the house (none yet: the book's fixed set).
 ## 2026-12-13: KISS rates
 bob: "can we add KISS rates to the game?" Added as a third rates type beside ACTUAL and BETAFLIGHT, by Betaflight's own `applyKissRates`
 (src/main/fc/rc.c): RC Rate, Rate and RC Curve, kept in the same three numbers Betaflight stores for its own rates (`rcRate`,

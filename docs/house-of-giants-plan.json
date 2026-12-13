@@ -1,0 +1,540 @@
+{
+ "format": "pro-whooper-plan/1",
+ "map": "House of Giants",
+ "giant": 8,
+ "note": "Real-house metres, x east, z south, floor y 0, ceiling 2.5 m. The game multiplies every number by giant (8): the whoop is the size of a 1 cm bug.",
+ "rooms": {
+  "A Living room": [
+   -1.8,
+   8.5,
+   -0.4,
+   5.5
+  ],
+  "B Kitchen": [
+   3.4,
+   8.5,
+   -6,
+   -0.4
+  ],
+  "C Study (the desk)": [
+   -8.5,
+   -3.2,
+   -0.4,
+   5.5
+  ],
+  "D Bedroom": [
+   -8.5,
+   -3.2,
+   -6,
+   -0.4
+  ],
+  "E Hallway": [
+   -3.2,
+   -1.8,
+   -6,
+   5.5
+  ],
+  "F Toy room": [
+   -1.8,
+   3.4,
+   -6,
+   -0.4
+  ]
+ },
+ "openings": [
+  [
+   "Living Room Arch",
+   "x",
+   -1.8,
+   0.6,
+   4.0,
+   2.2
+  ],
+  [
+   "Study Door",
+   "x",
+   -3.2,
+   1.0,
+   1.8,
+   2.03
+  ],
+  [
+   "Bedroom Door",
+   "x",
+   -3.2,
+   -2.5,
+   -1.7,
+   2.03
+  ],
+  [
+   "Toy Room Door",
+   "x",
+   -1.8,
+   -4.6,
+   -3.8,
+   2.03
+  ],
+  [
+   "Kitchen Door (toy room)",
+   "x",
+   3.4,
+   -3.2,
+   -2.4,
+   2.03
+  ],
+  [
+   "Toy Room to Living Door",
+   "z",
+   -0.4,
+   -1.3,
+   -0.5,
+   2.03
+  ],
+  [
+   "Kitchen opening",
+   "z",
+   -0.4,
+   4.2,
+   8.5,
+   2.5
+  ],
+  [
+   "Front Door",
+   "z",
+   -6,
+   -3.0,
+   -2.0,
+   2.03
+  ]
+ ],
+ "secrets": [
+  [
+   "Behind the Bookshelf",
+   "a 12 cm slot (1 m in game) between the living room bookshelf and the wall, open both ends, and a missing-book hole through"
+  ],
+  [
+   "Under the Couch",
+   "12 cm under the couch (1 m): a dark tunnel of feet and a lost remote, coins, a sock"
+  ],
+  [
+   "Mouse Hole",
+   "a hole in the hallway baseboard into the toy room wall and out under the toy chest"
+  ],
+  [
+   "Toe-kick Tunnel",
+   "the kitchen cabinets' kick board is broken: a 10 cm (80 cm) tunnel runs under the whole counter run and out by the fridge"
+  ],
+  [
+   "The Return Vent",
+   "a floor-level vent in the study, a duct inside the wall, out of the bedroom's vent under the bed"
+  ],
+  [
+   "Laundry Cave",
+   "a heap of clothes with a hollow inside, a sleeve as a tunnel"
+  ],
+  [
+   "Toy Garage",
+   "a multi-level garage: ramp up, through the car wash, out the roof helipad"
+  ]
+ ],
+ "objects": [
+  [
+   "Couch",
+   "A",
+   "r",
+   0.6,
+   3.0,
+   3.2,
+   4.15,
+   0.85
+  ],
+  [
+   "Coffee Table",
+   "A",
+   "r",
+   1.2,
+   2.4,
+   1.6,
+   2.3,
+   0.45
+  ],
+  [
+   "TV Stand + TV",
+   "A",
+   "r",
+   0.8,
+   2.8,
+   -0.4,
+   0.05,
+   1.25
+  ],
+  [
+   "Rug",
+   "A",
+   "r",
+   -0.3,
+   4.2,
+   0.8,
+   4.6,
+   0.01
+  ],
+  [
+   "Bookshelf",
+   "A",
+   "r",
+   -1.6,
+   -0.4,
+   5.1,
+   5.42,
+   1.9
+  ],
+  [
+   "Armchair",
+   "A",
+   "r",
+   -1.2,
+   -0.4,
+   1.4,
+   2.3,
+   0.9
+  ],
+  [
+   "Floor Lamp",
+   "A",
+   "c",
+   3.35,
+   3.5,
+   0.15,
+   1.6
+  ],
+  [
+   "Houseplant",
+   "A",
+   "c",
+   3.9,
+   5.0,
+   0.35,
+   1.6
+  ],
+  [
+   "Dining Table",
+   "A",
+   "r",
+   5.5,
+   7.3,
+   2.2,
+   3.3,
+   0.75
+  ],
+  [
+   "Dining Chair",
+   "A",
+   "r",
+   5.65,
+   6.1,
+   1.7,
+   2.15,
+   0.95
+  ],
+  [
+   "Dining Chair",
+   "A",
+   "r",
+   6.7,
+   7.15,
+   1.7,
+   2.15,
+   0.95
+  ],
+  [
+   "Dining Chair",
+   "A",
+   "r",
+   5.65,
+   6.1,
+   3.35,
+   3.8,
+   0.95
+  ],
+  [
+   "Dining Chair",
+   "A",
+   "r",
+   6.7,
+   7.15,
+   3.35,
+   3.8,
+   0.95
+  ],
+  [
+   "Counter + uppers",
+   "B",
+   "r",
+   3.6,
+   8.5,
+   -6,
+   -5.4,
+   0.92
+  ],
+  [
+   "Counter (east)",
+   "B",
+   "r",
+   7.9,
+   8.5,
+   -5.4,
+   -2.2,
+   0.92
+  ],
+  [
+   "Fridge",
+   "B",
+   "r",
+   7.75,
+   8.5,
+   -2.1,
+   -1.3,
+   1.8
+  ],
+  [
+   "Island",
+   "B",
+   "r",
+   5.0,
+   6.6,
+   -3.6,
+   -2.6,
+   0.92
+  ],
+  [
+   "Bar Stool",
+   "B",
+   "c",
+   5.3,
+   -2.15,
+   0.18,
+   0.65
+  ],
+  [
+   "Bar Stool",
+   "B",
+   "c",
+   5.8,
+   -2.15,
+   0.18,
+   0.65
+  ],
+  [
+   "Bar Stool",
+   "B",
+   "c",
+   6.3,
+   -2.15,
+   0.18,
+   0.65
+  ],
+  [
+   "Trash Bin",
+   "B",
+   "c",
+   4.0,
+   -1.0,
+   0.18,
+   0.65
+  ],
+  [
+   "Desk",
+   "C",
+   "r",
+   -8.5,
+   -7.8,
+   1.0,
+   2.8,
+   0.75
+  ],
+  [
+   "Office Chair",
+   "C",
+   "c",
+   -7.2,
+   1.9,
+   0.33,
+   1.0
+  ],
+  [
+   "Computer Tower",
+   "C",
+   "r",
+   -8.45,
+   -8.0,
+   2.4,
+   2.62,
+   0.45
+  ],
+  [
+   "Study Bookshelf",
+   "C",
+   "r",
+   -5.0,
+   -3.4,
+   5.1,
+   5.5,
+   1.8
+  ],
+  [
+   "Book Stack + Bin",
+   "C",
+   "r",
+   -6.2,
+   -5.6,
+   4.6,
+   5.2,
+   0.4
+  ],
+  [
+   "Bed",
+   "D",
+   "r",
+   -8.5,
+   -6.45,
+   -4.0,
+   -2.4,
+   0.55
+  ],
+  [
+   "Nightstand",
+   "D",
+   "r",
+   -8.5,
+   -8.05,
+   -4.6,
+   -4.15,
+   0.6
+  ],
+  [
+   "Dresser",
+   "D",
+   "r",
+   -6.0,
+   -4.6,
+   -6,
+   -5.5,
+   1.1
+  ],
+  [
+   "Laundry Basket + pile",
+   "D",
+   "c",
+   -4.0,
+   -1.2,
+   0.45,
+   0.6
+  ],
+  [
+   "Shoes",
+   "D",
+   "r",
+   -5.0,
+   -4.4,
+   -1.0,
+   -0.6,
+   0.12
+  ],
+  [
+   "Shoe Rack",
+   "E",
+   "r",
+   -3.1,
+   -2.75,
+   -5.6,
+   -4.6,
+   0.5
+  ],
+  [
+   "Coat Rack",
+   "E",
+   "c",
+   -2.1,
+   -5.6,
+   0.22,
+   1.8
+  ],
+  [
+   "Hall Table",
+   "E",
+   "r",
+   -3.2,
+   -2.85,
+   -1.0,
+   0.2,
+   0.8
+  ],
+  [
+   "Toy Garage",
+   "F",
+   "r",
+   1.4,
+   2.6,
+   -5.4,
+   -4.4,
+   0.7
+  ],
+  [
+   "Block Castle",
+   "F",
+   "r",
+   -1.4,
+   -0.2,
+   -5.6,
+   -4.6,
+   0.6
+  ],
+  [
+   "Toy Dinosaur",
+   "F",
+   "r",
+   1.6,
+   2.9,
+   -2.4,
+   -1.4,
+   0.55
+  ],
+  [
+   "Toy Chest",
+   "F",
+   "r",
+   -1.7,
+   -1.0,
+   -3.0,
+   -2.2,
+   0.45
+  ],
+  [
+   "Track loop",
+   "F",
+   "c",
+   0.3,
+   -2.6,
+   0.7,
+   0.05
+  ],
+  [
+   "Kids' Table",
+   "F",
+   "r",
+   2.3,
+   3.2,
+   -3.6,
+   -2.8,
+   0.5
+  ]
+ ],
+ "landmarks": {
+  "A": "the Couch (a mountain range)",
+  "B": "the Fridge (a 14 m tower)",
+  "C": "the Monitor and Keyboard (a lit skyline)",
+  "D": "the Bed (a cave under a fabric sky)",
+  "E": "92 m of hallway under a front door 16 m tall",
+  "F": "the Toy Dinosaur and the Block Castle"
+ }
+}

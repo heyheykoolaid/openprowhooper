@@ -2909,6 +2909,51 @@ the hall. `Dip Rack` (x 10..13, z 7.6..8.7) is now a 4.45 m pallet rack with red
 **One rack along the dip's back wall** (bob, 2026-12-11, marking his screenshot: "the blocks still jut out of the wall in the dip … the christmas lights don't extend all the way … in the real footage … the shelf along the dip is actually all one shelf, along that back wall"; this replaces the west slant above): the dip's west side is a straight full-height wall at `XS` (about x 7.25) and its back wall runs on west to it; the `Dip Rack` is one rack of five bays from that wall to the east slant (x XS + 0.12..14.6, z 7.6..8.7), the cubbies under its second bay; `Dip Gap` spans XS..14.5. The white blocks were the office ceiling's strips poking through the west slant (gone with it). The south-wall Christmas lights run on into the dip, along the rack's top and back to the hall wall at the saw room corner; the teal Rack Run west of the dip stops at x 7. The east slant, hallway and graphics door are unchanged.
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.
 
+## House of Giants (`house`, `buildHouse` in maps.js, theme 'house'; bob, 2026-12-13; owner-only)
+"The world didn't get bigger. You got smaller." An ordinary family home flown at bug scale, from bob's brief (original: nothing from the
+games and films it names). **Every number in `buildHouse` is the real house in metres** (x east, z south, floor 0, ceiling `HT` 2.5) and
+the helpers multiply by `G` 8 (bob's pick of 6 / 8 / 10): `B` (a box by real bounds), `Bc` (centre, half sizes, turns), `P`, `Ball`,
+`Cyl` (a drawn cylinder, solid as a capsule inside it; `pole: true` for a pole), `OU`, `GAP` (centre, normal, half sizes across / up),
+`pole`, `wall` (two objects per wall, one per face, kind 'wall', holes for doors, windows, arches, the mouse hole; baseboards), `trim`
+(door trim and a "Through the <name>" gap), `windowIn` (solid glass, no gap), `door` (an open leaf), `lamp`, `soft` (the existing
+`surf` hook: cushions, bedding, clothes bounce and never crash). Its own random stream `R` (seed 81321). **Owner-only until 7 pm that day** (see below; now in the rotation). The plan:
+docs/house-of-giants-plan.json (rooms, openings, secrets, objects; real metres). Rooms: **A living room** (x -1.8..8.5, z -0.4..5.5, the
+hub and spawn: couch, coffee table, TV stand, bookshelf 12 cm off the wall, armchair, floor lamp, houseplant, curtains on a rod, dining
+table and four chairs), **B kitchen** (x 3.4..8.5, z -6..-0.4: an L of counters on a toe kick, sink with faucet, dish rack, uppers,
+cooktop, fridge (kind 'wall'), island with three bar stools, fruit bowl, a cereal box on its back to fly into, pendants, trash can),
+**C study** (x -8.5..-3.2, z -0.4..5.5: trestle desk, monitor on a stand, a keyboard of keys on stems spaced so a whoop threads them
+(wider than real), mouse, speakers, headphones lying open as an arch, desk lamp, cables, an open-sided computer tower, office chair,
+bookcase, waste basket), **D bedroom** (x -8.5..-3.2, z -6..-0.4: bed with a cave under it and the duvet to the floor on one side,
+nightstand and dresser with drawers pulled open, mirror, laundry basket, the laundry pile cave and its sleeve tunnel, sneakers), **E
+hallway** (x -3.2..-1.8, z -6..5.5: the shut front door, shoe rack, coat rack (pole), hall table, pictures; one long sightline), **F toy
+room** (x -1.8..3.4, z -6..-0.4: toy chest on feet over the mouse hole's way out, block castle with a gate, the toy garage (three decks,
+ramp, helipad, car wash), a long-necked dinosaur with a tunnel under its belly, a track with a vertical loop, doll house, kids' table,
+bean bag, action figures). **Secrets** (named gaps): Under the Couch, Through the Slot Behind the Bookshelf / Through the Bookshelf,
+Through the Mouse Hole (hall to toy room, 9 cm), Toe-Kick Tunnel (three broken places in the kick plates, round the corner of the L),
+Through the Return Vent (a duct inside the study / bedroom wall, `Wall Chase`: the floor cannot be dug), Into the Laundry Cave /
+Through the Sleeve, Through the Toy Garage. The look (worldview.js `houseMats`, own LCG 60913, materials `h*`; `HOUSE` in
+`buildScene`): a daylight sky and grass outside the windows, warm hemisphere 2.1, the sun through the south windows, light fog; ~16
+point lights (lamps, pendants, monitor, under-cabinet, tower, a phone under the bed). Checks: gapcheck 56/56, floatcheck 0, clipcheck 0,
+the bot's Powerloop / Matty Flip / Split S 3/3 on 19 objects (Couch, Coffee Table, TV, Dining Table and Chair, Bar Stool and its
+Footrest, Faucet, Desk, Desk Stretcher, Monitor, Headphones, Bed, Hall Table, Car Wash, Dinosaur, Kids Table, Curtain Rod); test/maps.js.
+Thumbnail view `house` in tools/map_thumbs.py. **Not flown by hand.** Nothing outside the map, its materials, its thumbnail and its
+tests changed (no physics, detection, scoring or editor code).
+**Cozy lo-fi pass** (bob, same day: the keyboard "a little cursed", "the walls are quite barren, and the lighting is a bit... stark", then
+"think like cozy lo fi homework house, can we have some sun shafts and dust motes?"): the keyboard is a tenkeyless board on a 19 mm pitch;
+the last block of `buildHouse` (`Wall Art`, drawn only but for two wall shelves and the hanging plant's pot) adds crown moulding in every
+room, framed prints (`frame`: a frame, a mat board, the picture as a `sign`), sage leaf wallpaper behind the dining table and starry
+wallpaper round the bed's headboard (decal boxes), shelves by the TV with a salt lamp, a kitchen clock, calendar and chalkboard, a corkboard
+and a space poster in the study with a lava lamp shelf, fairy lights and polaroids in the bedroom, beadboard and a chair rail in the hall,
+and a mural, height chart, bunting, string lights and glow stars in the toy room (pictures drawn in `houseMats`, all original). Light: a
+lower golden sun (`HOUSE_SUN`), a softer warmer sky fill (1.7), the ceiling lights dimmer and warmer, five small warm lamps (21 lights).
+**Sun shafts and dust motes** (`houseShafts` / `houseTick` in worldview.js, from play.js): `world.shafts` (the four sunlit windows' corners
+and the room box each is cut to) become additive beams fading to the floor, ~1700 motes drift in them and ~900 faint ones in the rooms.
+**7 pm, and into the rotation** (bob, same day: "make it feel a bit more like... 7pm ish", "lets lean into that lo-fi", then "swap it out
+with vessel night cruise and push it live"): the sun 10 degrees up in the west-south-west, deep orange, a dusk sky (indigo to peach),
+a dimmer lilac sky fill, every house lamp 1.4 x brighter, orange shafts and motes, the kitchen clock at five to seven, a tabby asleep on
+the bed (`Sleepy Cat`, `cat: true`: it meows) and a mug by the keyboard. **House of Giants is in the rotation in Vessel Night Cruise's
+place** (`ship` is `hidden: true`: it still builds for old flights and board runs). No K.W.A.D. spots on the house yet (the book's fixed set).
+
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or
 the screen's add box) with a badge per trick, and a dashboard. **Badges** are cosmetic only (never a score, label weight or detector input):
