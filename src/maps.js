@@ -11035,6 +11035,92 @@
       arch(0, 8, 5.6, 0, 12.5, 38.2, 3, 'Packet Highway South');
     }
 
+    // ---------------------------------------------------------------- the Data Stream: one flowing lap through every district
+    // (bob, 2026-12-13: "try 1 and 2"). Fifteen floating Relay Gates link the plaza, the capacitors, the Fractal Garden (through it
+    // above the inner cube), the Memory Bank, under the CMOS cell, down Data City's west street, under the plaza and the graphics card,
+    // and back over the plaza; a faint trail of light runs from gate to gate, and three low Data Cables cross the line for loops.
+    // Every gate and leg was checked clear of the map (4 m or more round each gate's middle, the closest leg 2.5 m from a pillar).
+    {
+      const R = [
+        [-14, 18, 42],
+        [-50, 17, 34],
+        [-70, 12, 40],
+        [-66, 31, 12],
+        [-66, 31, -32],
+        [-52, 8, -51],
+        [-8, 8, -51],
+        [22, 15, -52],
+        [36, 14, -36],
+        [34, 13, 0],
+        [26, 6, 32],
+        [52, 6, 50],
+        [60, 8, 66],
+        [44, 18, 66],
+        [14, 18, 44]
+      ].map(([x, y, z]) => v3(x, y, z));
+      const N = R.length,
+        H = 3.2,
+        T = 0.26;
+      R.forEach((c, k) => {
+        const a = R[(k + N - 1) % N],
+          b = R[(k + 1) % N];
+        let tx = b.x - a.x,
+          tz = b.z - a.z;
+        const L = Math.hypot(tx, tz);
+        tx /= L;
+        tz /= L;
+        const n = v3(tx, 0, tz),
+          u = v3(-tz, 0, tx);
+        const P = (su, sv) => v3(c.x + u.x * H * su, c.y + H * sv, c.z + u.z * H * su);
+        const o = O(`Relay Gate ${k + 1}`, 'deco', FL);
+        const glow = k === 0 ? 'mfNeonGreen' : 'mfNeonCyan';
+        for (const [p, q] of [
+          [P(-1, -1), P(1, -1)],
+          [P(1, -1), P(1, 1)],
+          [P(1, 1), P(-1, 1)],
+          [P(-1, 1), P(-1, -1)]
+        ]) {
+          pipe(o, p, q, T, 'mfSteelDark', NS);
+          pipe(o, p, q, T + 0.05, glow, { noCollide: true, glow: true });
+        }
+        GAP(`Through Relay Gate ${k + 1}`, c, n, H - 0.45, H - 0.45, u);
+      });
+      // the trail: short dashes of light every ~3.5 m on a smooth curve through the gates (Catmull-Rom), drawn only
+      const tr = O('Data Stream', 'deco', FL);
+      const cr = (p0, p1, p2, p3, t) => {
+        const f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+        return v3(f(p0.x, p1.x, p2.x, p3.x), f(p0.y, p1.y, p2.y, p3.y), f(p0.z, p1.z, p2.z, p3.z));
+      };
+      for (let k = 0; k < N; k++) {
+        const p0 = R[(k + N - 1) % N],
+          p1 = R[k],
+          p2 = R[(k + 1) % N],
+          p3 = R[(k + 2) % N],
+          M = Math.max(2, Math.round(Math.hypot(p2.x - p1.x, p2.y - p1.y, p2.z - p1.z) / 3.5));
+        for (let i = 1; i < M; i++) {
+          const a = cr(p0, p1, p2, p3, (i - 0.1) / M),
+            b = cr(p0, p1, p2, p3, (i + 0.1) / M);
+          pipe(tr, a, b, 0.07, 'mfNeonViolet', { noCollide: true, glow: true });
+        }
+      }
+      // low Data Cables across the line, each on two posts: an over/under along the cable
+      for (const [ax, az, bx, bz, y, name] of [
+        [28, -18, 38.6, -18, 6, 'Data Cable City'],
+        [6, -56, 6, -46, 5, 'Data Cable Bank'],
+        [-60, 30, -60, 45, 6, 'Data Cable West']
+      ]) {
+        const o = O(name, 'overunder');
+        for (const [x, z] of [
+          [ax, az],
+          [bx, bz]
+        ])
+          Cyl(o, x, z, 0, y + 0.3, 0.22, 'mfSteelDark', { pole: false });
+        pipe(o, v3(ax, y, az), v3(bx, y, bz), 0.18, 'mfCable', NS);
+        pipe(o, v3(ax, y + 0.2, az), v3(bx, y + 0.2, bz), 0.06, 'mfNeonPink', { noCollide: true, glow: true });
+        o.obstacle = { a: v3(ax, 0, az), b: v3(bx, 0, bz), under: y - 0.18, over: y + 0.3 };
+      }
+    }
+
     // ---------------------------------------------------------------- the far grid: towers of light out in the void, drawn only
     {
       const fg = O('Far Grid', 'deco', FL);

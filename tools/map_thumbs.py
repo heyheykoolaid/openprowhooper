@@ -176,6 +176,9 @@ EXTRA = {
     'mf-caps':   ('mainframe', [-40, 20, 100], [-76, 12, 72]),
     'mf-cmos':   ('mainframe', [6, 30, -24], [22, 24, -52]),
     'mf-holo':   ('mainframe', [0, 22, 30], [0, 30, 58]),
+    'mf-stream': ('mainframe', [2, 17, 40], [-50, 17, 34]),   # the Data Stream from the plaza: relay gates and the trail (2026-12-13)
+    'mf-stream2':('mainframe', [-66, 33, 26], [-66, 31, -32]),
+    'mf-stream3':('mainframe', [34, 15, -50], [30, 10, 30]),
 }
 
 async def shot(b, mid, view, size):

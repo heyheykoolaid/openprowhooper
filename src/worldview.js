@@ -6078,11 +6078,11 @@ function machineMats() {
   const [pcbT, pcbE] = pcb('#0a2a22', '#14503e', ['#20e0ff', '#ff2ad0', '#20e0ff']);
   pcbT.repeat.set(1 / 8, 1 / 8);
   pcbE.repeat.set(1 / 8, 1 / 8);
-  MAT.mfPcb = S2({ map: pcbT, emissiveMap: pcbE, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.45, metalness: 0.2 });
+  MAT.mfPcb = S2({ map: pcbT, emissiveMap: pcbE, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.45, metalness: 0.2 });
   const [pcbD, pcbDE] = pcb('#0a0f1a', '#14223a', ['#ff2ad0', '#9a4aff']);
   pcbD.repeat.set(1 / 6, 1 / 6);
   pcbDE.repeat.set(1 / 6, 1 / 6);
-  MAT.mfPcbDark = S2({ map: pcbD, emissiveMap: pcbDE, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.45 });
+  MAT.mfPcbDark = S2({ map: pcbD, emissiveMap: pcbDE, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.45 });
   // brushed and dark metals
   const brushed = T(256, 256, (g, w, h) => {
     g.fillStyle = '#888';
@@ -6127,14 +6127,14 @@ function machineMats() {
     for (let y = 0; y <= h; y += 256) g.strokeRect(0, y, w, 256);
   });
   seams.repeat.set(1 / 10, 1 / 10);
-  MAT.mfChassis = S2({ map: panels, emissiveMap: seams, emissive: 0xffffff, emissiveIntensity: 0.9, metalness: 0.55, roughness: 0.5 });
+  MAT.mfChassis = S2({ map: panels, emissiveMap: seams, emissive: 0xffffff, emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.5 });
   MAT.mfChassisDark = S2({ color: 0x2c3036, metalness: 0.5, roughness: 0.6 });
   MAT.mfLid = S2({
     map: panels,
     color: 0x5a5e6a,
     emissiveMap: seams,
     emissive: 0xffffff,
-    emissiveIntensity: 0.8,
+    emissiveIntensity: 0.4,
     metalness: 0.5,
     roughness: 0.7,
     side: THREE.DoubleSide
@@ -6201,13 +6201,13 @@ function machineMats() {
     g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 64)
       for (let x = 0; x < w; x += 128) {
-        g.fillStyle = R() < 0.5 ? '#20e8ff' : R() < 0.5 ? '#ff2ad0' : '#30ff90';
-        g.fillRect(x + 10, y + 50, 40 + R() * 60, 3);
-        if (R() < 0.6) g.fillRect(x + 108, y + 18, 6, 6);
+        g.fillStyle = R() < 0.5 ? '#3ab8d8' : R() < 0.5 ? '#c04aa8' : '#40c088';
+        if (R() < 0.6) g.fillRect(x + 10, y + 50, 40 + R() * 60, 3);
+        if (R() < 0.3) g.fillRect(x + 108, y + 18, 6, 6);
       }
   });
   rackE.repeat.set(1 / 8, 1 / 8);
-  MAT.mfRack = S2({ map: rack, emissiveMap: rackE, emissive: 0xffffff, emissiveIntensity: 1.3, metalness: 0.5, roughness: 0.45 });
+  MAT.mfRack = S2({ map: rack, emissiveMap: rackE, emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.5, roughness: 0.45 });
   // the floor of the chassis: dark steel tread plate
   const tread = T(256, 256, (g, w, h) => {
     g.fillStyle = '#2b2d31';
@@ -6220,11 +6220,11 @@ function machineMats() {
   const grid = T(256, 256, (g, w, h) => {
     g.fillStyle = '#000';
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#c020ff';
-    g.fillRect(0, 0, w, 3);
-    g.fillRect(0, 0, 3, h);
+    g.fillStyle = '#7a3ac8';
+    g.fillRect(0, 0, w, 2);
+    g.fillRect(0, 0, 2, h);
   });
-  MAT.mfFloor = S2({ map: tread, emissiveMap: grid, emissive: 0xffffff, emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.35 });
+  MAT.mfFloor = S2({ map: tread, emissiveMap: grid, emissive: 0xffffff, emissiveIntensity: 0.45, metalness: 0.6, roughness: 0.35 });
   // holographic signs: bare neon letters, seen from both sides
   const holo = (t, col, glow) =>
     new THREE.MeshBasicMaterial({
@@ -6272,12 +6272,12 @@ function machineMats() {
     });
     fw.repeat.set(1 / 4, 1 / 4);
     fwE.repeat.set(1 / 4, 1 / 4);
-    MAT.mfFirewall = S2({ map: fw, emissiveMap: fwE, emissive: 0xffffff, emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.35 });
+    MAT.mfFirewall = S2({ map: fw, emissiveMap: fwE, emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.35 });
   }
-  MAT.mfNeonPink = G(0xff2ad0);
-  MAT.mfNeonCyan = G(0x20e8ff);
-  MAT.mfNeonViolet = G(0x9a4aff);
-  MAT.mfNeonGreen = G(0x30ffa0);
+  MAT.mfNeonPink = G(0xc83aa8);
+  MAT.mfNeonCyan = G(0x30b8d0);
+  MAT.mfNeonViolet = G(0x7a48c8);
+  MAT.mfNeonGreen = G(0x38c888);
   MAT.mfBeam = new THREE.MeshBasicMaterial({
     color: 0x40e8ff,
     transparent: true,
@@ -6293,14 +6293,14 @@ function machineMats() {
   });
   // glowing things: restrained, by function
   MAT.mfPanelLight = G(0xcfe6ff);
-  MAT.mfStripCyan = G(0x3fd8ff);
+  MAT.mfStripCyan = G(0x38a8c8);
   MAT.mfAmberRail = G(0xffa030);
   MAT.mfCoreGlow = G(0x4ff0ff);
   MAT.mfLedAmber = G(0xffa030);
   MAT.mfLedGreen = G(0x40ff80);
   MAT.mfLedViolet = G(0xb070ff);
   MAT.mfFiberPort = G(0x80e8ff);
-  MAT.mfRgbBar = G(0xd060ff);
+  MAT.mfRgbBar = G(0xa858c8);
   // data pulses: bright dashes travelling along the strip (X: along x, Z: along z; the offset is moved by machineTick)
   const pulse = (along, col) => {
     const t = T(256, 16, (g, w, h) => {
@@ -6347,7 +6347,7 @@ const MACH = { root: null, of: null, t: 0, fans: [], rings: [] };
 const MACH_STATES = [
   { name: 'IDLE', pulse: 0.6, fan: 0.6, core: 0.75 },
   { name: 'LOAD', pulse: 1.4, fan: 1.0, core: 1.0 },
-  { name: 'BURST', pulse: 3.0, fan: 1.6, core: 1.35 },
+  { name: 'BURST', pulse: 2.0, fan: 1.4, core: 1.2 },
   { name: 'COOL DOWN', pulse: 0.9, fan: 1.3, core: 0.85 }
 ];
 // Mainframe's atmosphere (bob, 2026-12-13: "use the effect with the processor core more … holographic versions of those throughout the
@@ -6386,7 +6386,7 @@ function mhRing(parent, r, y, col, scale = 1) {
   band.position.y = y;
   const dashes = new THREE.Group();
   dashes.position.y = y;
-  const dm = new THREE.MeshBasicMaterial({ color: col, opacity: 0.95, fog: false });
+  const dm = new THREE.MeshBasicMaterial({ color: col, opacity: scale > 3 ? 0.3 : 0.75, fog: false }); // the giants' dashes are metres wide: kept faint
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2,
       m = mhAdd(new THREE.Mesh(new THREE.BoxGeometry(0.35 * scale, 0.3 * scale, 2 * scale), dm));
@@ -6498,7 +6498,7 @@ function mhRays() {
   const bits = new THREE.CanvasTexture(bc);
   bits.wrapS = bits.wrapT = THREE.RepeatWrapping;
   bits.repeat.set(3, 2);
-  const cols = [0x20e8ff, 0xff2ad0, 0x9a4aff, 0x20e8ff, 0xffa040];
+  const cols = [0x30b8d0, 0x7a48c8, 0x30b8d0, 0x9a6ad8, 0xc08850]; // softer than the neon (bob: easier on the eyes)
   const slant = new THREE.Euler(0.32, 0, -0.38); // all shafts lean the same way, as if from one light high in the void
   const spots = [
     [-20, -30],
@@ -6528,7 +6528,7 @@ function mhRays() {
           color: cols[i % cols.length],
           map: bits.clone(),
           alphaMap: fade,
-          opacity: 0.07,
+          opacity: 0.045,
           side: THREE.DoubleSide,
           fog: false
         })
@@ -6542,7 +6542,7 @@ function mhRays() {
     m.position.set(x - top.x * 0.8, -top.y * 0.8, z - top.z * 0.8);
     m.rotation.copy(slant);
     MH.root.add(m);
-    MH.rays.push({ m, ph: i * 1.7, o: 0.06 + (i % 3) * 0.012 });
+    MH.rays.push({ m, ph: i * 1.7, o: 0.04 + (i % 3) * 0.008 });
   });
 }
 // bits of data: 0s, 1s and squares drifting up in a box that follows the quad
@@ -6613,9 +6613,9 @@ function mhTick(dt, st, t) {
     h.scan.offset.y = (h.scan.offset.y - dt * 0.25 * st.pulse) % 1;
     // a slow breath, and now and then a glitch: it jumps sideways and flickers for a moment
     const gl = Math.sin(t * 0.7 + h.ph) > 0.985;
-    h.shell.material.opacity = (0.12 + 0.05 * st.core * (0.5 + 0.5 * Math.sin(t * 1.9 + h.ph))) * (gl ? 0.3 + Math.random() * 1.4 : 1);
-    h.edges.material.opacity = gl ? Math.random() : 0.55;
-    h.g.position.x += (gl ? (Math.random() - 0.5) * 0.25 : 0) - (h.g.position.x - (h.g.userData.x0 ??= h.g.position.x)) * 0.3;
+    h.shell.material.opacity = (0.12 + 0.05 * st.core * (0.5 + 0.5 * Math.sin(t * 1.1 + h.ph))) * (gl ? 0.5 : 1);
+    h.edges.material.opacity = gl ? 0.3 : 0.55;
+    h.g.position.x += (gl ? 0.04 * Math.sin(t * 9) : 0) - (h.g.position.x - (h.g.userData.x0 ??= h.g.position.x)) * 0.3;
     h.g.position.y = h.y0 + Math.sin(t * 0.4 + h.ph) * h.H * 0.02;
   }
   for (const r of MH.rings) r.d.rotation.y += r.speed * st.fan * dt;
@@ -6639,7 +6639,7 @@ function mhTick(dt, st, t) {
       if (a[k + 1] > b.Hh) a[k + 1] -= b.Hh;
     }
     b.p.geometry.attributes.position.needsUpdate = true;
-    b.p.material.opacity = 0.65 + 0.2 * Math.sin(t * 2.3);
+    b.p.material.opacity = 0.42 + 0.08 * Math.sin(t * 0.8);
   }
 }
 function machineState(t) {
@@ -6727,11 +6727,12 @@ function machineTick(dt) {
   const t = MACH.t;
   MAT.mfCoreGlow.color.setScalar(1).multiplyScalar(0.55 + 0.45 * st.core * (0.85 + 0.15 * Math.sin(t * 2.1)));
   MAT.mfCoreGlow.color.multiply(new THREE.Color(0x4ff0ff));
-  const blink = (m, hex, rate, ph) => m.color.setHex(hex).multiplyScalar(Math.sin(t * rate + ph) > -0.2 ? 1 : 0.25);
-  blink(MAT.mfLedAmber, 0xffa030, 3.1 * st.pulse, 0);
-  blink(MAT.mfLedGreen, 0x40ff80, 5.3 * st.pulse, 1.3);
-  blink(MAT.mfLedViolet, 0xb070ff, 2.2 * st.pulse, 2.1);
-  MAT.mfRgbBar.color.setHSL((0.78 + 0.08 * Math.sin(t * 0.3 * st.pulse)) % 1, 0.8, 0.55);
+  // LEDs breathe softly rather than snapping on and off (bob, 2026-12-13: "less hard on the eyes")
+  const blink = (m, hex, rate, ph) => m.color.setHex(hex).multiplyScalar(0.45 + 0.3 * (0.5 + 0.5 * Math.sin(t * rate + ph)));
+  blink(MAT.mfLedAmber, 0xffa030, 1.1 * st.pulse, 0);
+  blink(MAT.mfLedGreen, 0x40ff80, 1.6 * st.pulse, 1.3);
+  blink(MAT.mfLedViolet, 0xb070ff, 0.9 * st.pulse, 2.1);
+  MAT.mfRgbBar.color.setHSL((0.78 + 0.08 * Math.sin(t * 0.2 * st.pulse)) % 1, 0.55, 0.45);
   mhTick(dt, st, t);
 }
 function buildScene() {
@@ -6755,8 +6756,8 @@ function buildScene() {
     const [sc, sg] = cnv(16, 512);
     const gr = sg.createLinearGradient(0, 0, 0, 512);
     if (MACH_) {
-      gr.addColorStop(0, '#120a24');
-      gr.addColorStop(1, '#1c1230');
+      gr.addColorStop(0, '#140c28');
+      gr.addColorStop(1, '#22183a');
     } else if (LAB) {
       gr.addColorStop(0, '#dfe3e6');
       gr.addColorStop(1, '#c9cdd0');
@@ -6807,7 +6808,7 @@ function buildScene() {
     playRoot.add(sky); // drawn first: the backdrops' mountains paint over it
     // lights
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
-    else if (MACH_) playRoot.add(new THREE.HemisphereLight(0xa8b8ff, 0x5a2a6a, 3.6));
+    else if (MACH_) playRoot.add(new THREE.HemisphereLight(0x9aa8e0, 0x4a2a5a, 2.7));
     else if (HOUSE)
       playRoot.add(new THREE.HemisphereLight(0xb8a2c8, 0x7a5640, 1.25)); // softer and warmer: the lamps and the sun do the rest
     else
@@ -6824,8 +6825,8 @@ function buildScene() {
       (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
     if (MACH_) {
-      sun.color.setHex(0xcfe2ff);
-      sun.intensity = 2.6;
+      sun.color.setHex(0xc4d4f0);
+      sun.intensity = 2.0;
       sun.position.set(-14, 60, 22); // the lid's light panels, nearly overhead
     } else if (HOUSE) {
       sun.position.set(...HOUSE_SUN); // a low golden afternoon from the south-west: long beams across the floors through the south windows
@@ -6909,7 +6910,7 @@ function buildScene() {
   // lamp lights
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
-  if (MACH_) scene.fog = new THREE.Fog(0x1c1230, 120, 420);
+  if (MACH_) scene.fog = new THREE.Fog(0x22183a, 60, 300); // a deeper haze softens the far neon
   if (HOUSE) {
     scene.fog = new THREE.Fog(0xb88a7a, 140, 420);
     houseShafts();
