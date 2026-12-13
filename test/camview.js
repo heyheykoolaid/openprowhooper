@@ -39,6 +39,14 @@ for (const tilt of [47, 35, 20]) {
   ok(`${tilt} deg camera: half flip, roll round the camera, half flip: Rubik's Cube (got ${got})`, got.includes("Rubik's Cube"));
 }
 { const got = fly(47, [cruise(1), pull(-360, 0.8), cruise(2.5)]); ok(`47 deg: a plain flip is not a Rubik's Cube (got ${got})`, !got.includes("Rubik's Cube")); }
+// Juicy Flick by the picture (bob, 2026-12-13: "Juicy it up"): over by a quick forward flick, a half roll round the camera back upright, and the
+// roll stops there (a cube's carries on); pilots' flicks and half rolls read 115-150 deg on the gyro, under the table's 130
+for (const tilt of [47, 35, 20]) {
+  const got = fly(tilt, [cruise(1), pull(-180, 0.3), rollCam(180, 0.5), cruise(2.5)]);
+  ok(`${tilt} deg camera: flick forward, half roll round the camera: Juicy Flick (got ${got})`, got.includes('Juicy Flick') && !got.includes("Rubik's Cube"));
+}
+{ const got = fly(47, [cruise(1), pull(-150, 0.3), rollCam(180, 0.5), cruise(2.5)]); ok(`47 deg: a flick short of upside down, then the half roll: Juicy Flick (got ${got})`, got.includes('Juicy Flick')); }
+{ const got = fly(47, [cruise(1), pull(-180, 1.1), rollCam(180, 0.5), cruise(2.5)]); ok(`47 deg: a slow pitch over is no flick (got ${got})`, !got.includes('Juicy Flick')); }
 // Trippy Spin by the picture (owner, 2026-12-09: "move on to trippies"; birdy's 47 deg camera): looking up, the picture turning round its
 // centre two whole turns. These flights carry no sticks, so the stick check (roll and yaw opposed) is not tested here
 for (const tilt of [47, 35]) {

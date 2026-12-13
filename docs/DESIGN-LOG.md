@@ -2642,3 +2642,15 @@ Immelmann + Split S pair. Next: Immelmann.
 
 ## 2026-12-12: Immelmann read from the attitude at high cameras
 At 35 deg the half loop reads 109-154 deg and the half roll splits into roll plus the other way's yaw, so `P+180 Ra180` missed RodFPV's Immelmanns. `immelWitness` reads it from the attitude and the line-of-sight roll where no rule fits. Re-flown on 340 labelled flights: high 364 -> 366 found (+5 Immelmann, -3 of Rod's Immelloops on mx2lkxn8jwa6), mid +1, low unchanged; rejected made 95 -> 97 (the Immelloop moments). A wait for the Immelloop's pass back under cost another Immelmann and was dropped. bob: push it live.
+
+## 2026-12-13: Juicy Flick read from the picture
+bob: "Juicy it up big steez" (next after Power Roll and Immelmann in the high-camera ranking). Of 17 confirmed Juicy Flicks only 4 were
+found (high cameras 0 of 6). Re-flown, the flick and the half roll each read 115-150 deg on the gyro, under the table's 130 for both; at
+47 deg birdy's were read as Rubik's Cubes. Built `juicyViewTick`: over by a quick forward pitch (300 deg/s), a half roll about the line of
+sight back upright, and the roll stops there (a cube's carries on through upright at about its pitch rate or more). Before/after over every
+labelled flight: low 153 -> 155, mid 320 -> 321, high 366 -> 368 found; rejected calls still made unchanged (23 / 102 / 97); lost one of
+birdy's labelled Rubik's Cubes (mxfabyhv7cuk 619.9: flick, half roll, forward flip, the same shape bob labelled Juicy Flick at
+mxerqrc8tv5u 317.7: no reading tells them apart). New unlabelled Juicy Flick calls over whole flights: ~180 (MoPenguinz 81, RodFPV 36,
+heyheykoolaid 18, toasty 16, mistawintaz 14); the ones looked at are a forward flick and a half roll back upright. A first draft without
+the flick speed read a slow 1.1 s pitch over as one (test/phase2.js caught it).
+

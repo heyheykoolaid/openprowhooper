@@ -3370,6 +3370,30 @@
     'Immelmann',
     'Vanny Roll'
   ]);
+  // Juicy Flick by the picture (bob, 2026-12-13: "Juicy it up"): over onto its back by a forward pitch (JV_PITCH, little roll about the line
+  // of sight), then a half roll about the line of sight (JV_ROLL) back to the picture upright, within JV_MAX; the roll then stops or the
+  // quad flips on by pitch (a cube's roll carries on: JV_CUBE x as much roll as pitch in the JV_AFTER after). Pilots' flicks and half rolls
+  // read 115-150 deg each on the gyro (the table wants 130+ for both), and at high cameras the cube's reading took the flick
+  const JV_PITCH = 80,
+    JV_IN_ROLL = 70,
+    JV_ROLL = [90, 260],
+    JV_MAX = 1.6,
+    JV_AFTER = 0.5,
+    JV_CUBE = 0.9,
+    JV_GO = 90,
+    JV_RATE = 300; // deg/s of pitch at least on the way over: a flick (a slow pitch down is no flick)
+  const JV_OVER = new Set([
+    'Roll',
+    'Flip',
+    'Split S',
+    'Snapback',
+    'Inverted Rewind',
+    'Eject Roll',
+    'Stellar Eject Roll',
+    "Rubik's Cube",
+    'Immelmann',
+    'Vanny Roll'
+  ]);
   // Trippy Spin by the picture (owner, 2026-12-09: "move on to trippies"; birdy's 47 deg camera): looking up (the camera's line of sight
   // TV_UP or more above level), the picture turning round its centre one way (TV_SHARE of all the turning is about the line of sight, at
   // TV_RATE deg/s or more, gaps under TV_GAP), with roll and yaw pushed opposite ways where sticks are recorded ("wonky nips"; a yaw spin
@@ -5049,6 +5073,7 @@
       this.uhTick(d, t);
       this.splitViewTick(d, t);
       this.cubeViewTick(d, t);
+      this.juicyViewTick(d, t);
       this.trippyViewTick(d, t);
       this.rollbackTick(d, t);
       const sl = this.slide;
@@ -5296,6 +5321,81 @@
         openAir: true,
         notes: ['read from the picture: over by a pitch, a whole roll round the line of sight, back up by a pitch']
       });
+    }
+    // Juicy Flick by the picture (JV_* above): opens when the picture turns upside down by a forward pitch, judged JV_AFTER after it is upright
+    juicyViewTick(d, t) {
+      if (!this.fb || !this.fb.length || !this.attLog || this.attLog.length < 2 || this.attLog[0].length < 8) return;
+      if (this.jvT != null && t - this.jvT < 0.05 && t >= this.jvT) return;
+      this.jvT = t;
+      let J = this.jv;
+      if (!d.armed || d.crashed) {
+        this.jv = null;
+        return;
+      }
+      const F = this.fb,
+        now = F[F.length - 1],
+        cu = this.camUpY(now),
+        hN = this.attLog[this.attLog.length - 1];
+      if (J && (t < J.a.t || (!J.upT && t - J.a.t > JV_MAX) || (J.upT && t - J.upT > JV_AFTER + 0.3))) J = this.jv = null;
+      if (!J) {
+        if (cu >= UP_INV) return;
+        let i = F.length - 1;
+        while (i >= 0 && t - F[i].t <= 0.8 && this.camUpY(F[i]) < 0.6) i--;
+        if (i < 0 || t - F[i].t > 0.8) return;
+        const a = F[i],
+          hA = this.attAt(a.t);
+        if (!hA) return;
+        if (hN[4] - hA[4] > -JV_PITCH || Math.abs(hN[6] - hA[6]) > JV_IN_ROLL) return; // forward, by a pitch
+        if ((hA[4] - hN[4]) / Math.max(t - a.t, 0.05) < JV_RATE) return; // quickly
+        if (this.fbIn(a.t - 0.3, t).some(x => this.camFwd(x).y > SV_SKY)) return; // not over the top of a loop
+        this.jv = { a, hA, i1: hN, upT: 0 };
+        return;
+      }
+      if (!J.upT) {
+        if (cu < UP_INV) {
+          J.i1 = hN; // still going over: the roll counts from the last moment on its back
+          return;
+        }
+        if (cu < 0.4) return;
+        const roll = Math.abs(hN[6] - J.i1[6]),
+          pit = Math.abs(hN[4] - J.i1[4]);
+        if (roll < JV_ROLL[0]) {
+          if (roll < 40 && cu >= UP_UPRIGHT) this.jv = null; // up again with no roll: a flip
+          return;
+        }
+        if (roll > JV_ROLL[1] || pit > roll) return (this.jv = null);
+        J.upT = t;
+        J.hU = hN;
+        J.sR = Math.sign(hN[6] - J.i1[6]);
+        return;
+      }
+      const dR = J.sR * (hN[6] - J.hU[6]),
+        dP = Math.abs(hN[4] - J.hU[4]);
+      if (dR >= JV_GO && dR >= JV_CUBE * dP) return (this.jv = null); // the roll carried on: a cube's
+      if (t - J.upT < JV_AFTER) return;
+      this.jv = null;
+      const a = J.a.t,
+        e = J.upT,
+        over = (x0, x1) => x1 >= a - 0.2 && x0 <= e;
+      if ((this.callLog || []).some(c => c.name && !JV_OVER.has(c.name) && over(c.t0, c.t1))) return;
+      if ((this.pend || []).some(p => !JV_OVER.has(p.name) && over(p.t0, p.tDone))) return;
+      for (const k of this.toks) if (k.t1 > a - 0.1 && k.t0 <= e) k.usedUntil = Math.max(k.usedUntil, k.t1);
+      this.pend = (this.pend || []).filter(p => !(p.tDone > a + 0.2 && p.t0 < e && JV_OVER.has(p.name)));
+      if (this.cv && !this.cv.said && this.cv.a.t <= e && this.cv.a.t >= a - 0.3) this.cv = null;
+      this.emit({
+        name: 'Juicy Flick',
+        exec: 'SLOPPY',
+        clean: 70,
+        toks: [],
+        dur: +(e - a).toFixed(2),
+        obstacle: 'open air',
+        openAir: true,
+        notes: ['read from the picture: over by a forward pitch, a half roll back upright']
+      });
+    }
+    juicyViewComing(p) {
+      const J = this.jv;
+      return !!(J && JV_OVER.has(p.name) && p.tDone >= J.a.t + 0.2);
     }
     trippyViewTick(d, t) {
       if (t - (this.tvT ?? -9) < 0.05 && t >= (this.tvT ?? -9)) return;
@@ -8017,6 +8117,7 @@
           if (t - p.tDone < 2.2 && this.powerRollComing(p)) continue; // the loop of a Power Roll still coming round to the pass back under
           if (t - p.tDone < TWIST_UNDER + 0.3 && this.twisterComing(p, t)) continue; // a Matty Twister's turn over the top: wait for the pass under
           if (t - p.tDone < SV_HOLD && this.splitViewComing(p)) continue; // the picture rolled upside down: a Split S may be under way
+          if (t - p.tDone < JV_MAX + JV_AFTER && this.juicyViewComing(p)) continue; // the picture went over by a forward pitch: a Juicy Flick may be under way
           if (t - p.tDone < CV_MAX && this.cubeViewComing(p)) continue; // the picture went over by a pitch: a Rubik's Cube may be under way
           if (t - p.tDone < TV_HOLD && this.trippyViewComing(p)) continue; // the picture turning round its centre, looking up: a trippy may be under way
           if (
