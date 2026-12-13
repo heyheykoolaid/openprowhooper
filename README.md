@@ -72,6 +72,29 @@ node test/stress.js 40 --tilt=30 --human=1 --air=0.6 --slow=1.3   # randomised b
 | `blackbox/` | Uploaded Blackbox logs, `diff all`, build sheets |
 | `docs/` | Design notes |
 
+## License
+
+Copyright (C) 2026 heyheykoolaid
+
+Open Pro Whooper's own code is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License, version 3 (`AGPL-3.0-only`), as published by the Free Software Foundation. The full
+text is in [`LICENSE`](LICENSE). In short: anyone may use, change and share it, commercially too, as long as they keep
+the copyright notices and publish the source of their version under the same licence, including when they only run it
+on a server for others to play.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for details.
+
+**Not covered by this licence** (they keep their own terms, see Credits):
+- `vendor/three-r160.min.js`: three.js, MIT licence (`vendor/three-LICENSE`), bundled into the build.
+- Trick names, descriptions and point values in `src/tricks.js` and the Tricktionary text: Tyrantt's Pro Whooper (prowhooper.com).
+- `assets/music/ghostrider.mp3` and `ghostrider.jpg`: "Ghostrider" by awesometexture2251.
+- byTe_me Radio's music: streamed from archive.org at play time (8BiT_ and the Infinity Loops community); it is not in
+  this repository or the build. `assets/radio-tracks.json` holds only titles and measured tempos.
+- `assets/meshes/`: the Air65 frame (BetaFPV), the "Beast Brain" canopy (_tcmore) and the Killa 65 frame (BirdyFPV).
+- Logos and graffiti art in `assets/flags/` and `assets/graffiti/` (clubs', pilots' and the owner's): used in this game only.
+- Pilots' own data (flights, Blackbox logs, labels) in `calibration/` and `blackbox/` belongs to the pilots who sent it.
+
 ## Credits
 
 Thanks and credit to Tyrantt, Pro Whooper, IGOW, RaceGOW, Skittles, Infinity Loops, and the Whoop Community.
