@@ -37,6 +37,9 @@ const st = {
   startedAt: 0
 };
 let child = null;
+// room for the big steps: Node's own heap stops near 4 GB, and the data keeps growing (library.js ran out on 2026-12-13);
+// half of this computer's memory, never under 4 GB
+const HEAP = '--max-old-space-size=' + Math.max(4096, Math.floor(os.totalmem() / 2 / 1048576));
 
 function readJSON(f) {
   try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
@@ -88,9 +91,9 @@ async function go() {
         s.pass = 'the game'; await git(s, ['pull', '--ff-only'], ROOT);
         s.pass = 'the data'; await git(s, ['pull', '--ff-only'], DATA);
       } else if (s.id === 'library') {
-        await run(s, process.execPath, [path.join('tools', 'library.js'), DATA, '--write', '--check', '--jobs=' + jobs], ROOT);
+        await run(s, process.execPath, [HEAP, path.join('tools', 'library.js'), DATA, '--write', '--check', '--jobs=' + jobs], ROOT);
       } else if (s.id === 'community') {
-        await run(s, process.execPath, [path.join('tools', 'community.js'), DATA, '--write', '--jobs=' + jobs], ROOT);
+        await run(s, process.execPath, [HEAP, path.join('tools', 'community.js'), DATA, '--write', '--jobs=' + jobs], ROOT);
       } else if (s.id === 'save') {
         fs.mkdirSync(out, { recursive: true });
         for (const [dir, f] of [['library', 'library.json'], ['library', 'REPORT.md'], ['community', 'profile.json'], ['community', 'REPORT.md'], ['community', 'COMBOS.md']]) {

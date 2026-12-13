@@ -141,7 +141,9 @@ else (async () => {
   const t0 = Date.now();
   progress({ step: 'library', pass: 'building the library from the demos and the labels', done: 0, total: 0 }, true);
   const { out: demos, notes } = demoExamples();
-  const { runs } = await load(files);
+  // only flights with labels or flags can give an example: unpacking every trace at once ran past Node's ~4 GB heap on 2026-12-13
+  // (bob's weekly run: "library.js stopped with code 134"), so the rest stay packed (the cap is per label, so it is unchanged)
+  const pre = prescan(files), { runs } = await load(files, { only: pre.useful });
   S.setLibrary({ format: 'pro-whooper-library/1', examples: [] });   // an empty library switches on the detector's library ear (libTick) for the re-flights
   const fl = flightExamples(runs), chx = await challengeExamples(files); fl.push(...chx.out); const examples = [...demos, ...fl];
   // motion travels for at most MO_KEEP examples per trick (the heaviest, one pilot at a time round-robin): the knowledge bot
@@ -164,7 +166,7 @@ else (async () => {
     ...tricks.map(([t, b]) => { const k = loo[t]; return `| ${t} | ${b.demo ? '✓' : ''} | ${b.pos - (b.demo ? 1 : 0)} | ${b.pilots.size} | ${b.neg} | ${b.trusted ? '✓' : ''} | ${k ? `${k.ok}/${k.n}` : '—'} | ${k ? Object.entries(k.conf).map(([n, c]) => `${n}×${c}`).join(', ') : ''} |`; }),
     ``, ...(notes.length ? ['Demo clips left out: ' + notes.join('; ')] : []), ...(chx.notes.length ? ['', 'Confirmed trick challenges (custom tricks): ' + chx.notes.join('; ')] : [])];
   if (CHECK) {   // what the library would do live: re-fly every shared flight with it and count the maybe calls
-    const pre = prescan(files), pick = choose(pre, { plain: PLAIN, days: PLAIN_DAYS, per: PLAIN_PER, maps: S.MAPS }), parts = share(pre, pick.ids, JOBS), total = pick.ids.size;
+    const pick = choose(pre, { plain: PLAIN, days: PLAIN_DAYS, per: PLAIN_PER, maps: S.MAPS }), parts = share(pre, pick.ids, JOBS), total = pick.ids.size;
     log(`checking: re-flying ${total} flights with the library on ${parts.length} thread${parts.length > 1 ? 's' : ''}` + (pick.plainAll > pick.plain.length ? ` (every labelled or flagged one; ${pick.plain.length} of ${pick.plainAll} unlabelled)…` : '…'));
     let done = 0; const tc = Date.now();
     progress({ step: 'library', pass: 're-flying the flights with the new library', done: 0, total }, true);
