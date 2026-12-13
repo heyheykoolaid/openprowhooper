@@ -25,13 +25,15 @@ const names = (rows, pilot) => S.replayTrace(rows, { world, camTilt: 0, pilot, d
   check('the learner finds a loosening that calls them', r.changed && r.report.before === 1 && r.report.after === 3, JSON.stringify(r.report));
   check('…by allowing slower yaw, nothing else', r.report.changes.every(c => c === 'slower yaw spins') && r.profile.learn.tol === 0 && r.profile.rate.Y < 360);
   check('the learned profile makes the game call them', JSON.stringify(names(A.rows, r.profile)) === '["Roll","Yaw Spin","Yaw Spin"]', names(A.rows, r.profile).join(', '));
-  // 2. a 300 degree yaw is under the 360 the book asks for. One pilot says it IS their yaw spin…
-  const B = flight([['Y', 500, 300], ['R', 450, 360]]);
+  // 1b. the stock rule takes a short or long spin (265-455, bob 2026-12-13: wonkyfpv's 290s, 440s)
+  check('a 290 and a 440 degree yaw spin are called on the stock settings', names(flight([['Y', 500, 290], ['Y', 500, -440]]).rows).filter(x => x === 'Yaw Spin').length === 2);
+  // 2. a 245 degree yaw is under even the loose 265-455 a Yaw Spin takes. One pilot says it IS their yaw spin…
+  const B = flight([['Y', 500, 245], ['R', 450, 360]]);
   const runB = { rows: B.rows, world, camTilt: 0, labels: [{ target: 'Yaw Spin', verdict: 'yes', actual: 'Yaw Spin', repStart: B.at[0][0], t: B.at[0][1], via: 'review-added' }, { target: 'Roll', verdict: 'yes', actual: 'Roll', repStart: B.at[1][0], t: B.at[1][1] }] };
   r = await S.learnFromLabels([runB], null);
   check('a short yaw spin the pilot labels is learned through angle tolerance', r.changed && r.report.after === 2 && r.profile.learn.tol > 0 && r.profile.learn.tol <= S.LEARN_MAX.tol, JSON.stringify(r.report.changes));
   // …but if the same pilot has said a turn like that was NOT a trick, the learner must not bring the call back
-  const C = flight([['Y', 500, 365], ['Y', 500, -300]]), tolP = r.profile;
+  const C = flight([['Y', 500, 365], ['Y', 500, -245]]), tolP = r.profile;
   check('(with that tolerance the detector would call the second turn too)', names(C.rows, tolP).filter(x => x === 'Yaw Spin').length === 2);
   const runC = { rows: C.rows, world, camTilt: 0, labels: [{ target: 'Yaw Spin', verdict: 'yes', actual: 'Yaw Spin', repStart: C.at[0][0], t: C.at[0][1] }, { target: 'Yaw Spin', verdict: 'no', actual: 'not a trick', repStart: C.at[1][0], t: C.at[1][1] }] };
   r = await S.learnFromLabels([runB, runC], null);

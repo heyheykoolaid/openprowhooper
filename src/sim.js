@@ -3539,7 +3539,7 @@
     { name: 'Inverted Rewind', pats: ['Ra180 R-a180', 'Pa180 P-a180'] },
     { name: 'Flip', pats: ['P*360'] },
     { name: 'Roll', pats: ['R*360'] },
-    { name: 'Yaw Spin', pats: ['Y*360'] }
+    { name: 'Yaw Spin', pats: ['Y*~360'] } // loose (265-455): pilots' spins run short or long (bob, 2026-12-13)
   ];
   // rotation patterns that also need a situation: a tap, a stall, a rewind, a climb, tracking an object…
   for (const T of OPEN_TRICKS) MAYBE_NAMES.add(T.name);

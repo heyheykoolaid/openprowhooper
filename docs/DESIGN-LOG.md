@@ -2654,3 +2654,5 @@ mxerqrc8tv5u 317.7: no reading tells them apart). New unlabelled Juicy Flick cal
 heyheykoolaid 18, toasty 16, mistawintaz 14); the ones looked at are a forward flick and a half roll back upright. A first draft without
 the flick speed read a slow 1.1 s pitch over as one (test/phase2.js caught it).
 
+## 2026-12-13: Yaw Spin loosened to 265-455 deg
+Last item of the high-camera ranking. Probing the missed high-camera Yaw Spins showed the heading turn (from the nose's level direction) agrees with the gyro's yaw: wonkyfpv flies short spins (287-290 deg) and one long one (442), not a picture problem. Loosening `Y*360` to `Y*~360`: low 155 -> 155, mid 321 -> 321, high 368 -> 371 confirmed found; rejected calls still made unchanged in every band; ~80 new unlabelled Yaw Spin calls over whole flights. Offered with a recommendation to leave it; bob chose "Loosen it and push".
