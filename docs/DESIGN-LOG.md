@@ -2700,3 +2700,8 @@ homework house, can we have some sun shafts and dust motes?" and "heck yeah big 
 every room (prints, wallpaper accents, shelves, clock, corkboard, mural, beadboard, crown moulding, fairy and string lights); a lower golden
 sun with a softer warm fill and dimmer ceiling lights; drawn sun shafts through the four sunlit windows and dust motes. Drawn only (two
 shelves and a plant pot collide); every gap, over/under and pole is as before (gapcheck 56/56, floatcheck 0, clipcheck 0).
+
+### 2026-12-13 (later still): House of Giants at 7 pm, into the rotation
+bob: "a bit more like... 7pm ish", "lets lean into that lo-fi", "swap it out with vessel night cruise and push it live". The sun is low and
+orange, the sky dusk, the lamps carry the rooms; a sleeping cat that meows and a mug of tea. The house takes Vessel Night Cruise's place in
+the rotation (the ship hidden, still built for old flights). Open: K.W.A.D. spots for the house (none yet: the book's fixed set).

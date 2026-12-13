@@ -11988,7 +11988,7 @@
       Y = v3(0, 1, 0),
       Z = v3(0, 0, 1);
     const lamp = (name, at, col, pw, rg) =>
-      O(name, 'deco', { light: V(at[0], at[1], at[2]), lightColor: col, lightPower: pw, lightRange: g(rg) });
+      O(name, 'deco', { light: V(at[0], at[1], at[2]), lightColor: col, lightPower: pw * 1.4, lightRange: g(rg * 1.15) }); // 7 pm: the lamps carry the room
     // ---------------------------------------------------------------- walls
     // a wall along x (at z) or along z (at x) from a to b, with holes { a, b, y0, y1 } (a door, a window, an arch); two objects, one per
     // face, so a wall ride reads on both sides. A baseboard runs along each face where the wall reaches the floor.
@@ -13719,6 +13719,21 @@
         });
       }
       frame('-x', -3.2 - WT, -4.6, -3.8, 1.2, 2.0, 'hArtCat', 'hBlack');
+      {
+        // a cat asleep at the foot of the bed: touch it and it meows (the bodega cat's hook)
+        const c = O('Sleepy Cat', 'deco', { cat: true });
+        Ball(c, [-6.8, 0.71, -3.5], 0.085, 'hTabby');
+        Ball(c, [-6.78, 0.7, -3.37], 0.07, 'hTabby');
+        Ball(c, [-6.86, 0.7, -3.63], 0.055, 'hTabby');
+        for (const s of [-1, 1]) Bc(c, -6.86 + s * 0.03, 0.755, -3.65, 0.014, 0.02, 0.008, 'hTabby', 0, 0, s * 0.3, NC);
+        P(c, [-6.72, 0.66, -3.3], [-6.66, 0.65, -3.46], 0.016, 'hTabby', NC);
+        P(c, [-6.66, 0.65, -3.46], [-6.74, 0.65, -3.62], 0.016, 'hTabby', NC);
+        soft(c, PLUSH);
+        // a mug of tea by the keyboard
+        const m = O('Evening Things', 'deco');
+        Cyl(m, -7.82, 1.45, 0.73, 0.82, 0.04, 'hMug', NC);
+        P(m, [-7.78, 0.79, 1.45], [-7.76, 0.77, 1.45], 0.012, 'hMug', NC);
+      }
       // ---- the hall: beadboard to a chair rail
       const wains = (n, face, runs) => {
         for (const [u0, u1, rail] of runs) {
@@ -13840,8 +13855,18 @@
       blurb: 'A huge warehouse: rack aisles, container stacks, catwalks and skylights to dive through.',
       build: () => closeIn(S.surveyObstacles(edited('warehouse', buildWarehouse())))
     },
+    house: {
+      // bob, 2026-12-13: an ordinary house flown at bug scale (everything x 8); owner-only that morning, then in the rotation in
+      // Vessel Night Cruise's place ("swap it out with vessel night cruise and push it live")
+      id: 'house',
+      title: 'House of Giants',
+      blurb:
+        "The world didn't get bigger. You got smaller. A whole house to rip at bug scale: couch mountains, a desk city, a cave under the bed.",
+      build: () => closeIn(S.surveyObstacles(edited('house', buildHouse())))
+    },
     ship: {
       id: 'ship',
+      hidden: true, // out of the rotation (bob, 2026-12-13): it still builds, old flights and board runs re-fly on it, a pilot on it stays
       title: 'Vessel Night Cruise',
       blurb: 'An 80s cruise ship mid police raid: a neon atrium, a drained pool, slide tubes and lots of gaps.',
       build: () => closeIn(S.surveyObstacles(edited('ship', buildShip())))
@@ -13873,16 +13898,6 @@
       title: 'The Training Room',
       blurb: 'A large, empty gray concrete room. Train loads it for you.',
       build: () => closeIn(S.surveyObstacles(buildTraining()))
-    },
-    house: {
-      // bob, 2026-12-13: an ordinary house flown at bug scale (everything x 8); owner-only for now
-      id: 'house',
-      hidden: true,
-      owner: true,
-      title: 'House of Giants',
-      blurb:
-        "The world didn't get bigger. You got smaller. A whole house to rip at bug scale: couch mountains, a desk city, a cave under the bed.",
-      build: () => closeIn(S.surveyObstacles(edited('house', buildHouse())))
     },
     playground: {
       id: 'playground',

@@ -4932,8 +4932,8 @@ function houseMats() {
         g.fillRect(-wd / 2, -L, wd, L + 14);
         g.restore();
       };
-      hand((3.67 / 12) * 6.283, 62, 9, '#2a2622'); // twenty to four: after school
-      hand((40 / 60) * 6.283, 92, 6, '#2a2622');
+      hand((6.92 / 12) * 6.283, 62, 9, '#2a2622'); // five to seven: homework after dinner
+      hand((55 / 60) * 6.283, 92, 6, '#2a2622');
       hand((12 / 60) * 6.283, 96, 2.5, '#d8492a');
       g.beginPath();
       g.arc(c, c, 7, 0, 7);
@@ -5179,6 +5179,7 @@ function houseMats() {
   MAT.hSalt = new THREE.MeshBasicMaterial({ color: 0xffa05a, toneMapped: false });
   MAT.hStarGlow = new THREE.MeshBasicMaterial({ color: 0xc8ffd0, toneMapped: false });
   MAT.hCandle = C(0xf2ead6, { roughness: 0.6 });
+  MAT.hTabby = M({ map: noisy('#c9813e', ['#8e5222', '#e3a565', '#f2d2a0'], 5000, 2, 7, 0.55), roughness: 1 });
   MAT.hFlame = new THREE.MeshBasicMaterial({ color: 0xffcf70, toneMapped: false });
 }
 function parkMats() {
@@ -5762,7 +5763,7 @@ function hauntNight() {
 // "cozy lo fi homework house, can we have some sun shafts and dust motes?"). Drawn only. world.shafts (maps.js buildHouse): each sunlit
 // window's four corners (game metres) and the room's floor box the shaft is cut to.
 const HSE = { t: 0 };
-const HOUSE_SUN = [-46, 26, 58];
+const HOUSE_SUN = [-60, 14, 50]; // about 7 pm: the sun 10 degrees up in the west-south-west (bob, 2026-12-13: "a bit more like... 7pm ish")
 function houseShafts() {
   HSE.t = 0;
   HSE.motes = null;
@@ -5797,7 +5798,7 @@ function houseShafts() {
         [P[i], 0]
       ]) {
         pos.push(...p);
-        col.push(k, k * 0.86, k * 0.62);
+        col.push(k, k * 0.66, k * 0.38);
       }
       idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     }
@@ -5812,7 +5813,7 @@ function houseShafts() {
       new THREE.MeshBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.11,
         depthWrite: false,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
@@ -5876,13 +5877,13 @@ function houseShafts() {
   const room = [];
   const B = world.bounds || { x: [-60, 60], z: [-40, 40] };
   for (let k = 0; k < 900; k++) room.push([B.x[0] + rr() * (B.x[1] - B.x[0]), 0.5 + rr() * 18, B.z[0] + rr() * (B.z[1] - B.z[0])]);
-  HSE.motes = [make(inShaft, 0.045, 0xfff0d0, 0.85), make(room, 0.03, 0xffe2b8, 0.28)];
+  HSE.motes = [make(inShaft, 0.045, 0xffd8a8, 0.85), make(room, 0.03, 0xffd0a0, 0.25)];
 }
 function houseTick(dt) {
   if (!HSE.motes) return;
   HSE.t += dt;
   const t = HSE.t;
-  if (HSE.beam) HSE.beam.material.opacity = 0.15 + 0.025 * Math.sin(t * 0.35) + 0.012 * Math.sin(t * 1.3); // a cloud's edge, now and then
+  if (HSE.beam) HSE.beam.material.opacity = 0.1 + 0.02 * Math.sin(t * 0.35) + 0.01 * Math.sin(t * 1.3); // a cloud's edge, now and then
   for (const { m, base, ph } of HSE.motes) {
     const a = m.geometry.attributes.position.array;
     for (let i = 0, n = ph.length; i < n; i++) {
@@ -5980,10 +5981,11 @@ function buildScene() {
       gr.addColorStop(0, '#dfe3e6');
       gr.addColorStop(1, '#c9cdd0');
     } else if (HOUSE) {
-      gr.addColorStop(0, '#4f86c6');
-      gr.addColorStop(0.5, '#9cc4e6');
-      gr.addColorStop(0.62, '#e4eef2');
-      gr.addColorStop(1, '#7a8a62');
+      gr.addColorStop(0, '#2e3566');
+      gr.addColorStop(0.38, '#7a6a9e');
+      gr.addColorStop(0.52, '#e88a6a');
+      gr.addColorStop(0.6, '#ffc27a');
+      gr.addColorStop(1, '#4a4a3a');
     } else if (NYC_) {
       gr.addColorStop(0, '#4e6a9e');
       gr.addColorStop(0.4, '#9aaabc');
@@ -6026,7 +6028,7 @@ function buildScene() {
     // lights
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
     else if (HOUSE)
-      playRoot.add(new THREE.HemisphereLight(0xffe6cc, 0xa88462, 1.7)); // softer and warmer: the lamps and the sun do the rest
+      playRoot.add(new THREE.HemisphereLight(0xb8a2c8, 0x7a5640, 1.25)); // softer and warmer: the lamps and the sun do the rest
     else
       playRoot.add(
         new THREE.HemisphereLight(
@@ -6042,8 +6044,8 @@ function buildScene() {
     );
     if (HOUSE) {
       sun.position.set(...HOUSE_SUN); // a low golden afternoon from the south-west: long beams across the floors through the south windows
-      sun.intensity = 4.4;
-      sun.color.set(0xffb874);
+      sun.intensity = 3.9;
+      sun.color.set(0xff9450);
     } else if (LOFI)
       sun.position.set(-34, 30, 39); // the moon, low in the south-west over Mt Begbie
     else if (NYC_) sun.position.set(-62, 17, 9);
@@ -6117,7 +6119,7 @@ function buildScene() {
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
   if (HOUSE) {
-    scene.fog = new THREE.Fog(0xe2c8a4, 140, 420);
+    scene.fog = new THREE.Fog(0xb88a7a, 140, 420);
     houseShafts();
   }
   if (PNW) {

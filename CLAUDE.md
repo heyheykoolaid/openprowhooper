@@ -2879,8 +2879,7 @@ the helpers multiply by `G` 8 (bob's pick of 6 / 8 / 10): `B` (a box by real bou
 `Cyl` (a drawn cylinder, solid as a capsule inside it; `pole: true` for a pole), `OU`, `GAP` (centre, normal, half sizes across / up),
 `pole`, `wall` (two objects per wall, one per face, kind 'wall', holes for doors, windows, arches, the mouse hole; baseboards), `trim`
 (door trim and a "Through the <name>" gap), `windowIn` (solid glass, no gap), `door` (an open leaf), `lamp`, `soft` (the existing
-`surf` hook: cushions, bedding, clothes bounce and never crash). Its own random stream `R` (seed 81321). **Owner-only**: `hidden: true`,
-`owner: true` in `S.MAPS` (the Maps carousel shows it only with the owner key; on no board; no K.W.A.D. spots). The plan:
+`surf` hook: cushions, bedding, clothes bounce and never crash). Its own random stream `R` (seed 81321). **Owner-only until 7 pm that day** (see below; now in the rotation). The plan:
 docs/house-of-giants-plan.json (rooms, openings, secrets, objects; real metres). Rooms: **A living room** (x -1.8..8.5, z -0.4..5.5, the
 hub and spawn: couch, coffee table, TV stand, bookshelf 12 cm off the wall, armchair, floor lamp, houseplant, curtains on a rod, dining
 table and four chairs), **B kitchen** (x 3.4..8.5, z -6..-0.4: an L of counters on a toe kick, sink with faucet, dish rack, uppers,
@@ -2912,6 +2911,11 @@ and a mural, height chart, bunting, string lights and glow stars in the toy room
 lower golden sun (`HOUSE_SUN`), a softer warmer sky fill (1.7), the ceiling lights dimmer and warmer, five small warm lamps (21 lights).
 **Sun shafts and dust motes** (`houseShafts` / `houseTick` in worldview.js, from play.js): `world.shafts` (the four sunlit windows' corners
 and the room box each is cut to) become additive beams fading to the floor, ~1700 motes drift in them and ~900 faint ones in the rooms.
+**7 pm, and into the rotation** (bob, same day: "make it feel a bit more like... 7pm ish", "lets lean into that lo-fi", then "swap it out
+with vessel night cruise and push it live"): the sun 10 degrees up in the west-south-west, deep orange, a dusk sky (indigo to peach),
+a dimmer lilac sky fill, every house lamp 1.4 x brighter, orange shafts and motes, the kitchen clock at five to seven, a tabby asleep on
+the bed (`Sleepy Cat`, `cat: true`: it meows) and a mug by the keyboard. **House of Giants is in the rotation in Vessel Night Cruise's
+place** (`ship` is `hidden: true`: it still builds for old flights and board runs). No K.W.A.D. spots on the house yet (the book's fixed set).
 
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or

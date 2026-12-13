@@ -64,7 +64,7 @@ for (const id of Object.keys(S.MAPS)) {
 }
 // House of Giants (bob, 2026-12-13): an 8x house, owner-only; every room has its secrets as named gaps, its furniture as over/unders
 { const M = S.MAPS.house, w = M.build();
-  check('house: hidden and owner-only, not in the rotation', M.hidden === true && M.owner === true, '');
+  check('house: in the rotation in Vessel Night Cruise\'s place, the ship hidden', !M.hidden && !M.owner && S.MAPS.ship.hidden === true && Object.keys(S.MAPS).indexOf('house') < Object.keys(S.MAPS).indexOf('ship'), '');
   for (const label of ['Under the Couch', 'Through the Slot Behind the Bookshelf', 'Through the Mouse Hole', 'Toe-Kick Tunnel', 'Through the Return Vent', 'Into the Laundry Cave', 'Through the Sleeve', 'Through the Toy Garage', 'Under the Bed', 'Into the Computer Tower', 'Into the Cereal Box', 'Under the Dinosaur', 'Through the Loop', 'Castle Gate'])
     check(`house: a gap called "${label}"`, w.objs.some(o => o.gap && S.gapLabel(o.name, o.low) === label), '');
   for (const nm of ['Couch', 'Coffee Table', 'TV', 'Dining Table', 'Dining Chair', 'Bar Stool', 'Faucet', 'Desk', 'Monitor', 'Headphones', 'Bed', 'Hall Table', 'Car Wash', 'Dinosaur', 'Kids Table', 'Curtain Rod'])
