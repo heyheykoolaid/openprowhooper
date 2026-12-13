@@ -2744,6 +2744,13 @@ shelves and a plant pot collide); every gap, over/under and pole is as before (g
 bob: "a bit more like... 7pm ish", "lets lean into that lo-fi", "swap it out with vessel night cruise and push it live". The sun is low and
 orange, the sky dusk, the lamps carry the rooms; a sleeping cat that meows and a mug of tea. The house takes Vessel Night Cruise's place in
 the rotation (the ship hidden, still built for old flights). Open: K.W.A.D. spots for the house (none yet: the book's fixed set).
+### 2026-12-13 (evening): House of Giants, wall and corner flicker
+bob flew it live: "there's some glitching on the stuff on the walls, and on the corners, it looks like edges overlap". Three causes, all
+drawn-only: picture and mat board a few millimetres apart (depth fighting from ~25 m: now depth-offset decals), crown moulding and
+baseboards overlapping in inside corners with misaligned texture (now butted), and a bright strip of sun down room corners (the sun's
+shadow box was square round the map's half size, too small for the house's corners seen from a low sun: now sized by the corner distance).
+Nothing that collides moved more than 12 mm (baseboard ends); every check clean, all suites passing.
+
 ## 2026-12-13: KISS rates
 bob: "can we add KISS rates to the game?" Added as a third rates type beside ACTUAL and BETAFLIGHT, by Betaflight's own `applyKissRates`
 (src/main/fc/rc.c): RC Rate, Rate and RC Curve, kept in the same three numbers Betaflight stores for its own rates (`rcRate`,

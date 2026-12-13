@@ -12287,8 +12287,13 @@
         // the baseboard: 9 cm tall, a centimetre proud of the wall
         const bw0 = side < 0 ? at - WT - 0.012 : at + WT,
           bw1 = side < 0 ? at - WT : at + WT + 0.012,
-          bb = (u0, u1) =>
-            u1 > u0 + 1e-6 && (along === 'x' ? B(o, u0, u1, 0, 0.09, bw0, bw1, 'hTrim', NS) : B(o, bw0, bw1, 0, 0.09, u0, u1, 'hTrim', NS));
+          bb = (u0, u1) => {
+            if (along === 'z') {
+              if (u0 === a) u0 += 0.012;
+              if (u1 === b) u1 -= 0.012;
+            }
+            if (u1 > u0 + 1e-6) along === 'x' ? B(o, u0, u1, 0, 0.09, bw0, bw1, 'hTrim', NS) : B(o, bw0, bw1, 0, 0.09, u0, u1, 'hTrim', NS);
+          };
         u = a;
         for (const h of holes) {
           if (h.y0 >= 0.05) continue; // a window: the baseboard runs on under it
@@ -12298,6 +12303,8 @@
         bb(u, b);
       }
     };
+    // (a baseboard along z stops 12 mm short of its ends, so it butts the one along x in an inside corner instead of sharing a block
+    // with it: bob, 2026-12-13, "on the corners, it looks like edges overlap")
     // door and window trim on both faces of a hole, and its gap
     const trim = (along, at, h, name, noGap) => {
       const o = O(name + ' Trim', 'deco'),
@@ -13790,7 +13797,8 @@
         const u = (u0 + u1) / 2,
           y = (y0 + y1) / 2,
           w = face + SG[n] * off;
-        o.vis.push({ shape: 'sign', c: alongX(n) ? V(u, y, w) : V(w, y, u), w: g(u1 - u0), h: g(y1 - y0), ry: RY[n], mat });
+        // decal 2: drawn over the mat board or wall behind it at any distance (a few mm apart they flickered: bob, 2026-12-13)
+        o.vis.push({ shape: 'sign', c: alongX(n) ? V(u, y, w) : V(w, y, u), w: g(u1 - u0), h: g(y1 - y0), ry: RY[n], mat, decal: 2 });
       };
       // a framed picture: frame, a mat board, the picture
       const frame = (n, face, u0, u1, y0, y1, mat, fm = 'hFrame', fw = 0.025, matW = 0.03) => {
@@ -13798,12 +13806,13 @@
         slab(art, n, face, u1 - fw, u1, y0, y1, 0, 0.02, fm);
         slab(art, n, face, u0 + fw, u1 - fw, y0, y0 + fw, 0, 0.02, fm);
         slab(art, n, face, u0 + fw, u1 - fw, y1 - fw, y1, 0, 0.02, fm);
-        slab(art, n, face, u0 + fw, u1 - fw, y0 + fw, y1 - fw, 0, 0.008, 'hCabinet');
+        slab(art, n, face, u0 + fw, u1 - fw, y0 + fw, y1 - fw, 0, 0.008, 'hCabinet', DC);
         pic(art, n, face, u0 + fw + matW, u1 - fw - matW, y0 + fw + matW, y1 - fw - matW, mat, 0.0095);
       };
-      const crown = (n, face, u0, u1) => {
-        slab(art, n, face, u0, u1, HT - 0.07, HT, 0, 0.025, 'hTrim');
-        slab(art, n, face, u0, u1, HT - 0.035, HT, 0.025, 0.045, 'hTrim');
+      // lo / hi: where each tier ends [start, end] (inside corners are butted, not overlapped: see the runs below)
+      const crown = (n, face, lo, hi) => {
+        slab(art, n, face, lo[0], lo[1], HT - 0.07, HT, 0, 0.025, 'hTrim');
+        slab(art, n, face, hi[0], hi[1], HT - 0.035, HT, 0.025, 0.045, 'hTrim');
       };
       // a sagging string of little glowing bulbs from a to b, in swags
       const fairy = (o, a, b, swags, sag, n, mat = 'hFairy') => {
@@ -13818,7 +13827,7 @@
         }
       };
       // ---- crown moulding round every room
-      for (const [n, face, u0, u1] of [
+      const CROWN = [
         ['-z', 5.5 - WT, -1.8 + WT, 8.5 - WT], // living south
         ['+z', -0.4 + WT, -1.8 + WT, 4.2], // living north (the toy room wall)
         ['-x', 8.5 - WT, -0.4, 5.5 - WT],
@@ -13846,8 +13855,26 @@
         ['-z', -0.4 - WT, -1.8 + WT, 3.4 - WT],
         ['-x', 3.4 - WT, -6 + WT, -0.4 - WT],
         ['+x', -1.8 + WT, -6 + WT, -0.4 - WT]
-      ])
-        crown(n, face, u0, u1);
+      ];
+      // Inside corners (bob, 2026-12-13: "on the corners, it looks like edges overlap"): two runs that both ran into the corner shared
+      // a block of moulding, and its faces flickered. A run along z stops its low tier at the front of the run along x and its high tier
+      // at the front of that one's high tier; the run along x stops its high tier at the front of the z run's low tier.
+      const runs = CROWN.map(([n, face, u0, u1]) => ({ n, face, u0, u1, lo: [u0, u1], hi: [u0, u1] })),
+        near = (a, b) => Math.abs(a - b) < 0.01;
+      for (const z of runs.filter(r => !alongX(r.n)))
+        for (const x of runs.filter(r => alongX(r.n))) {
+          if (!(Math.min(x.u0, x.u1) - 0.01 <= z.face && z.face <= Math.max(x.u0, x.u1) + 0.01)) continue;
+          const zs = SG[z.n],
+            xs = SG[x.n];
+          for (const e of [0, 1]) {
+            if (!near([z.u0, z.u1][e], x.face)) continue;
+            z.lo[e] = x.face + xs * 0.025;
+            z.hi[e] = x.face + xs * 0.045;
+            const k = near(x.u0, z.face) ? 0 : near(x.u1, z.face) ? 1 : -1;
+            if (k >= 0) x.hi[k] = z.face + zs * 0.025;
+          }
+        }
+      for (const r of runs) crown(r.n, r.face, r.lo, r.hi);
       // ---- the living room: a sunset over the TV, shelves either side of it, two prints over the plant, a sage leaf wallpaper and a
       // little gallery behind the dining table, a record by the arch
       const LN = -0.4 + WT;

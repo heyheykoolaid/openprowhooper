@@ -2953,6 +2953,11 @@ with vessel night cruise and push it live"): the sun 10 degrees up in the west-s
 a dimmer lilac sky fill, every house lamp 1.4 x brighter, orange shafts and motes, the kitchen clock at five to seven, a tabby asleep on
 the bed (`Sleepy Cat`, `cat: true`: it meows) and a mug by the keyboard. **House of Giants is in the rotation in Vessel Night Cruise's
 place** (`ship` is `hidden: true`: it still builds for old flights and board runs). No K.W.A.D. spots on the house yet (the book's fixed set).
+**Flicker fixes after bob flew it** (same day: "glitching on the stuff on the walls, and on the corners, it looks like edges overlap"):
+pictures are signs with `decal: 2` and mat boards `decal: 1` (a few mm in front of each other they fought from ~25 m); crown moulding
+runs and baseboards are butted in inside corners (the run along z stops at the face of the one along x) instead of sharing a block of
+textured trim; and the sun's shadow box is sized by the house's corner distance (`R` in buildScene for HOUSE): from the low sun the
+house's corners stood outside it, so sunlight leaked down the room corners as a bright strip.
 
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or

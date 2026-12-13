@@ -6089,7 +6089,9 @@ function buildScene() {
     const sh = sun.shadow.camera;
     {
       const B = world.bounds || { x: [-32, 32], z: [-32, 32] },
-        R = Math.max(32, ...B.x.map(Math.abs), ...B.z.map(Math.abs)) + 4;
+        R = HOUSE // the house's corners stood outside a square this size seen from the low sun: sunlight leaked into the room corners
+          ? Math.hypot(Math.max(...B.x.map(Math.abs)), Math.max(...B.z.map(Math.abs))) + 4
+          : Math.max(32, ...B.x.map(Math.abs), ...B.z.map(Math.abs)) + 4;
       if (world.id === 'playground') {
         sh.left = -56;
         sh.right = 32;
