@@ -195,6 +195,7 @@ function kwadFor(map, w) {
 // Rotating Trick of the Week (bob, 2026-12-10): three tricks a week from Monday 00:00 UTC, the same for everyone (S.weeklyTotw);
 // weeks set by hand in totw.txt (build.py -> PW_TOTW) win
 if (S.setTotwWeeks) S.setTotwWeeks(window.PW_TOTW || '');
+if (S.setEventWeeks) S.setEventWeeks(window.PW_EVENTS || '');
 const totwNow = t => S.weeklyTotw(t == null ? Date.now() : t);
 function newScore() {
   return new S.ScoreKeeper(totwNow().tricks, kwadFor(MAP_ID, world));
