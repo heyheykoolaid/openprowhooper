@@ -2886,3 +2886,12 @@ way back under" skips a pass under that came straight after an over of the same 
 cand_sv5): low 156 -> 156 found, mid 366 -> 371, high 376 -> 378; rejected calls still made 23 / 109 / 97 -> 23 / 106 / 95; nothing
 lost. Over those whole flights about 44 new and 9 gone Powerloop calls, 26 new and 51 gone Flip calls. test/loops.js has a late-return
 loop. Not fixed: a loop that hit something on the way round (still a broken loop), danonfpv's loop that came out over the bars.
+
+## 2026-12-13: Mainframe: calmer on the eyes, and one flowing lap (the Data Stream)
+bob asked what would improve Mainframe; of the six ideas he picked "try 1 and 2": make it easier on the eyes, and link the districts
+into one line. Decided: keep the holograms and the core's effects (he loves them) and calm everything behind them: board, rack,
+firewall and floor glow about halved, softer neon colours, LEDs breathe rather than blink, a gentler BURST, no random hologram flicker,
+dimmer data bits and light shafts, more haze. The lap is 15 floating Relay Gates through every district, the trail of light between
+them drawn only, three low Data Cables across it for loops. Placed by clearance checks (not by eye); not flown by hand. Open: a ring
+of the processor's holo rings sits at plaza height and fills the view when flown through (drawn only); fan push, K.W.A.D. spots,
+secrets, sound.
