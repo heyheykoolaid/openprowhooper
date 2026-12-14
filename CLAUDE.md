@@ -2998,7 +2998,7 @@ every hand-made over/under but the core rings (round, round the core: the bot ca
 ## House of Giants (`house`, `buildHouse` in maps.js, theme 'house'; bob, 2026-12-13; owner-only)
 "The world didn't get bigger. You got smaller." An ordinary family home flown at bug scale, from bob's brief (original: nothing from the
 games and films it names). **Every number in `buildHouse` is the real house in metres** (x east, z south, floor 0, ceiling `HT` 2.5) and
-the helpers multiply by `G` 8 (bob's pick of 6 / 8 / 10): `B` (a box by real bounds), `Bc` (centre, half sizes, turns), `P`, `Ball`,
+the helpers multiply by `G` 7.2 (bob's pick of 8 from 6 / 8 / 10, then 10 % smaller on 2026-12-14: "scale down the house of giants by like, 10%"; room motes stay under 17 m): `B` (a box by real bounds), `Bc` (centre, half sizes, turns), `P`, `Ball`,
 `Cyl` (a drawn cylinder, solid as a capsule inside it; `pole: true` for a pole), `OU`, `GAP` (centre, normal, half sizes across / up),
 `pole`, `wall` (two objects per wall, one per face, kind 'wall', holes for doors, windows, arches, the mouse hole; baseboards), `trim`
 (door trim and a "Through the <name>" gap), `windowIn` (solid glass, no gap), `door` (an open leaf), `lamp`, `soft` (the existing

@@ -5904,7 +5904,7 @@ function houseShafts() {
     }
   const room = [];
   const B = world.bounds || { x: [-60, 60], z: [-40, 40] };
-  for (let k = 0; k < 900; k++) room.push([B.x[0] + rr() * (B.x[1] - B.x[0]), 0.5 + rr() * 18, B.z[0] + rr() * (B.z[1] - B.z[0])]);
+  for (let k = 0; k < 900; k++) room.push([B.x[0] + rr() * (B.x[1] - B.x[0]), 0.5 + rr() * 16.5, B.z[0] + rr() * (B.z[1] - B.z[0])]);
   HSE.motes = [make(inShaft, 0.045, 0xffd8a8, 0.85), make(room, 0.03, 0xffd0a0, 0.25)];
 }
 function houseTick(dt) {

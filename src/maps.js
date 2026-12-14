@@ -13615,7 +13615,7 @@
   function buildHouse() {
     const K = kit(),
       { O, box, pipe, ball } = K,
-      G = 8,
+      G = 7.2, // was 8 (bob, 2026-12-14: "scale down the house of giants by like, 10%")
       HT = 2.5, // ceiling
       WT = 0.06, // half a wall's thickness
       zones = [];

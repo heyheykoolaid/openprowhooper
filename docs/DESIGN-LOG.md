@@ -4,6 +4,14 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-14: House of Giants 10 % smaller
+
+bob: "can we scale down the house of giants by like, 10%?" The house is built in real metres times `G`; `G` went from 8 to 7.2, so
+every room, piece, gap, over/under, lamp range, the spawn, bounds and sun shafts shrink together. The room dust motes were spread up to
+18.5 m (over the new 18 m ceiling): now up to 17 m. The map thumbnail's camera moved in to match. Checks: gapcheck 57/57 (the mouse hole
+is now 0.65 m, still ~8 whoops wide), clipcheck 0, floatcheck 0, test/maps.js 247/247 with the bot's loops on the house's objects.
+Not flown by hand. Board scores posted on the house before this were flown on the bigger house.
+
 ## 2026-12-13: Mainframe: giant parts back in cyberspace, holograms, light shafts, data bits
 bob, after flying the cyberspace layout: "combine the best of both worlds … giant computer components... in cyberspace", "'sun rays' but
 cyberpunk", "glowing floating 'bits of data'", then "use the effect with the processor core more, and even make holographic versions of those
