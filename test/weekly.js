@@ -39,6 +39,11 @@ const evs = [...Array(10)].map((_, i) => S.weeklyEvent(Date.UTC(2026, 11, 8 + 7 
 check('events take turns through the five formats', evs.slice(0, 5).map(e => e.id).join() === S.EVENT_FORMATS.map(f => f.id).join() && evs[5].id === evs[0].id);
 check('a map event walks the maps', evs[0].map === 'moose' && evs[5].map === 'clappy' && evs[1].map === null);
 check('an event runs Monday to Sunday', evs[0].week === '2026-12-07' && evs[0].end === '2026-12-13');
+S.setEventWeeks('# note\n2026-12-14: map clappy\n2026-12-21: combo\n2026-12-28: map nowhere\n2027-01-04: bogus');
+const hs = [14, 21, 28].map(d => S.weeklyEvent(Date.UTC(2026, 11, d + 1), maps)), h4 = S.weeklyEvent(Date.UTC(2027, 0, 5), maps);
+check('a hand-set week wins: map, format, an unknown map falls back, a bad format is ignored', hs[0].id === 'map' && hs[0].map === 'clappy' && hs[1].id === 'combo' && hs[1].map === null && hs[2].id === 'map' && maps.includes(hs[2].map) && h4.id === evs[4].id, JSON.stringify([hs, h4]));
+check('weeks not set keep their turn', S.weeklyEvent(Date.UTC(2027, 0, 12), maps).id === evs[5].id);
+S.setEventWeeks('');
 const card = (n, d, o) => ({ d, id: n + d + JSON.stringify(o), n, p: n.toLowerCase() + 'pid', m: 'moose', s: 1000, at: 1, k: 0, cb: 0, nb: false, tr: ['Flip'], ...o });
 const mapEv = evs[0], cards = [card('A', '2026-12-08', { s: 5000 }), card('A', '2026-12-09', { s: 7000 }), card('B', '2026-12-10', { s: 6000 }), card('C', '2026-12-10', { s: 9000, m: 'clappy' }), card('D', '2026-12-06', { s: 9999 }), card('E', '2026-12-14', { s: 9999 })];
 const st = S.eventStandings(mapEv, cards);

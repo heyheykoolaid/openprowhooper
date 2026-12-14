@@ -1,0 +1,3 @@
+# Weekly events set by hand (bob). One line a week: the week's Monday (UTC), a colon, the format (map, totw, clean, combo, kwad)
+# and, for map, the map's id. Weeks not listed rotate on their own (Sim.weeklyEvent in src/sim.js). Lines starting with # are notes.
+2026-12-14: map house

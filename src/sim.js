@@ -10119,14 +10119,37 @@
       unit: 'letters'
     }
   ];
+  // A week set by hand (events.txt -> setEventWeeks, bob, 2026-12-14) wins: "2026-12-14: map house" or "2026-12-21: combo"; other weeks
+  // keep their turn in the rotation.
+  let EVENT_WEEKS = {};
+  function setEventWeeks(v) {
+    const out = {},
+      ids = new Set(EVENT_FORMATS.map(f => f.id));
+    const add = (wk, id, map) => {
+      const w = weekOf(String(wk).trim());
+      if (!w || w !== String(wk).trim() || !ids.has(id)) return;
+      out[w] = { id, map: id === 'map' && map ? String(map).trim().slice(0, 40) : null };
+    };
+    if (typeof v === 'string') {
+      for (const line of v.split(/\r?\n/)) {
+        const m = line.replace(/#.*/, '').match(/^\s*(\d{4}-\d\d-\d\d)\s*:\s*([a-z]+)\s*([\w-]*)\s*$/);
+        if (m) add(m[1], m[2], m[3]);
+      }
+    } else if (v && typeof v === 'object') for (const k in v) v[k] && add(k, v[k].id, v[k].map);
+    EVENT_WEEKS = out;
+    return out;
+  }
   function weeklyEvent(t, maps) {
     const week = weekOf(t);
     if (!week) return null;
     const k = Math.round((Date.parse(week + 'T00:00:00Z') - TOTW_EPOCH) / 6048e5);
     if (k < 0) return null;
-    const F = EVENT_FORMATS[k % EVENT_FORMATS.length],
-      M = (maps || []).filter(Boolean),
-      map = F.id === 'map' && M.length ? M[Math.floor(k / EVENT_FORMATS.length) % M.length] : null;
+    const M = (maps || []).filter(Boolean),
+      H = EVENT_WEEKS[week],
+      F = (H && EVENT_FORMATS.find(f => f.id === H.id)) || EVENT_FORMATS[k % EVENT_FORMATS.length];
+    let map = F.id === 'map' && M.length ? M[Math.floor(k / EVENT_FORMATS.length) % M.length] : null;
+    if (H && H.id === 'map')
+      map = H.map && M.includes(H.map) ? H.map : M.length ? M[(Math.floor(k / EVENT_FORMATS.length) + 1) % M.length] : null;
     const end = new Date(Date.parse(week + 'T00:00:00Z') + 6 * 864e5).toISOString().slice(0, 10); // the Sunday
     return { week, end, k, id: F.id, name: F.name, unit: F.unit, map, totw: weeklyTotw(week).tricks };
   }
@@ -11420,6 +11443,7 @@
     eventKey,
     eventStandings,
     setTotwWeeks,
+    setEventWeeks,
     REPEAT_MULT,
     EXEC_MULT,
     setWitness,

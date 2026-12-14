@@ -47,6 +47,9 @@ t = t.replace('<script>/*NEWS*/</script>', '<script>window.PW_NEWS=' + json.dump
 # totw.txt: Trick of the Week weeks set by hand (bob, 2026-12-10); weeks not listed rotate on their own
 totw = (root / 'totw.txt').read_text() if (root / 'totw.txt').exists() else ''
 t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_TOTW=' + json.dumps(totw).replace('</', '<\\/') + ';</script><script>/*MOVED*/</script>', 1)
+# events.txt: weekly events set by hand (bob, 2026-12-14); weeks not listed rotate on their own
+events = (root / 'events.txt').read_text() if (root / 'events.txt').exists() else ''
+t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_EVENTS=' + json.dumps(events).replace('</', '<\\/') + ';</script><script>/*MOVED*/</script>', 1)
 # moved.txt: the game's new home (2026-11-20, openprowhooper.com). When set, a copy served from any OTHER address offers to
 # move the pilot there with their saved data (dropoff.js `moveOffer`); empty or missing = off
 moved = (root / 'moved.txt').read_text().strip() if (root / 'moved.txt').exists() else ''
