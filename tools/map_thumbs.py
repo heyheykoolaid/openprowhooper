@@ -20,7 +20,8 @@ VIEWS = {
     'ship':       ([-52, 17, -34], [4, 9, 2]),
     'murderdome': ([30, 13, 44], [-4, 1, 8]),
     'mainframe':  ([30, 30, 64], [0, 22, -10]),   # the core and the packet spiral from over the plaza (cyberspace layout, 2026-12-13)
-    'slackvegan': ([-34, 9, 15], [20, 9, 8]),   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
+    'slackvegan': ([-34, 9, 15], [20, 9, 8]),
+    'impossible': ([20, 30, 30], [-4, 36, -30]),   # the Grand Atrium from the floor's south side, the Gyre and the north portal (2026-12-14)   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
 }
 EXTRA = {
     'sv-start':  ('slackvegan', [-42.5, 1.6, 6], [-20, 3, 7]),
@@ -189,6 +190,15 @@ EXTRA = {
     'mf-stream': ('mainframe', [2, 17, 40], [-50, 17, 34]),   # the Data Stream from the plaza: relay gates and the trail (2026-12-13)
     'mf-stream2':('mainframe', [-66, 33, 26], [-66, 31, -32]),
     'mf-stream3':('mainframe', [34, 15, -50], [30, 10, 30]),
+    'ip-atrium': ('impossible', [0, 15.6, 30], [0, 40, -10]),
+    'ip-gyre':   ('impossible', [24, 46, 18], [0, 44, 0]),
+    'ip-portal': ('impossible', [0, 24, 20], [0, 26, -60]),
+    'ip-foundry':('impossible', [0, 30, -66], [10, 20, -130]),
+    'ip-crucible':('impossible', [-30, 22, -100], [-45, 24, -118]),
+    'ip-conveyor':('impossible', [26, 21, -88], [60, 16, -103]),
+    'ip-under':  ('impossible', [0, 3, -50], [0, 3, -120]),
+    'ip-pump':   ('impossible', [-72, 4, -140], [-84, 5, -146]),
+    'ip-high':   ('impossible', [140, 140, 140], [0, 20, -20]),
 }
 
 async def shot(b, mid, view, size):

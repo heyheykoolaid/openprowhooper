@@ -4,6 +4,22 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-14: The Impossible Playground: proposal, then phase 4 (the atrium, the Foundry, the Underworks)
+
+bob's long brief: one interconnected freestyle world, seven districts (Foundry, Giants' House, Machine, Overgrowth, Toy District,
+Underworks, the Grand Atrium as the hub), owner-only ("make this only for me"); audit, design and a technical plan first. The proposal
+(https://claude.ai/artifact/XiDDxs39iSwcrtNxvVnuFi): an abandoned test facility 330 x 330 m, raised 14 m on a podium so the Underworks sit
+on the real ground, the atrium in the middle with districts round it, domestic things at 7.2x and industrial ones at real size. bob chose
+"Go: full size, new look": a new theme 'facility' in worldview.js and one tick line in play.js (the shared-file changes he approved; no
+physics, detection, scoring or editor change). Built: the podium and four sealed district blocks (SECTOR SEALED), the Grand Atrium (a round
+drum, 78 m across and 72 m tall: round rather than the proposal's octagon, so the galleries read as rings; the Gyre of three nested rings
+under an oculus, galleries at 22 / 34 / 46 m, two bridges, the Well down to an undercroft on the ground), the north passage into the
+Foundry (crane, ladle, the Crucible, three moving conveyors, catwalks, a scaffold, a pipe rack, the giant chair-leg casting), and the
+Underworks spine (the Slag Chute and Maintenance Shaft down to a tunnel back under the atrium, the slag room, the pump hall with a seized
+impeller). Fixed on the way: with the map 190 m from the middle the sky sphere's far side fell past the camera's far plane: on this theme
+the sky goes with the camera. Checks: gapcheck 17/17, floatcheck 0, clipcheck 0, the bot 3/3 on 18 objects, npm test green. Not flown by
+hand. Open: phase 5 (the other five districts), K.W.A.D. spots, whether it ever leaves owner-only.
+
 ## 2026-12-14: House of Giants 10 % smaller
 
 bob: "can we scale down the house of giants by like, 10%?" The house is built in real metres times `G`; `G` went from 8 to 7.2, so

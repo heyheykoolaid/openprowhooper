@@ -16,6 +16,8 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    the owner's look at the pools.
 3. ~~More Warehouse: moving conveyor and the detail pass~~ done 2026-11-21 (gapcheck 25/25, floatcheck 0). Open: parcels riding the belt.
 3b. **TC Warehouse** (in the rotation; **rebuilt 2026-12-08** from the owner's HD walk-through to docs/warehouse-plan.json draft 3, the rack corner doorway by the green door built in detail from his screenshot): the owner flies it and says what is off; open: what "the gap over top" of the doorway means if not the tubes on its shelf, the hall's true size (no top-down view), denser stock on the racks.
+3c. **The Impossible Playground** (owner-only, `impossible`): phase 4 built 2026-12-14 (atrium, Foundry, Underworks spine). Next:
+   bob flies it, then phase 5 (Machine, Overgrowth, Giants' House, Toy District) and the secrets and Grand Tour.
 4. **Community learner re-run**: done 2026-11-23 (PR community-2026-11-22: 7 confidence floors, the Rubik's Cube fix). 2026-12-10: Mavvy
    Roll vs True Barani / Mavvelmann fixed (3 of Rod's found); the roll-split cubes were done by the picture rule. Still open: MoPenguinz's
    open-air back-flip cubes (going over through the sky; a first try added 38 unchecked calls, dropped), missed open Rolls / Trippy
