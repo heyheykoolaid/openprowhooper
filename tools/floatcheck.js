@@ -21,6 +21,7 @@ function boxOf(v) {
   if (v.shape === 'box') { for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const q = rotP({ x: sx * v.h.x, y: sy * v.h.y, z: sz * v.h.z }, v.euler); add({ x: v.c.x + q.x, y: v.c.y + q.y, z: v.c.z + q.z }); } }
   else if (v.shape === 'pipe') { const r = v.r || 0.02; for (const p of [v.a, v.b]) { add({ x: p.x - r, y: p.y - r, z: p.z - r }); add({ x: p.x + r, y: p.y + r, z: p.z + r }); } }
   else if (v.shape === 'sphere') { add({ x: v.c.x - v.r, y: v.c.y - v.r, z: v.c.z - v.r }); add({ x: v.c.x + v.r, y: v.c.y + v.r, z: v.c.z + v.r }); }
+  else if (v.shape === 'arcwall') { for (const t of [v.t0, v.t1, ...[0, 1, 2, 3].map(k => (k * Math.PI) / 2).filter(t => t > v.t0 && t < v.t1)]) for (const r of [v.r0, v.r1]) for (const y of [v.y0, v.y1]) add({ x: v.c.x + r * Math.cos(t), y, z: v.c.z - r * Math.sin(t) }); }
   else if (v.shape === 'disc') { add({ x: v.c.x - v.r, y: v.c.y - v.th, z: v.c.z - v.r }); add({ x: v.c.x + v.r, y: v.c.y + v.th, z: v.c.z + v.r }); }
   else if (v.shape === 'sign') { const hw = v.w / 2, hh = v.h / 2, c = Math.cos(v.ry || 0), s = Math.sin(v.ry || 0); for (const sx of [-1, 1]) for (const sy of [-1, 1]) add({ x: v.c.x + sx * hw * c, y: v.c.y + sy * hh, z: v.c.z - sx * hw * s }); }
   else if (v.c) { const r = v.r || v.size || 0.1; add({ x: v.c.x - r, y: v.c.y - r, z: v.c.z - r }); add({ x: v.c.x + r, y: v.c.y + r, z: v.c.z + r }); }

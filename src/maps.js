@@ -11390,6 +11390,698 @@
       bounds: { x: [-104, 100], z: [-76, 90] }
     });
   }
+  // =============================================================== The Impossible Playground (bob, 2026-12-14; owner-only)
+  // One facility, seven districts round a round atrium. Phase 4 builds the shell, the Grand Atrium, the Foundry and the Underworks spine;
+  // the other districts stand as sealed blocks. The whole facility stands on a 14 m podium (F) so the Underworks are on the real ground:
+  // no hole in the ground plane. x east, z south; the atrium at (0, 0); the Foundry north. Plan: docs/impossible-playground-plan.json.
+  function buildImpossible() {
+    const K = kit(),
+      { O, box, pipe } = K,
+      zones = [],
+      belts = [];
+    const NS = { noSurvey: true },
+      F = 14, // the main floor
+      X = v3(1, 0, 0),
+      Y = v3(0, 1, 0),
+      Z = v3(0, 0, 1),
+      TAU = Math.PI * 2;
+    const B = (o, x0, x1, y0, y1, z0, z1, mat, opts = {}) =>
+      box(o, v3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), v3((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2), mat, 0, 0, 0, opts);
+    const GAP = (name, c, n, hu, hv, u) => O(name, 'gap', { gap: { c, n, hu, hv, u } });
+    const OU = (name, a, b, under, over) => O(name, 'overunder', { obstacle: { a: v3(a.x, 0, a.z), b: v3(b.x, 0, b.z), under, over } });
+    const lamp = (name, at, col, pw, rg) => O(name, 'deco', { light: at, lightColor: col, lightPower: pw, lightRange: rg, float: true });
+    const P = (x, y, z) => v3(x, y, z);
+    // a rectangle less some rectangular holes, as few rectangles as a greedy merge gives: [[x0, x1, z0, z1]…]
+    const tile = (x0, x1, z0, z1, holes) => {
+      const cut = (lo, hi, k) =>
+        [...new Set([lo, hi, ...holes.flatMap(h => [h[k], h[k + 1]]).filter(v => v > lo && v < hi)])].sort((a, b) => a - b);
+      const xs = cut(x0, x1, 0),
+        zs = cut(z0, z1, 2),
+        nx = xs.length - 1,
+        nz = zs.length - 1;
+      const full = [],
+        used = [];
+      for (let j = 0; j < nz; j++) {
+        full.push([]);
+        used.push([]);
+        for (let i = 0; i < nx; i++) {
+          const cx = (xs[i] + xs[i + 1]) / 2,
+            cz = (zs[j] + zs[j + 1]) / 2;
+          full[j].push(!holes.some(h => cx > h[0] && cx < h[1] && cz > h[2] && cz < h[3]));
+          used[j].push(false);
+        }
+      }
+      const out = [];
+      for (let j = 0; j < nz; j++)
+        for (let i = 0; i < nx; i++) {
+          if (!full[j][i] || used[j][i]) continue;
+          let i1 = i;
+          while (i1 + 1 < nx && full[j][i1 + 1] && !used[j][i1 + 1]) i1++;
+          let j1 = j;
+          for (;;) {
+            if (j1 + 1 >= nz) break;
+            let ok = true;
+            for (let k = i; k <= i1; k++) if (!full[j1 + 1][k] || used[j1 + 1][k]) ok = false;
+            if (!ok) break;
+            j1++;
+          }
+          for (let jj = j; jj <= j1; jj++) for (let k = i; k <= i1; k++) used[jj][k] = true;
+          out.push([xs[i], xs[i1 + 1], zs[j], zs[j1 + 1]]);
+        }
+      return out;
+    };
+    const slab = (o, x0, x1, y0, y1, z0, z1, holes, mat, opts = {}) => {
+      for (const [a, b, c, d] of tile(x0, x1, z0, z1, holes)) B(o, a, b, y0, y1, c, d, mat, opts);
+    };
+    // a round wall or ring deck r0..r1, y0..y1 round (cx, cz), less openings { t0, t1, y0, y1 } (angles: x = r cos t, z = -r sin t;
+    // north is t = pi / 2). Drawn as smooth arcs; solid as boxes on the chords (each box reaches the outer radius at its ends).
+    const ring = (o, cx, cz, r0, r1, y0, y1, mat, holes = [], N = 48, opts = {}) => {
+      const norm = t => ((t % TAU) + TAU) % TAU;
+      const H = [];
+      for (const h of holes) {
+        const a = norm(h.t0),
+          b = a + (h.t1 - h.t0);
+        if (b > TAU) H.push({ ...h, t0: a, t1: TAU }, { ...h, t0: 0, t1: b - TAU });
+        else H.push({ ...h, t0: a, t1: b });
+      }
+      const ts = [...new Set([0, TAU, ...H.flatMap(h => [h.t0, h.t1])])].sort((a, b) => a - b);
+      for (let i = 0; i + 1 < ts.length; i++) {
+        const a = ts[i],
+          b = ts[i + 1];
+        if (b - a < 1e-6) continue;
+        const m = (a + b) / 2,
+          over = H.filter(h => m > h.t0 && m < h.t1).sort((p, q) => p.y0 - q.y0);
+        const bands = [];
+        let y = y0;
+        for (const h of over) {
+          if (h.y0 > y) bands.push([y, Math.min(h.y0, y1)]);
+          y = Math.max(y, h.y1);
+        }
+        if (y < y1) bands.push([y, y1]);
+        for (const [ya, yb] of bands) {
+          if (yb - ya < 1e-3) continue;
+          if (!opts.noDraw)
+            o.vis.push({ shape: 'arcwall', c: v3(cx, 0, cz), r0, r1, t0: a, t1: b, y0: ya, y1: yb, mat, ...(opts.vis || {}) });
+          if (opts.noCollide) continue;
+          const n = Math.max(1, Math.ceil((b - a) / (TAU / N))),
+            ha = (b - a) / n / 2;
+          for (let k = 0; k < n; k++) {
+            const am = a + (2 * k + 1) * ha,
+              ro = Math.max(r0 + 0.02, r1 * Math.cos(ha)),
+              rc = (r0 + ro) / 2;
+            const bx = makeBox(
+              v3(cx + rc * Math.cos(am), (ya + yb) / 2, cz - rc * Math.sin(am)),
+              v3((ro - r0) / 2, (yb - ya) / 2, r1 * Math.sin(ha)),
+              am
+            );
+            if (opts.noSurvey !== false) bx.leaf = true;
+            o.prims.push(bx);
+          }
+        }
+      }
+    };
+    // a sector opening round the angle t, w metres wide at radius r
+    const opening = (t, w, r, y0, y1) => {
+      const h = Math.asin(Math.min(1, w / 2 / r));
+      return { t0: t - h, t1: t + h, y0, y1 };
+    };
+    // a railing: posts and a top rail between two points, h tall (seen and solid; never an over/under of its own)
+    const rail = (o, a, b, h = 1.1, mat = 'impYellow', step = 2.5) => {
+      const L = Math.hypot(b.x - a.x, b.z - a.z),
+        n = Math.max(1, Math.round(L / step));
+      for (let i = 0; i <= n; i++) {
+        const x = a.x + ((b.x - a.x) * i) / n,
+          z = a.z + ((b.z - a.z) * i) / n;
+        pipe(o, P(x, a.y, z), P(x, a.y + h, z), 0.04, mat, NS);
+      }
+      pipe(o, P(a.x, a.y + h, a.z), P(b.x, b.y + h, b.z), 0.05, mat, NS);
+      pipe(o, P(a.x, a.y + h * 0.5, a.z), P(b.x, b.y + h * 0.5, b.z), 0.035, mat, NS);
+    };
+    const sign = (o, mat, c, w, h, ry = 0, rx = 0, decal = 0) =>
+      o.vis.push({ shape: 'sign', c, w, h, mat, ry, rx, ...(decal ? { decal } : {}) });
+
+    // ---------------------------------------------------------------- the plan
+    const FX = 165, // the facility: x -165..165
+      FZ0 = -173, // z -173..155 (the Foundry's north wall is the northmost thing)
+      FZ1 = 155,
+      PIT = 45, // a square courtyard round the atrium's drum, down to the real ground
+      RA = 38, // the drum's inside radius (its wall is 1 m)
+      WELL = 12, // the hole in the atrium floor down into the undercroft
+      GAL = 31, // the galleries' inner edge
+      ROOF = 72;
+    const FN = -172, // the Foundry: x -95..95, z -172..-62, floor F, roof 56
+      FS = -62,
+      FW = 95,
+      FTOP = 56;
+    // the Underworks under the podium (all at y 0..): voids in the podium, with their own ceilings
+    const TUN_N = [-4, 4, -132, -PIT], // the north tunnel, from the courtyard to the slag chamber, 7 m tall
+      SLAG = [-8, 8, -148, -132], // the slag chamber, 12 m tall, under the chute
+      CHUTE = [-3, 3, -143, -137],
+      TUN_W = [-70, -8, -144, -136], // the west tunnel to the pump hall
+      PUMP = [-94, -70, -160, -112], // the pump hall, 13 m tall
+      SHAFT = [-84, -80, -132, -128]; // up into the Foundry
+    const ux = (r, z) => Math.sqrt(Math.max(0, r * r - z * z));
+
+    // ---------------------------------------------------------------- the podium: solid from the ground to the floor, less the Underworks
+    {
+      const pod = O('Podium', 'deco');
+      slab(pod, -FX, FX, 0, F, FZ0, FZ1, [[-PIT, PIT, -PIT, PIT], TUN_N, SLAG, TUN_W, PUMP], 'impConcrete', NS);
+      // the ceilings of the Underworks, the podium's top over them
+      const cap = O('Underworks Ceiling', 'deco');
+      B(cap, TUN_N[0], TUN_N[1], 7, F, TUN_N[2], TUN_N[3], 'impConcrete', NS);
+      slab(cap, SLAG[0], SLAG[1], 12, F, SLAG[2], SLAG[3], [CHUTE], 'impConcrete', NS);
+      B(cap, TUN_W[0], TUN_W[1], 7, F, TUN_W[2], TUN_W[3], 'impConcrete', NS);
+      slab(cap, PUMP[0], PUMP[1], 13, F, PUMP[2], PUMP[3], [SHAFT], 'impConcrete', NS);
+      // the courtyard's floor: the real ground, swept concrete
+      zones.push({ shape: 'zone', mat: 'impYardFloor', c: v3(0, 0.004, 0), h: v3(PIT, 0, PIT) });
+    }
+
+    // ---------------------------------------------------------------- the sealed districts (built in phase 5): closed blocks for now
+    {
+      // name, x0, x1, z0, z1, top, its sign, and where the sign goes on the face that looks into the courtyard
+      for (const [name, x0, x1, z0, z1, top, sm, sp, ry] of [
+        ['Machine Block', 46, FX, -60, 44, 64, 'impSignMachine', P(45.94, 0, 0), -Math.PI / 2],
+        ['Overgrowth Block', -FX, -46, -60, 44, 58, 'impSignOver', P(-45.94, 0, 0), Math.PI / 2],
+        ["Giants' House Block", -FX, -8, 46, FZ1, 48, 'impSignHouse', P(-27, 0, 45.94), Math.PI],
+        ['Toy District Block', 8, FX, 46, FZ1, 44, 'impSignToys', P(27, 0, 45.94), Math.PI]
+      ]) {
+        const o = O(name, 'building', { tall: top - F });
+        B(o, x0, x1, F, top, z0, z1, 'impShell', NS);
+        sign(o, sm, P(sp.x, top - 8, sp.z), 24, 3.2, ry, 0, 1);
+        sign(o, 'impSignSealed', P(sp.x, top - 11.5, sp.z), 12, 1.5, ry, 0, 1);
+      }
+    }
+
+    // ---------------------------------------------------------------- the Grand Atrium: a round drum, 58 m tall, the Gyre in the middle
+    const NORTH = Math.PI / 2;
+    const portalN = opening(NORTH, 24, RA + 0.5, F, 50),
+      tunnelN = opening(NORTH, 8, RA + 0.5, 0, 7);
+    const sealed = [0, Math.PI, (5 * Math.PI) / 4, (7 * Math.PI) / 4]; // E (Machine), W (Overgrowth), SW (House), SE (Toys)
+    {
+      const drum = O('Atrium Drum', 'wall', { tall: ROOF });
+      ring(drum, 0, 0, RA, RA + 1, 0, ROOF, 'impWall', [portalN, tunnelN, ...sealed.map(t => opening(t, 16, RA + 0.5, F, 40))], 96);
+      // a plinth round the foot of the drum in the courtyard, and a band of trim at each floor
+      ring(drum, 0, 0, RA + 1, RA + 1.3, 0, 1.2, 'impConcrete', [tunnelN], 96);
+      ring(drum, 0, 0, RA + 1, RA + 1.15, F - 0.4, F, 'impTrim', [portalN], 96, { noCollide: true });
+      // the sealed sectors: a recess with a corrugated shutter behind it and SECTOR SEALED on it
+      for (const t of sealed) {
+        const sh = O('Sealed Shutter', 'deco'),
+          c = Math.cos(t),
+          s = -Math.sin(t);
+        box(sh, P(c * (RA + 1.3), F + 13, s * (RA + 1.3)), v3(0.3, 13, 8.6), 'shutter', t, 0, 0, NS);
+        sign(sh, 'impSignSealed', P(c * (RA + 0.98), F + 17, s * (RA + 0.98)), 9, 1.1, t - Math.PI / 2, 0, 1);
+        sign(sh, 'hazard', P(c * (RA + 0.98), F + 0.5, s * (RA + 0.98)), 15.6, 1.0, t - Math.PI / 2, 0, 1);
+      }
+      // the roof with its oculus, and two ribs across the oculus
+      const roof = O('Atrium Roof', 'deco');
+      ring(roof, 0, 0, 16, RA + 1.6, ROOF, ROOF + 2, 'impShell', [], 64, { vis: {} });
+      ring(roof, 0, 0, 15.6, 16, ROOF - 0.6, ROOF + 2.4, 'impTrim', [], 64);
+      for (const [a, b, nm] of [
+        [P(-16.2, 0, 0), P(16.2, 0, 0), 'Oculus Rib East-West'],
+        [P(0, 0, -16.2), P(0, 0, 16.2), 'Oculus Rib North-South']
+      ]) {
+        const o = OU(nm, a, b, ROOF - 0.5, ROOF + 0.5);
+        const along = a.x !== b.x;
+        B(o, along ? -16.2 : -0.4, along ? 16.2 : 0.4, ROOF - 0.5, ROOF + 0.5, along ? -0.4 : -16.2, along ? 0.4 : 16.2, 'impSteel', NS);
+      }
+      GAP('Out the Oculus', P(6, ROOF + 1, 6), Y, 4.5, 4.5, X);
+      // the main floor: a ring round the Well, over the undercroft
+      const fl = O('Atrium Floor', 'deco');
+      ring(fl, 0, 0, WELL, RA + 0.5, F - 1, F, 'impFloor', [], 64);
+      ring(fl, 0, 0, WELL, WELL + 0.6, F, F + 0.25, 'impTrim', [], 48); // a low curb round the Well
+      sign(fl, 'impSignTitle', P(0, F + 0.02, 22), 20, 2.6, 0, -Math.PI / 2, 2);
+      sign(fl, 'impSignScale', P(0, F + 0.02, 26.5), 10, 1.3, 0, -Math.PI / 2, 2);
+      // the Well's lip, all round: over the floor and down
+      for (let k = 0; k < 16; k++) {
+        const a0 = (k / 16) * TAU,
+          a1 = ((k + 1) / 16) * TAU,
+          r = WELL + 0.3;
+        OU('Well Lip', P(r * Math.cos(a0), 0, -r * Math.sin(a0)), P(r * Math.cos(a1), 0, -r * Math.sin(a1)), F - 1, F + 0.25);
+      }
+      // three galleries, each a ring broken by the north portal, with a parapet and its lip as an over/under
+      const gals = [
+        [22, 'Lower Gallery'],
+        [34, 'Middle Gallery'],
+        [46, 'Upper Gallery']
+      ];
+      const zEW = -18,
+        xNS = 18,
+        landEW = Math.atan2(-zEW, ux(GAL, zEW)),
+        landNS = Math.atan2(ux(GAL, xNS), xNS);
+      const lands = { 34: [landEW, Math.PI - landEW], 22: [landNS, -landNS] };
+      for (const [L, nm] of gals) {
+        const cutG = opening(NORTH, 24.4, GAL, -1, 99);
+        const g = O(nm, 'deco');
+        ring(g, 0, 0, GAL, RA + 0.5, L - 0.6, L, 'impFloor', [cutG], 64);
+        ring(g, 0, 0, GAL, GAL + 0.25, L, L + 1.1, 'impTrim', [cutG, ...(lands[L] || []).map(t => opening(t, 3.4, GAL, -1, 99))], 64);
+        ring(g, 0, 0, GAL - 0.02, GAL + 0.27, L - 0.9, L - 0.6, 'impTrim', [cutG], 64, { noCollide: true }); // a fascia under the lip
+        for (let k = 0; k < 24; k++) {
+          const a0 = (k / 24) * TAU,
+            a1 = ((k + 1) / 24) * TAU,
+            m = (a0 + a1) / 2;
+          if (Math.abs(m - NORTH) < cutG.t1 - NORTH + 0.13) continue;
+          OU(nm, P(GAL * Math.cos(a0), 0, -GAL * Math.sin(a0)), P(GAL * Math.cos(a1), 0, -GAL * Math.sin(a1)), L - 0.9, L + 1.1);
+        }
+        // the gallery ends at the portal: a post each side
+        for (const t of [cutG.t0, cutG.t1])
+          pipe(
+            g,
+            P((GAL + 0.15) * Math.cos(t), L - 0.9, -(GAL + 0.15) * Math.sin(t)),
+            P((GAL + 0.15) * Math.cos(t), L + 1.2, -(GAL + 0.15) * Math.sin(t)),
+            0.15,
+            'impYellow',
+            NS
+          );
+        lamp(`${nm} Light`, P(0, L + 4, 0), 0xffe2b8, 30, 46);
+      }
+      // two bridges across the atrium: east-west on the middle gallery, north-south on the lower one
+      const bridge = (nm, L, a, b) => {
+        const o = OU(nm, a, b, L - 0.5, L + 1.0);
+        const ew = a.z === b.z;
+        const x0 = ew ? a.x : a.x - 1.5,
+          x1 = ew ? b.x : a.x + 1.5,
+          z0 = ew ? a.z - 1.5 : a.z,
+          z1 = ew ? a.z + 1.5 : b.z;
+        B(o, x0, x1, L - 0.5, L, z0, z1, 'impPlate', { noSurvey: true, prio: 1 });
+        for (const s of [-1.45, 1.45]) {
+          const p0 = ew ? P(a.x, L, a.z + s) : P(a.x + s, L, a.z),
+            p1 = ew ? P(b.x, L, a.z + s) : P(a.x + s, L, b.z);
+          rail(o, p0, p1, 1.0, 'impYellow', 3);
+        }
+      };
+      bridge('East-West Bridge', 34, P(-ux(GAL + 0.6, zEW), 0, zEW), P(ux(GAL + 0.6, zEW), 0, zEW));
+      bridge('North-South Bridge', 22, P(xNS, 0, -ux(GAL + 0.6, xNS)), P(xNS, 0, ux(GAL + 0.6, xNS)));
+
+      // the Gyre: three nested rings hung from the oculus ribs over the Well; through the two upright ones, over and under the flat one
+      const GC = P(0, 44, 0),
+        T = 0.35;
+      const ringPipes = (o, c, u, w, r, tube, mat, n) => {
+        for (let k = 0; k < n; k++) {
+          const p = a =>
+            v3(
+              c.x + (u.x * Math.cos(a) + w.x * Math.sin(a)) * r,
+              c.y + (u.y * Math.cos(a) + w.y * Math.sin(a)) * r,
+              c.z + (u.z * Math.cos(a) + w.z * Math.sin(a)) * r
+            );
+          pipe(o, p((k / n) * TAU), p(((k + 1) / n) * TAU), tube, mat, NS);
+        }
+      };
+      const g1 = O('The Gyre', 'overunder', { round: { c: v3(GC.x, 0, GC.z), r: 12, under: GC.y - T, over: GC.y + T } });
+      ringPipes(g1, GC, X, Z, 12, T, 'impBrass', 40);
+      const g2 = O('Gyre Ring', 'deco');
+      ringPipes(g2, GC, X, Y, 9, T, 'impBrass', 32);
+      // the inner ring stands turned 60 deg from the middle one, so a straight line through the middle of either passes the other's hole
+      const PH = Math.PI / 3,
+        NI = v3(Math.cos(PH), 0, Math.sin(PH)),
+        WI = v3(-Math.sin(PH), 0, Math.cos(PH));
+      ringPipes(g2, GC, WI, Y, 6, T, 'impBrass', 24);
+      // axles: the upright rings turn on the flat one's diameter
+      pipe(g2, P(9 + T, GC.y, 0), P(12 - T, GC.y, 0), 0.22, 'impSteel', NS);
+      pipe(g2, P(-9 - T, GC.y, 0), P(-12 + T, GC.y, 0), 0.22, 'impSteel', NS);
+      pipe(g2, P(0, GC.y + 6 + T, 0), P(0, GC.y + 9 - T, 0), 0.18, 'impSteel', NS);
+      pipe(g2, P(0, GC.y - 6 - T, 0), P(0, GC.y - 9 + T, 0), 0.18, 'impSteel', NS);
+      // a glowing band inside each ring (drawn only)
+      for (const [u, w, r] of [
+        [X, Z, 12],
+        [X, Y, 9],
+        [WI, Y, 6]
+      ])
+        for (let k = 0; k < 32; k++) {
+          const p = a =>
+            v3(
+              GC.x + (u.x * Math.cos(a) + w.x * Math.sin(a)) * (r - T),
+              GC.y + (u.y * Math.cos(a) + w.y * Math.sin(a)) * (r - T),
+              GC.z + (u.z * Math.cos(a) + w.z * Math.sin(a)) * (r - T)
+            );
+          g2.vis.push({ shape: 'pipe', a: p((k / 32) * TAU), b: p(((k + 1) / 32) * TAU), r: 0.09, mat: 'impGyreGlow', glow: true });
+        }
+      GAP('Through the Gyre', GC, Z, 5.5, 5.5, X);
+      GAP('Through the Inner Gyre', GC, NI, 3.8, 3.8, WI);
+      // hung on four cables from the ribs
+      const cab = O('Gyre Cables', 'deco');
+      for (const [x, z] of [
+        [12, 0],
+        [-12, 0],
+        [0, 12],
+        [0, -12]
+      ])
+        pipe(cab, P(x, GC.y + T, z), P(x, ROOF - 0.5, z), 0.06, 'impSteel', NS);
+    }
+
+    // ---------------------------------------------------------------- the undercroft: under the atrium floor, round the Well's sump
+    {
+      const u = O('Undercroft', 'deco');
+      ring(u, 0, 0, WELL - 1, WELL - 0.4, 0, 0.6, 'impConcrete', [], 48); // the sump's curb
+      u.vis.push({ shape: 'disc', c: P(0, 0.32, 0), r: WELL - 1.02, th: 0.04, mat: 'impWater' });
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * TAU + TAU / 16,
+          x = 24 * Math.cos(a),
+          z = -24 * Math.sin(a);
+        const c = O('Undercroft Column', 'pole');
+        pipe(c, P(x, 0, z), P(x, F - 1, z), 0.45, 'impConcrete');
+        pipe(c, P(x, F - 2.2, z), P(x, F - 1, z), 0.7, 'impConcrete', { noCollide: true, cone: false });
+      }
+      // a ring of old pipework round the wall
+      for (let k = 0; k < 12; k++) {
+        const a0 = (k / 12) * TAU,
+          a1 = ((k + 1) / 12) * TAU,
+          r = RA - 1.2;
+        if (Math.abs((a0 + a1) / 2 - NORTH) < 0.3) continue;
+        pipe(u, P(r * Math.cos(a0), 9, -r * Math.sin(a0)), P(r * Math.cos(a1), 9, -r * Math.sin(a1)), 0.4, 'rust');
+      }
+      lamp('Undercroft Light', P(0, 9, 20), 0x9fc6d8, 28, 34);
+      lamp('Undercroft Light', P(0, 9, -20), 0x9fc6d8, 28, 34);
+      sign(u, 'impSignUnder', P(0, 8.6, -37.6), 8, 1.1, 0);
+    }
+
+    // ---------------------------------------------------------------- the passage north: a bridge over the courtyard into the Foundry
+    {
+      const pa = O('North Passage', 'deco');
+      // its floor over the courtyard (the podium carries it from z -45 on)
+      B(pa, -13, 13, F - 1, F, -PIT, -RA + 0.2, 'impPlate', { noSurvey: true, prio: 1 });
+      for (const s of [-1, 1]) {
+        const w = O('Passage Wall', 'wall', { wallNormal: v3(-s, 0, 0), tall: 37 });
+        B(w, s * 12, s * 13, F, 51, FS, -ux(RA + 0.8, 12.5), 'impWall', NS);
+        B(w, s * 12, s * 13, F - 1.6, F, -PIT, -ux(RA + 0.8, 12.5), 'impConcrete', NS); // the bridge's side beams
+      }
+      B(pa, -13, 13, 50, 51.2, FS, -RA - 0.2, 'impShell', NS);
+      const pb = OU('Portal Beam', P(-12, 0, -52), P(12, 0, -52), 35.2, 36.8);
+      B(pb, -12, 12, 35.2, 36.8, -52.5, -51.5, 'impRed', NS);
+      // the name over the way in, hung inside the drum
+      const sg = O('Foundry Sign', 'deco');
+      sign(sg, 'impSignFoundry', P(0, 53.5, -RA + 0.7), 14, 2.2, 0);
+      for (const x of [-6, 6]) pipe(sg, P(x, 54.6, -RA + 0.7), P(x, ROOF - 0.2, -ux(RA, x) + 0.3), 0.04, 'impSteel', { noCollide: true });
+      lamp('Passage Light', P(0, 44, -54), 0xfff0d8, 34, 40);
+    }
+
+    // ---------------------------------------------------------------- the Foundry: a 190 x 110 m casting hall
+    {
+      const wallO = (nm, n) => O(nm, 'wall', { wallNormal: n, tall: FTOP - F });
+      const wN = wallO('Foundry Wall', Z),
+        wS = wallO('Foundry Wall', v3(0, 0, -1)),
+        wE = wallO('Foundry Wall', v3(-1, 0, 0)),
+        wW = wallO('Foundry Wall', X);
+      B(wN, -FW - 1, FW + 1, F, FTOP + 1, FN - 1, FN, 'brick', NS);
+      B(wE, FW, FW + 1, F, FTOP + 1, FN, FS + 1, 'brick', NS);
+      B(wW, -FW - 1, -FW, F, FTOP + 1, FN, FS + 1, 'brick', NS);
+      // the south wall round the passage
+      B(wS, -FW - 1, -13, F, FTOP + 1, FS, FS + 1, 'brick', NS);
+      B(wS, 13, FW + 1, F, FTOP + 1, FS, FS + 1, 'brick', NS);
+      B(wS, -13, 13, 51.2, FTOP + 1, FS, FS + 1, 'brick', NS);
+      const rf = O('Foundry Roof', 'deco');
+      B(rf, -FW - 1, FW + 1, FTOP, FTOP + 1.2, FN - 1, FS + 1, 'impShell', NS);
+      // roof trusses every 17 m (drawn, solid, never over/unders) and high windows along both long walls
+      for (let x = -85; x <= 85; x += 17) B(rf, x - 0.3, x + 0.3, FTOP - 2.4, FTOP, FN, FS, 'impRed', NS);
+      for (let x = -88; x <= 88; x += 11) {
+        B(wN, x - 3.5, x + 3.5, 44, 51, FN, FN + 0.03, 'impWindow', { noCollide: true, decal: 1 });
+        if (Math.abs(x) > 17) B(wS, x - 3.5, x + 3.5, 44, 51, FS - 0.03, FS, 'impWindow', { noCollide: true, decal: 1 });
+      }
+      for (let z = FN + 9; z < FS - 4; z += 11) {
+        B(wW, -FW, -FW + 0.03, 44, 51, z - 3.5, z + 3.5, 'impWindow', { noCollide: true, decal: 1 });
+        B(wE, FW - 0.03, FW, 44, 51, z - 3.5, z + 3.5, 'impWindow', { noCollide: true, decal: 1 });
+      }
+      // the floor's finish: worn steel plates in the bays, hazard lines at the chute and the shaft
+
+      // ---- crane runways on columns, and the crane on them
+      for (const z of [-150, -84]) {
+        for (let x = -85; x <= 85; x += 17) {
+          const c = O('Crane Column', 'pole');
+          pipe(c, P(x, F, z), P(x, 41, z), 0.45, 'impRed');
+          B(c, x - 0.6, x + 0.6, 40.2, 41, z - 0.7, z + 0.7, 'impRed', NS); // the bracket under the girder
+        }
+        for (let x = -FW; x < FW - 1; x += 17) {
+          const x1 = Math.min(FW, x + 17);
+          const g = OU('Crane Runway', P(x, 0, z), P(x1, 0, z), 41, 42.6);
+          B(g, x, x1, 41, 42.6, z - 0.5, z + 0.5, 'impYellow', NS);
+        }
+      }
+      {
+        const CX = 20;
+        const br = OU('Crane Bridge', P(CX, 0, -150.5), P(CX, 0, -83.5), 42.6, 44.8);
+        B(br, CX - 1.6, CX - 0.4, 42.6, 44.8, -151, -83, 'impYellow', NS);
+        B(br, CX + 0.4, CX + 1.6, 42.6, 44.8, -151, -83, 'impYellow', NS);
+        for (const z of [-151.5, -82.5]) B(br, CX - 2.4, CX + 2.4, 42.6, 44, z - 0.9, z + 0.9, 'impYellow', NS); // the end trucks
+        sign(br, 'impSignScale', P(CX + 1.61, 43.7, -117), 9, 1.1, Math.PI / 2);
+        const tr = O('Crane Trolley', 'deco');
+        B(tr, CX - 2.2, CX + 2.2, 44.8, 46.4, -120.5, -115.5, 'impYellow', NS);
+        B(tr, CX - 0.8, CX + 0.8, 41.4, 42.6, -118.8, -117.2, 'impSteel', NS); // the hoist block
+        const rope = O('Hoist Rope', 'pole');
+        pipe(rope, P(CX, 35.6, -118), P(CX, 41.4, -118), 0.12, 'impSteel');
+        // the ladle, hung on its bail: an open steel pot with a skin of molten metal glowing in it
+        const LY0 = 29.5,
+          LY1 = 34.6,
+          LR = 3.2;
+        const la = O('Ladle', 'overunder', { round: { c: v3(CX, 0, -118), r: LR, under: LY0, over: LY1 + 0.2 } });
+        for (const a of [0, Math.PI / 4])
+          box(la, P(CX, (LY0 + LY1) / 2, -118), v3(LR * 0.92, (LY1 - LY0) / 2, LR * 0.38), 'impRed', a, 0, 0, {
+            noSurvey: true,
+            noDraw: true
+          });
+        for (const a of [Math.PI / 2, (3 * Math.PI) / 4])
+          box(la, P(CX, (LY0 + LY1) / 2, -118), v3(LR * 0.92, (LY1 - LY0) / 2, LR * 0.38), 'impRed', a, 0, 0, {
+            noSurvey: true,
+            noDraw: true
+          });
+        la.vis.push({ shape: 'pipe', a: P(CX, LY0, -118), b: P(CX, LY1, -118), r: LR, mat: 'impLadle' });
+        la.vis.push({ shape: 'pipe', a: P(CX, LY1 - 0.3, -118), b: P(CX, LY1, -118), r: LR + 0.25, mat: 'impRed' });
+        la.vis.push({ shape: 'disc', c: P(CX, LY1 + 0.12, -118), r: LR - 0.2, th: 0.03, mat: 'impMolten', glow: true });
+        pipe(la, P(CX - LR - 0.3, LY1 - 1, -118), P(CX, 35.6, -118), 0.14, 'impSteel', NS);
+        pipe(la, P(CX + LR + 0.3, LY1 - 1, -118), P(CX, 35.6, -118), 0.14, 'impSteel', NS);
+        lamp('Ladle Glow', P(CX, LY1 + 2, -118), 0xff7a2a, 26, 24);
+      }
+
+      // ---- the Crucible: a hollow brick tower, molten at the bottom; in by the tap hole, out of the top (secret A)
+      {
+        const CX = -45,
+          CZ = -118,
+          R0 = 7,
+          R1 = 8,
+          TOP = 40;
+        const tap = opening(-NORTH, 5, R1, F, 19.5);
+        const cr = O('The Crucible', 'building', { tall: TOP - F });
+        ring(cr, CX, CZ, R0, R1, F, TOP, 'impKiln', [tap], 48);
+        ring(cr, CX, CZ, R1, R1 + 0.4, TOP - 1.2, TOP, 'impRed', [], 48); // its rim band
+        ring(cr, CX, CZ, R1, R1 + 0.25, F, F + 1.2, 'impRed', [tap], 48);
+        cr.vis.push({ shape: 'disc', c: P(CX, F + 0.35, CZ), r: R0 - 0.05, th: 0.04, mat: 'impMolten', glow: true });
+        // glowing slag runs down from the tap hole to a channel on the floor
+        B(cr, CX - 1.2, CX + 1.2, F, F + 0.08, CZ + R1, CZ + R1 + 14, 'impMolten', { noCollide: true, glow: true, decal: 1 });
+        GAP('Through the Crucible Tap Hole', P(CX, F + 2.6, CZ + R0 + 0.5), Z, 2.2, 2.4, X);
+        GAP('Out of the Crucible', P(CX, TOP, CZ), Y, 4.8, 4.8, X);
+        lamp('Crucible Glow', P(CX, F + 6, CZ), 0xff6a1a, 40, 30);
+        lamp('Crucible Glow', P(CX, F + 3, CZ + R1 + 6), 0xff7a2a, 22, 18);
+      }
+
+      // ---- three conveyors carrying castings east, at 1, 3 and 5.5 m
+      for (const [z, h] of [
+        [-110, 1.0],
+        [-103, 3.0],
+        [-96, 5.5]
+      ]) {
+        const V = 2,
+          x0 = 30,
+          x1 = 84,
+          top = F + h;
+        const cv = O('Conveyor', 'deco');
+        const bed = B(cv, x0, x1, top - 0.35, top, z - 0.6, z + 0.6, 'impRubber');
+        bed.surf = { e: 0.1, f: 0.9, belt: v3(V, 0, 0) };
+        belts.push({ x0, x1, z, hw: 0.55, y: top, v: V });
+        for (const s of [-0.68, 0.68]) B(cv, x0, x1, top - 0.45, top + 0.12, z + s - 0.08, z + s + 0.08, 'impSteel', NS);
+        for (let x = x0 + 1; x < x1; x += 6)
+          for (const s of [-0.6, 0.6]) pipe(cv, P(x, F, z + s), P(x, top - 0.45, z + s), 0.07, 'impSteel', NS);
+        if (h < 1.3) GAP('Under the Conveyor', P(52, F + 0.28, z), Z, 2.6, 0.22, X);
+      }
+
+      // ---- catwalks at 16 m above the floor: along both long walls and across the west end
+      const CW = F + 16;
+      const catwalk = (nm, x0, x1, z0, z1, rails) => {
+        const along = x1 - x0 > z1 - z0,
+          L = along ? x1 - x0 : z1 - z0,
+          n = Math.max(1, Math.round(L / 24));
+        for (let i = 0; i < n; i++) {
+          const a = along ? x0 + (L * i) / n : z0 + (L * i) / n,
+            b = along ? x0 + (L * (i + 1)) / n : z0 + (L * (i + 1)) / n;
+          const o = O(nm, 'deco');
+          if (along) B(o, a, b, CW - 0.3, CW, z0, z1, 'impGrate');
+          else B(o, x0, x1, CW - 0.3, CW, a, b, 'impGrate');
+          for (const r of rails) {
+            if (along) rail(o, P(a, CW, r), P(b, CW, r), 1.1, 'impYellow', 3);
+            else rail(o, P(r, CW, a), P(r, CW, b), 1.1, 'impYellow', 3);
+          }
+          // hangers up to the trusses
+          for (const p of along ? [a + 0.5] : [a + 0.5])
+            for (const s of along ? [z0 + 0.2, z1 - 0.2] : [x0 + 0.2, x1 - 0.2])
+              if (along) pipe(o, P(p, CW, s), P(p, FTOP, s), 0.05, 'impSteel', NS);
+              else pipe(o, P(s, CW, p), P(s, FTOP, p), 0.05, 'impSteel', NS);
+        }
+      };
+      catwalk('North Catwalk', -FW, FW, FN, FN + 3, [FN + 3]);
+      catwalk('South Catwalk', -FW, FW, FS - 3, FS, [FS - 3]);
+      catwalk('West Catwalk', -78, -75, FN + 3, FS - 3, [-78, -75]);
+
+      // ---- the pipe rack by the west end of the south wall
+      {
+        for (let x = -90; x <= -58; x += 8) {
+          const fr = O('Pipe Rack Frame', 'deco');
+          for (const z of [-80, -71]) pipe(fr, P(x, F, z), P(x, F + 10, z), 0.2, 'impRed', NS);
+          B(fr, x - 0.2, x + 0.2, F + 9.6, F + 10, -80.2, -70.8, 'impRed', NS);
+          B(fr, x - 0.2, x + 0.2, F + 5.4, F + 5.8, -80.2, -70.8, 'impRed', NS);
+        }
+        for (const [z, y, r, m] of [
+          [-78.5, F + 6.3, 0.5, 'rust'],
+          [-76, F + 6.5, 0.7, 'impSteel'],
+          [-73, F + 6.3, 0.5, 'rust'],
+          [-77, F + 10.6, 0.6, 'impGreen'],
+          [-73.5, F + 10.45, 0.45, 'impSteel']
+        ]) {
+          const p = O('Steam Pipe', 'deco');
+          pipe(p, P(-92, y, z), P(-56, y, z), r, m);
+        }
+        GAP('Through the Pipe Rack', P(-74, F + 2.7, -75.5), X, 4.2, 2.6, Z);
+      }
+
+      // ---- the scaffold tower: four decks, a hatch in the top one (secret H)
+      {
+        const x0 = 62,
+          x1 = 70,
+          z0 = -161,
+          z1 = -153,
+          lv = [F + 5, F + 10, F + 15, F + 20];
+        const sc = O('Scaffold', 'deco');
+        for (const x of [x0, (x0 + x1) / 2, x1]) for (const z of [z0, z1]) pipe(sc, P(x, F, z), P(x, lv[3] + 1.1, z), 0.06, 'galv', NS);
+        for (const y of lv) {
+          for (const z of [z0, z1]) pipe(sc, P(x0, y + 1.0, z), P(x1, y + 1.0, z), 0.05, 'galv', NS);
+          for (const x of [x0, x1]) pipe(sc, P(x, y + 1.0, z0), P(x, y + 1.0, z1), 0.05, 'galv', NS);
+        }
+        lv.forEach((y, i) => {
+          const d = O(`Scaffold Deck ${i + 1}`, 'deco');
+          if (i < 3) B(d, x0, x1, y - 0.12, y, z0, z1, 'rampWood');
+          else slab(d, x0, x1, y - 0.12, y, z0, z1, [[65.6, 66.4, -157.4, -156.6]], 'rampWood');
+          if (i > 0) {
+            GAP('Through the Scaffold', P((x0 + x1) / 2, (lv[i - 1] + y) / 2, (z0 + z1) / 2), Z, 3.8, 2.2, X);
+            GAP('Through the Scaffold', P((x0 + x1) / 2, (lv[i - 1] + y) / 2, (z0 + z1) / 2), X, 3.8, 2.2, Z);
+          }
+        });
+        GAP('Through the Scaffold Hatch', P(66, lv[3] - 0.06, -157), Y, 0.34, 0.34, X);
+      }
+
+      // ---- the mould yard: a giant brick mould and a chair leg cast at 7.2x (things for the house next door)
+      {
+        const mo = O('Brick Mould', 'deco');
+        const x0 = 74,
+          x1 = 90,
+          z0 = -170,
+          z1 = -162,
+          h = F + 4;
+        B(mo, x0, x1, F, F + 0.4, z0, z1, 'impSteel', NS);
+        B(mo, x0, x1, F, h, z0, z0 + 0.5, 'impSteel', NS);
+        B(mo, x0, x1, F, h, z1 - 0.5, z1, 'impSteel', NS);
+        B(mo, x0, x0 + 0.5, F, h, z0 + 0.5, z1 - 0.5, 'impSteel', NS);
+        B(mo, x1 - 0.5, x1, F, h, z0 + 0.5, z1 - 0.5, 'impSteel', NS);
+        sign(mo, 'impSignScale', P((x0 + x1) / 2, F + 2.2, z1 + 0.02), 9, 1.1, 0, 0, 1);
+        const leg = O('Chair Leg Casting', 'overunder', {
+          obstacle: { a: P(74, 0, -156.5), b: P(90, 0, -156.5), under: F + 2.85, over: F + 4.75 }
+        });
+        for (const x of [77, 87]) {
+          pipe(leg, P(x - 1.2, F, -156.5), P(x, F + 2.8, -156.5), 0.15, 'impSteel', NS);
+          pipe(leg, P(x + 1.2, F, -156.5), P(x, F + 2.8, -156.5), 0.15, 'impSteel', NS);
+        }
+        pipe(leg, P(74, F + 3.8, -156.5), P(90, F + 3.8, -156.5), 0.95, 'hOak');
+      }
+
+      // ---- the slag chute and the maintenance shaft: holes in the floor down into the Underworks, railed round
+      for (const [nm, h, lab] of [
+        ['Down the Slag Chute', CHUTE, 'impSignSlag'],
+        ['Down the Maintenance Shaft', SHAFT, 'impSignShaft']
+      ]) {
+        const o = O(nm.replace('Down the ', ''), 'deco');
+        const [x0, x1, z0, z1] = h;
+        rail(o, P(x0 - 0.4, F, z0 - 0.4), P(x1 + 0.4, F, z0 - 0.4));
+        rail(o, P(x1 + 0.4, F, z0 - 0.4), P(x1 + 0.4, F, z1 + 0.4));
+        rail(o, P(x0 - 0.4, F, z0 - 0.4), P(x0 - 0.4, F, z1 + 0.4));
+        B(o, x0 - 0.4, x1 + 0.4, F, F + 0.02, z0 - 0.4, z0, 'hazard', { noCollide: true, decal: 1 });
+        sign(o, lab, P((x0 + x1) / 2, F + 1.6, z0 - 0.45), 4, 0.6, Math.PI);
+        GAP(nm, P((x0 + x1) / 2, F - 0.5, (z0 + z1) / 2), Y, (x1 - x0) / 2 - 0.1, (z1 - z0) / 2 - 0.1, X);
+      }
+
+      // ---- lights: high bays over the floor
+      for (const [x, z] of [
+        [-70, -117],
+        [-20, -140],
+        [55, -130],
+        [60, -80]
+      ])
+        lamp('High-bay Light', P(x, FTOP - 4, z), 0xffe6c4, 70, 70);
+      const hb = O('High-bay Lamps', 'deco');
+      for (let x = -76.5; x <= 76.5; x += 17)
+        for (const z of [-140, -117, -94])
+          hb.vis.push({ shape: 'pipe', a: P(x, FTOP - 3.2, z), b: P(x, FTOP - 2.6, z), r: 0.8, mat: 'impLamp', cone: true, glow: true });
+    }
+
+    // ---------------------------------------------------------------- the Underworks: the north tunnel, the slag chamber, the west tunnel, the pump hall
+    {
+      const uw = O('Underworks', 'deco');
+      // the tunnel's mouth in the courtyard wall and its strip lights
+      for (let z = -50; z > -130; z -= 10) B(uw, -0.3, 0.3, 6.8, 7, z - 2, z + 2, 'impLamp', { noCollide: true, glow: true });
+      for (let x = -12; x > -68; x -= 10) B(uw, x - 2, x + 2, 6.8, 7, -140.3, -139.7, 'impLamp', { noCollide: true, glow: true });
+      // a runnel down the middle of the north tunnel
+      B(uw, -0.6, 0.6, 0, 0.05, -131, -46, 'impWater', { noCollide: true });
+      sign(uw, 'impSignUnder', P(0, 8.5, -PIT + 0.04), 10, 1.4, 0, 0, 1);
+      lamp('Tunnel Light', P(0, 5.5, -88), 0x9fc6d8, 24, 30);
+      lamp('Tunnel Light', P(-40, 5.5, -140), 0x9fc6d8, 24, 30);
+      // the slag chamber: a heap of cooled slag under the chute, glowing a little
+      const sl = O('Slag Heap', 'deco');
+      B(sl, -5, 5, 0, 1.2, -145, -135, 'impSlag', NS);
+      B(sl, -3.5, 3.5, 1.2, 2.2, -143.5, -136.5, 'impSlag', NS);
+      B(sl, -2.2, 2.2, 2.2, 2.5, -142, -138, 'impMolten', { noCollide: true, glow: true });
+      lamp('Slag Glow', P(0, 6, -140), 0xff6a1a, 22, 20);
+      // the pump hall: a seized impeller 12 m across, standing in its volute; fly through its vanes (secret G)
+      const PX = -82,
+        PZ = -146,
+        PY = 6.15;
+      const im = O('Seized Impeller', 'deco');
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * TAU + 0.3;
+        pipe(im, P(PX, PY, PZ), P(PX, PY + 5.6 * Math.sin(a), PZ + 5.6 * Math.cos(a)), 0.35, 'rust', NS);
+      }
+      for (let k = 0; k < 24; k++) {
+        const a0 = (k / 24) * TAU,
+          a1 = ((k + 1) / 24) * TAU;
+        pipe(
+          im,
+          P(PX, PY + 5.8 * Math.sin(a0), PZ + 5.8 * Math.cos(a0)),
+          P(PX, PY + 5.8 * Math.sin(a1), PZ + 5.8 * Math.cos(a1)),
+          0.3,
+          'rust',
+          NS
+        );
+      }
+      pipe(im, P(PX - 1.2, PY, PZ), P(PX + 1.2, PY, PZ), 1.0, 'impSteel', NS); // the hub
+      pipe(im, P(PX + 1.2, PY, PZ), P(-70.5, PY, PZ), 0.45, 'impSteel', NS); // the shaft to the motor
+      B(im, -76, -70.2, 0, PY + 1.6, PZ - 2.5, PZ + 2.5, 'impGreen', NS); // the motor
+      {
+        const a = TAU / 12 + 0.3; // between the first two vanes
+        GAP('Through the Seized Impeller', P(PX, PY + 3.4 * Math.sin(a), PZ + 3.4 * Math.cos(a)), X, 0.9, 0.9, Z);
+      }
+      const pu = O('Pump Hall', 'deco');
+      for (const z of [-158, -116]) pipe(pu, P(-94.6, 10, z), P(-69.4, 10, z), 0.8, 'rust');
+      B(pu, -90, -86, 0, 3, -124, -114, 'impSteel', NS); // a valve chest
+      sign(pu, 'impSignPump', P(-70.06, 9.5, -136), 8, 1.2, -Math.PI / 2, 0, 1);
+      lamp('Pump Hall Light', P(-82, 10, -130), 0xb8e0d0, 26, 30);
+      // rungs up the shaft
+      for (const x of [-83.2, -80.8]) pipe(pu, P(x, 0, -131.8), P(x, F, -131.8), 0.04, 'impSteel', NS);
+      for (let y = 0.6; y < F; y += 0.4) pipe(pu, P(-83.2, y, -131.8), P(-80.8, y, -131.8), 0.025, 'impSteel', { noCollide: true });
+    }
+
+    return K.done({
+      id: 'impossible',
+      title: 'The Impossible Playground',
+      theme: 'facility',
+      zones,
+      belts,
+      spawn: { pos: v3(0, F + 0.03, 29), yaw: 0 },
+      bounds: { x: [-FX, FX], z: [FZ0 - 1, FZ1] }
+    });
+  }
   // =============================================================== The Empty Lot (bob, 2026-12-13: "yes" to a blank base for the Map Editor)
   // A flat, open asphalt lot with nothing on it: a base to build a whole map on in the editor. A painted 10 m grid (scale while
   // building), a low curb round it, a spawn mark in the middle. Hidden from the rotation and the boards (`blank`): it is offered only
@@ -15645,6 +16337,16 @@
         'Small drone. Big system. Fly the inside of a colossal working computer: the board, the CPU, a forest of RAM, the fans and the glowing data core.',
       build: () => closeIn(S.surveyObstacles(edited('mainframe', buildMainframe())))
     },
+    impossible: {
+      // bob, 2026-12-14: one facility, seven districts round a round atrium; owner-only, built in phases (phase 4: atrium, Foundry, Underworks)
+      id: 'impossible',
+      hidden: true,
+      owner: true,
+      title: 'The Impossible Playground',
+      blurb:
+        'One abandoned test facility, seven districts round a giant atrium. Open so far: the Grand Atrium, the Foundry and the Underworks.',
+      build: () => closeIn(S.surveyObstacles(edited('impossible', buildImpossible())))
+    },
     training: {
       id: 'training',
       hidden: true,
@@ -15670,6 +16372,7 @@
   S.buildTraining = buildTraining;
   S.buildEmptyLot = buildEmptyLot;
   S.buildMainframe = buildMainframe;
+  S.buildImpossible = buildImpossible;
   S.buildSchool = buildSchool;
   S.buildClappy = buildClappy;
   S.buildWarehouse = buildWarehouse;

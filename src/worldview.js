@@ -2519,6 +2519,7 @@ function mats() {
   parkMats();
   machineMats();
   houseMats();
+  facilityMats();
 }
 // More Warehouse's conveyor (world.belts, owner 2026-11-21): cleats that travel with the belt so it is seen to move (the physics
 // that carries the quad is sim.js's surf.belt). Built on first use, and again whenever the scene was rebuilt
@@ -4158,6 +4159,57 @@ const PARK_SHOPS = [
 // ============================================================ House of Giants (theme 'house', bob 2026-12-13): an ordinary home seen
 // by a bug. Its own random stream (no rnd()), so every other map looks as it did. Textures are drawn for the 8x scale: a 2 m tile
 // of floor is 25 cm of real oak (two planks), a metre of couch is 12 cm of real weave.
+// The Impossible Playground (bob, 2026-12-14): an abandoned test facility. Plain colours and canvas signs, no random draws, so every
+// other map looks as it did.
+function facilityMats() {
+  const g = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0, ...o });
+  const tex = (map, c, o = {}) => new THREE.MeshStandardMaterial({ map, color: c, roughness: 0.9, metalness: 0, ...o });
+  MAT.impConcrete = tex(TX.concrete, 0xb4afa6);
+  MAT.impYardFloor = tex(TX.concrete, 0x8d8a84);
+  MAT.impWall = g(0xcfc6b6, { roughness: 0.95 });
+  MAT.impFloor = g(0x8f8b84, { roughness: 0.7 });
+  MAT.impTrim = g(0x3b4146, { roughness: 0.5, metalness: 0.4 });
+  MAT.impShell = g(0x5b6166, { roughness: 0.7, metalness: 0.3 });
+  MAT.impPlate = std2(TX.metalPlate, 0x9a9890, { roughness: 0.6, metalness: 0.5 });
+  MAT.impSteel = g(0x4a5055, { roughness: 0.45, metalness: 0.6 });
+  MAT.impYellow = g(0xd8a422, { roughness: 0.55, metalness: 0.2 });
+  MAT.impRed = g(0x8c3b2b, { roughness: 0.6, metalness: 0.3 });
+  MAT.impGreen = g(0x3f6a52, { roughness: 0.6, metalness: 0.3 });
+  MAT.impBrass = g(0xb08a3e, { roughness: 0.35, metalness: 0.75 });
+  MAT.impKiln = tex(TX.brick, 0x9a5a44);
+  MAT.impLadle = g(0x2e2a28, { roughness: 0.8, metalness: 0.4 });
+  MAT.impRubber = g(0x1f2022, { roughness: 0.9 });
+  MAT.impGrate = std2(TX.metalPlate, 0x6c6e70, { roughness: 0.5, metalness: 0.6 });
+  MAT.impSlag = g(0x3a3330, { roughness: 1 });
+  MAT.impWater = g(0x1a2a30, { roughness: 0.08, metalness: 0.4 });
+  MAT.impWindow = new THREE.MeshBasicMaterial({ color: 0xc8d4dc });
+  MAT.impLamp = new THREE.MeshBasicMaterial({ color: 0xfff0d6, toneMapped: false });
+  MAT.impMolten = new THREE.MeshBasicMaterial({ color: 0xff6a18, toneMapped: false });
+  MAT.impGyreGlow = new THREE.MeshBasicMaterial({ color: 0x9fe8ff, toneMapped: false });
+  const sg = (lines, col, glow, w = 1024, h = 128) =>
+    new THREE.MeshBasicMaterial({ map: signTex(lines, col, glow, w, h), toneMapped: false });
+  MAT.impSignTitle = sg(['THE IMPOSSIBLE PLAYGROUND'], '#e8e2d2', '#8a7a5a', 1024, 132);
+  MAT.impSignScale = sg(['SCALE 1 : 7.2'], '#ffd23a', '#a06a00', 1024, 128);
+  MAT.impSignSealed = sg(['SECTOR SEALED'], '#ff5a3a', '#a01a00', 1024, 128);
+  MAT.impSignFoundry = sg(['01 · FOUNDRY'], '#ffb04a', '#a04a00', 1024, 160);
+  MAT.impSignUnder = sg(['06 · UNDERWORKS'], '#9fe0ff', '#1a5a7a', 1024, 140);
+  MAT.impSignMachine = sg(['03 · MACHINE'], '#9fe8ff', '#1a6a8a', 1024, 136);
+  MAT.impSignOver = sg(['04 · OVERGROWTH'], '#b4f08a', '#2a6a1a', 1024, 136);
+  MAT.impSignHouse = sg(["02 · GIANTS' HOUSE"], '#ffd6a0', '#8a4a1a', 1024, 136);
+  MAT.impSignToys = sg(['05 · TOY DISTRICT'], '#ff9ad6', '#8a1a6a', 1024, 136);
+  MAT.impSignSlag = sg(['SLAG CHUTE'], '#ffd23a', '#a06a00', 512, 80);
+  MAT.impSignShaft = sg(['MAINTENANCE'], '#ffd23a', '#a06a00', 512, 80);
+  MAT.impSignPump = sg(['PUMP HALL'], '#9fe0ff', '#1a5a7a', 512, 80);
+  function std2(map, c, o) {
+    return new THREE.MeshStandardMaterial({ map, color: c, roughness: 0.85, metalness: 0, ...o });
+  }
+}
+// the facility's slow life: molten metal breathing (drawn only)
+function facilityTick(dt) {
+  const t = performance.now() / 1000;
+  MAT.impMolten.color.setRGB(1, 0.36 + 0.07 * Math.sin(t * 1.7) + 0.03 * Math.sin(t * 5.3), 0.08);
+  MAT.impGyreGlow.color.setHSL(0.53, 0.9, 0.72 + 0.06 * Math.sin(t * 0.6));
+}
 function houseMats() {
   const R = (() => {
     let s = 60913;
@@ -6747,6 +6799,7 @@ function buildScene() {
   const LOFI = world.look === 'lofi'; // Koolaid School Haunt: the 'pnw' place under a lo-fi dusk (owner, 2026-11-29)
   const MACH_ = world.theme === 'machine'; // Mainframe: inside a closed chassis, lit by its lid panels and its own lights (2026-12-13)
   const HOUSE = world.theme === 'house'; // House of Giants: a sunny afternoon outside, the light comes in through the windows
+  const FAC = world.theme === 'facility'; // the Impossible Playground: indoors mostly, the sun through the atrium's oculus (2026-12-14)
   const LAB = world.theme === 'lab'; // the Training Room: flat, even, shadowless light from the high windows; nothing else   // Slackvegan City: golden hour down the avenue
   if (VAPOR) vaporBackdrop();
   else if (VICE_) viceBackdrop();
@@ -6755,7 +6808,12 @@ function buildScene() {
     // sky
     const [sc, sg] = cnv(16, 512);
     const gr = sg.createLinearGradient(0, 0, 0, 512);
-    if (MACH_) {
+    if (FAC) {
+      gr.addColorStop(0, '#5a6e86');
+      gr.addColorStop(0.45, '#9aa6b0');
+      gr.addColorStop(0.6, '#c8bca6');
+      gr.addColorStop(1, '#5c5852');
+    } else if (MACH_) {
       gr.addColorStop(0, '#140c28');
       gr.addColorStop(1, '#22183a');
     } else if (LAB) {
@@ -6805,10 +6863,17 @@ function buildScene() {
       new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })
     );
     sky.renderOrder = -4000;
+    if (FAC)
+      // the Impossible Playground runs 190 m from the middle: the sky goes with the camera, so its far side is never cut off
+      sky.onBeforeRender = (r, s, c) => {
+        sky.position.copy(c.position);
+        sky.updateMatrixWorld();
+      };
     playRoot.add(sky); // drawn first: the backdrops' mountains paint over it
     // lights
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
     else if (MACH_) playRoot.add(new THREE.HemisphereLight(0x9aa8e0, 0x4a2a5a, 2.7));
+    else if (FAC) playRoot.add(new THREE.HemisphereLight(0xd6dde4, 0x6a625a, 2.3));
     else if (HOUSE)
       playRoot.add(new THREE.HemisphereLight(0xb8a2c8, 0x7a5640, 1.25)); // softer and warmer: the lamps and the sun do the rest
     else
@@ -6824,7 +6889,11 @@ function buildScene() {
       LOFI ? 0xc4d6ff : NYC_ ? 0xffb066 : PNW ? 0xffe2bc : 0xffcf98,
       (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
-    if (MACH_) {
+    if (FAC) {
+      sun.color.setHex(0xfff0d8);
+      sun.intensity = 3.0;
+      sun.position.set(-54, 270, 78); // high: a shaft of sun down through the oculus and the Well
+    } else if (MACH_) {
       sun.color.setHex(0xc4d4f0);
       sun.intensity = 2.0;
       sun.position.set(-14, 60, 22); // the lid's light panels, nearly overhead
@@ -6875,7 +6944,7 @@ function buildScene() {
       ),
       gnd = new THREE.Mesh(
         world.groundCuts ? groundWithCuts(GS, world.groundCuts) : new THREE.PlaneGeometry(GS, GS),
-        LAB ? MAT.labFloor : MACH_ ? MAT.mfFloor : HOUSE ? MAT.hGrass : PNW ? MAT.grass : MAT.asphalt
+        FAC ? MAT.impYardFloor : LAB ? MAT.labFloor : MACH_ ? MAT.mfFloor : HOUSE ? MAT.hGrass : PNW ? MAT.grass : MAT.asphalt
       );
     gnd.rotation.x = -Math.PI / 2;
     gnd.receiveShadow = true;
@@ -6911,6 +6980,7 @@ function buildScene() {
   if (IND) scene.fog = new THREE.Fog(0x24252b, 30, 140);
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
   if (MACH_) scene.fog = new THREE.Fog(0x22183a, 60, 300); // a deeper haze softens the far neon
+  if (FAC) scene.fog = new THREE.Fog(0x6e7278, 70, 330);
   if (HOUSE) {
     scene.fog = new THREE.Fog(0xb88a7a, 140, 420);
     houseShafts();
