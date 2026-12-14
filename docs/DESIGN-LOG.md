@@ -2895,3 +2895,15 @@ dimmer data bits and light shafts, more haze. The lap is 15 floating Relay Gates
 them drawn only, three low Data Cables across it for loops. Placed by clearance checks (not by eye); not flown by hand. Open: a ring
 of the processor's holo rings sits at plaza height and fills the view when flown through (drawn only); fan push, K.W.A.D. spots,
 secrets, sound.
+
+## 2026-12-14: TC Warehouse at its real size (bob: "Real size (about 2/3)")
+bob agreed to try VGGT-Ω (Meta's feed-forward 3D reconstruction, research licence) offline on his PC: nothing from it ships. The HD
+flight (901 frames at 2 fps) was solved with COLMAP for the camera path and VGGT-Ω for depth, fused into one point cloud. Lined up with
+the game by the 2:21 run along the south wall, it matches draft 4's layout once scaled, so draft 4 (same flight, earlier solve) had the
+plan right and the size wrong. Scale from an 80 in steel door (bob: "a standard door in usa/canada"): that wall reaches the roof deck at
+~2.5 door heights, so the roof is ~5.1 m, not 7.6; the office drop ceiling then reads ~2.75 m and TC More's photos ~5.4 m agree. The
+shop is about two thirds the size the game has it. bob chose to build a copy at real size beside the live map. **TC Warehouse (real
+size)** (`tcreal`, owner-only): built by `tcRealSize` from the same code: walls, rooms, long runs and the floor plan x 0.66 in plan,
+the height above 4.4 m pressed under a 5.1 m roof, people doors built wider first so they come out 0.9 m, props under 3 m across keep
+their size and move to their place (a few nudged off each other). Open: rack bays shrank with their racks (1.4 m, real ones are ~2.4 m);
+the footage only covers the south two thirds of the hall, so the north end is the game's guess scaled; whether it replaces the live map.

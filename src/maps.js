@@ -11429,11 +11429,15 @@
   // After a real millwork / exhibit shop (the owner's walk-through flights; reference only, not in the repo), built to the traced plan
   // docs/warehouse-plan.json (draft 3) and docs/tc-warehouse-plan.png. x east, z south. No real company names, logos or people.
   const ICE_F = 0.06; // the rink's friction (concrete: the quad's own 0.45)
-  function buildTCWarehouse() {
+  function buildTCWarehouse(real) {
     // Rebuilt 2026-12-08 from the owner's HD walk-through flight (docs/warehouse-plan.json draft 3, docs/tc-warehouse-plan.png):
     // offices on the west end, the warehouse hall (64 x 44 m) in the middle, the saw room behind a taped drywall wall at the east
     // end, the print, dark, paint and first aid rooms off the south wall. x east, z south. No real names, logos or people.
     const TC_GOALS = []; // the hockey nets' insides, for the goal horn
+    // real: built for TC Warehouse (real size), which `tcRealSize` shrinks afterwards: people doors are built 1 / TC_REAL_K wide so
+    // they come out 0.9 m again
+    const DK = real ? TC_REAL_K : 1,
+      doorW = w => (w <= 1.2 ? w / DK : w);
     const K = kit(),
       { O, box, pipe, neon } = K,
       { bar, slabOU } = parts(K);
@@ -11476,7 +11480,8 @@
         );
       };
       let u = a;
-      for (const [c, w, hh, gname, sill = 0] of holes.slice().sort((p, q) => p[0] - q[0])) {
+      for (const [c, w0, hh, gname, sill = 0] of holes.slice().sort((p, q) => p[0] - q[0])) {
+        const w = doorW(w0);
         seg(u, c - w / 2, 0, h);
         seg(c - w / 2, c + w / 2, hh, h, trim); // the lintel: never an over/under of its own
         if (sill) seg(c - w / 2, c + w / 2, 0, sill, trim);
@@ -11496,7 +11501,8 @@
       return o;
     };
     // a door frame drawn round an opening in a wall (a little proud of both faces)
-    const frame = (o, axis, at, c, w, h, mat, d = T / 2 + 0.03) => {
+    const frame = (o, axis, at, c, w0, h, mat, d = T / 2 + 0.03) => {
+      const w = doorW(w0);
       const ax = axis === 'x',
         P = (u, y) => (ax ? v3(u, y, at) : v3(at, y, u)),
         Hh = (hu, hy) => (ax ? v3(hu, hy, d) : v3(d, hy, hu));
@@ -11630,10 +11636,11 @@
       );
       let u = -15;
       for (const c of doors) {
-        box(g, v3((u + c - 0.45) / 2, 1.0 + 1.03 / 2, ZC1), v3((c - 0.45 - u) / 2, 1.03 / 2, 0.03), 'tcGlassF', 0, 0, 0, trim);
+        const dh = doorW(0.9) / 2;
+        box(g, v3((u + c - dh) / 2, 1.0 + 1.03 / 2, ZC1), v3((c - dh - u) / 2, 1.03 / 2, 0.03), 'tcGlassF', 0, 0, 0, trim);
         frame(g, 'x', ZC1, c, 0.9, 2.03, 'tcWalnut', 0.07);
-        O('Office Door', 'gap', { gap: { c: v3(c, 1.0, ZC1), n: v3(0, 0, 1), hu: 0.38, hv: 0.94, u: v3(1, 0, 0) } });
-        u = c + 0.45;
+        O('Office Door', 'gap', { gap: { c: v3(c, 1.0, ZC1), n: v3(0, 0, 1), hu: dh - 0.07, hv: 0.94, u: v3(1, 0, 0) } });
+        u = c + dh;
       }
       box(g, v3((u + 15) / 2, 1.0 + 1.03 / 2, ZC1), v3((15 - u) / 2, 1.03 / 2, 0.03), 'tcGlassF', 0, 0, 0, trim);
       box(g, v3(0, (2.03 + OH) / 2, ZC1), v3(15, (OH - 2.03) / 2, 0.03), 'tcOffice', 0, 0, 0, trim);
@@ -13369,6 +13376,234 @@
       spawn: { pos: v3(-8, 0.03, -1.5), yaw: Math.PI / 2 },
       bounds: { x: [-31, 32], z: [-48, 23] }
     });
+  }
+  // =============================================================== TC Warehouse (real size) (bob, 2026-12-14: "Real size (about 2/3)")
+  // The same shop built at its real size. The HD flight was rebuilt with COLMAP + VGGT-Ω depth (offline, on bob's PC) and measured on
+  // an 80 in steel door: the hall's roof is ~5.1 m, not 7.6, and the shop is about two thirds the size draft 4 made it (draft 4 came
+  // from the same flight at the wrong scale). So the walls, rooms, long runs and the floor plan shrink by TC_REAL_K in plan, the hall's
+  // height above TC_REAL_KNEE is pressed into the 0.7 m under the 5.1 m roof, and things a pilot knows the size of (props under 3 m
+  // across, people doors) keep their size and only move to their place in the smaller plan.
+  const TC_REAL_K = 0.66,
+    TC_REAL_KNEE = 4.4,
+    TC_REAL_ROOF = 5.1,
+    TC_REAL_PROP =
+      /^(Wooden Doorway|Dust Pipe Arch|Forklift|Table Saw|Edge Bander|CNC Machine|bob's Standee|Lobby Cube Stack|Canada Goose|Plywood Moose|Shop Beaver|Hanging Canoe|Christmas Tree|Hockey Net|Ice Resurfacer|Snowman|Inukshuk|Pallet Jack|Table Hockey|Lunch Table|Boardroom Table|Scoreboard)$/,
+    // props that landed on another one in the smaller plan, moved a little further (x, z)
+    TC_REAL_NUDGE = {
+      'Shop Beaver': [0, -0.9],
+      'Display Tower': [0.25, 0],
+      'CNC Machine': [0, -0.45],
+      'Dust Pipe Arch': [0.25, 0],
+      'Canoe Paddles': [0, 0, -0.65]
+    },
+    TC_REAL_STRUCT = /Wall|Roof|Joist|Girder|Beam|Column|Ceiling|Stripe|Partition|Floor|Lintel|Frame|Door|Front|Slant|Dip|Rack|Run/;
+  function tcRealSize(w) {
+    const k = TC_REAL_K,
+      kn = TC_REAL_KNEE,
+      g = y => (y <= kn ? y : kn + ((y - kn) * (TC_REAL_ROOF - kn)) / (7.6 - kn)),
+      P = p => v3(p.x * k, g(p.y), p.z * k);
+    // a round thing keeps its radius: its underside goes through g, so what rested on a shelf still rests on it
+    const Pr = (p, r) => v3(p.x * k, p.y - r > kn ? g(p.y - r) + r : g(p.y), p.z * k);
+    const bb = o => {
+      const b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 },
+        add = (mn, mx) => {
+          b.x0 = Math.min(b.x0, mn.x);
+          b.y0 = Math.min(b.y0, mn.y);
+          b.z0 = Math.min(b.z0, mn.z);
+          b.x1 = Math.max(b.x1, mx.x);
+          b.y1 = Math.max(b.y1, mx.y);
+          b.z1 = Math.max(b.z1, mx.z);
+        };
+      for (const p of o.prims) if (p.aabb) add(p.aabb.min, p.aabb.max);
+      if (b.x0 > b.x1)
+        for (const v of o.vis) {
+          const c = v.c || v.a;
+          if (c) add(c, v.b || c);
+        }
+      if (b.x0 > b.x1) {
+        const c = (o.gap && o.gap.c) || (o.obstacle && o.obstacle.a) || (o.round && o.round.c) || o.light;
+        if (!c) return null;
+        add(c, (o.obstacle && o.obstacle.b) || c);
+      }
+      return b;
+    };
+    // how each object goes: 'scale' (the plan shrinks with it) or a move by d (it keeps its size)
+    const how = new Map();
+    // a prop made of several objects of one name (the CNC machine and its gantry) moves as one
+    const byName = new Map();
+    for (const o of w.objs) {
+      if (o.name !== 'CNC Machine') continue;
+      const b = bb(o);
+      if (!b) continue;
+      const u = byName.get(o.name);
+      byName.set(
+        o.name,
+        u
+          ? {
+              x0: Math.min(u.x0, b.x0),
+              x1: Math.max(u.x1, b.x1),
+              y0: Math.min(u.y0, b.y0),
+              y1: Math.max(u.y1, b.y1),
+              z0: Math.min(u.z0, b.z0),
+              z1: Math.max(u.z1, b.z1)
+            }
+          : b
+      );
+    }
+    let last = null;
+    for (const o of w.objs) {
+      const b = bb(o);
+      if (!b) {
+        how.set(o, { scale: true });
+        continue;
+      }
+      const big = Math.max(b.x1 - b.x0, b.z1 - b.z0) >= 3,
+        lone = !o.prims.length && !o.vis.length;
+      let h;
+      if (lone && last && !last.h.scale) {
+        // a gap or line on its own right after a prop is that prop's: it goes with it if it is in or by it
+        const L = last.b,
+          c = { x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2 };
+        if (c.x > L.x0 - 0.6 && c.x < L.x1 + 0.6 && c.z > L.z0 - 0.6 && c.z < L.z1 + 0.6) h = last.h;
+      }
+      if (!h) {
+        const prop = !lone && TC_REAL_PROP.test(o.name);
+        if (!prop && (lone || big || o.kind === 'wall' || o.kind === 'building' || TC_REAL_STRUCT.test(o.name))) h = { scale: true };
+        else {
+          const B = (prop && byName.get(o.name)) || b,
+            cx = (B.x0 + B.x1) / 2,
+            cy = (B.y0 + B.y1) / 2,
+            cz = (B.z0 + B.z1) / 2;
+          const [nx, nz, ny = 0] = TC_REAL_NUDGE[o.name] || [0, 0];
+          h = { d: v3(cx * (k - 1) + nx, (B.y0 > 3 ? g(cy) - cy : 0) + ny, cz * (k - 1) + nz), b };
+        }
+      }
+      how.set(o, h);
+      if (!lone) last = { h, b };
+    }
+    for (const o of w.objs) {
+      const h = how.get(o);
+      if (!h.scale) {
+        moveObject(o, v3(0, 0, 0), h.d, 0, 1);
+        continue;
+      }
+      o.prims = o.prims.map(p => {
+        let n;
+        if (p.type === 'box') {
+          const [rx, ry, rz] = p.euler,
+            tilt = Math.abs(rx) > 0.01 || Math.abs(rz) > 0.01,
+            y0 = g(p.c.y - p.h.y),
+            y1 = g(p.c.y + p.h.y),
+            c = v3(p.c.x * k, tilt ? g(p.c.y) : (y0 + y1) / 2, p.c.z * k);
+          n = makeBox(c, tilt ? p.h : v3(p.h.x * k, (y1 - y0) / 2, p.h.z * k), ry, rx, rz);
+        } else if (p.type === 'capsule') n = makeCapsule(Pr(p.a, p.r), Pr(p.b, p.r), p.r);
+        else if (p.type === 'sphere') n = makeSphere(Pr(p.c, p.r), p.r);
+        else n = p;
+        if (p.leaf) n.leaf = true;
+        return n;
+      });
+      o.vis = o.vis.map(v => {
+        const n = { ...v };
+        if (v.shape === 'box' && v.h) {
+          const [rx, , rz] = v.euler || [0, 0, 0],
+            tilt = Math.abs(rx) > 0.01 || Math.abs(rz) > 0.01,
+            y0 = g(v.c.y - v.h.y),
+            y1 = g(v.c.y + v.h.y);
+          n.c = v3(v.c.x * k, tilt ? g(v.c.y) : (y0 + y1) / 2, v.c.z * k);
+          if (!tilt) n.h = v3(v.h.x * k, (y1 - y0) / 2, v.h.z * k);
+          return n;
+        }
+        const rr = v.shape === 'pipe' || v.shape === 'sphere' ? v.r : 0;
+        if (v.c) n.c = Pr(v.c, rr);
+        if (v.a) n.a = Pr(v.a, rr);
+        if (v.b) n.b = Pr(v.b, rr);
+        if (v.shape === 'tube' && v.l != null) n.l = v.axis === 'y' ? g(v.c.y + v.l / 2) - g(v.c.y - v.l / 2) : v.l * k;
+        if (v.shape === 'sign' && Math.abs(Math.abs(v.rx || 0) - Math.PI / 2) < 0.01) {
+          n.w = v.w * k;
+          n.h = v.h * k;
+        } else if (v.shape === 'sign' && (!/Door/.test(o.name) || /Dock/.test(o.name))) n.w = v.w * k; // pictures on a wall that got shorter
+        if (v.shape === 'arcwall') {
+          n.r0 = v.r0 * k;
+          n.r1 = v.r1 * k;
+          n.y0 = g(v.y0);
+          n.y1 = g(v.y1);
+        }
+        return n;
+      });
+      if (o.obstacle)
+        o.obstacle = {
+          ...o.obstacle,
+          a: P(o.obstacle.a),
+          b: P(o.obstacle.b),
+          under: g(o.obstacle.under),
+          over: g(o.obstacle.over),
+          ...(o.obstacle.floor != null ? { floor: g(o.obstacle.floor) } : {})
+        };
+      if (o.round) {
+        const r = { ...o.round, c: P(o.round.c), r: o.round.r * k, under: g(o.round.under), over: g(o.round.over) };
+        delete r.box;
+        o.round = r;
+      }
+      if (o.gap) {
+        const G = o.gap,
+          flat = Math.abs(G.n.y) > 0.7,
+          uUp = G.u && Math.abs(G.u.y) > 0.7;
+        // 3 cm more room at the edges: a shrunk frame came to within the 5 cm the gap check wants
+        if (flat) o.gap = { ...G, c: P(G.c), hu: G.hu * k - 0.03, hv: G.hv * k - 0.03 };
+        else {
+          // the frame above or below a gap goes through g: keep the gap the same 7 cm off it
+          const hy = uUp ? G.hu : G.hv,
+            y0 = Math.min(G.c.y, g(G.c.y - hy - 0.07) + 0.07),
+            y1 = Math.max(y0 + 0.1, g(G.c.y + hy + 0.07) - 0.07),
+            c = v3(G.c.x * k, (y0 + y1) / 2, G.c.z * k);
+          o.gap = uUp ? { ...G, c, hu: (y1 - y0) / 2, hv: G.hv * k - 0.03 } : { ...G, c, hu: G.hu * k - 0.03, hv: (y1 - y0) / 2 };
+        }
+      }
+      if (o.light) o.light = P(o.light);
+      if (o.tall) o.tall = g(o.tall);
+      const nd = TC_REAL_NUDGE[o.name];
+      if (nd) moveObject(o, v3(0, 0, 0), v3(nd[0], nd[2] || 0, nd[1]), 0, 1);
+    }
+    // the nets' insides go with their nets; floor zones, ice and the rest with the plan
+    for (const G of w.goals || []) {
+      const cx = (G.x0 + G.x1) / 2,
+        cz = (G.z0 + G.z1) / 2;
+      let d = null;
+      for (const o of w.objs) {
+        const h = how.get(o);
+        if (h.d && h.b && cx > h.b.x0 && cx < h.b.x1 && cz > h.b.z0 && cz < h.b.z1) {
+          d = h.d;
+          break;
+        }
+      }
+      const dx = d ? d.x : cx * (k - 1),
+        dz = d ? d.z : cz * (k - 1);
+      G.x0 += dx;
+      G.x1 += dx;
+      G.z0 += dz;
+      G.z1 += dz;
+      G.mouth += dx; // the mouth is an x
+    }
+    for (const Z of w.zones) {
+      Z.c = v3(Z.c.x * k, Z.c.y, Z.c.z * k);
+      Z.h = v3(Z.h.x * k, Z.h.y, Z.h.z * k);
+    }
+    for (const I of w.iceZones || []) for (const key of ['x0', 'x1', 'z0', 'z1']) I[key] *= k;
+    w.spawn = { pos: v3(w.spawn.pos.x * k, w.spawn.pos.y, w.spawn.pos.z * k), yaw: w.spawn.yaw };
+    w.bounds = { x: w.bounds.x.map(x => x * k), z: w.bounds.z.map(z => z * k) };
+    w.prims = [];
+    for (const o of w.objs)
+      for (const p of o.prims) {
+        p.owner = o.id;
+        w.prims.push(p);
+      }
+    return w;
+  }
+  function buildTCReal() {
+    const w = tcRealSize(buildTCWarehouse(true));
+    w.id = 'tcreal';
+    w.title = 'TC Warehouse (real size)';
+    return w;
   }
   // =============================================================== House of Giants (bob, 2026-12-13: "the world didn't get bigger. You got
   // smaller"): an ordinary family home flown as if the whoop were a 1 cm bug. Every number below is the real house in metres (x east,
@@ -15335,6 +15570,16 @@
       title: 'TC Warehouse',
       blurb: 'A millwork shop decked out for Christmas: saws under dust ducts, a shinny rink, crate aisles, racks and offices to thread.',
       build: () => closeIn(S.surveyObstacles(edited('tcwarehouse', buildTCWarehouse())))
+    },
+    tcreal: {
+      // bob, 2026-12-14: a copy of TC Warehouse at its real size (from VGGT-Ω + COLMAP on the HD flight and an 80 in door); his only
+      // for now, beside the live one
+      id: 'tcreal',
+      hidden: true,
+      owner: true,
+      title: 'TC Warehouse (real size)',
+      blurb: 'TC Warehouse at its real size: the same shop, about two thirds as big, under a 5.1 m roof.',
+      build: () => closeIn(S.surveyObstacles(edited('tcreal', buildTCReal())))
     },
     warehouse: {
       id: 'warehouse',

@@ -2955,6 +2955,18 @@ the hall. `Dip Rack` (x 10..13, z 7.6..8.7) is now a 4.45 m pallet rack with red
 **One rack along the dip's back wall** (bob, 2026-12-11, marking his screenshot: "the blocks still jut out of the wall in the dip … the christmas lights don't extend all the way … in the real footage … the shelf along the dip is actually all one shelf, along that back wall"; this replaces the west slant above): the dip's west side is a straight full-height wall at `XS` (about x 7.25) and its back wall runs on west to it; the `Dip Rack` is one rack of five bays from that wall to the east slant (x XS + 0.12..14.6, z 7.6..8.7), the cubbies under its second bay; `Dip Gap` spans XS..14.5. The white blocks were the office ceiling's strips poking through the west slant (gone with it). The south-wall Christmas lights run on into the dip, along the rack's top and back to the hall wall at the saw room corner; the teal Rack Run west of the dip stops at x 7. The east slant, hallway and graphics door are unchanged.
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.
 
+## TC Warehouse (real size) (`tcreal`, `buildTCReal` / `tcRealSize` in maps.js; bob, 2026-12-14; owner-only: hidden + owner)
+A copy of TC Warehouse at the size the footage measures (docs/DESIGN-LOG.md 2026-12-14): the HD flight solved offline with COLMAP +
+VGGT-Ω depth on bob's PC (C:\opw\vggt; never shipped), scaled by an 80 in door: roof ~5.1 m, plan ~0.66 of the game's. `tcRealSize(w)`
+runs on `buildTCWarehouse(true)` (`real` only widens people doors and frames by 1 / `TC_REAL_K`, so they come out 0.9 m; the live map
+builds identically): objects that are walls, rooms, roofs, racks, long runs (3 m or more across) or match `TC_REAL_STRUCT` shrink by
+`TC_REAL_K` 0.66 in plan, heights through `g` (unchanged to `TC_REAL_KNEE` 4.4 m, 7.6 -> `TC_REAL_ROOF` 5.1 above); other props and
+`TC_REAL_PROP` keep their size and move with their centre (`moveObject`), hung ones dropped by `g`; a gap or line alone after a prop goes
+with it; round things keep their radius and rest where they rested (`Pr`); scaled gaps keep 3 cm / 7 cm off their frames;
+`TC_REAL_NUDGE` moves a few props off each other. Zones, ice, goals (nets), spawn and bounds follow. Checks: gapcheck 105/105, no
+overlap the live map lacks (/tmp script), the bot 3/3 on ten objects; test/maps.js. Shots `tools/map_thumbs.py --extra --only=tcr`.
+Not in K.W.A.D. or on a board. **Not flown by hand.**
+
 ## Mainframe: The Machine (`mainframe`, `buildMainframe` in maps.js, theme 'machine'; bob, 2026-12-13; owner-only: hidden + owner)
 An original map from bob's brief (docs/DESIGN-LOG.md 2026-12-13). **Laid out again the same day as cyberspace** (bob: "the design plan was
 taken too literally for the layout … let er rip … imagine it like... cyberspace"): no chassis, lid or motherboard floor plan any more; the

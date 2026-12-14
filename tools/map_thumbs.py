@@ -12,6 +12,7 @@ VIEWS = {
     'clappy':     ([-17, 13, 9], [40, 5, -5]),   # the plaza in front, the footbridge and East Campus behind (2026-11-28)
     'warehouse':  ([-27, 9, 17], [6, 3, -6]),
     'tcwarehouse': ([10, 4.5, -2], [-15, 2, -28]),
+    'tcreal': ([6.6, 3.2, -1.3], [-9.9, 1.4, -18.5]),
     'playground': ([14, 9, 16], [-6, 1.5, -2]),
     'moose':      ([-22, 3.2, 10], [-34, 1.4, 0]),
     'haunt':      ([28, 3.6, 11], [10, 1.2, -1]),
@@ -111,6 +112,15 @@ EXTRA = {
     'tc-showroom': ('tcwarehouse', [23, 1.6, 13], [31, 1.2, 17]),
     'tc-print': ('tcwarehouse', [16, 1.6, 1], [21, 1, 6]),
     'tc-top': ('tcwarehouse', [-8, 7.2, -16.4], [-8, 0, -16.5]),
+    # TC Warehouse (real size): the same views at 0.66 of the plan, eye height kept
+    'tcr-hall': ('tcreal', [6.6, 3.2, -1.3], [-9.9, 1.4, -18.5]),
+    'tcr-rink': ('tcreal', [-1.3, 2.4, -9.9], [4, 0.5, -19.8]),
+    'tcr-saw': ('tcreal', [11.2, 1.8, -5.3], [16.5, 1.2, -19.8]),
+    'tcr-doorway2': ('tcreal', [-17.5, 2.0, 3.0], [-14.5, 1.4, 7.9]),
+    'tcr-office': ('tcreal', [-11.9, 1.6, 9.9], [6.6, 1.2, 9.9]),
+    'tcr-dip': ('tcreal', [3, 2.2, -2], [7.5, 2.5, 6.3]),
+    'tcr-booth': ('tcreal', [-13.2, 1.6, -8.9], [-18.5, 1.2, -8.9]),
+    'tcr-top': ('tcreal', [-5.3, 5.0, -10.8], [-5.3, 0, -10.9]),
     'moose-c1':     ('moose', [45, 1.6, -21], [-20, 4, -21]),     # the owner's corner photos (2026-11-19): NE, along Arrow Dr
     'moose-c2':     ('moose', [43, 1.3, 23], [32, 1.5, 12]),    # SE, over the tires
     'moose-c3':     ('moose', [-45.5, 1.6, -23.5], [-34, 1.6, -10]),  # NW, the sign and the double birch
