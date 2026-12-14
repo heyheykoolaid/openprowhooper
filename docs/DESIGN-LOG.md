@@ -4,6 +4,13 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-14: The Impossible Playground rebuilt compact
+bob flew phase 4 and said "it's way too big for any meaningful freestyle". Measured: 340 m across, roofs to 72 m, 1.4 trick objects
+(over/unders and gaps) per 1000 m2 against Haunt 16, Clappy 18, TC Warehouse 36. He chose "rebuild compact, about a third" over half size,
+the atrium alone, or shelving it. Built: x -50..50, z -53..46, podium 4 m, atrium 26 m across and 24 m tall, rooms 10-12 m high, all seven
+parts in (the Machine, Overgrowth, Giants' House kitchen corner and Toy District as one room each), ~16 per 1000 m2. The lesson: a brief's
+"giant" means giant to a whoop; check footprint, ceiling height and trick density against maps that fly well before building.
+
 ## 2026-12-14: The Impossible Playground: proposal, then phase 4 (the atrium, the Foundry, the Underworks)
 
 bob's long brief: one interconnected freestyle world, seven districts (Foundry, Giants' House, Machine, Overgrowth, Toy District,

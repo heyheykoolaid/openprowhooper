@@ -2956,22 +2956,27 @@ the hall. `Dip Rack` (x 10..13, z 7.6..8.7) is now a 4.45 m pallet rack with red
 **bob's standee** (bob, 2026-12-08: his own AI picture, "with collision, but allow the drone to slide under the legs … near center ice"; `bob's Standee` in the rink block, `MAT.tcBobStandee` / `tcBobBack` from `assets/flags/bobstandee.webp`): a 2.3 m cardboard cut-out at (RCX + 1, RCZ - 1) facing the hall, the picture cut out by its own alpha, a cardboard back; hidden leaf boxes at the body, glove and stick, and each leg; a gap between the skates ("Through bob's Legs", 0.46 x 0.38 m). Shot `tc-standee` not in map_thumbs yet.
 
 ## The Impossible Playground (`impossible`, `buildImpossible` in maps.js, theme 'facility'; bob, 2026-12-14; owner-only: hidden + owner)
-One abandoned test facility, seven districts round a giant atrium (bob's brief; proposal https://claude.ai/artifact/XiDDxs39iSwcrtNxvVnuFi,
-docs/DESIGN-LOG.md 2026-12-14). **Phase 4 only so far**: x east, z south, bounds x ±165, z -174..155. A podium 14 m up (`F`; solid boxes
-laid by `tile()` round holes) with a courtyard pit round the atrium down to the ground; the four other districts are sealed blocks
-(kind 'building', SECTOR SEALED signs). **Grand Atrium**: a round drum r 38 to 72 m (`ring()`: arcwall drawn, chord boxes solid, holes by
-`opening()`), roof with an oculus (`Out the Oculus` gap, two Oculus Rib over/unders), the floor ring at 14 m round the Well (Well Lip
-over/unders), three galleries at 22 / 34 / 46 m (Lower / Middle / Upper Gallery: their lips are over/unders), the East-West Bridge (34 m)
-and North-South Bridge (22 m), **the Gyre** at 44 m (`The Gyre` round over/under r 12, a 9 m ring on edge, a 6 m ring turned 60 deg; gaps
-`Through the Gyre`, `Through the Inner Gyre`), the undercroft below the Well (Undercroft Column poles). **North Passage** (Portal Beam
-over/under) into **the Foundry** (x ±95, z -172..-62, roof 56: Crane Column poles, Crane Runways, the Crane Bridge, Hoist Rope pole, Ladle
-round over/under, the Crucible (building; tap hole and top gaps), three conveyors (`world.belts`, 2 m/s; `Under the Conveyor`), catwalks
-at 30 m, a pipe rack, a scaffold, the Chair Leg Casting over/under). **Underworks**: Slag Chute and Maintenance Shaft (gaps) down to the
-north tunnel back under the atrium, the slag room, the west tunnel and the pump hall (`Through the Seized Impeller`). 17 lamps. Look:
-`facilityMats` / `facilityTick` in worldview.js (molten pulse, Gyre glow), called from play.js; the sky sphere follows the camera on this
-theme only (the map reaches 190 m from the middle, past the far plane's reach otherwise). Checks: gapcheck 17/17, floatcheck 0 (it now
-reads `arcwall`), clipcheck 0, the bot 3/3 on 18 objects (test/maps.js `impossible`). Shots `tools/map_thumbs.py --extra --only=ip`.
-Not in K.W.A.D., not on a board. **Not flown by hand.**
+One abandoned test facility, districts round an atrium (bob's brief; proposal https://claude.ai/artifact/XiDDxs39iSwcrtNxvVnuFi,
+docs/DESIGN-LOG.md 2026-12-14). **Rebuilt compact the same day** (bob after flying the first build, 340 m across with 56-72 m roofs: "way
+too big for any meaningful freestyle"; it had 1.4 trick objects per 1000 m2 against Haunt's 16, Clappy's 18, TC Warehouse's 36): x -50..50,
+z -53..46, ~16 per 1000 m2. **Size a freestyle map by trick density and ceilings of 10-16 m, not by the brief's words.** x east, z south. A
+podium 4 m up (`F`; `tile()` round the Underworks' voids, `UH` 3.2 m tall). **Grand Atrium**: a drum r 13 (`ring()`, arcwall drawn, chord
+boxes solid; doorways cut by `cutX` / `cutZ` through `arc()`, which takes the short way round: the west one wraps past pi), roof 24 m with
+an oculus (`Out the Oculus`, two Oculus Rib over/unders), the floor round the Well (r 4, Well Lip over/unders), galleries at 12 and 17 m
+(their lips over/unders), the North-South (12 m) and East-West (17 m) bridges, **the Gyre** at 18.3 m (`The Gyre` round r 5.5, a 4 m ring on
+edge, a 2.8 m ring turned 60 deg; `Through the Gyre`, `Through the Inner Gyre`), the undercroft (Undercroft Column poles). Short corridors
+(`corridor()`, 7 m doorways) to five rooms built by `room()` (walls with doorways, a roof, a floor decal at F+0.02): **Foundry** north (44 x 36,
+roof 16: Crane Column poles, Crane Runways, Crane Bridge, Hoist Rope, Ladle round, the Crucible with tap hole and top gaps, three conveyors
+(`world.belts`), catwalks at 10 m, pipe rack, scaffold with hatch, Chair Leg Casting, Slag Chute and Maintenance Shaft down); **Machine**
+east (Drive / Idler Gear and Flywheel gaps (`wheel()`), pistons with `Between` / `Over the Pistons` gaps, Piston Crosshead and Line Shaft
+over/unders, `Up into the Machine` from the east tunnel); **Overgrowth** west (glass roof, Old Tree, Old Tree Limb / Fallen Log / Pergola
+Beam over/unders, Pergola Post and Hanging Vine poles, Root Arch, `Up through the Roots` from the west tunnel); **Giants' House** south-west
+(one kitchen corner at 7.2x: Kitchen Table and Chair over/unders, chair-back gaps, Into the Cupboard, the Toe-Kick Tunnel, a fridge);
+**Toy District** south-east (Through the Loop, Block Arches, the Toy Garage's decks and gaps, Garage Post poles, a soft Bouncy Ball).
+**Underworks**: north tunnel to the slag chamber, west tunnel to the pump hall (`Through the Seized Impeller`), east and west tunnels up into
+the Machine and Overgrowth. 17 lamps. Look: `facilityMats` / `facilityTick` in worldview.js, the sky sphere follows the camera on this
+theme. Checks: gapcheck 62/62, floatcheck 0, clipcheck 0, the bot's Powerloop / Matty Flip / Split S 9/9 on all 18 hand-made over/unders,
+test/maps.js. Shots `tools/map_thumbs.py --extra --only=ip`. Not in K.W.A.D., not on a board. **Not flown by hand.**
 
 ## TC Warehouse (real size) (`tcreal`, `buildTCReal` / `tcRealSize` in maps.js; bob, 2026-12-14; owner-only: hidden + owner)
 A copy of TC Warehouse at the size the footage measures (docs/DESIGN-LOG.md 2026-12-14): the HD flight solved offline with COLMAP +
