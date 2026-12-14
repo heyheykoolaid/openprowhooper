@@ -12,7 +12,7 @@ const checks = [
   ['gap points (by size, repeats halved, own line), low gaps under furniture, proper names per map', () => { const o = run('gaps.js'); return /12\/12 gap checks/.test(o) ? null : o; }],
   ['knife edge only through narrow gaps', () => { const o = run('knife.js'); return /(\d+)\/\1 knife edge checks/.test(o) ? null : o; }],
   ['fast combos', () => { const o = run('combo.js'); return /15\/15 combos correct/.test(o) ? null : o; }],
-  ['powerloop vs maverick', () => { const o = run('loops.js'); return /\n5\/5/.test(o) ? null : o; }],
+  ['powerloop vs maverick', () => { const o = run('loops.js'); return /\n6\/6/.test(o) ? null : o; }],
   ['phase-2 tricks + live counters', () => { const o = run('phase2.js'); const m = o.match(/(\d+)\/(\d+) phase-2/); return m && m[1] === m[2] ? null : o; }],
   ['tricktionary demo loops', () => { const o = run('demos.js'); const m = o.match(/(\d+)\/(\d+) demo loops/); return m && m[1] === m[2] ? null : o; }],
   ['demo GIF motion replay', () => { const o = run('demo-replay.js'); const m = o.match(/(\d+)\/(\d+) demo replays/); return m && m[1] === m[2] ? null : o; }],

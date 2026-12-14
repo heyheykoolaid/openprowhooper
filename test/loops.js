@@ -28,4 +28,12 @@ run('powerloop, floats 0.6 s over the top (60°/s)', loop({floatRate:60, floatSp
 run('powerloop, floats 1.0 s over the top (40°/s)', loop({floatRate:40, floatSpan:[160,200]}), 5, ['Powerloop']);
 run('powerloop, keeps pitching 40° past the exit', loop({floatRate:80, floatSpan:[150,190], extra:40}), 5, ['Powerloop']);
 run('maverick loop (stays upright, facing forward)', loop({mav:true}), 4, ['Maverick Loop']);
+// a big loop that comes down on the near side and flies on forward under the bar a while later (toasty.fpv's rack loops, 2026-12-14):
+// under (60 deg in), back over the top (120 deg), the loop closes in front of the bar, the pass back under ~1.7 s after it
+function lateLoop({R=1.4, v=5, cz=-5, slow=0.6}){ const L=4, t0=L/v; let th=0, s=0;
+  return t=>{ const dt=0.001;
+    if(t<t0) return {pos:v3(0,2.2-R,cz+L*(1-t/t0)), q:{w:1,x:0,y:0,z:0}};
+    if(th<2*Math.PI){ th=Math.min(2*Math.PI, th+v/R*dt); return {pos:v3(0,2.2-R*Math.cos(th),cz-R*Math.sin(th)), q:qaxis(X,th)}; }
+    s+=slow*dt; return {pos:v3(0,2.2-R,cz-s), q:{w:1,x:0,y:0,z:0}}; }; }
+run('powerloop, the pass back under comes late', lateLoop({slow:0.6}), 7, ['Powerloop']);
 console.log(`\n${pass}/${total}`);

@@ -2875,3 +2875,14 @@ bob: the new page "might be slightly overwhelming". Mocked up a calmer one (one 
 tabs and More, one line for you, a row that opens in place, the event / K.W.A.D. / Tricks of the Week / scoring rules as links under it), then the
 profile the same way (three stats, map cards with "you N behind", five signature tricks, three recent runs, trophies). bob: "push it live". Dropped
 from the page: the podium, the side column, chips and dates on rows, the bar against #1, the big score chart on profiles.
+
+## 2026-12-14: Powerloops read as Flips (bob: "powerloop as a flip miss, engage!")
+Two causes, both in `src/sim.js`. (1) Big loops whose pass back under comes late (toasty.fpv's rack loops: under, over the top, the loop
+closes in front of the beam, the pass back under 2-3.5 s later): a Flip reading now waits up to `PL_WAIT` 3.2 s for it when the loop
+(300+ deg of P+) went under then over one object (`loopBackComing`). (2) An open-air loop beyond an object (omnipotions' Race Gate:
+over the gate, back down through it, then a loop past it) was refused as an open loop because the earlier over pass looked like the
+loop going round the gate: an over pass made before the loop went in under the same object is now the way in, and the "wait for the
+way back under" skips a pass under that came straight after an over of the same object. Re-flown on every labelled flight (baseline
+cand_sv5): low 156 -> 156 found, mid 366 -> 371, high 376 -> 378; rejected calls still made 23 / 109 / 97 -> 23 / 106 / 95; nothing
+lost. Over those whole flights about 44 new and 9 gone Powerloop calls, 26 new and 51 gone Flip calls. test/loops.js has a late-return
+loop. Not fixed: a loop that hit something on the way round (still a broken loop), danonfpv's loop that came out over the bars.

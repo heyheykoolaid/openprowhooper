@@ -6415,6 +6415,9 @@
     HOLD = 0.08,
     HOLD_OBST = 1.3,
     HOLD_MAX = 1.6;
+  // a Powerloop whose pass back under comes late (big loops, then flying on forward): how long a Flip reading waits for it
+  const PL_WAIT = 3.2,
+    PL_LOOP = 300;
   // "air" between the segments of a trick (pilot feedback): whoop tricks are built from basic segments, and real pilots
   // leave some space between them (to set up for an object, or just float). Up to AIR_OPEN s between two rotations still
   // makes one trick; a pending smaller trick waits that long (while the quad holds steady) for the next segment.
@@ -7379,8 +7382,21 @@
         // sweeping open-air Mattys beside the shops brushed an awning, a window and the façade trim and were never called)
         var objMatty = near.some(o => o.kind === 'O' && near.some(u => u.kind === 'U' && u.obj === o.obj && u.t > o.t));
         var overOpen = near.some(o => o.kind === 'O' && !near.some(u => u.kind === 'U' && u.obj === o.obj && u.t > o.t));
-        if (near.some(c => c.kind === 'U' && near.some(o => o.kind === 'O' && o.obj === c.obj))) return null;
-        if (near.some(c => c.kind === 'U' && c.t > t0 - 0.25 && c.t < t0 + 0.6) && this.time - t1 < 0.45) return null;
+        // round it = under, then over the same thing; an over made before the loop went in under it (over a race gate, back
+        // down through it, then a loop beyond it: omnipotions, 2026-12-14) is the way in, not the loop going round
+        if (near.some(c => c.kind === 'U' && near.some(o => o.kind === 'O' && o.obj === c.obj && (o.t > c.t || o.t > t0 + 0.2))))
+          return null;
+        if (
+          near.some(
+            c =>
+              c.kind === 'U' &&
+              c.t > t0 - 0.25 &&
+              c.t < t0 + 0.6 &&
+              !this.crossLog.some(o => o.kind === 'O' && o.obj === c.obj && o.t < c.t && o.t > c.t - 1.5) // came down over it and back through: the loop is beyond it
+          ) &&
+          this.time - t1 < 0.45
+        )
+          return null;
       } // went in under something: give the way back under a moment to show up
       const ps = this.pathSweep(t0 - 0.25, t1 + 0.25);
       if (ps.speed < 1.6 || ps.rise < 0.8) return null;
@@ -8253,6 +8269,7 @@
           )
             continue;
           if (this.loopInProgress(p, t)) continue;
+          if (t - p.tDone < PL_WAIT && this.loopBackComing(p)) continue; // a Powerloop's way back under comes after the loop has closed (big loops)
           if (t - p.tDone < 2.2 && this.powerRollComing(p)) continue; // the loop of a Power Roll still coming round to the pass back under
           if (t - p.tDone < TWIST_UNDER + 0.3 && this.twisterComing(p, t)) continue; // a Matty Twister's turn over the top: wait for the pass under
           if (t - p.tDone < SV_HOLD && this.splitViewComing(p)) continue; // the picture rolled upside down: a Split S may be under way
@@ -8886,6 +8903,29 @@
         if (O.kind !== 'O' || !(topUp(O) < UP_INV) || O.latDot > TWIST_SIDE) continue; // over it upside down, not sideways (a jump rope's top)
         if (C.some(c => c.kind === 'U' && c.obj === O.obj && c.t > O.t && t - c.t > 0.8)) continue; // the pass under came and the Twister was not read: go on
         if ((p.toks || []).some(k => k.t0 <= O.t + TWIST_AFTER + 0.6 && k.t1 >= O.t - TWIST_BEFORE)) return true;
+      }
+      return false;
+    }
+    loopBackComing(p) {
+      // a loop read as a Flip: under then over one object during a pitch-up loop; the pass back under (the Powerloop's end)
+      // comes once the quad has flown on forward, which a big loop takes longer than the usual wait for (2026-12-13)
+      if (p.name !== 'Flip' || !p.toks.length) return false;
+      const k = p.toks.find(x => x.ax === 'P' && x.dir > 0 && x.raw >= PL_LOOP);
+      if (!k) return false;
+      const byO = {};
+      for (const x of this.crossWindow(p.t0)) if (x.kind === 'U' || x.kind === 'O') (byO[x.obj] = byO[x.obj] || []).push(x);
+      for (const id in byO) {
+        const L = byO[id];
+        if (
+          !L.map(x => x.kind)
+            .join('')
+            .endsWith('UO')
+        )
+          continue;
+        const u = L[L.length - 2],
+          o = L[L.length - 1];
+        if (u.t > k.t0 + 0.3 || u.t < k.t0 - 1.0 || o.t < k.t0 || o.t > k.t1 + 0.5) continue;
+        return true;
       }
       return false;
     }
