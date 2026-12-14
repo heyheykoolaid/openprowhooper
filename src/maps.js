@@ -15577,6 +15577,7 @@
       id: 'tcreal',
       hidden: true,
       owner: true,
+      pilots: ['tcmore'], // bob, 2026-12-14: "give tcmore access"
       title: 'TC Warehouse (real size)',
       blurb: 'TC Warehouse at its real size: the same shop, about two thirds as big, under a 5.1 m roof.',
       build: () => closeIn(S.surveyObstacles(edited('tcreal', buildTCReal())))

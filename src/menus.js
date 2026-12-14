@@ -3,6 +3,8 @@
 const RACEGOW_ON = true; // RaceGOW racing (src/racegow.js + src/raceedit.js), redesigned 2026-11-18
 // pilots besides the owner who see RaceGOW, by pilot name (owner, 2026-12-03: MoPenguinz), like TRICK_TRAINERS
 const RACEGOW_PILOTS = ['mopenguinz'];
+// an owner-only map also shows for the pilots named in its `pilots` (bob, 2026-12-14: tcmore on TC Warehouse (real size))
+const mapOk = m => ghMenus() || (m.pilots || []).includes((pilotName() || '').replace(/[\s._-]/g, '').toLowerCase());
 const raceOk = () => ghMenus() || RACEGOW_PILOTS.includes((pilotName() || '').trim().toLowerCase());
 // physics feel sliders (Garage → Advanced): [tune key, name, what it does]
 const FEEL = [
@@ -47,7 +49,7 @@ function openMaps() {
   // the official maps; each lists its community maps: the pilot's own (named copies, Map Editor) and the ones other pilots
   // shared (relay GET /maps?base=, by pilot name; other people's text: always esc)
   const thumbs = window.PW_MAPTHUMBS || {},
-    maps = Object.values(S.MAPS).filter(m => !m.hidden || m.id === MAP_ID || (m.owner && ghMenus())),
+    maps = Object.values(S.MAPS).filter(m => !m.hidden || m.id === MAP_ID || (m.owner && mapOk(m))),
     onOfficial = !MY_MAP && !COMM_MAP;
   mapCar.n = maps.length;
   mapCar.i = Math.max(
