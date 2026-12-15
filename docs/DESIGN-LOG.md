@@ -4,6 +4,47 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-15: Orbits taught in four stages, laps count live
+bob: "orbits should train you to go one direction, than the other, then two laps in both directions, but a lap should count. currently it
+doesn't count until the *combo* ends." The lesson's LANDED came from the game's Orbits call, which only comes when the orbit ends (~3-4 s
+after the lap on the bot's flights). Now the drill reads the detector's live lap count, so a stage lands the instant its laps are done.
+Stages: 1 lap either way, 1 lap the other way, 2 laps the first way, 2 laps the other way (4 stars to pass). Decided here: misses keep the
+stages in Train too (not only Flight School). Not changed: scoring of laps in ordinary flying (live laps already show in the combo; they
+bank when the spin ends). Open: should a lap bank its points the moment it is done in ordinary play too?
+
+## 2026-12-15: Training mode redesign (Flight School, Train a Trick, the instructor panel)
+bob sent a full UI/UX brief for training: a friendlier Flight School landing screen, an instructor panel that says what to do now,
+clearer feedback after each try, visible assist states, a better lesson-passed card, an optional control check, and the same polish
+for Train a Trick. Presentation only: no physics, input mapping, detection, scoring, progression rule, data or access change.
+Mockups were shown first (training-redesign/ in the project files). Decided while building:
+- **Landings carry over between visits** (`fsProg().land`, at most 2 kept, cleared on a pass): the brief asks for "landings" per
+  card, and a pilot who lands twice and leaves should see that when they return. The pass still needs 3 landings in all (unchanged).
+- **The verdict card** waits longer before the restart (1.8 / 2 / 2.3 s for landed / close / miss, was 1.3 / 1.1) with a bar
+  running down and R to go now; auto-restart can be turned off (`store 'coachAuto'`). Misses say only what the step judge measured.
+- **Assist is a three-way switch** (Fly it / Ghost / Slow-mo) on the same help levels the drill already had; a pill at the top
+  names the active one. The panel folds to a pill (I key or –), kept in `store 'coachMini'`.
+- **The control check** opens once before the first lesson (`store 'fsCtlSeen'`; Skip starts the lesson), reads the device and
+  sticks without touching mappings or arming, and can be opened again from the landing screen.
+- Flight School stays owner-only; Train stays behind `TRICK_TRAINERS`; Trick Calibration untouched.
+Open: bob to fly it; whether the stars carrying over feels right; wording of the cheers.
+
+## 2026-12-15: House of Giants: the gate stack moved, a real RaceGOW 6 track (bob: "the tgs is in a bad spot. can you put it where the red action figure man is and remove him? and, the racegow track is uhh, bad, use a racegow 6 track of your choice")
+The `IGOW Gate Stack` now stands at (1.6, -4.2) in the toy room, between the toy track and the garage, where the red action figure stood;
+that figure is gone. The hand-made living-room track is replaced by **RaceGOW 6 Track 4 by Hotspur and Cumber**, pipe for pipe from
+tracks/racegow/layouts.json (one of the two the owner had hand-checked; it fits the floor between the TV and the dining table, 1.2 x 1.8 m
+real, three sections tall), turned as `RG.fromLayout` turns layouts, every painted square of its openings a gap. Checks: gapcheck 83/83,
+clipcheck 0, floatcheck 0, the bot's Powerloop / Matty Flip / Split S 3/3 on the stack, start gate and tower. Still drawn pieces, not timed.
+Same morning (bob: "can you move the racegow track forward a bit? so it's not as close against the wall?"): moved 0.6 m south (`ZC` 1.6), its
+back (the tower) now 1.07 m off the TV wall, the start gate 0.78 m short of the floor lamp; the checks as before.
+
+## 2026-12-15: House of Giants IGOW gates (bob: "a triple gate stack in the playroom, and a racegow track in the livingroom? to scale with the level")
+Read as drawn PVC map pieces at the house's scale (real 24 in sections of 3/4 in pipe x G 7.2: openings ~4.4 m for the whoop), not a timed
+RaceGOW track. Toy room: `IGOW Gate Stack` (2.75, -2.6), three cubes with red joints, a gap on every side of each level and flat gaps down
+through it. Living room, between the TV and the dining table: a PVC `RaceGOW Track` (start gate, a three-high tower, a side tunnel, a dive
+bay), `RaceGOW Start Gate` and `RaceGOW Tower` over/unders, 13 named gaps. Checks: gapcheck 85/85, clipcheck 0, floatcheck 0, the bot's
+Powerloop / Matty Flip / Split S 3/3 on the stack, start gate and tower. Open: a timed RaceGOW track on the house (`venue.kind 'map'`),
+or smaller whoop-sized gates, if bob wants them.
+
 ## 2026-12-14: The Impossible Playground rebuilt compact
 bob flew phase 4 and said "it's way too big for any meaningful freestyle". Measured: 340 m across, roofs to 72 m, 1.4 trick objects
 (over/unders and gaps) per 1000 m2 against Haunt 16, Clappy 18, TC Warehouse 36. He chose "rebuild compact, about a third" over half size,

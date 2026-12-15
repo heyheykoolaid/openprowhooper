@@ -1,5 +1,8 @@
 # Notes for Claude (and any developer) working on the Open Pro Whooper Project
 
+**Start with docs/CODEMAP.md** (a one-page map of where everything lives); search this file by name for the history of a
+system instead of reading it all. Each map's builder is its own file in `src/maps/` (the shared kit and `S.MAPS` are in `src/maps.js`).
+
 ## What this is
 Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's Pro Whooper (TPW) trick library.
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
@@ -3073,6 +3076,8 @@ shade, lamp base, pendant and ceiling light uses it, the salt and lava lamps and
 half the height, so a short wide shade had been a sliver, and the cones were `noCollide`). `Pot`: a pot, a rim standing proud round its
 top, the soil a round `decal` disc on the pot's top inside it (it was a square box level with the pot's top cap: corners out, flicker).
 
+**IGOW gates** (bob, 2026-12-15: "a triple gate stack in the playroom, and a racegow track in the livingroom … to scale with the level", then "put it where the red action figure man is … use a racegow 6 track of your choice"; the block before the wall dressing in `buildHouse`): real 24 in PVC sections x G (openings ~4.4 m): the `IGOW Gate Stack` in the toy room at (1.6, -4.2), where the red action figure stood (removed), three cubes with gaps on every side and down through it; and in the living room **RaceGOW 6 Track 4 by Hotspur and Cumber**, its pipes and openings copied from tracks/racegow/layouts.json (`RaceGOW Start Gate` / `RaceGOW Tower` over/unders, a gap per painted square; x 3.43..4.67, z 0.67..2.53 real, 1 m off the TV wall: bob, "not as close against the wall"). Drawn map pieces, not a timed race. gapcheck 83/83; the bot 3/3 on stack, gate and tower.
+
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or
 the screen's add box) with a badge per trick, and a dashboard. **Badges** are cosmetic only (never a score, label weight or detector input):
@@ -3150,3 +3155,27 @@ each opening below. **The profile** (`bdPilotHtml`): a letter avatar, name with 
 the last 20 posted scores; three stats (best session, biggest combo, best trick); a card per map (picture, best, ranks, "you N behind" in place of the
 head-to-head box; a click opens it on the board); the five signature tricks; the last 3 runs with "All N runs ▾" (`BD.pfAll`); trophies, medals,
 K.W.A.D. completes and verified runs. Checked in a headless browser with a mocked relay; **not used by hand**.
+
+## Training redesign (bob, 2026-12-15: "TRAINING MODE UI/UX REDESIGN"; flightschool.js, coach.js, index.template.html; test/flightschool.js)
+Presentation only: the drill, verdicts, help levels, rungs, progression and gates are unchanged. **Flight School's screen** (`fsRender`):
+a side card (intro, a ring with lessons passed, the up-next card `fsUpNext`, the device line and Control check) beside nine cards
+(`FS_SHORT` lines, states done / open / in progress / locked / current, stars from `fsLanded`: landings kept in `fsProg().land`, at most
+2, so a pilot keeps them between visits; cleared on a pass). **The instructor panel** (`coachHudHtml`, `#coachBox.chv`): lesson chip,
+name, stars or Train's close / landed / learned ladder (`.chLadder`), the objective, RIGHT NOW · PART k OF n (`coachNowHtml` from
+`coachCueAt`), LAST TRY, a "How it's flown" fold, tip, the assist switch Fly it / Ghost / Slow-mo (`data-co="help" data-h`, the
+drill's help levels), Watch it / Restart / Lessons or Examples / Next / Tricktionary, keys; – or I folds it to a pill (`store
+'coachMini'`); `#coAssist` names the assist on top. **The verdict card** (`coachVerdictShow`, `#coVerdict` `.cv`; lowered under the
+rolling-start card): Flight School's words from `fsVerdict` (now returns { t, s, cls }), Train's from `coachWhyWords` / `coachNextWords`;
+waits 1.8 / 2 / 2.3 s with a bar; auto-restart off by `store 'coachAuto'`. **Lesson passed** (`fsCard`): path bar, up next, a graduation
+version with "Fly a 2:00 Session". **Control check** (`fsCheckOpen`, `#fsCheck`): once before the first lesson (`store 'fsCtlSeen'`), live
+sticks with `drawSticks`, read-only (never `getRC`, which arms). Under 1200 px the top cards move right of the panel (`:has`). Checked in a
+headless browser at 1440 x 900 and 1024 x 640; **not flown by hand**. (A black box mirroring the bottom caption in headless shots is
+swiftshader's, also on the old build.)
+**Orbits in four stages** (bob, same day: "orbits should train you to go one direction, than the other, then two laps in both directions,
+but a lap should count. currently it doesn't count until the *combo* ends"; `ORBIT_STAGES`, `orbTick`, `orbStage`, `coachNeedOf` in coach.js;
+`fsNeed` in flightschool.js; test/flightschool.js): Orbits (Flight School lesson 1 and Train) is one lap either way, one lap the other way,
+two laps the first way, two laps the other way; each stage is one landing of the drill (4 stars to pass, misses keep them in Train too).
+A stage lands the moment its laps are done, from `detector.liveState()` (now carrying `dir`, +1 clockwise from above = sliding LEFT while
+facing the pole), not from the Orbits call (it comes ~3-4 s later, when the orbit ends, and is ignored in this drill). The first way flown
+is `coach.orbDir` (`store 'orbDir'`, for stages carried over). Going the wrong way says so in the panel; idle back to the start after
+`ORBIT_IDLE` 30 s. Scoring and detection unchanged. Checked in a headless browser with a fed-in live lap (`window.__pwOrbLive`); **not flown by hand**.
