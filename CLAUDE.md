@@ -1,5 +1,8 @@
 # Notes for Claude (and any developer) working on the Open Pro Whooper Project
 
+**Start with docs/CODEMAP.md** (a one-page map of where everything lives); search this file by name for the history of a
+system instead of reading it all. Each map's builder is its own file in `src/maps/` (the shared kit and `S.MAPS` are in `src/maps.js`).
+
 ## What this is
 Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's Pro Whooper (TPW) trick library.
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script

@@ -2520,6 +2520,7 @@ function mats() {
   machineMats();
   houseMats();
   facilityMats();
+  edgeMats();
 }
 // More Warehouse's conveyor (world.belts, owner 2026-11-21): cleats that travel with the belt so it is seen to move (the physics
 // that carries the quad is sim.js's surf.belt). Built on first use, and again whenever the scene was rebuilt
@@ -3493,7 +3494,19 @@ const NYC_DENS = {
   nycBrickTan: 1 / 7.2,
   brutal: 1 / 7.2,
   trainSide: 1 / 3.75,
-  shaftWall: 1 / 7.2
+  shaftWall: 1 / 7.2,
+  egRock: 1 / 9,
+  egRockDark: 1 / 9,
+  egRockTop: 1 / 6,
+  egConc: 1 / 6,
+  egConcDark: 1 / 6,
+  egConcFloor: 1 / 5,
+  egStucco: 1 / 6,
+  egStuccoPale: 1 / 6,
+  egStuccoBlue: 1 / 6,
+  egGrass: 1 / 5,
+  egAsphalt: 1 / 5,
+  egSand: 1 / 3
 }; // texture tile = this many metres⁻¹, aligned to the ground
 function nycMats() {
   const R = (() => {
@@ -4209,6 +4222,399 @@ function facilityTick(dt) {
   const t = performance.now() / 1000;
   MAT.impMolten.color.setRGB(1, 0.36 + 0.07 * Math.sin(t * 1.7) + 0.03 * Math.sin(t * 5.3), 0.08);
   MAT.impGyreGlow.color.setHSL(0.53, 0.9, 0.72 + 0.06 * Math.sin(t * 0.6));
+}
+// The Edge (bob, 2026-12-15): an abandoned coastal resort on a headland, late afternoon. Weathered, not glossy: salt-stained
+// concrete, faded stucco, rust, layered rock, dry grass, a grey-green sea. Its own random stream (nothing else moves).
+function edgeMats() {
+  const R = (() => {
+    let s = 51177;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  })();
+  const T = (w, h, draw, srgb = true) => {
+    const [c, g] = cnv(w, h);
+    draw(g, w, h);
+    return tex(c, 1, srgb);
+  };
+  const M = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
+  const spk = (g, w, h, n, cols, s0 = 1, s1 = 3, a = 0.3) => {
+    for (let i = 0; i < n; i++) {
+      g.globalAlpha = a * R();
+      g.fillStyle = cols[(R() * cols.length) | 0];
+      const s = s0 + R() * (s1 - s0);
+      g.fillRect(R() * w, R() * h, s, s);
+    }
+    g.globalAlpha = 1;
+  };
+  const blot = (g, w, h, n, rgb, r0, r1, a) => {
+    for (let i = 0; i < n; i++) {
+      const x = R() * w,
+        y = R() * h,
+        r = r0 + R() * (r1 - r0),
+        gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(${rgb},${a * (0.4 + 0.6 * R())})`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr;
+      for (const dx of [-w, 0, w])
+        for (const dy of [-h, 0, h])
+          if (Math.abs(x + dx - w / 2) < w / 2 + r && Math.abs(y + dy - h / 2) < h / 2 + r)
+            g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+    }
+  };
+  // runoff: dark streaks down a wall from its ledges (salt and rain), wrapping top to bottom
+  const streaks = (g, w, h, n, rgb, a, L0, L1) => {
+    for (let i = 0; i < n; i++) {
+      const x = R() * w,
+        y = R() * h,
+        L = L0 + R() * (L1 - L0),
+        wd = 2 + R() * 14,
+        gr = g.createLinearGradient(0, y, 0, y + L);
+      gr.addColorStop(0, `rgba(${rgb},${a * (0.5 + R() * 0.5)})`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr;
+      g.fillRect(x, y, wd, L);
+      if (y + L > h) g.fillRect(x, y - h, wd, L);
+    }
+  };
+  const crk = (g, w, h, n, col) => {
+    g.strokeStyle = col;
+    g.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      let x = R() * w,
+        y = R() * h,
+        a = R() * 6.28;
+      g.lineWidth = 0.6 + R() * 1.4;
+      g.beginPath();
+      g.moveTo(x, y);
+      for (let k = 0, L = 6 + R() * 26; k < L; k++) {
+        a += (R() - 0.5) * 0.9;
+        x += Math.cos(a) * 4;
+        y += Math.sin(a) * 4;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+  };
+  const base = (g, w, h, col) => {
+    g.fillStyle = col;
+    g.fillRect(0, 0, w, h);
+  };
+  // concrete, salt-stained: tie holes, form lines, runoff
+  const concrete = (col, dark) =>
+    T(512, 512, (g, w, h) => {
+      base(g, w, h, col);
+      spk(g, w, h, 16000, ['#000000', '#ffffff', dark], 1, 3, 0.16);
+      blot(g, w, h, 26, '40,36,30', 20, 90, 0.16);
+      blot(g, w, h, 10, '200,196,180', 30, 80, 0.12);
+      streaks(g, w, h, 70, '30,26,22', 0.28, 40, 220);
+      streaks(g, w, h, 12, '110,60,30', 0.22, 30, 140); // rust bleeding from rebar
+      g.fillStyle = 'rgba(0,0,0,0.12)';
+      for (let y = 0; y < h; y += 85) g.fillRect(0, y, w, 2); // form lines every ~1 m
+      for (let x = 42; x < w; x += 128) for (let y = 42; y < h; y += 85) g.fillRect(x, y, 4, 4);
+      crk(g, w, h, 10, 'rgba(20,16,12,0.45)');
+    });
+  TX.egConc = concrete('#a8a499', '#6c685f');
+  TX.egConcDark = concrete('#7f7c74', '#4c4a45');
+  TX.egConcFloor = T(512, 512, (g, w, h) => {
+    base(g, w, h, '#8d8a82');
+    spk(g, w, h, 18000, ['#000', '#fff', '#6a665e'], 1, 3, 0.18);
+    blot(g, w, h, 40, '30,28,24', 20, 110, 0.2);
+    blot(g, w, h, 14, '90,80,40', 20, 70, 0.12); // old puddles
+    crk(g, w, h, 18, 'rgba(20,16,12,0.5)');
+    g.fillStyle = 'rgba(0,0,0,0.2)';
+    g.fillRect(0, 0, w, 2);
+    g.fillRect(0, 0, 2, h);
+  });
+  // stucco: a once-warm resort colour, faded and blotched by salt, runoff under every ledge
+  const stucco = (col, hi) =>
+    T(512, 512, (g, w, h) => {
+      base(g, w, h, col);
+      spk(g, w, h, 20000, ['#000', '#fff', hi], 1, 2, 0.12);
+      blot(g, w, h, 40, '235,228,210', 30, 110, 0.2); // bleached patches
+      blot(g, w, h, 20, '70,60,50', 20, 80, 0.14);
+      streaks(g, w, h, 90, '45,38,32', 0.3, 60, 260);
+      for (let i = 0; i < 9; i++) {
+        // flaked-off render showing the block under it
+        const x = R() * w,
+          y = R() * h,
+          rw = 20 + R() * 60,
+          rh = 14 + R() * 36;
+        g.fillStyle = 'rgba(150,145,135,0.55)';
+        g.beginPath();
+        g.ellipse(x, y, rw / 2, rh / 2, R() * 3, 0, 7);
+        g.fill();
+      }
+      crk(g, w, h, 8, 'rgba(40,30,24,0.4)');
+    });
+  TX.egStucco = stucco('#c49a7c', '#e0bfa0'); // faded terracotta
+  TX.egStuccoPale = stucco('#d6ccb8', '#efe6d4'); // bleached cream
+  TX.egStuccoBlue = stucco('#8ea3a6', '#b8c8c6'); // faded sea blue
+  // rock: layered sedimentary coast (strata bands, joints, lichen, dark wet foot)
+  const rock = (c0, c1, c2) =>
+    T(512, 512, (g, w, h) => {
+      base(g, w, h, c0);
+      let y = 0;
+      while (y < h) {
+        const bh = 10 + R() * 46;
+        g.fillStyle = [c0, c1, c2][(R() * 3) | 0];
+        g.globalAlpha = 0.35 + R() * 0.35;
+        g.fillRect(0, y, w, bh);
+        g.globalAlpha = 0.5;
+        g.fillStyle = 'rgba(25,20,16,0.6)';
+        g.fillRect(0, y + bh - 2, w, 2 + R() * 2);
+        y += bh;
+      }
+      g.globalAlpha = 1;
+      spk(g, w, h, 26000, ['#000', '#fff', c2, '#3a3028'], 1, 3, 0.22);
+      for (let i = 0; i < 40; i++) {
+        // vertical joints
+        const x = R() * w,
+          y0 = R() * h;
+        g.strokeStyle = 'rgba(20,16,12,0.5)';
+        g.lineWidth = 1 + R() * 2;
+        g.beginPath();
+        g.moveTo(x, y0);
+        g.lineTo(x + (R() - 0.5) * 10, y0 + 20 + R() * 70);
+        g.stroke();
+      }
+      blot(g, w, h, 30, '200,190,150', 6, 26, 0.3); // lichen
+      blot(g, w, h, 12, '180,120,50', 4, 14, 0.3);
+      streaks(g, w, h, 40, '20,18,16', 0.25, 40, 180);
+    });
+  TX.egRock = rock('#77716a', '#8a847a', '#57524c');
+  TX.egRockDark = rock('#5c544a', '#6d6457', '#3f3a34');
+  TX.egRockTop = T(512, 512, (g, w, h) => {
+    base(g, w, h, '#7d7560');
+    spk(g, w, h, 30000, ['#000', '#5e6a3a', '#9a9070', '#3f4a2a'], 1, 4, 0.35);
+    blot(g, w, h, 40, '70,90,40', 20, 70, 0.35); // scrub
+    blot(g, w, h, 20, '150,140,110', 20, 60, 0.25);
+  });
+  TX.egGrass = T(512, 512, (g, w, h) => {
+    base(g, w, h, '#8a8456');
+    for (let i = 0; i < 9000; i++) {
+      const x = R() * w,
+        y = R() * h;
+      g.strokeStyle = ['#a59c62', '#6e6a3e', '#b8ad78', '#5f6a38', '#7c7a48'][(R() * 5) | 0];
+      g.globalAlpha = 0.5;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + (R() - 0.5) * 4, y - 3 - R() * 7);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    blot(g, w, h, 18, '70,62,44', 20, 70, 0.3); // bare earth
+  });
+  TX.egAsphalt = T(512, 512, (g, w, h) => {
+    base(g, w, h, '#5a5753');
+    spk(g, w, h, 30000, ['#2e2c2a', '#7a756e', '#8c867c', '#45423f'], 1, 3, 0.45);
+    blot(g, w, h, 20, '20,18,16', 30, 90, 0.25);
+    blot(g, w, h, 20, '150,145,130', 30, 90, 0.16); // sun-bleached
+    crk(g, w, h, 26, 'rgba(15,12,10,0.6)');
+    for (let i = 0; i < 26; i++) {
+      // weeds in the cracks
+      g.fillStyle = 'rgba(80,100,50,0.5)';
+      g.fillRect(R() * w, R() * h, 2 + R() * 4, 2 + R() * 3);
+    }
+  });
+  TX.egSand = T(256, 256, (g, w, h) => {
+    base(g, w, h, '#b6a684');
+    spk(g, w, h, 16000, ['#8c7e62', '#d2c4a2', '#6e6450'], 1, 2, 0.35);
+    blot(g, w, h, 10, '90,80,60', 10, 40, 0.2);
+  });
+  TX.egSea = T(512, 512, (g, w, h) => {
+    base(g, w, h, '#2f4f58');
+    blot(g, w, h, 30, '60,96,104', 30, 120, 0.35);
+    blot(g, w, h, 20, '20,40,48', 30, 120, 0.35);
+    for (let i = 0; i < 900; i++) {
+      // ripples: short pale and dark dashes, mostly across
+      const x = R() * w,
+        y = R() * h,
+        L = 6 + R() * 26;
+      g.strokeStyle = R() < 0.5 ? 'rgba(150,180,180,0.22)' : 'rgba(10,25,30,0.3)';
+      g.lineWidth = 1 + R() * 1.5;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + L / 2, y - 2 - R() * 2, x + L, y);
+      g.stroke();
+    }
+  });
+  TX.egRust = T(256, 256, (g, w, h) => {
+    base(g, w, h, '#6a3d24');
+    spk(g, w, h, 12000, ['#3a2012', '#8a5228', '#a8682e', '#2a1a10', '#5a4a3a'], 1, 4, 0.45);
+    blot(g, w, h, 16, '40,24,14', 10, 40, 0.4);
+    blot(g, w, h, 10, '160,100,50', 10, 40, 0.3);
+  });
+  // painted steel, chipped down to rust (the coaster's faded sea-green, the rides' red and yellow)
+  const chipped = col =>
+    T(256, 256, (g, w, h) => {
+      base(g, w, h, col);
+      spk(g, w, h, 4000, ['#000', '#fff'], 1, 2, 0.12);
+      blot(g, w, h, 18, '235,230,220', 10, 40, 0.22); // chalked by the sun
+      for (let i = 0; i < 60; i++) {
+        g.fillStyle = ['#6a3d24', '#8a5228', '#4a2a18'][(R() * 3) | 0];
+        g.globalAlpha = 0.6 + R() * 0.4;
+        g.beginPath();
+        g.ellipse(R() * w, R() * h, 2 + R() * 10, 1 + R() * 6, R() * 3, 0, 7);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+      streaks(g, w, h, 30, '90,48,22', 0.3, 10, 80);
+    });
+  TX.egCoaster = chipped('#6f8f86');
+  TX.egPaintRed = chipped('#9a4a3c');
+  TX.egPaintYellow = chipped('#b89a52');
+  TX.egPaintBlue = chipped('#5e7a90');
+  TX.egPaintWhite = chipped('#c8c2b4');
+  TX.egWood = T(256, 256, (g, w, h) => {
+    base(g, w, h, '#9a9184');
+    for (let y = 0; y < h; y += 32) {
+      g.fillStyle = ['#8a8274', '#a69d8e', '#938a7c'][(R() * 3) | 0];
+      g.fillRect(0, y, w, 30);
+      g.fillStyle = 'rgba(30,26,22,0.7)';
+      g.fillRect(0, y + 30, w, 2);
+      for (let i = 0; i < 20; i++) {
+        g.strokeStyle = 'rgba(50,44,38,0.3)';
+        g.beginPath();
+        const yy = y + R() * 30;
+        g.moveTo(0, yy);
+        g.lineTo(w, yy + (R() - 0.5) * 6);
+        g.stroke();
+      }
+    }
+    blot(g, w, h, 10, '40,36,30', 10, 40, 0.25);
+  });
+  TX.egLane = T(512, 512, (g, w, h) => {
+    // maple boards along the lane, the finish worn grey down the middle, arrows long gone
+    base(g, w, h, '#b89a6a');
+    for (let x = 0; x < w; x += 12) {
+      g.fillStyle = ['#c0a272', '#ae905e', '#b6976a'][(R() * 3) | 0];
+      g.fillRect(x, 0, 11, h);
+      g.fillStyle = 'rgba(60,40,20,0.35)';
+      g.fillRect(x + 11, 0, 1, h);
+    }
+    blot(g, w, h, 30, '90,84,74', 20, 80, 0.3);
+    blot(g, w, h, 16, '40,30,20', 10, 40, 0.3); // water stains
+    spk(g, w, h, 8000, ['#000', '#fff'], 1, 2, 0.12);
+  });
+  TX.egCarpet = T(256, 256, (g, w, h) => {
+    // an old resort carpet: a dull pattern of arcs, faded, with dark stains
+    base(g, w, h, '#4a3a4a');
+    for (let i = 0; i < 40; i++) {
+      g.strokeStyle = ['#6a5a3a', '#3a5a5a', '#7a4a3a'][i % 3];
+      g.globalAlpha = 0.5;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc((i * 53) % w, (i * 97) % h, 14 + (i % 5) * 6, 0, 3.6);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    spk(g, w, h, 8000, ['#000', '#888'], 1, 2, 0.2);
+    blot(g, w, h, 14, '20,16,14', 16, 60, 0.4);
+    blot(g, w, h, 10, '160,150,140', 16, 50, 0.18);
+  });
+  TX.egTile = T(256, 256, (g, w, h) => {
+    base(g, w, h, '#a39c8c');
+    for (let x = 0; x < w; x += 32)
+      for (let y = 0; y < h; y += 32) {
+        g.fillStyle = ['#a8a090', '#9c9484', '#b0a898', '#8e877a'][(R() * 4) | 0];
+        g.fillRect(x + 1, y + 1, 30, 30);
+      }
+    blot(g, w, h, 14, '40,34,28', 16, 60, 0.3);
+    crk(g, w, h, 6, 'rgba(20,16,12,0.5)');
+  });
+  TX.egPool = T(256, 256, (g, w, h) => {
+    base(g, w, h, '#7a9a9a');
+    for (let x = 0; x < w; x += 16)
+      for (let y = 0; y < h; y += 16) {
+        g.fillStyle = ['#7fa0a0', '#6e9090', '#86a6a4'][(R() * 3) | 0];
+        g.fillRect(x + 1, y + 1, 14, 14);
+      }
+    blot(g, w, h, 20, '60,70,40', 20, 70, 0.4); // algae
+    blot(g, w, h, 12, '40,36,30', 20, 70, 0.3);
+  });
+  const S = { side: THREE.DoubleSide };
+  MAT.egSea = M({ map: TX.egSea, roughness: 0.32, metalness: 0.15, color: 0xc8d4d4 });
+  MAT.egRock = M({ map: TX.egRock, roughness: 0.95, color: 0xd4d4d0 });
+  MAT.egRockDark = M({ map: TX.egRockDark, roughness: 0.85, color: 0xd8dcdc });
+  MAT.egRockTop = M({ map: TX.egRockTop });
+  MAT.egConc = M({ map: TX.egConc });
+  MAT.egConcDark = M({ map: TX.egConcDark });
+  MAT.egConcFloor = M({ map: TX.egConcFloor });
+  MAT.egStucco = M({ map: TX.egStucco, roughness: 0.95 });
+  MAT.egStuccoPale = M({ map: TX.egStuccoPale, roughness: 0.95 });
+  MAT.egStuccoBlue = M({ map: TX.egStuccoBlue, roughness: 0.95 });
+  MAT.egGrass = M({ map: TX.egGrass });
+  MAT.egAsphalt = M({ map: TX.egAsphalt });
+  MAT.egSand = M({ map: TX.egSand });
+  MAT.egRust = M({ map: TX.egRust, roughness: 0.8, metalness: 0.35 });
+  MAT.egSteel = M({ color: 0x4c4b48, roughness: 0.6, metalness: 0.55, map: TX.egRust });
+  MAT.egCoaster = M({ map: TX.egCoaster, roughness: 0.7, metalness: 0.3 });
+  MAT.egRail = M({ color: 0x8a8a86, map: TX.egRust, roughness: 0.55, metalness: 0.6 });
+  MAT.egPaintRed = M({ map: TX.egPaintRed, roughness: 0.75, metalness: 0.2 });
+  MAT.egPaintYellow = M({ map: TX.egPaintYellow, roughness: 0.75, metalness: 0.2 });
+  MAT.egPaintBlue = M({ map: TX.egPaintBlue, roughness: 0.75, metalness: 0.2 });
+  MAT.egPaintWhite = M({ map: TX.egPaintWhite, roughness: 0.75, metalness: 0.2 });
+  MAT.egWood = M({ map: TX.egWood });
+  MAT.egLane = M({ map: TX.egLane, roughness: 0.55 });
+  MAT.egCarpet = M({ map: TX.egCarpet });
+  MAT.egTile = M({ map: TX.egTile, roughness: 0.7 });
+  MAT.egPool = M({ map: TX.egPool, roughness: 0.7 });
+  MAT.egDark = M({ color: 0x2a2724, roughness: 0.8, metalness: 0.2 });
+  MAT.egSeat = M({ color: 0x5e2e2a, roughness: 1 });
+  MAT.egScreen = M({ color: 0xb4ae9e, roughness: 1, map: TX.egConcFloor });
+  MAT.egGlass = new THREE.MeshStandardMaterial({
+    color: 0x8aa09a,
+    roughness: 0.25,
+    metalness: 0.2,
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+    ...S
+  });
+  MAT.egShrub = M({ color: 0x4e5a34, roughness: 1, flatShading: true, emissive: 0x141a08, emissiveIntensity: 0.4 });
+  MAT.egShrubDry = M({ color: 0x7a7246, roughness: 1, flatShading: true });
+  MAT.egPine = M({ color: 0x3e4c2c, roughness: 1, flatShading: true, emissive: 0x10160a, emissiveIntensity: 0.4 });
+  MAT.egBark = M({ color: 0x5e4e40, roughness: 1, map: TX.bark });
+  MAT.egPalm = M({ color: 0x7a6a4e, roughness: 1, map: TX.bark });
+  MAT.egFrond = M({ color: 0x6e6238, roughness: 1, ...S });
+  MAT.egVine = M({ color: 0x3e4a28, roughness: 1, map: TX.egRockTop, transparent: false });
+  MAT.egCanvas = M({ color: 0x8e7a5c, roughness: 1, ...S, map: TX.egWood });
+  MAT.egFoam = new THREE.MeshBasicMaterial({ color: 0xd8e2de, transparent: true, opacity: 0.35, depthWrite: false });
+  MAT.egLamp = new THREE.MeshBasicMaterial({ color: 0xffd8a0, toneMapped: false });
+  MAT.egLampDead = M({ color: 0xbab2a0, roughness: 0.3 });
+}
+// The Edge's surroundings: the coast going on east and west as hazy headlands, mountains behind to the north, the open sea south.
+// Far, flat-coloured, drawn back to front with no depth test (as pnwBackdrop), so nothing flickers.
+function edgeBackdrop() {
+  const R = (() => {
+    let s = 8123;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  })();
+  const mat = col => new THREE.MeshBasicMaterial({ color: col, fog: false, depthTest: false, depthWrite: false });
+  const peaks = [];
+  // the mountains behind, north (z < 0): angle measured with x = cos, z = sin
+  for (let i = 0; i < 26; i++) {
+    const a = Math.PI + 0.15 + (i / 25) * (Math.PI - 0.3) + (R() - 0.5) * 0.08,
+      Rr = 230 + R() * 60;
+    peaks.push({ a, R: Rr, h: 50 + R() * 70, r: 45 + R() * 35, col: [0x7d8a8e, 0x8a969a, 0x748286][i % 3] });
+  }
+  // nearer coastal ridges either side, darker and greener
+  for (let i = 0; i < 12; i++) {
+    const side = i % 2 ? 1 : -1,
+      a = (side > 0 ? 0 : Math.PI) + side * (-0.55 + R() * 0.5),
+      Rr = 160 + R() * 40;
+    peaks.push({ a, R: Rr, h: 26 + R() * 30, r: 34 + R() * 20, col: [0x5f6e64, 0x66756a, 0x58665c][i % 3] });
+  }
+  peaks.sort((p, q) => q.R - p.R);
+  let order = -3000;
+  for (const p of peaks) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(p.r, p.h, 7, 1), mat(p.col));
+    m.position.set(Math.cos(p.a) * p.R, p.h / 2 - 4, Math.sin(p.a) * p.R);
+    m.rotation.y = p.a * 3;
+    m.scale.z = 0.6;
+    m.renderOrder = order++;
+    playRoot.add(m);
+  }
 }
 function houseMats() {
   const R = (() => {
@@ -6800,6 +7206,7 @@ function buildScene() {
   const MACH_ = world.theme === 'machine'; // Mainframe: inside a closed chassis, lit by its lid panels and its own lights (2026-12-13)
   const HOUSE = world.theme === 'house'; // House of Giants: a sunny afternoon outside, the light comes in through the windows
   const FAC = world.theme === 'facility'; // the Impossible Playground: indoors mostly, the sun through the atrium's oculus (2026-12-14)
+  const EDGE = world.theme === 'coast'; // The Edge: an abandoned coastal resort, late afternoon over the sea (bob, 2026-12-15)
   const LAB = world.theme === 'lab'; // the Training Room: flat, even, shadowless light from the high windows; nothing else   // Slackvegan City: golden hour down the avenue
   if (VAPOR) vaporBackdrop();
   else if (VICE_) viceBackdrop();
@@ -6808,7 +7215,14 @@ function buildScene() {
     // sky
     const [sc, sg] = cnv(16, 512);
     const gr = sg.createLinearGradient(0, 0, 0, 512);
-    if (FAC) {
+    if (EDGE) {
+      gr.addColorStop(0, '#5f7c9a');
+      gr.addColorStop(0.36, '#9fb2c0');
+      gr.addColorStop(0.5, '#d9d2c0');
+      gr.addColorStop(0.56, '#e8cfa6');
+      gr.addColorStop(0.62, '#c9bfae');
+      gr.addColorStop(1, '#3e5258');
+    } else if (FAC) {
       gr.addColorStop(0, '#5a6e86');
       gr.addColorStop(0.45, '#9aa6b0');
       gr.addColorStop(0.6, '#c8bca6');
@@ -6863,7 +7277,7 @@ function buildScene() {
       new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })
     );
     sky.renderOrder = -4000;
-    if (FAC)
+    if (FAC || EDGE)
       // the Impossible Playground runs 190 m from the middle: the sky goes with the camera, so its far side is never cut off
       sky.onBeforeRender = (r, s, c) => {
         sky.position.copy(c.position);
@@ -6874,6 +7288,7 @@ function buildScene() {
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
     else if (MACH_) playRoot.add(new THREE.HemisphereLight(0x9aa8e0, 0x4a2a5a, 2.7));
     else if (FAC) playRoot.add(new THREE.HemisphereLight(0xd6dde4, 0x6a625a, 2.3));
+    else if (EDGE) playRoot.add(new THREE.HemisphereLight(0xc8d4de, 0x6e6252, 1.75));
     else if (HOUSE)
       playRoot.add(new THREE.HemisphereLight(0xb8a2c8, 0x7a5640, 1.25)); // softer and warmer: the lamps and the sun do the rest
     else
@@ -6889,7 +7304,11 @@ function buildScene() {
       LOFI ? 0xc4d6ff : NYC_ ? 0xffb066 : PNW ? 0xffe2bc : 0xffcf98,
       (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
-    if (FAC) {
+    if (EDGE) {
+      sun.color.setHex(0xffd6a6);
+      sun.intensity = 3.1;
+      sun.position.set(-62, 30, 70); // low in the south-west, over the sea: warm light on the cliffs and the tower's sea face
+    } else if (FAC) {
       sun.color.setHex(0xfff0d8);
       sun.intensity = 3.0;
       sun.position.set(-54, 270, 78); // high: a shaft of sun down through the oculus and the Well
@@ -6939,12 +7358,24 @@ function buildScene() {
     // ground
     const E_ = world.edges,
       GS = Math.max(
-        NYC_ || PARK_ || LOFI ? 480 : 240, // Haunt reaches x 117 with Hauntland (2026-11-30)
+        EDGE ? 900 : NYC_ || PARK_ || LOFI ? 480 : 240, // Haunt reaches x 117 with Hauntland (2026-11-30)
         E_ ? 2 * Math.ceil(Math.max(...E_.x.map(Math.abs), ...E_.z.map(Math.abs)) + 10) : 0 // a pilot's map with more room (phase 2)
       ),
       gnd = new THREE.Mesh(
         world.groundCuts ? groundWithCuts(GS, world.groundCuts) : new THREE.PlaneGeometry(GS, GS),
-        FAC ? MAT.impYardFloor : LAB ? MAT.labFloor : MACH_ ? MAT.mfFloor : HOUSE ? MAT.hGrass : PNW ? MAT.grass : MAT.asphalt
+        EDGE
+          ? MAT.egSea
+          : FAC
+            ? MAT.impYardFloor
+            : LAB
+              ? MAT.labFloor
+              : MACH_
+                ? MAT.mfFloor
+                : HOUSE
+                  ? MAT.hGrass
+                  : PNW
+                    ? MAT.grass
+                    : MAT.asphalt
       );
     gnd.rotation.x = -Math.PI / 2;
     gnd.receiveShadow = true;
@@ -6981,6 +7412,10 @@ function buildScene() {
   if (LAB) scene.fog = new THREE.Fog(0xb9bdc0, 60, 220);
   if (MACH_) scene.fog = new THREE.Fog(0x22183a, 60, 300); // a deeper haze softens the far neon
   if (FAC) scene.fog = new THREE.Fog(0x6e7278, 70, 330);
+  if (EDGE) {
+    scene.fog = new THREE.Fog(0xc9c6ba, 110, 430); // a light sea haze: the far coast softens, nothing near does
+    edgeBackdrop();
+  }
   if (HOUSE) {
     scene.fog = new THREE.Fog(0xb88a7a, 140, 420);
     houseShafts();
