@@ -14382,8 +14382,8 @@
     TC_REAL_KNEE = 4.4,
     TC_REAL_ROOF = 5.1,
     // the props (everything that keeps its own size) a little smaller, to try (bob via TC More, 2026-12-15: "feels a bit cramped …
-    // scale down the objects by about 15%"); 1 = their real size
-    TC_REAL_OBJ = 0.85,
+    // scale down the objects by about 15%", then "another 5%"); 1 = their real size
+    TC_REAL_OBJ = 0.8,
     TC_REAL_PROP =
       /^(Wooden Doorway|Dust Pipe Arch|Forklift|Table Saw|Edge Bander|CNC Machine|bob's Standee|Lobby Cube Stack|Canada Goose|Plywood Moose|Shop Beaver|Hanging Canoe|Christmas Tree|Hockey Net|Ice Resurfacer|Snowman|Inukshuk|Pallet Jack|Table Hockey|Lunch Table|Boardroom Table|Scoreboard)$/,
     // props that landed on another one in the smaller plan, moved a little further (x, z)
