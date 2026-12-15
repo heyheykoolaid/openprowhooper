@@ -16256,7 +16256,7 @@
       // x = XC + (u - 2.5) S, z = ZC - (v - 1.5) S, y = z S, as RG.fromLayout turns it. Its openings are gaps, one per painted square
       {
         const XC = 4.05,
-          ZC = 1.0,
+          ZC = 1.6,
           W = (u, v, z) => [XC + (u - 2.5) * S, z === 0 ? PR : z * S, ZC - (v - 1.5) * S],
           segs = [
             [1.5, 0, 0, 1.5, 0, 1],

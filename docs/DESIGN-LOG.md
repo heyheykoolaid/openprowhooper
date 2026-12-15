@@ -26,6 +26,8 @@ that figure is gone. The hand-made living-room track is replaced by **RaceGOW 6 
 tracks/racegow/layouts.json (one of the two the owner had hand-checked; it fits the floor between the TV and the dining table, 1.2 x 1.8 m
 real, three sections tall), turned as `RG.fromLayout` turns layouts, every painted square of its openings a gap. Checks: gapcheck 83/83,
 clipcheck 0, floatcheck 0, the bot's Powerloop / Matty Flip / Split S 3/3 on the stack, start gate and tower. Still drawn pieces, not timed.
+Same morning (bob: "can you move the racegow track forward a bit? so it's not as close against the wall?"): moved 0.6 m south (`ZC` 1.6), its
+back (the tower) now 1.07 m off the TV wall, the start gate 0.78 m short of the floor lamp; the checks as before.
 
 ## 2026-12-15: House of Giants IGOW gates (bob: "a triple gate stack in the playroom, and a racegow track in the livingroom? to scale with the level")
 Read as drawn PVC map pieces at the house's scale (real 24 in sections of 3/4 in pipe x G 7.2: openings ~4.4 m for the whoop), not a timed
