@@ -4,13 +4,20 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-15: Laps bank their points as they are flown (bob: "yes", to the open question below)
+Each whole lap of a live Trippy Spin / Orbits / Double Rolling Trippy Spin now adds to the score and the combo the moment it is done: what
+the call would pay for those laps (graded CLEAN, with the streak and repeats as they stand), with a "LAP n +pts" pop. The call when the
+orbit ends takes the held points back and pays as it always did, so the final score is unchanged; only when it shows changes. Laps of a
+spin whose call never comes are taken back after 2.5 s. Nothing banks after the 2:00 buzzer. The flight viewer and board replays score
+the calls as before. Open: bob to fly it.
+
 ## 2026-12-15: Orbits taught in four stages, laps count live
 bob: "orbits should train you to go one direction, than the other, then two laps in both directions, but a lap should count. currently it
 doesn't count until the *combo* ends." The lesson's LANDED came from the game's Orbits call, which only comes when the orbit ends (~3-4 s
 after the lap on the bot's flights). Now the drill reads the detector's live lap count, so a stage lands the instant its laps are done.
 Stages: 1 lap either way, 1 lap the other way, 2 laps the first way, 2 laps the other way (4 stars to pass). Decided here: misses keep the
 stages in Train too (not only Flight School). Not changed: scoring of laps in ordinary flying (live laps already show in the combo; they
-bank when the spin ends). Open: should a lap bank its points the moment it is done in ordinary play too?
+bank when the spin ends). Open then: should a lap bank its points the moment it is done in ordinary play too? (bob: yes, entry above.)
 
 ## 2026-12-15: Training mode redesign (Flight School, Train a Trick, the instructor panel)
 bob sent a full UI/UX brief for training: a friendlier Flight School landing screen, an instructor panel that says what to do now,

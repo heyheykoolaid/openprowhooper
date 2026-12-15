@@ -582,6 +582,7 @@ function comboEnd(bailed) {
   combo.pts = 0;
   combo.active = false;
   invEntry = -1;
+  lapEntry = -1;
   renderCombo();
   if (score && score.chainBreak) score.chainBreak();
 }
@@ -600,8 +601,13 @@ function renderCombo() {
       : l.meters === undefined
         ? `<span class="live">${l.name}</span>`
         : `<span class="live">${l.name} ${l.meters.toFixed(1)}m</span>`;
-  const list = [...combo.names.map(n => `<span>${n}</span>`), ...prov.map(n => `<span class="prov">${n}…</span>`), ...live.map(liveTxt)];
-  const livePts = live.reduce((a, l) => a + (l.counts ? l.pts : 0), 0);
+  const liveShow = live.filter(l => !(l.laps !== undefined && l.counts && lapEntry >= 0)); // whole laps are banked in the list itself
+  const list = [
+    ...combo.names.map(n => `<span>${n}</span>`),
+    ...prov.map(n => `<span class="prov">${n}…</span>`),
+    ...liveShow.map(liveTxt)
+  ];
+  const livePts = 0;
   el.innerHTML = `<div class="cList">${list.slice(-7).join('<i>+</i>')}</div>${combo.active || livePts ? `<div class="cPts">${(combo.pts + livePts).toLocaleString()}<small> × streak ${score.streak.toFixed(2)}</small></div>` : ''}${combo.active ? `<div class="cTimer"><i style="width:${detector.busy() ? 100 : Math.max(0, Math.round(100 - ((performance.now() / 1000 - combo.lastT) / COMBO_IDLE) * 100))}%"></i></div>` : ''}`;
 }
 // a knock just after a call makes it a bump (owner, 2026-11-21): the points and the streak are put right, the recorded call
@@ -702,6 +708,75 @@ function invTick(dt) {
       `<b>INVERTED ${invT.run}s</b><small>no more points: ${invT.run > S.INV_CAP ? 'a stretch pays its first ' + S.INV_CAP + ' s' : 'repeated too often'}</small>`,
       'near'
     );
+}
+// Lap tricks bank lap by lap (bob, 2026-12-15: "a lap should count. currently it doesn't count until the *combo* ends"): each whole lap
+// of a live Trippy Spin / Orbits / Double Rolling Trippy Spin goes into the score and the combo the moment it is flown
+// (ScoreKeeper.lapBank: what the call would pay for those laps); the call at the orbit's end settles it (lapSettle), so the total is the
+// same as before. Nothing banks after the 2:00 buzzer; laps held with no call coming are taken back after LAP_DROP ms.
+const LAP_DROP = 2500;
+let lapEntry = -1,
+  lapGone = 0;
+function lapLabel(name, laps, exec) {
+  return `${name.replace(' x2', '')} ×${laps}` + (exec && exec !== 'CLEAN' ? ` (${exec.toLowerCase()})` : '');
+}
+function lapTick() {
+  if (!score || !score.lapBank || mode !== 'fly' || race.on) return;
+  const now = performance.now(),
+    live = (window.__pwLapLive !== undefined ? window.__pwLapLive : detector.liveState ? detector.liveState() : []).find(
+      l => l.laps !== undefined && S.LAP_TRICKS.has(l.name)
+    ); // __pwLapLive: tests
+  if (live) {
+    lapGone = 0;
+    if (buzzOn()) return;
+    const b = score.lapBank(live.name, live.laps, live.obstacle);
+    if (!b) return;
+    const label = lapLabel(b.name, b.laps);
+    if (lapEntry >= 0 && combo.active && lapEntry < combo.names.length) combo.names[lapEntry] = label;
+    else {
+      combo.names.push(label);
+      lapEntry = combo.names.length - 1;
+      combo.chain = null;
+    }
+    combo.pts = Math.max(0, combo.pts + b.add);
+    combo.active = true;
+    combo.lastT = now / 1000;
+    renderCombo();
+    flash(`<b>${esc(b.name.replace(' x2', '').toUpperCase())} · LAP ${b.laps}</b><div class="pRow"><em>+${b.add}</em></div>`, 'gapPop');
+    return;
+  }
+  if (!score.lapHeld) return;
+  if (!lapGone) lapGone = now;
+  else if (now - lapGone > LAP_DROP) {
+    combo.pts = Math.max(0, combo.pts - score.lapDrop());
+    if (lapEntry >= 0 && lapEntry < combo.names.length) combo.names.splice(lapEntry, 1);
+    lapEntry = -1;
+    lapGone = 0;
+    renderCombo();
+  }
+}
+window.__pwLap = {
+  tick: () => lapTick(),
+  call: ev => onTrick(ev),
+  combo: () => ({ names: combo.names.slice(), pts: combo.pts, entry: lapEntry })
+};
+// the call that ends a banked spin: its points replace the banked ones in the combo, under its own grade and laps
+function lapSettle(r, held) {
+  lapGone = 0;
+  if (!r) {
+    combo.pts = Math.max(0, combo.pts - held);
+    if (lapEntry >= 0 && lapEntry < combo.names.length) combo.names.splice(lapEntry, 1);
+    lapEntry = -1;
+    renderCombo();
+    return;
+  }
+  const label = lapLabel(r.name, r.laps, r.exec);
+  if (lapEntry >= 0 && combo.active && lapEntry < combo.names.length) combo.names[lapEntry] = label;
+  else combo.names.push(label);
+  lapEntry = -1;
+  combo.pts = Math.max(0, combo.pts + r.net - held);
+  combo.lastT = performance.now() / 1000;
+  combo.active = true;
+  renderCombo();
 }
 // mistawintaz (owner, 2026-11-26: "Yup!"): the day's K.W.A.D. objects glow until their letter is taken, so they can be found: a pulsing
 // outline round each piece named for an open A / D letter (bright where it is in sight, faint through walls) and
@@ -888,7 +963,10 @@ function onTrick(ev) {
     return;
   }
   if (buzzLate(ev)) return; // begun after the 2:00 buzzer: in the replay, not the score
+  const h0 = score.lapHeld;
   const r = score.add(ev);
+  const held = h0 && !score.lapHeld ? h0.net : 0; // the laps this call settles were already in the score and the combo
+  if (held) lapSettle(r, held);
   if (r && ev.inv3d) r.inv3d = true;
   if (ev.exec === 'CRASH') {
     comboEnd(true);
@@ -898,7 +976,7 @@ function onTrick(ev) {
   }
   if (!r) return;
   mtCount(r); // My tricks: clean calls toward the trick's badge (mytricks.js)
-  comboAdd(r);
+  if (!held) comboAdd(r);
   if (r.exec === 'BUMP') comboEnd(true); // a bump ends the combo and the streak (official rules)
   lateTrick =
     r.exec === 'CLEAN' || r.exec === 'SLOPPY' ? { until: drone.time + S.BUMP_LATE, name: r.name, i: recap.events.length - 1 } : null;
@@ -1655,6 +1733,7 @@ function detFlush(now) {
       else if (x.h) chHit(x.h);
     }
   for (const ev of detector.drain()) onTrick(ev);
+  lapTick();
   if (detector.maybes && detector.maybes.length)
     for (const m of detector.drainMaybes()) {
       recapMaybe(m);
@@ -1680,7 +1759,7 @@ function frame(now) {
   let tPh = 0,
     tDe = 0,
     tR = 0;
-  if (pf) (renderer.info.autoReset = false), renderer.info.reset();
+  if (pf) ((renderer.info.autoReset = false), renderer.info.reset());
   if (mode === 'fly') {
     const rc = getRC(dt);
     lastRC = rc;

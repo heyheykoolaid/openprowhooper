@@ -7278,6 +7278,7 @@
           name: this.live.name,
           laps: this.live.laps,
           dir: this.live.dir, // +1 clockwise seen from above (Train's Orbits stages read it)
+          obstacle: this.live.pole,
           pts: Math.round((trickPoints(this.live.name) * this.live.laps) / 2),
           counts: this.live.laps >= 1
         });
@@ -10415,8 +10416,54 @@
       this.log = [];
       this.totwCounts = {};
       this.biggest = null;
+      this.lapHeld = null;
+    }
+    // A lap trick banks lap by lap (bob, 2026-12-15: "a lap should count"): as each whole lap of a live Trippy Spin / Orbits / Double
+    // Rolling Trippy Spin is flown, what its call would score with those laps (graded CLEAN, every multiplier as it stands now) goes into
+    // the score at once and is held. The call at the orbit's end settles it: add() takes the held points back and scores the call as
+    // always, so the end result is what it was; only when it counts changes. A spin whose call never comes keeps its banked laps.
+    lapPreview(ev) {
+      const c = Object.assign(Object.create(Object.getPrototypeOf(this)), this, {
+        counts: { ...this.counts },
+        totwCounts: { ...this.totwCounts },
+        kwad: { ...this.kwad },
+        chains: this.chains.slice(),
+        chain: this.chain ? { ...this.chain } : null,
+        uniqueObs: new Set(this.uniqueObs),
+        log: [],
+        lapHeld: null
+      });
+      return c.add(ev);
+    }
+    lapBank(name, laps, obstacle) {
+      const L = Math.floor(+laps || 0),
+        h = this.lapHeld;
+      if (!LAP_TRICKS.has(name) || L < 1) return null;
+      if (h && h.name === name && h.laps >= L) return null;
+      if (h && h.name !== name) this.lapDrop();
+      const was = this.lapHeld ? this.lapHeld.net : 0,
+        r = this.lapPreview({ name, exec: 'CLEAN', laps: L, basePts: Math.round((trickPoints(name) * L) / 2), obstacle, live: true }),
+        net = r ? r.net : 0;
+      this.lapHeld = { name, laps: L, net };
+      this.trickScore += net - was;
+      this.retotal();
+      return { name, laps: L, net, add: net - was };
+    }
+    lapDrop() {
+      const h = this.lapHeld;
+      if (!h) return 0;
+      this.lapHeld = null;
+      this.trickScore -= h.net;
+      this.retotal();
+      return h.net;
+    }
+    retotal() {
+      this.total = Math.round(
+        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
+      );
     }
     add(ev) {
+      const held = this.lapHeld && LAP_TRICKS.has(ev.name) ? this.lapDrop() : null; // laps banked live: settled by this call
       let base = ev.basePts ?? trickPoints(ev.name),
         uses = 1,
         lapLadder = false;
@@ -10518,7 +10565,7 @@
       this.total = Math.round(
         this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
       );
-      const rec = { ...ev, base, net, execM, repeatM, b2bM, obsM, streakM, totwM, kwadHit, chainHit };
+      const rec = { ...ev, base, net, execM, repeatM, b2bM, obsM, streakM, totwM, kwadHit, chainHit, ...(held !== null ? { held } : {}) };
       if (!this.biggest || net > this.biggest.net) this.biggest = rec;
       this.log.push(rec);
       return rec;
