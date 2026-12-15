@@ -2007,10 +2007,9 @@
       build: () => closeIn(S.surveyObstacles(edited('emptylot', S.buildEmptyLot())))
     },
     mainframe: {
-      // bob, 2026-12-13: inside a giant working computer; owner-only for now
+      // bob, 2026-12-13: inside a giant working computer; owner-only, then removed from the menus (bob, 2026-12-15): it still builds for old flights
       id: 'mainframe',
       hidden: true,
-      owner: true,
       title: 'Mainframe: The Machine',
       blurb:
         'Small drone. Big system. Fly the inside of a colossal working computer: the board, the CPU, a forest of RAM, the fans and the glowing data core.',
@@ -2019,22 +2018,11 @@
     impossible: {
       // bob, 2026-12-14: one facility, seven districts round a round atrium; owner-only, built in phases (phase 4: atrium, Foundry, Underworks)
       id: 'impossible',
-      hidden: true,
-      owner: true,
+      hidden: true, // removed from the menus (bob, 2026-12-15): it still builds for old flights
       title: 'The Impossible Playground',
       blurb:
         'One abandoned test facility, seven districts round a giant atrium. Open so far: the Grand Atrium, the Foundry and the Underworks.',
       build: () => closeIn(S.surveyObstacles(edited('impossible', S.buildImpossible())))
-    },
-    edge: {
-      // bob, 2026-12-15: an abandoned coastal resort on a headland (his design doc "The Edge"); owner-only, a first block-out
-      id: 'edge',
-      hidden: true,
-      owner: true,
-      title: 'The Edge',
-      blurb:
-        'An abandoned resort on the edge of the sea: a bowling hall, a gutted plant, a tower on the point, and a coaster down the ravine.',
-      build: () => closeIn(S.surveyObstacles(edited('edge', S.buildEdge())))
     },
     training: {
       id: 'training',
@@ -2045,6 +2033,7 @@
     },
     playground: {
       id: 'playground',
+      hidden: true, // out of the rotation (bob, 2026-12-15): it still builds, old flights and board runs re-fly on it, a pilot on it stays
       title: 'The Playground',
       blurb: 'Where it all started: swings, slides, monkey bars, a brick wall and a skate corner.',
       build: () =>
@@ -2056,6 +2045,14 @@
             )
           )
         )
+    },
+    edge: {
+      // bob, 2026-12-15: an abandoned coastal resort on a headland (his design doc "The Edge"); owner-only, a first block-out; in the rotation in The Playground's place the same day (bob)
+      id: 'edge',
+      title: 'The Edge',
+      blurb:
+        'An abandoned resort on the edge of the sea: a bowling hall, a gutted plant, a tower on the point, and a coaster down the ravine.',
+      build: () => closeIn(S.surveyObstacles(edited('edge', S.buildEdge())))
     }
   };
   // the shared map kit, for the map files in src/maps/ (one per map)

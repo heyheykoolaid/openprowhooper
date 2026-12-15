@@ -18,14 +18,14 @@ for (const id of Object.keys(S.MAPS)) {
 }
 // Mainframe: The Machine (bob, 2026-12-13): owner-only; fans and the core's rings are drawn turning, never moving colliders
 { const M = S.MAPS.mainframe, w = M.build();
-  check('mainframe: owner-only (hidden + owner)', M.hidden === true && M.owner === true, '');
+  check('mainframe: hidden from every menu (bob, 2026-12-15)', M.hidden === true && !M.owner, '');
   check('mainframe: holograms are listed for the look only', w.holoCores.length >= 6 && w.holoRings.length >= 4 && w.holoChips.length >= 4 && !w.objs.some(o => /holo/i.test(o.name)), '');
   check('mainframe: the Data Stream has 15 relay gates in a lap', w.objs.filter(o => /^Through Relay Gate \d+$/.test(o.name) && o.gap).length === 15, '');
   check('mainframe: fans and core rings are drawn only (listed for the look, colliders fixed)', w.fans.length >= 8 && w.coreRings.length === 3 && w.theme === 'machine', `${w.fans.length} fans`);
   for (const [nm, label] of [['Through Packet Gate 1', 'Through Packet Gate'], ['Through the Firewall Slot', 'Through the Firewall Slot'], ['Under the Floating Block', 'Under the Floating Block'], ['Down the Via West', 'Down the Via'], ['Through the Heatsink', 'Through the Heatsink'], ['Through the Inner Cube', 'Through the Inner Cube'], ['Through the Memory Bank', 'Through the Memory Bank'], ['Through the Power Supply', 'Through the Power Supply'], ['Under the Ribbon Cable', 'Under the Ribbon Cable'], ['Through Relay Gate 1', 'Through Relay Gate'], ['Through Relay Gate 11', 'Through Relay Gate']]) { const g = w.objs.find(o => o.name === nm && o.gap); check(`mainframe: the ${nm} is a gap`, !!g && S.gapLabel(g.name, g.low).startsWith(label), g ? S.gapLabel(g.name, g.low) : 'no gap'); } }
 // The Impossible Playground (bob, 2026-12-14): owner-only; compact ("way too big for any meaningful freestyle"): ~100 m, all seven parts; its secrets are real gaps
 { const M = S.MAPS.impossible, w = M.build();
-  check('impossible: owner-only (hidden + owner)', M.hidden === true && M.owner === true && w.theme === 'facility', '');
+  check('impossible: hidden from every menu (bob, 2026-12-15)', M.hidden === true && !M.owner && w.theme === 'facility', '');
   check('impossible: the conveyors move (belts with their surfaces)', w.belts.length === 3 && w.prims.filter(p => p.surf && p.surf.belt).length === 3, '');
   check('impossible: lamps within the budget', w.objs.filter(o => o.light).length <= 20, String(w.objs.filter(o => o.light).length));
   for (const nm of ['Through the Gyre', 'Through the Inner Gyre', 'Out the Oculus', 'Through the Crucible Tap Hole', 'Out of the Crucible', 'Down the Slag Chute', 'Down the Maintenance Shaft', 'Through the Seized Impeller', 'Through the Scaffold Hatch', 'Under the Conveyor', 'Through the Drive Gear', 'Through the Flywheel', 'Up into the Machine', 'Up through the Roots', 'Under the Root Arch', 'Toe-Kick Tunnel', 'Into the Cupboard', 'Through the Loop', 'Through the Toy Garage']) check(`impossible: ${nm} is a gap`, w.objs.some(o => o.name === nm && o.gap), '');
