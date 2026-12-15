@@ -19,6 +19,12 @@ Mockups were shown first (training-redesign/ in the project files). Decided whil
   sticks without touching mappings or arming, and can be opened again from the landing screen.
 - Flight School stays owner-only; Train stays behind `TRICK_TRAINERS`; Trick Calibration untouched.
 Open: bob to fly it; whether the stars carrying over feels right; wording of the cheers.
+## 2026-12-15: House of Giants: the gate stack moved, a real RaceGOW 6 track (bob: "the tgs is in a bad spot. can you put it where the red action figure man is and remove him? and, the racegow track is uhh, bad, use a racegow 6 track of your choice")
+The `IGOW Gate Stack` now stands at (1.6, -4.2) in the toy room, between the toy track and the garage, where the red action figure stood;
+that figure is gone. The hand-made living-room track is replaced by **RaceGOW 6 Track 4 by Hotspur and Cumber**, pipe for pipe from
+tracks/racegow/layouts.json (one of the two the owner had hand-checked; it fits the floor between the TV and the dining table, 1.2 x 1.8 m
+real, three sections tall), turned as `RG.fromLayout` turns layouts, every painted square of its openings a gap. Checks: gapcheck 83/83,
+clipcheck 0, floatcheck 0, the bot's Powerloop / Matty Flip / Split S 3/3 on the stack, start gate and tower. Still drawn pieces, not timed.
 
 ## 2026-12-15: House of Giants IGOW gates (bob: "a triple gate stack in the playroom, and a racegow track in the livingroom? to scale with the level")
 Read as drawn PVC map pieces at the house's scale (real 24 in sections of 3/4 in pipe x G 7.2: openings ~4.4 m for the whoop), not a timed

@@ -16166,7 +16166,6 @@
       for (const [x, z, m] of [
         [-0.3, -4.7, 'hFigure'],
         [0.15, -1.9, 'hToyGreen'],
-        [1.6, -4.2, 'hToyRed'],
         [-0.8, -2.6, 'hToyBlue']
       ]) {
         for (const s of [-1, 1]) P(f, [x, 0, z + s * 0.012], [x, 0.07, z + s * 0.012], 0.008, m, NS);
@@ -16221,11 +16220,13 @@
         M = 0.035; // a gap stays this far inside its pipes' centres (clear of the joints)
       const pv = (o, a, b) => P(o, a, b, PR, 'hWhitePlastic');
       const jt = (o, c, mat) => Ball(o, c, JR, mat, NS);
-      // ---- the toy room: three IGOW gates stacked into a tower, every side a gate, the squares between them and the lid lying flat
+      // ---- the toy room: three IGOW gates stacked into a tower, every side a gate, the squares between them and the lid lying flat;
+      // it stands where the red action figure stood, between the toy track and the garage (bob, 2026-12-15: "put it where the red
+      // action figure man is and remove him")
       {
         const o = O('IGOW Gate Stack', 'deco'),
-          cx = 2.75,
-          cz = -2.6,
+          cx = 1.6,
+          cz = -4.2,
           h = S / 2,
           L = [PR, S, 2 * S, 3 * S];
         for (const sx of [-1, 1])
@@ -16250,64 +16251,99 @@
         for (const y of [S, 2 * S]) GAP('Down Through the IGOW Stack', [cx, y, cz], Y, h - M, h - M, X);
         GAP('Into the Top of the IGOW Stack', [cx, 3 * S, cz], Y, h - M, h - M, X);
       }
-      // ---- the living room: a RaceGOW-style PVC track on the open floor between the TV and the dining table, on a 24 in lattice
-      // (x 3.4.., z -0.25..): the start gate (two openings) facing the couch, a tower of three levels, the tunnel between them with its
-      // roof open, and a dive bay behind the tower whose roof is two dive holes
+      // ---- the living room: RaceGOW 6 Track 4 by Hotspur and Cumber, pipe for pipe from tracks/racegow/layouts.json (bob, 2026-12-15:
+      // "use a racegow 6 track of your choice"), on the open floor between the TV and the dining table. Layout (u, v, z) in sections ->
+      // x = XC + (u - 2.5) S, z = ZC - (v - 1.5) S, y = z S, as RG.fromLayout turns it. Its openings are gaps, one per painted square
       {
-        const o = O('RaceGOW Track', 'deco'),
-          X0 = 3.4,
-          Z0 = -0.25,
-          p = (i, j, k) => [X0 + i * S, k === 0 ? PR : k * S, Z0 + j * S],
-          nodes = new Set(),
-          seg = (ob, a, b) => {
-            pv(ob, p(...a), p(...b));
-            nodes.add(a.join());
-            nodes.add(b.join());
+        const XC = 4.05,
+          ZC = 1.0,
+          W = (u, v, z) => [XC + (u - 2.5) * S, z === 0 ? PR : z * S, ZC - (v - 1.5) * S],
+          segs = [
+            [1.5, 0, 0, 1.5, 0, 1],
+            [1.5, 0, 0, 1.5, 1, 0],
+            [1.5, 1, 0, 1.5, 1, 1],
+            [1.5, 1, 1, 1.5, 2, 1],
+            [1.5, 2, 0, 1.5, 2, 1],
+            [1.5, 2, 0, 1.5, 3, 0],
+            [1.5, 2, 1, 1.5, 2, 2],
+            [1.5, 3, 0, 1.5, 3, 1],
+            [1.5, 3, 1, 1.5, 3, 2],
+            [1.5, 3, 2, 1.5, 3, 3],
+            [2.5, 0, 0, 2.5, 0, 1],
+            [2.5, 3, 1, 2.5, 3, 2],
+            [2.5, 3, 1, 3.5, 3, 1],
+            [3.5, 3, 1, 3.5, 3, 2],
+            [3.5, 3, 2, 3.5, 3, 3],
+            [3.5, 3, 0, 3.5, 3, 1],
+            [1.5, 3, 1, 2.5, 3, 1]
+          ],
+          o = O('RaceGOW Track', 'deco'),
+          sg = O('RaceGOW Start Gate', 'overunder'),
+          tw = O('RaceGOW Tower', 'overunder'),
+          nodes = new Map(),
+          seg = (ob, q) => {
+            const a = W(q[0], q[1], q[2]),
+              b = W(q[3], q[4], q[5]);
+            // a post stands on the floor
+            if (q[0] === q[3] && q[1] === q[4] && Math.min(q[2], q[5]) === 0) (q[2] === 0 ? a : b)[1] = 0;
+            pv(ob, a, b);
+            for (const n of [q.slice(0, 3), q.slice(3)]) nodes.set(n.join(), W(...n));
           };
-        // posts: [i, j, top level]
-        for (const [i, j, t] of [
-          [0, 4, 1],
-          [1, 4, 1],
-          [2, 4, 1],
-          [0, 2, 3],
-          [1, 2, 1],
-          [2, 2, 3],
-          [0, 0, 2],
-          [2, 0, 2]
-        ]) {
-          pv(o, [X0 + i * S, 0, Z0 + j * S], p(i, j, t));
-          for (let k = 0; k <= t; k++) nodes.add([i, j, k].join());
-        }
-        // feet along the floor
-        for (const j of [0, 2, 4]) seg(o, [0, j, 0], [2, j, 0]);
-        for (const i of [0, 2]) seg(o, [i, 0, 0], [i, 4, 0]);
-        // the start gate's top bar and the tower's top: hand-made over/unders
-        const sg = O('RaceGOW Start Gate', 'overunder');
-        seg(sg, [0, 4, 1], [2, 4, 1]);
-        OU(sg, X0, Z0 + 4 * S, X0 + 2 * S, Z0 + 4 * S, S - PR, S + PR);
-        const tw = O('RaceGOW Tower', 'overunder');
-        seg(tw, [0, 2, 3], [2, 2, 3]);
-        OU(tw, X0, Z0 + 2 * S, X0 + 2 * S, Z0 + 2 * S, 3 * S - PR, 3 * S + PR);
-        for (const k of [1, 2]) seg(o, [0, 2, k], [2, 2, k]);
-        // the tunnel's sides, the dive bay's roof
-        for (const i of [0, 2]) seg(o, [i, 2, 1], [i, 4, 1]);
-        for (const i of [0, 2]) seg(o, [i, 0, 2], [i, 2, 2]);
-        for (const j of [0, 1]) seg(o, [0, j, 2], [2, j, 2]);
-        for (const n of nodes) jt(o, p(...n.split(',').map(Number)), 'hWhitePlastic');
-        const low = (PR + S) / 2,
-          lowV = (S - PR) / 2 - M;
-        for (const i of [0, 1]) {
-          GAP('Through the RaceGOW Start Gate', [X0 + (i + 0.5) * S, low, Z0 + 4 * S], Z, S / 2 - M, lowV, X);
-          GAP('Through the RaceGOW Tower', [X0 + (i + 0.5) * S, low, Z0 + 2 * S], Z, S / 2 - M, lowV, X);
-        }
-        GAP('Through the RaceGOW Tower', [X0 + S, 1.5 * S, Z0 + 2 * S], Z, S - M, S / 2 - M, X);
-        GAP('Through the Top of the RaceGOW Tower', [X0 + S, 2.5 * S, Z0 + 2 * S], Z, S - M, S / 2 - M, X);
-        for (const i of [0, 2]) {
-          GAP('Through the RaceGOW Tunnel Side', [X0 + i * S, low, Z0 + 3 * S], X, S - M, lowV, Z);
-          GAP('Through the RaceGOW Dive Bay', [X0 + i * S, (PR + 2 * S) / 2, Z0 + S], X, S - M, (2 * S - PR) / 2 - M, Z);
-        }
-        GAP('Down Through the RaceGOW Tunnel', [X0 + S, S, Z0 + 3 * S], Y, S - M, S - M, X);
-        for (const j of [0, 1]) GAP('Down the RaceGOW Dive', [X0 + S, 2 * S, Z0 + (j + 0.5) * S], Y, S - M, S / 2 - M, X);
+        for (const q of segs) seg(o, q);
+        seg(sg, [1.5, 0, 1, 2.5, 0, 1]);
+        OU(sg, ...[W(1.5, 0, 1), W(2.5, 0, 1)].flatMap(c => [c[0], c[2]]), S - PR, S + PR);
+        seg(tw, [1.5, 3, 2, 2.5, 3, 2]);
+        seg(tw, [2.5, 3, 2, 3.5, 3, 2]);
+        OU(tw, ...[W(1.5, 3, 2), W(3.5, 3, 2)].flatMap(c => [c[0], c[2]]), 2 * S - PR, 2 * S + PR);
+        for (const c of nodes.values()) jt(o, c, 'hWhitePlastic');
+        // the openings: [name, axis (the layout's normal), at, [[a0, a1, z0, z1]...] along the other axis]
+        for (const [name, ax, at, rects] of [
+          ['Through the RaceGOW Start Gate', 'v', 0, [[1.5, 2.5, 0, 1]]],
+          [
+            'Through the RaceGOW Tower',
+            'v',
+            3,
+            [
+              [1.5, 2.5, 0, 1],
+              [2.5, 3.5, 0, 1]
+            ]
+          ],
+          [
+            'Through the Middle of the RaceGOW Tower',
+            'v',
+            3,
+            [
+              [1.5, 2.5, 1, 2],
+              [2.5, 3.5, 1, 2]
+            ]
+          ],
+          [
+            'Through the Top of the RaceGOW Tower',
+            'v',
+            3,
+            [
+              [1.5, 2.5, 2, 3],
+              [2.5, 3.5, 2, 3]
+            ]
+          ],
+          [
+            'Through the RaceGOW Side Gate',
+            'u',
+            1.5,
+            [
+              [0, 1, 0, 1],
+              [0, 1, 1, 2],
+              [1, 2, 1, 2],
+              [1, 2, 0, 1]
+            ]
+          ]
+        ])
+          for (const [a0, a1, z0, z1] of rects) {
+            const lo = z0 === 0 ? PR : z0 * S,
+              c = ax === 'v' ? W((a0 + a1) / 2, at, 0) : W(at, (a0 + a1) / 2, 0);
+            c[1] = (lo + z1 * S) / 2;
+            GAP(name, c, ax === 'v' ? Z : X, S / 2 - M, (z1 * S - lo) / 2 - M, ax === 'v' ? X : Z);
+          }
       }
     }
     // ================================================================ wall dressing (bob, 2026-12-13: "the walls are quite barren, and the
