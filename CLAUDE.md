@@ -3073,6 +3073,8 @@ shade, lamp base, pendant and ceiling light uses it, the salt and lava lamps and
 half the height, so a short wide shade had been a sliver, and the cones were `noCollide`). `Pot`: a pot, a rim standing proud round its
 top, the soil a round `decal` disc on the pot's top inside it (it was a square box level with the pot's top cap: corners out, flicker).
 
+**IGOW gates** (bob, 2026-12-15: "a triple gate stack in the playroom, and a racegow track in the livingroom … to scale with the level"; the block before the wall dressing in `buildHouse`): real 24 in PVC sections x G (openings ~4.4 m): the `IGOW Gate Stack` in the toy room (three cubes, gaps on every side and down through it) and a PVC `RaceGOW Track` in the living room (start gate, three-high tower, side tunnel, dive bay; `RaceGOW Start Gate` / `RaceGOW Tower` over/unders). Drawn map pieces, not a timed race. gapcheck 85/85; the bot 3/3 on stack, gate and tower.
+
 ## My tricks and trick badges (owner, 2026-12-09: "let er rip"; src/mytricks.js after challenge.js, `MT`, `BADGE_TIERS` / `badgeTier` / `badgeClean` in sim.js, `badgeClean` in tools/dropoff-worker.mjs; test/mytricks.js)
 Main menu → **My profile ▸** (`#mtBtn`, under Review Hub; bob, 2026-12-11: "just a button to my profile, which is the my tricks page": it moved out of Training ▸ and the page's heading reads MY PROFILE; code and stores keep the name My tricks) (`#mtScreen`, `openMyTricks`): the pilot's practice list (☆ on every Tricktionary row, `mtStar`, or
 the screen's add box) with a badge per trick, and a dashboard. **Badges** are cosmetic only (never a score, label weight or detector input):

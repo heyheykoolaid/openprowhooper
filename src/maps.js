@@ -16211,6 +16211,105 @@
       Solid(f, 0.8, -3.2, 2.44, HT, 0.18, 'hShade');
       toyCar('Toy Car', -0.2, -1.4, 2.2, 1, 'hToyOrange');
     }
+    // ================================================================ IGOW gates (bob, 2026-12-15: "the house of giants needs some igow
+    // gates. can we put a triple gate stack in the playroom, and a racegow track in the livingroom? to scale with the level"): real
+    // 24 in PVC sections (0.61 m) of 3/4 in pipe, x G like everything else here, so a gate is 4.4 m across for the whoop
+    {
+      const S = 0.6096,
+        PR = 0.0135,
+        JR = PR * 1.9,
+        M = 0.035; // a gap stays this far inside its pipes' centres (clear of the joints)
+      const pv = (o, a, b) => P(o, a, b, PR, 'hWhitePlastic');
+      const jt = (o, c, mat) => Ball(o, c, JR, mat, NS);
+      // ---- the toy room: three IGOW gates stacked into a tower, every side a gate, the squares between them and the lid lying flat
+      {
+        const o = O('IGOW Gate Stack', 'deco'),
+          cx = 2.75,
+          cz = -2.6,
+          h = S / 2,
+          L = [PR, S, 2 * S, 3 * S];
+        for (const sx of [-1, 1])
+          for (const sz of [-1, 1]) {
+            pv(o, [cx + sx * h, 0, cz + sz * h], [cx + sx * h, 3 * S, cz + sz * h]);
+            for (const y of L) jt(o, [cx + sx * h, y, cz + sz * h], 'hToyRed');
+          }
+        for (const y of L)
+          for (const s of [-1, 1]) {
+            pv(o, [cx + s * h, y, cz - h], [cx + s * h, y, cz + h]);
+            pv(o, [cx - h, y, cz + s * h], [cx + h, y, cz + s * h]);
+          }
+        const lv = ['Bottom', 'Middle', 'Top'];
+        for (let i = 0; i < 3; i++) {
+          const yc = (L[i] + L[i + 1]) / 2,
+            hv = (L[i + 1] - L[i]) / 2 - M;
+          for (const s of [-1, 1]) {
+            GAP(`Through the ${lv[i]} IGOW Gate`, [cx + s * h, yc, cz], X, h - M, hv, Z);
+            GAP(`Through the ${lv[i]} IGOW Gate`, [cx, yc, cz + s * h], Z, h - M, hv, X);
+          }
+        }
+        for (const y of [S, 2 * S]) GAP('Down Through the IGOW Stack', [cx, y, cz], Y, h - M, h - M, X);
+        GAP('Into the Top of the IGOW Stack', [cx, 3 * S, cz], Y, h - M, h - M, X);
+      }
+      // ---- the living room: a RaceGOW-style PVC track on the open floor between the TV and the dining table, on a 24 in lattice
+      // (x 3.4.., z -0.25..): the start gate (two openings) facing the couch, a tower of three levels, the tunnel between them with its
+      // roof open, and a dive bay behind the tower whose roof is two dive holes
+      {
+        const o = O('RaceGOW Track', 'deco'),
+          X0 = 3.4,
+          Z0 = -0.25,
+          p = (i, j, k) => [X0 + i * S, k === 0 ? PR : k * S, Z0 + j * S],
+          nodes = new Set(),
+          seg = (ob, a, b) => {
+            pv(ob, p(...a), p(...b));
+            nodes.add(a.join());
+            nodes.add(b.join());
+          };
+        // posts: [i, j, top level]
+        for (const [i, j, t] of [
+          [0, 4, 1],
+          [1, 4, 1],
+          [2, 4, 1],
+          [0, 2, 3],
+          [1, 2, 1],
+          [2, 2, 3],
+          [0, 0, 2],
+          [2, 0, 2]
+        ]) {
+          pv(o, [X0 + i * S, 0, Z0 + j * S], p(i, j, t));
+          for (let k = 0; k <= t; k++) nodes.add([i, j, k].join());
+        }
+        // feet along the floor
+        for (const j of [0, 2, 4]) seg(o, [0, j, 0], [2, j, 0]);
+        for (const i of [0, 2]) seg(o, [i, 0, 0], [i, 4, 0]);
+        // the start gate's top bar and the tower's top: hand-made over/unders
+        const sg = O('RaceGOW Start Gate', 'overunder');
+        seg(sg, [0, 4, 1], [2, 4, 1]);
+        OU(sg, X0, Z0 + 4 * S, X0 + 2 * S, Z0 + 4 * S, S - PR, S + PR);
+        const tw = O('RaceGOW Tower', 'overunder');
+        seg(tw, [0, 2, 3], [2, 2, 3]);
+        OU(tw, X0, Z0 + 2 * S, X0 + 2 * S, Z0 + 2 * S, 3 * S - PR, 3 * S + PR);
+        for (const k of [1, 2]) seg(o, [0, 2, k], [2, 2, k]);
+        // the tunnel's sides, the dive bay's roof
+        for (const i of [0, 2]) seg(o, [i, 2, 1], [i, 4, 1]);
+        for (const i of [0, 2]) seg(o, [i, 0, 2], [i, 2, 2]);
+        for (const j of [0, 1]) seg(o, [0, j, 2], [2, j, 2]);
+        for (const n of nodes) jt(o, p(...n.split(',').map(Number)), 'hWhitePlastic');
+        const low = (PR + S) / 2,
+          lowV = (S - PR) / 2 - M;
+        for (const i of [0, 1]) {
+          GAP('Through the RaceGOW Start Gate', [X0 + (i + 0.5) * S, low, Z0 + 4 * S], Z, S / 2 - M, lowV, X);
+          GAP('Through the RaceGOW Tower', [X0 + (i + 0.5) * S, low, Z0 + 2 * S], Z, S / 2 - M, lowV, X);
+        }
+        GAP('Through the RaceGOW Tower', [X0 + S, 1.5 * S, Z0 + 2 * S], Z, S - M, S / 2 - M, X);
+        GAP('Through the Top of the RaceGOW Tower', [X0 + S, 2.5 * S, Z0 + 2 * S], Z, S - M, S / 2 - M, X);
+        for (const i of [0, 2]) {
+          GAP('Through the RaceGOW Tunnel Side', [X0 + i * S, low, Z0 + 3 * S], X, S - M, lowV, Z);
+          GAP('Through the RaceGOW Dive Bay', [X0 + i * S, (PR + 2 * S) / 2, Z0 + S], X, S - M, (2 * S - PR) / 2 - M, Z);
+        }
+        GAP('Down Through the RaceGOW Tunnel', [X0 + S, S, Z0 + 3 * S], Y, S - M, S - M, X);
+        for (const j of [0, 1]) GAP('Down the RaceGOW Dive', [X0 + S, 2 * S, Z0 + (j + 0.5) * S], Y, S - M, S / 2 - M, X);
+      }
+    }
     // ================================================================ wall dressing (bob, 2026-12-13: "the walls are quite barren, and the
     // lighting is a bit... stark", then "think like cozy lo fi homework house"): pictures, wallpaper, shelves, a clock, a corkboard, a mural,
     // beadboard in the hall, crown moulding, fairy lights and little warm lamps. Drawn only, but for the shelves and the hanging plant's pot.

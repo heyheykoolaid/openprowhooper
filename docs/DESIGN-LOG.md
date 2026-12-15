@@ -4,6 +4,14 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-15: House of Giants IGOW gates (bob: "a triple gate stack in the playroom, and a racegow track in the livingroom? to scale with the level")
+Read as drawn PVC map pieces at the house's scale (real 24 in sections of 3/4 in pipe x G 7.2: openings ~4.4 m for the whoop), not a timed
+RaceGOW track. Toy room: `IGOW Gate Stack` (2.75, -2.6), three cubes with red joints, a gap on every side of each level and flat gaps down
+through it. Living room, between the TV and the dining table: a PVC `RaceGOW Track` (start gate, a three-high tower, a side tunnel, a dive
+bay), `RaceGOW Start Gate` and `RaceGOW Tower` over/unders, 13 named gaps. Checks: gapcheck 85/85, clipcheck 0, floatcheck 0, the bot's
+Powerloop / Matty Flip / Split S 3/3 on the stack, start gate and tower. Open: a timed RaceGOW track on the house (`venue.kind 'map'`),
+or smaller whoop-sized gates, if bob wants them.
+
 ## 2026-12-14: The Impossible Playground rebuilt compact
 bob flew phase 4 and said "it's way too big for any meaningful freestyle". Measured: 340 m across, roofs to 72 m, 1.4 trick objects
 (over/unders and gaps) per 1000 m2 against Haunt 16, Clappy 18, TC Warehouse 36. He chose "rebuild compact, about a third" over half size,

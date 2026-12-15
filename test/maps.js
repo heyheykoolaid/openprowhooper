@@ -91,13 +91,13 @@ for (const id of Object.keys(S.MAPS)) {
 // House of Giants (bob, 2026-12-13): an 8x house, owner-only; every room has its secrets as named gaps, its furniture as over/unders
 { const M = S.MAPS.house, w = M.build();
   check('house: in the rotation in Vessel Night Cruise\'s place, the ship hidden', !M.hidden && !M.owner && S.MAPS.ship.hidden === true && Object.keys(S.MAPS).indexOf('house') < Object.keys(S.MAPS).indexOf('ship'), '');
-  for (const label of ['Under the Couch', 'Through the Slot Behind the Bookshelf', 'Through the Mouse Hole', 'Toe-Kick Tunnel', 'Through the Return Vent', 'Into the Laundry Cave', 'Through the Sleeve', 'Through the Toy Garage', 'Under the Bed', 'Into the Computer Tower', 'Into the Cereal Box', 'Under the Dinosaur', 'Through the Loop', 'Castle Gate'])
+  for (const label of ['Under the Couch', 'Through the Slot Behind the Bookshelf', 'Through the Mouse Hole', 'Toe-Kick Tunnel', 'Through the Return Vent', 'Into the Laundry Cave', 'Through the Sleeve', 'Through the Toy Garage', 'Under the Bed', 'Into the Computer Tower', 'Into the Cereal Box', 'Under the Dinosaur', 'Through the Loop', 'Castle Gate', 'Through the Middle IGOW Gate', 'Down Through the IGOW Stack', 'Through the RaceGOW Start Gate', 'Through the Top of the RaceGOW Tower', 'Down the RaceGOW Dive'])
     check(`house: a gap called "${label}"`, w.objs.some(o => o.gap && S.gapLabel(o.name, o.low) === label), '');
-  for (const nm of ['Couch', 'Coffee Table', 'TV', 'Dining Table', 'Dining Chair', 'Bar Stool', 'Faucet', 'Desk', 'Monitor', 'Headphones', 'Bed', 'Hall Table', 'Car Wash', 'Dinosaur', 'Kids Table', 'Curtain Rod'])
+  for (const nm of ['Couch', 'Coffee Table', 'TV', 'Dining Table', 'Dining Chair', 'Bar Stool', 'Faucet', 'Desk', 'Monitor', 'Headphones', 'Bed', 'Hall Table', 'Car Wash', 'Dinosaur', 'Kids Table', 'Curtain Rod', 'RaceGOW Start Gate', 'RaceGOW Tower'])
     check(`house: the ${nm} is an over/under`, w.objs.some(o => o.name === nm && o.obstacle), '');
   for (const nm of ['Coffee Table Leg', 'Table Leg', 'Bed Leg', 'Office Chair Column', 'Coat Rack', 'Garage Post', 'Floor Lamp']) check(`house: the ${nm} is a pole`, w.objs.some(o => o.name === nm && o.kind === 'pole'), '');
   check('house: soft furnishings never crash you', w.objs.filter(o => ['Couch', 'Bed', 'Laundry Pile'].includes(o.name) && o.prims.length).every(o => o.prims.some(p => p.surf && p.surf.crash === undefined && p.surf.e > 0)), '');
-  for (const obj of ['Dining Table', 'Kids Table', 'Dinosaur', 'Faucet']) {
+  for (const obj of ['Dining Table', 'Kids Table', 'Dinosaur', 'Faucet', 'RaceGOW Tower']) {
     const k = [11, 12, 13].filter(sd => MV.detect(MV.make('Split S', w, sd, { object: obj }), w, 30).some(e => e.name === 'Split S')).length;
     check(`house: bot Split S on the ${obj} (${k}/3)`, k === 3);
   }
