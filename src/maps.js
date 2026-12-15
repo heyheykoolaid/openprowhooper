@@ -14381,6 +14381,9 @@
   const TC_REAL_K = 0.66,
     TC_REAL_KNEE = 4.4,
     TC_REAL_ROOF = 5.1,
+    // the props (everything that keeps its own size) a little smaller, to try (bob via TC More, 2026-12-15: "feels a bit cramped …
+    // scale down the objects by about 15%"); 1 = their real size
+    TC_REAL_OBJ = 0.85,
     TC_REAL_PROP =
       /^(Wooden Doorway|Dust Pipe Arch|Forklift|Table Saw|Edge Bander|CNC Machine|bob's Standee|Lobby Cube Stack|Canada Goose|Plywood Moose|Shop Beaver|Hanging Canoe|Christmas Tree|Hockey Net|Ice Resurfacer|Snowman|Inukshuk|Pallet Jack|Table Hockey|Lunch Table|Boardroom Table|Scoreboard)$/,
     // props that landed on another one in the smaller plan, moved a little further (x, z)
@@ -14470,7 +14473,9 @@
             cy = (B.y0 + B.y1) / 2,
             cz = (B.z0 + B.z1) / 2;
           const [nx, nz, ny = 0] = TC_REAL_NUDGE[o.name] || [0, 0];
-          h = { d: v3(cx * (k - 1) + nx, (B.y0 > 3 ? g(cy) - cy : 0) + ny, cz * (k - 1) + nz), b };
+          // shrunk by TC_REAL_OBJ about where it stands (the floor), or where it hangs from (hung things)
+          const pv = v3(cx, B.y0 > 3 ? B.y1 : B.y0, cz);
+          h = { pv, d: v3(cx * (k - 1) + nx, (B.y0 > 3 ? g(cy) - cy : 0) + ny, cz * (k - 1) + nz), b };
         }
       }
       how.set(o, h);
@@ -14479,7 +14484,16 @@
     for (const o of w.objs) {
       const h = how.get(o);
       if (!h.scale) {
-        moveObject(o, v3(0, 0, 0), h.d, 0, 1);
+        moveObject(o, h.pv, h.d, 0, TC_REAL_OBJ);
+        // moveObject keeps a picture's and a tube's size: shrink them with the rest
+        for (const v of o.vis) {
+          if (v.shape === 'sign') {
+            v.w *= TC_REAL_OBJ;
+            v.h *= TC_REAL_OBJ;
+          } else if (v.shape === 'tube' && v.l != null) v.l *= TC_REAL_OBJ;
+        }
+        // its gaps were 5 cm off their frames, now 4: keep the 5 cm
+        if (o.gap && TC_REAL_OBJ < 1) o.gap = { ...o.gap, hu: o.gap.hu - 0.01, hv: o.gap.hv - 0.01 };
         continue;
       }
       o.prims = o.prims.map(p => {
@@ -14563,21 +14577,23 @@
     for (const G of w.goals || []) {
       const cx = (G.x0 + G.x1) / 2,
         cz = (G.z0 + G.z1) / 2;
-      let d = null;
+      let hit = null;
       for (const o of w.objs) {
         const h = how.get(o);
         if (h.d && h.b && cx > h.b.x0 && cx < h.b.x1 && cz > h.b.z0 && cz < h.b.z1) {
-          d = h.d;
+          hit = h;
           break;
         }
       }
-      const dx = d ? d.x : cx * (k - 1),
-        dz = d ? d.z : cz * (k - 1);
-      G.x0 += dx;
-      G.x1 += dx;
-      G.z0 += dz;
-      G.z1 += dz;
-      G.mouth += dx; // the mouth is an x
+      // the same move and shrink as its net (the mouth is an x)
+      const s = hit ? TC_REAL_OBJ : 1,
+        X = x => (hit ? hit.pv.x + (x - hit.pv.x) * s + hit.d.x : x + cx * (k - 1)),
+        Zf = z => (hit ? hit.pv.z + (z - hit.pv.z) * s + hit.d.z : z + cz * (k - 1));
+      G.x0 = X(G.x0);
+      G.x1 = X(G.x1);
+      G.z0 = Zf(G.z0);
+      G.z1 = Zf(G.z1);
+      G.mouth = X(G.mouth);
     }
     for (const Z of w.zones) {
       Z.c = v3(Z.c.x * k, Z.c.y, Z.c.z * k);

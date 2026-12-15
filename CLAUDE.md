@@ -2988,7 +2988,7 @@ builds identically): objects that are walls, rooms, roofs, racks, long runs (3 m
 with it; round things keep their radius and rest where they rested (`Pr`); scaled gaps keep 3 cm / 7 cm off their frames;
 `TC_REAL_NUDGE` moves a few props off each other. Zones, ice, goals (nets), spawn and bounds follow. Checks: gapcheck 105/105, no
 overlap the live map lacks (/tmp script), the bot 3/3 on ten objects; test/maps.js. Shots `tools/map_thumbs.py --extra --only=tcr`.
-Not in K.W.A.D. or on a board. **Not flown by hand.**
+Props (everything that keeps its size) are shrunk by `TC_REAL_OBJ` 0.85 about where they stand or hang (bob via TC More, 2026-12-15: "feels a bit cramped", a test; 1 = real size). Not in K.W.A.D. or on a board. **Not flown by hand.**
 
 ## Mainframe: The Machine (`mainframe`, `buildMainframe` in maps.js, theme 'machine'; bob, 2026-12-13; owner-only: hidden + owner)
 An original map from bob's brief (docs/DESIGN-LOG.md 2026-12-13). **Laid out again the same day as cyberspace** (bob: "the design plan was
