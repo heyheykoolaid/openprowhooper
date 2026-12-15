@@ -3482,10 +3482,10 @@
     { name: 'Reversed Power Flip', pats: ['P+180 P-360 P+180'], cross: 'UOU', end: 'fwd' },
     { name: 'Power Roll', pats: ['P+180 Ra360 P+180'], cross: 'UOU', end: 'fwd' },
     { name: 'Inverted 360 Powerloop', pats: ['P+180 Ya360i P+180'], cross: 'UOU', end: 'fwd' },
-    { name: 'Barani', pats: ['P+180 Ya180i P+~180', 'P+180 Ya180i P-~180'], cross: 'UOU', end: 'back' },
+    { name: 'Barani', pats: ['P+~180 Ya180i P+~180', 'P+~180 Ya180i P-~180'], cross: 'UOU', end: 'back' },
     // as pilots really fly it (shared flight, 2026-11-17): half loop up IN FRONT of the object (no pass under first), half
     // yaw upside-down over it (~140°), then a sloppy Matty (~265°, often read as two pieces) out under it flying backward
-    { name: 'Barani', pats: ['P+180 Ya180i P-~180', 'P+180 Ya180i P+~180'], cross: 'OU', end: 'back' },
+    { name: 'Barani', pats: ['P+~180 Ya180i P-~180', 'P+~180 Ya180i P+~180'], cross: 'OU', end: 'back' },
     { name: 'Rollani', pats: ['P+180 Ya180i Rb360 P*180'], cross: 'UOU', end: 'back' },
     { name: 'Flipani', pats: ['P+180 Ya180i P-540', 'P+180 Ya180i P-360 P+180'], cross: 'UOU', end: 'back' },
     { name: 'Immelmann', pats: ['P+180 Ra180'], cross: 'UO' },
@@ -4124,23 +4124,15 @@
               if (tr.name === 'Mavvelmann' && this.mavvelOK && !this.mavvelOK(tv, part)) continue;
               if (MAV_FIRST.has(tr.name) && this.mavFirstOK && !this.mavFirstOK(tv, part)) continue;
               if (tr.name === 'Matty Twister' && this.twisterOK && !this.twisterOK(tv, part, +id)) continue;
-              const early =
-                tr.name === 'Barani' &&
-                this.horizonAt &&
-                (() => {
-                  const y = tv.find(k => k.ax === 'Y');
-                  return y && !this.horizonAt(y.t0);
-                })();
               const cand = {
-                name: early ? 'Power Swap' : tr.name,
+                name: tr.name,
                 toks: tv,
                 err: m.err + (tv !== toks ? 0.15 : 0),
                 obstacle: seq[0].name,
                 obj: +id,
                 clen: need.length,
                 part,
-                ct1: part[part.length - 1].t,
-                ...(early ? { earlyYaw: true } : {})
+                ct1: part[part.length - 1].t
               };
               if (m && better(cand, best)) best = cand;
             }

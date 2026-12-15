@@ -4,6 +4,14 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-15: Barani by its yaw, tight half loops count (bob: "both sound good")
+tcmore's Baranis through the Barani Door on the real-size TC Warehouse were missed: his half loop read 100-130 deg (the rule wanted
+130+) and his yaw started with the camera 50-70 deg up, which the game renamed Power Swap (our 2026-11-23 reading of "the horizon in
+the top half"). bob: the site tells them apart by the roll (Power Swap) against the inverted yaw (Barani). So a yaw is always a Barani
+and the half loop in may be `P+~180` (85-275). Every labelled flight re-flown (357): found low 162/162, mid 397/397, high 373 -> 374
+(RodFPV x2, one of his Matty Flip tile parts now read inside the Barani); rejected calls unchanged; +8 Barani, -3 Matty Flip, -1 Power
+Swap over those flights. tcmore's Dec 14 runs: about 11 more Baranis.
+
 ## 2026-12-15: Laps bank their points as they are flown (bob: "yes", to the open question below)
 Each whole lap of a live Trippy Spin / Orbits / Double Rolling Trippy Spin now adds to the score and the combo the moment it is done: what
 the call would pay for those laps (graded CLEAN, with the streak and repeats as they stand), with a "LAP n +pts" pop. The call when the

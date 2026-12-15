@@ -1618,8 +1618,8 @@ the repo (calibration/demos, library/, community/) were renamed in place; pilot 
 - **Eject Roll** needs no gap again (`climbBefore` + `nearTall` 0.8); **Cube Eject** (owner: "an Eject Roll out of a square gap"; extra,
   575, the site's Cube value) is the same rotation with a flat SQUARE gap crossed (`req.flatGap: 'square'`; crossings carry `flat`, `sq`);
   an Eject Roll is not called when one was (`notFlatGap`). Stellar Eject Roll needs no gap.
-- **Inverted Yaw Tracking** ends with a 180 pitch down (the roll exit still counts). **Barani**: the yaw must start with the horizon in
-  view (`horizonAt`: the camera's line at most `HORIZON_VIEW` 55 deg above level), else the same move is a **Power Swap** (`earlyYaw`).
+- **Inverted Yaw Tracking** ends with a 180 pitch down (the roll exit still counts). **Barani**: by its inverted yaw (a roll is a Power Swap);
+  the early-yaw rename to Power Swap was dropped 2026-12-15 (bob, tcmore's tight Baranis), and the half loop in is `P+~180` (85-275).
   **Trippy Switch** needs a whole lap the other way (`SWITCH_LAPS`). **Ninja Star** only through gaps up to `NINJA_X` 3 whoops,
   **Knife Edge** up to `KNIFE_X` 4 (was 2.75). **Building Dive** and **Beginner Matty** are unchanged (owner, same day: "open air dive
   counts", "the climb back over is not required"). **Cinnamon Roll** needs its object in view (`trackFrac` at least
