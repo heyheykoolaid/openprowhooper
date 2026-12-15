@@ -4,6 +4,7 @@ How this file works: one list, in the order to do things. When an item is done, 
 line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LOG.md (the rolling design doc) on the day they are made.
 
 ## Now
+- **Training redesign** (2026-12-15): built on the branch, waiting for bob to fly it and say push. Not flown by hand.
 0. **The boards** built 2026-12-01 (src/boards.js, test/boards.js). Left: **redeploy the relay** (history, /boards, any-day runs),
    and decide whether old runs that fail the re-fly only because the detector changed get a mark of their own. 2026-12-02: Mo's 29-lap
    trippy run and Metal Craft's 86,319 taken off (old rules; kept in leaderboard-removed/). Map Editor base picker, drag to place, and

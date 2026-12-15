@@ -4,6 +4,22 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-15: Training mode redesign (Flight School, Train a Trick, the instructor panel)
+bob sent a full UI/UX brief for training: a friendlier Flight School landing screen, an instructor panel that says what to do now,
+clearer feedback after each try, visible assist states, a better lesson-passed card, an optional control check, and the same polish
+for Train a Trick. Presentation only: no physics, input mapping, detection, scoring, progression rule, data or access change.
+Mockups were shown first (training-redesign/ in the project files). Decided while building:
+- **Landings carry over between visits** (`fsProg().land`, at most 2 kept, cleared on a pass): the brief asks for "landings" per
+  card, and a pilot who lands twice and leaves should see that when they return. The pass still needs 3 landings in all (unchanged).
+- **The verdict card** waits longer before the restart (1.8 / 2 / 2.3 s for landed / close / miss, was 1.3 / 1.1) with a bar
+  running down and R to go now; auto-restart can be turned off (`store 'coachAuto'`). Misses say only what the step judge measured.
+- **Assist is a three-way switch** (Fly it / Ghost / Slow-mo) on the same help levels the drill already had; a pill at the top
+  names the active one. The panel folds to a pill (I key or –), kept in `store 'coachMini'`.
+- **The control check** opens once before the first lesson (`store 'fsCtlSeen'`; Skip starts the lesson), reads the device and
+  sticks without touching mappings or arming, and can be opened again from the landing screen.
+- Flight School stays owner-only; Train stays behind `TRICK_TRAINERS`; Trick Calibration untouched.
+Open: bob to fly it; whether the stars carrying over feels right; wording of the cheers.
+
 ## 2026-12-14: The Impossible Playground rebuilt compact
 bob flew phase 4 and said "it's way too big for any meaningful freestyle". Measured: 340 m across, roofs to 72 m, 1.4 trick objects
 (over/unders and gaps) per 1000 m2 against Haunt 16, Clappy 18, TC Warehouse 36. He chose "rebuild compact, about a third" over half size,

@@ -3150,3 +3150,19 @@ each opening below. **The profile** (`bdPilotHtml`): a letter avatar, name with 
 the last 20 posted scores; three stats (best session, biggest combo, best trick); a card per map (picture, best, ranks, "you N behind" in place of the
 head-to-head box; a click opens it on the board); the five signature tricks; the last 3 runs with "All N runs ▾" (`BD.pfAll`); trophies, medals,
 K.W.A.D. completes and verified runs. Checked in a headless browser with a mocked relay; **not used by hand**.
+
+## Training redesign (bob, 2026-12-15: "TRAINING MODE UI/UX REDESIGN"; flightschool.js, coach.js, index.template.html; test/flightschool.js)
+Presentation only: the drill, verdicts, help levels, rungs, progression and gates are unchanged. **Flight School's screen** (`fsRender`):
+a side card (intro, a ring with lessons passed, the up-next card `fsUpNext`, the device line and Control check) beside nine cards
+(`FS_SHORT` lines, states done / open / in progress / locked / current, stars from `fsLanded`: landings kept in `fsProg().land`, at most
+2, so a pilot keeps them between visits; cleared on a pass). **The instructor panel** (`coachHudHtml`, `#coachBox.chv`): lesson chip,
+name, stars or Train's close / landed / learned ladder (`.chLadder`), the objective, RIGHT NOW · PART k OF n (`coachNowHtml` from
+`coachCueAt`), LAST TRY, a "How it's flown" fold, tip, the assist switch Fly it / Ghost / Slow-mo (`data-co="help" data-h`, the
+drill's help levels), Watch it / Restart / Lessons or Examples / Next / Tricktionary, keys; – or I folds it to a pill (`store
+'coachMini'`); `#coAssist` names the assist on top. **The verdict card** (`coachVerdictShow`, `#coVerdict` `.cv`; lowered under the
+rolling-start card): Flight School's words from `fsVerdict` (now returns { t, s, cls }), Train's from `coachWhyWords` / `coachNextWords`;
+waits 1.8 / 2 / 2.3 s with a bar; auto-restart off by `store 'coachAuto'`. **Lesson passed** (`fsCard`): path bar, up next, a graduation
+version with "Fly a 2:00 Session". **Control check** (`fsCheckOpen`, `#fsCheck`): once before the first lesson (`store 'fsCtlSeen'`), live
+sticks with `drawSticks`, read-only (never `getRC`, which arms). Under 1200 px the top cards move right of the panel (`:has`). Checked in a
+headless browser at 1440 x 900 and 1024 x 640; **not flown by hand**. (A black box mirroring the bottom caption in headless shots is
+swiftshader's, also on the old build.)

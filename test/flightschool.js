@@ -7,7 +7,7 @@ const S = globalThis.Sim, MV = globalThis.Maneuvers, fs = require('fs');
 const coachSrc = fs.readFileSync(__dirname + '/../src/coach.js', 'utf8').split('const coachSpotTab')[0];
 const C = new Function('S', 'window', 'esc', `const detector = {};\n${coachSrc}\nreturn { coachPlan, SCHOOL_SPOTS, SCHOOL_MAP, coachStation, drillStep, DRILL_STREAK };`)(S, { TPW_TRICKS: globalThis.TPW_TRICKS }, x => x);
 const fsSrc = fs.readFileSync(__dirname + '/../src/flightschool.js', 'utf8').split('// coach.js asks')[0];
-const F = new Function('store', `${fsSrc}\nreturn { FS_LESSONS, fsOpenAt, fsNextOf };`)({ get: () => null });
+const F = new Function('store', 'DRILL_STREAK', `${fsSrc}\nreturn { FS_LESSONS, fsOpenAt, fsNextOf, fsUpNext, fsLanded, FS_SHORT: typeof FS_SHORT !== 'undefined' ? FS_SHORT : null };`)({ get: () => null }, 3);
 let ok = 0, n = 0; const check = (what, pass, extra = '') => { n++; if (pass) ok++; console.log(`${pass ? '✓' : '✗'} ${what}${extra ? '  ' + extra : ''}`); };
 const L = F.FS_LESSONS;
 check('nine lessons, from Orbits to the Barani', L.length === 9 && L[0].name === 'Orbits' && L[L.length - 1].name === 'Barani');
@@ -41,5 +41,9 @@ check('nothing is next once every lesson is passed', F.fsNextOf(all, 'Barani') =
   check('a miss keeps the stars in Flight School', run(['land', 'land', 'miss'], true).streak === 2);
   check('three landings with misses between pass a lesson', run(['land', 'miss', 'land', 'miss', 'miss', 'land'], true).streak === C.DRILL_STREAK);
   check('Train still wants them in a row', run(['land', 'land', 'miss'], false).streak === 0); }
+// the redesign (2026-12-15): the landing screen's "up next", landings kept between visits (never 3 without a pass), a line per card
+check('up next is the first lesson not passed', F.fsUpNext({ passed: { Orbits: 1, 'Yaw Spin': 1 }, all: false }).name === 'Flip');
+check('landings carry over, capped below a pass', F.fsLanded({ passed: {}, land: { Flip: 5 } }, 'Flip') === 2 && F.fsLanded({ passed: { Flip: 1 }, land: {} }, 'Flip') === 3 && F.fsLanded({ passed: {}, land: {} }, 'Roll') === 0);
+check('every lesson has a short line for its card', !!F.FS_SHORT && L.every(x => F.FS_SHORT[x.name]));
 console.log(`\nFLIGHT SCHOOL ${ok}/${n}`);
 if (ok !== n) process.exitCode = 1;
