@@ -5,9 +5,9 @@
 require('../src/tricks.js'); require('../src/sim.js'); require('../src/maps.js'); require('../src/maneuvers.js');
 const S = globalThis.Sim, MV = globalThis.Maneuvers, fs = require('fs');
 const coachSrc = fs.readFileSync(__dirname + '/../src/coach.js', 'utf8').split('const coachSpotTab')[0];
-const C = new Function('S', 'window', 'esc', `const detector = {};\n${coachSrc}\nreturn { coachPlan, SCHOOL_SPOTS, SCHOOL_MAP, coachStation, drillStep, DRILL_STREAK };`)(S, { TPW_TRICKS: globalThis.TPW_TRICKS }, x => x);
+const C = new Function('S', 'window', 'esc', `const detector = {};\n${coachSrc}\nreturn { coachPlan, SCHOOL_SPOTS, SCHOOL_MAP, coachStation, drillStep, DRILL_STREAK, ORBIT_STAGES, coachNeedOf };`)(S, { TPW_TRICKS: globalThis.TPW_TRICKS }, x => x);
 const fsSrc = fs.readFileSync(__dirname + '/../src/flightschool.js', 'utf8').split('// coach.js asks')[0];
-const F = new Function('store', 'DRILL_STREAK', `${fsSrc}\nreturn { FS_LESSONS, fsOpenAt, fsNextOf, fsUpNext, fsLanded, FS_SHORT: typeof FS_SHORT !== 'undefined' ? FS_SHORT : null };`)({ get: () => null }, 3);
+const F = new Function('store', 'DRILL_STREAK', 'coachNeedOf', `${fsSrc}\nreturn { FS_LESSONS, fsOpenAt, fsNextOf, fsUpNext, fsLanded, FS_SHORT: typeof FS_SHORT !== 'undefined' ? FS_SHORT : null };`)({ get: () => null }, 3, C.coachNeedOf);
 let ok = 0, n = 0; const check = (what, pass, extra = '') => { n++; if (pass) ok++; console.log(`${pass ? '✓' : '✗'} ${what}${extra ? '  ' + extra : ''}`); };
 const L = F.FS_LESSONS;
 check('nine lessons, from Orbits to the Barani', L.length === 9 && L[0].name === 'Orbits' && L[L.length - 1].name === 'Barani');
@@ -45,5 +45,28 @@ check('nothing is next once every lesson is passed', F.fsNextOf(all, 'Barani') =
 check('up next is the first lesson not passed', F.fsUpNext({ passed: { Orbits: 1, 'Yaw Spin': 1 }, all: false }).name === 'Flip');
 check('landings carry over, capped below a pass', F.fsLanded({ passed: {}, land: { Flip: 5 } }, 'Flip') === 2 && F.fsLanded({ passed: { Flip: 1 }, land: {} }, 'Flip') === 3 && F.fsLanded({ passed: {}, land: {} }, 'Roll') === 0);
 check('every lesson has a short line for its card', !!F.FS_SHORT && L.every(x => F.FS_SHORT[x.name]));
+// Orbits in four stages (bob, 2026-12-15): one lap each way, then two laps each way; a lap counts the moment it is done, from the
+// detector's live state (the Orbits call only comes when the orbit ends), which says which way round it goes
+{ const run = (vs, keep) => vs.reduce((d, v) => C.drillStep(d, v, keep, C.coachNeedOf('Orbits')), { streak: 0, miss: 0, help: 0, rung: 0 });
+  check('Orbits has four stages: one lap, the other way, two laps, two laps the other way', C.ORBIT_STAGES.map(s => s.laps + (s.other ? 'b' : 'a')).join(' ') === '1a 1b 2a 2b' && C.coachNeedOf('Orbits') === 4 && C.coachNeedOf('Flip') === 3);
+  check('Orbits is learned on the fourth stage, a miss keeps the stages', run(['land', 'land', 'land'], true).learned === false && run(['land', 'miss', 'land', 'land', 'land'], true).streak === 4 && run(['land', 'land', 'land', 'land'], true).rung === 3);
+  check('Orbits stages carry over, capped below a pass', F.fsLanded({ passed: {}, land: { Orbits: 9 } }, 'Orbits') === 3 && F.fsLanded({ passed: { Orbits: 1 }, land: {} }, 'Orbits') === 4);
+  const W = S.MAPS[C.SCHOOL_MAP].build(), pole = W.objs.find(o => o.name === C.SCHOOL_SPOTS.pole[0]), cap = pole.prims.find(p => p.type === 'capsule');
+  for (const seed of [1, 2, 3, 4]) {
+    const m = MV.make('Orbits', W, seed, { object: C.SCHOOL_SPOTS.pole[0] }), det = new S.TrickDetector(W), d = Object.create(S.Drone.prototype), dt = 0.002;
+    Object.assign(d, { armed: true, crashed: false, contactThisStep: false });
+    let prev = m.at(0), lapT = null, lapDir = 0, callT = null, ang = null, turn = 0;
+    for (let t = dt; t < m.T; t += dt) {
+      const s = m.at(t); let q = s.q; if (q.w * prev.q.w + q.x * prev.q.x + q.y * prev.q.y + q.z * prev.q.z < 0) q = { w: -q.w, x: -q.x, y: -q.y, z: -q.z };
+      let r = S.qmul({ w: prev.q.w, x: -prev.q.x, y: -prev.q.y, z: -prev.q.z }, q); if (r.w < 0) r = { w: -r.w, x: -r.x, y: -r.y, z: -r.z };
+      const sn = Math.hypot(r.x, r.y, r.z), av = (2 * Math.atan2(sn, r.w)) / dt;
+      d.w = sn < 1e-9 ? S.v3() : S.v3((r.x / sn) * av, (r.y / sn) * av, (r.z / sn) * av); d.vel = S.mul(S.sub(s.pos, prev.pos), 1 / dt); d.pos = s.pos; d.q = q; prev = { pos: s.pos, q };
+      const a = Math.atan2(s.pos.z - cap.a.z, s.pos.x - cap.a.x); if (ang != null) { let da = a - ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; turn += da; } ang = a;
+      det.update(d, dt, { thr: 0.35, roll: 0, pitch: 0, yaw: 0 });
+      const L = (det.liveState() || []).find(x => x.name === 'Orbits'); if (L && L.laps >= 1 && lapT == null) { lapT = t; lapDir = L.dir; }
+      for (const e of det.drain()) if (e.name === 'Orbits' && callT == null) callT = t;
+    }
+    check(`seed ${seed}: the first lap counts live, before the Orbits call, the right way round`, lapT != null && (callT == null || lapT < callT) && lapDir === Math.sign(turn), `lap at ${lapT && lapT.toFixed(1)} s, call at ${callT && callT.toFixed(1)} s, dir ${lapDir} vs ${Math.sign(turn)}`);
+  } }
 console.log(`\nFLIGHT SCHOOL ${ok}/${n}`);
 if (ok !== n) process.exitCode = 1;

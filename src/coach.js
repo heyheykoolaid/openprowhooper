@@ -515,9 +515,80 @@ const DRILL_STREAK = 3,
   DRILL_CALL_WAIT = 1.2, // s another trick's call waits for the trick's own call beside it
   DRILL_CLOSE_WAIT = 2.5, // s every part done waits for the game's call (a roll is called ~1.4 s after it ends)
   DRILL_IDLE = 14; // s of flying with no verdict: back to the start (not a miss)
+// Orbits is taught in four stages (bob, 2026-12-15: "orbits should train you to go one direction, than the other, then two laps in
+// both directions, but a lap should count. currently it doesn't count until the *combo* ends"): one lap either way, one lap the
+// other way, two laps the first way, two laps the other way. Each stage is one landing of the drill (the stars), judged from the
+// detector's live lap count the moment the lap is done (`liveState`; the call itself only comes when the orbit ends). A miss
+// never takes a stage away. `coach.orbDir` is the way round the first stage was flown: +1 clockwise seen from above, which is
+// sliding to the LEFT while facing the pole. Kept in `store 'orbDir'` so stages carried over in Flight School keep their way.
+const ORBIT_STAGES = [
+  { laps: 1, other: false },
+  { laps: 1, other: true },
+  { laps: 2, other: false },
+  { laps: 2, other: true }
+];
+const ORBIT_IDLE = 30; // s with no orbit going: back to the start (two slow laps take a while)
+const coachNeedOf = name => (name === 'Orbits' ? ORBIT_STAGES.length : DRILL_STREAK);
+const coachOrbit = () => !!coach.drill && coach.name === 'Orbits';
+const coachNeed = () => (coach.drill ? coachNeedOf(coach.name) : DRILL_STREAK);
+const orbWay = d => (d > 0 ? 'to the left' : 'to the right');
+const orbArrow = d => (d > 0 ? '↻' : '↺');
+// stage k (0-3): the laps and the way it must go round (0 = either way)
+function orbStage(k) {
+  const st = ORBIT_STAGES[k % ORBIT_STAGES.length],
+    d0 = coach.orbDir || 0,
+    want = st.other ? -d0 : d0,
+    laps = st.laps === 1 ? 'One lap' : 'Two laps';
+  const text = !d0
+    ? k % ORBIT_STAGES.length === 0
+      ? 'One lap, either way round'
+      : `${laps}${st.other ? ' the other way round' : ', the same way as your first'}`
+    : `${laps} ${orbWay(want)} ${orbArrow(want)}${st.other ? ' (the other way)' : ''}`;
+  return { laps: st.laps, want, text };
+}
+const orbK = () => (coach.d ? (coach.d.streak || 0) % ORBIT_STAGES.length : 0);
+function orbLive() {
+  if (window.__pwOrbLive !== undefined) return window.__pwOrbLive; // tests: a live orbit to judge
+  try {
+    return (detector.liveState() || []).find(x => x.name === 'Orbits') || null;
+  } catch {
+    return null;
+  }
+}
+// the drill's tick for Orbits: a stage is landed the moment its laps are done, the right way round
+function orbTick() {
+  const t = detector.time;
+  if (drone.crashed) {
+    coachVerdict('miss', 'crashed');
+    return;
+  }
+  const L = orbLive(),
+    st = orbStage(orbK());
+  coach.orbNow = L ? { laps: L.laps, dir: L.dir } : null;
+  if (L && L.laps >= st.laps && L.dir) {
+    if (!st.want || L.dir === st.want) {
+      if (!coach.orbDir) {
+        coach.orbDir = ORBIT_STAGES[orbK()].other ? -L.dir : L.dir;
+        store.set('orbDir', coach.orbDir);
+      }
+      coachVerdict('land', `${L.laps === 1 ? 'one lap' : L.laps + ' laps'} ${orbWay(L.dir)}`);
+      return;
+    }
+    coach.msg = `That went ${orbWay(L.dir)} again. This stage goes ${orbWay(st.want)}: turn round and circle the other way.`;
+  } else if (L && st.want && L.dir !== st.want) coach.msg = `You're going ${orbWay(L.dir)}. This stage goes ${orbWay(st.want)}.`;
+  else if (/^You're going|^That went/.test(coach.msg || '')) coach.msg = '';
+  if (coach.other && t - coach.other.t > DRILL_CALL_WAIT) {
+    coachVerdict('miss', `the game saw a ${coach.other.name}`);
+    return;
+  }
+  if (t > ORBIT_IDLE && !L && !coach.other) {
+    coach.msg = 'Back at the start.';
+    coachRetry(true);
+  }
+}
 // pure: the state after a verdict ('land' | 'close' | 'miss'). keep: a miss leaves the streak as it is (Flight School, owner,
 // 2026-12-08: "if you fail a trick or a diff trick is detected … it should keep the stars"): landings count up to the pass.
-function drillStep(d, v, keep) {
+function drillStep(d, v, keep, need = DRILL_STREAK) {
   const n = { streak: d.streak || 0, miss: d.miss || 0, help: d.help || 0, rung: d.rung || 0, counted: false, learned: false, note: '' };
   if (v === 'land') {
     n.miss = 0;
@@ -528,7 +599,7 @@ function drillStep(d, v, keep) {
     }
     n.help = Math.max(0, n.help - 1);
     n.rung = Math.max(n.rung, 2);
-    if (n.streak >= DRILL_STREAK) {
+    if (n.streak >= need) {
       n.learned = n.rung < 3;
       n.rung = 3;
     }
@@ -886,10 +957,12 @@ function coachStart(name) {
     done: false
   });
   coach.spots = [sp[0]];
+  coach.orbNow = null;
   if (coach.school) {
     const P = fsProg();
     if (!P.passed[name]) coach.d.streak = fsLanded(P, name); // landings from earlier visits still count toward the pass
   }
+  coach.orbDir = name === 'Orbits' && coach.d.streak % ORBIT_STAGES.length ? store.get('orbDir', 0) || 0 : 0; // a fresh start picks its way
   coachVerdictHide();
   if (coach.school && typeof recap !== 'undefined') recap.fsRun = recap.id; // nothing from a lesson is kept or sent (as in the room)
   coachNewTry();
@@ -903,7 +976,12 @@ function coachStart(name) {
     fsHello();
     const kl = $('#kwadList');
     if (kl) kl.classList.add('hide'); // one trick at a time: no K.W.A.D. list over a lesson
-  } else flash(`<b>TRAIN: ${esc(name).toUpperCase()}</b><small>fly it · ${DRILL_STREAK} landed in a row and it is learned</small>`);
+  } else
+    flash(
+      name === 'Orbits'
+        ? `<b>TRAIN: ORBITS</b><small>one lap each way, then two laps each way · every lap counts the moment you finish it</small>`
+        : `<b>TRAIN: ${esc(name).toUpperCase()}</b><small>fly it · ${DRILL_STREAK} landed in a row and it is learned</small>`
+    );
   if (store.get('coachIntro', true) && coach.fly && coachIntroSeen !== name) {
     coachIntroSeen = name;
     coachDemo('short');
@@ -993,7 +1071,9 @@ function coachAgain() {
 // Rungs (this browser only, as before): 1 close, 2 landed, 3 learned.
 function coachVerdict(v, how) {
   if (coach.result || !coach.d) return;
-  const d = drillStep(coach.d, v, !!coach.school);
+  const N = coachNeed(),
+    orb = coachOrbit(),
+    d = drillStep(coach.d, v, !!coach.school || orb, N);
   coach.d = d;
   coach.result = { v, how };
   coach.msg = '';
@@ -1012,6 +1092,10 @@ function coachVerdict(v, how) {
   }[d.note];
   let card;
   if (coach.school) card = fsVerdict(d, v, how);
+  else if (orb && v === 'land' && d.counted)
+    card = d.learned
+      ? { t: 'Orbits learned!', s: 'Both ways, one lap and two. That is on your ladder now.', cls: 'ok gold' }
+      : { t: `Stage ${((d.streak - 1) % N) + 1} done!`, s: `${esc(how)} · next: ${esc(orbStage(d.streak % N).text)}`, cls: 'ok' };
   else if (v === 'land')
     card = d.learned
       ? { t: `${coach.name} learned!`, s: `${DRILL_STREAK} in a row. That's on your ladder now.`, cls: 'ok gold' }
@@ -1073,11 +1157,15 @@ function coachVerdictShow(c, d, ms) {
     el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
   }
-  const n = Math.min(d.streak, DRILL_STREAK),
+  const N = coachNeed(),
+    n = Math.min(d.streak, N),
     marks = coach.school
-      ? fsStars(n)
-      : `<span class="coDots2">${Array.from({ length: DRILL_STREAK }, (_, k) => `<i class="${k < n ? 'ok' : ''}"></i>`).join('')}</span>`,
-    keep = coach.school && c.cls !== 'ok' && n ? `<div class="cvKeep">your stars are safe · ${n} of ${DRILL_STREAK}</div>` : '';
+      ? fsStars(n, N)
+      : `<span class="coDots2">${Array.from({ length: N }, (_, k) => `<i class="${k < n ? 'ok' : ''}"></i>`).join('')}</span>`,
+    keep =
+      (coach.school || coachOrbit()) && c.cls !== 'ok' && n
+        ? `<div class="cvKeep">your ${coach.school ? 'stars are' : 'stages are'} safe · ${n} of ${N}</div>`
+        : '';
   const fz = $('#coachFreeze');
   el.className = 'cv ' + (c.cls || '') + (fz && fz.getBoundingClientRect().height > 0 ? ' low' : '');
   el.innerHTML = `<b>${c.t}</b><div class="cvS">${c.s}</div>${marks}${keep}${
@@ -1103,6 +1191,10 @@ function coachWhy(j, other) {
 function coachDrillTick() {
   // every 150 ms while flying a rep
   if (coach.result || coach.hold || judge.demo) return;
+  if (coachOrbit()) {
+    orbTick();
+    return;
+  }
   const j = coachJudgeAny(coach.alts, coach.since, true),
     t = detector.time;
   coach.last = j;
@@ -1329,8 +1421,9 @@ function coachEvent(ev) {
   if (coach.drill) {
     // the drill: the game's own calls decide (coachDrillTick gives the verdict)
     if (ev.maybe || coach.result || coach.hold || ev.name === 'Crash' || ev.exec === 'CRASH') return;
-    if (ev.name === coach.name) coach.called = { exec: ev.exec, clean: ev.clean };
-    else if (!coach.other) coach.other = { name: ev.name, t: detector.time };
+    if (ev.name === coach.name) {
+      if (!coachOrbit()) coach.called = { exec: ev.exec, clean: ev.clean }; // Orbits lands on the live lap count (orbTick)
+    } else if (!coach.other) coach.other = { name: ev.name, t: detector.time };
     return;
   }
   if (ev.name === 'Crash' || ev.exec === 'CRASH') {
@@ -1607,6 +1700,17 @@ const COACH_HELP = [
   ]
 ];
 function coachNowHtml() {
+  if (coachOrbit()) {
+    const N = ORBIT_STAGES.length,
+      k = orbK(),
+      st = orbStage(k),
+      L = coach.orbNow,
+      pips = ORBIT_STAGES.map((_, i) => `<i class="${i < k ? 'ok' : i === k ? 'on' : ''}"></i>`).join(''),
+      live = L
+        ? `<div class="chOrbLive">${orbArrow(L.dir)} going ${orbWay(L.dir)} · <b>${L.laps}</b> of ${st.laps} lap${st.laps === 1 ? '' : 's'}</div>`
+        : '';
+    return `<div class="chNow"><div class="chNowH"><small>RIGHT NOW · STAGE ${k + 1} OF ${N}</small><span class="chPips" aria-hidden="true">${pips}</span></div><div class="chNowT">${esc(st.text)}</div>${live}</div>`;
+  }
   const j = coach.last || { out: coach.steps.map(() => ({ ok: false, msg: '' })), done: 0 },
     n = coach.steps.length,
     k = Math.min(j.done || 0, n - 1);
@@ -1620,7 +1724,7 @@ function coachHudHtml(o) {
   if (coachMini())
     return `<div class="chPill"><span class="chChip">${o.chip.replace(/ · .*/, '')}</span><b>${o.icon ? o.icon + ' ' : ''}${esc(o.name)}</b>${o.prog.replace(/<small>[\s\S]*<\/small>/, '')}<button data-co="mini" class="chIb" title="Show the instructor (I)" aria-label="Show the instructor">▸</button></div>`;
   const last = V
-    ? `<div class="chLast ${V.v === 'land' ? 'ok' : V.v === 'close' ? 'near' : 'no'}"><small>LAST TRY</small>${V.v === 'land' ? '✓ Landed' : V.v === 'close' ? '≈ Close: every part was there' : /crash/i.test(V.how) ? '✗ Crashed. Go again!' : '✗ ' + esc0(coachWhyWords(V.how))}</div>`
+    ? `<div class="chLast ${V.v === 'land' ? 'ok' : V.v === 'close' ? 'near' : 'no'}"><small>LAST TRY</small>${V.v === 'land' ? (coachOrbit() ? '✓ Stage done: ' + esc(V.how) : '✓ Landed') : V.v === 'close' ? '≈ Close: every part was there' : /crash/i.test(V.how) ? '✗ Crashed. Go again!' : '✗ ' + esc0(coachWhyWords(V.how))}</div>`
     : '';
   const howOpen = coach.showSteps || !V; // before the first try the steps are open; after it they fold (Steps ▾)
   return `<div class="chHd"><span class="chChip">${o.chip}</span><button data-co="mini" class="chIb" title="Hide the instructor (I)" aria-label="Hide the instructor">–</button></div>
@@ -1680,14 +1784,15 @@ function renderDrill(box) {
     next = coachNextName(),
     canShow = !!coach.fly,
     rung = Math.max(d.rung || 0, (store.get('coachRungs', {})[coach.name] || {}).r || 0),
-    n = Math.min(d.streak, DRILL_STREAK),
+    N = coachNeed(),
+    n = Math.min(d.streak, N),
     desc = String((coach.t && coach.t.desc) || '').trim();
   const ladder = `<div class="chLadder" role="img" aria-label="Rung ${rung} of 3: ${COACH_RUNGS[rung] || 'not started'}">${[1, 2, 3].map(k => `<span class="${rung >= k ? 'ok' : ''}${rung + 1 === k ? ' nx' : ''}" title="${['', 'Close: every part of the trick was there', 'Landed: the game called it', `Learned: ${DRILL_STREAK} landed in a row`][k]}">${rung >= k ? '✓' : k}<em>${COACH_RUNGS[k]}</em></span>`).join('')}</div>`;
   const html = coachHudHtml({
     chip: '🎯 TRAIN A TRICK',
     name: coach.name,
     badge: rung >= 3 ? '★ learned' : '',
-    prog: `${ladder}<div class="chStreak"><span class="coDots2">${Array.from({ length: DRILL_STREAK }, (_, k) => `<i class="${k < n ? 'ok' : ''}"></i>`).join('')}</span><small>${d.streak > DRILL_STREAK ? d.streak + ' in a row' : `${n} of ${DRILL_STREAK} in a row to learn it`}</small></div><div class="chObs">${coach.obj ? `on <b>${esc(coach.obj)}</b>` : `fly it on: <b>${esc((coach.spots || []).join(', '))}</b>`}${coach.end === 'back' ? ' · ends flying backward' : ''}</div>`,
+    prog: `${ladder}<div class="chStreak"><span class="coDots2">${Array.from({ length: N }, (_, k) => `<i class="${k < n ? 'ok' : ''}"></i>`).join('')}</span><small>${coachOrbit() ? `${n} of ${N} stages to learn it` : d.streak > DRILL_STREAK ? d.streak + ' in a row' : `${n} of ${DRILL_STREAK} in a row to learn it`}</small></div><div class="chObs">${coach.obj ? `on <b>${esc(coach.obj)}</b>` : `fly it on: <b>${esc((coach.spots || []).join(', '))}</b>`}${coach.end === 'back' ? ' · ends flying backward' : ''}</div>`,
     obj: desc.length > 120 ? desc.slice(0, 117).replace(/\s+\S*$/, '') + '…' : desc,
     how: coach.steps.map(st => coachStepText(st, vars)),
     acts: `${canShow ? '<button data-co="ghost" class="primary" title="Watch it flown from the bot\'s own camera: sticks, steps, slow motion, scrubbing">▶ Watch it</button>' : ''}<button data-co="restart" class="ghost" title="Back to the start (R)">⟲ Restart</button>${canShow ? '<button data-co="examples" class="ghost" title="Other flights of it: other pilots, other objects">🎞 Examples</button>' : ''}${next ? `<button data-co="next" class="${rung >= 3 ? '' : 'ghost'}" title="The next trick on your ladder, in this room">Next: ${esc(next)} ▸</button>` : ''}<button data-co="done" class="ghost" title="Back to the Tricktionary">📖 Tricktionary</button>`
@@ -3431,5 +3536,6 @@ window.__pw.coach = {
   start: n => coachStart(n),
   event: ev => coachEvent(ev),
   verdict: (v, how) => coachVerdict(v, how),
-  next: () => coachNextName()
+  next: () => coachNextName(),
+  tick: () => coachDrillTick()
 };

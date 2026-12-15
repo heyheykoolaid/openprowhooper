@@ -3168,3 +3168,11 @@ version with "Fly a 2:00 Session". **Control check** (`fsCheckOpen`, `#fsCheck`)
 sticks with `drawSticks`, read-only (never `getRC`, which arms). Under 1200 px the top cards move right of the panel (`:has`). Checked in a
 headless browser at 1440 x 900 and 1024 x 640; **not flown by hand**. (A black box mirroring the bottom caption in headless shots is
 swiftshader's, also on the old build.)
+**Orbits in four stages** (bob, same day: "orbits should train you to go one direction, than the other, then two laps in both directions,
+but a lap should count. currently it doesn't count until the *combo* ends"; `ORBIT_STAGES`, `orbTick`, `orbStage`, `coachNeedOf` in coach.js;
+`fsNeed` in flightschool.js; test/flightschool.js): Orbits (Flight School lesson 1 and Train) is one lap either way, one lap the other way,
+two laps the first way, two laps the other way; each stage is one landing of the drill (4 stars to pass, misses keep them in Train too).
+A stage lands the moment its laps are done, from `detector.liveState()` (now carrying `dir`, +1 clockwise from above = sliding LEFT while
+facing the pole), not from the Orbits call (it comes ~3-4 s later, when the orbit ends, and is ignored in this drill). The first way flown
+is `coach.orbDir` (`store 'orbDir'`, for stages carried over). Going the wrong way says so in the panel; idle back to the start after
+`ORBIT_IDLE` 30 s. Scoring and detection unchanged. Checked in a headless browser with a fed-in live lap (`window.__pwOrbLive`); **not flown by hand**.

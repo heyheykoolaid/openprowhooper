@@ -7277,6 +7277,7 @@
         out.push({
           name: this.live.name,
           laps: this.live.laps,
+          dir: this.live.dir, // +1 clockwise seen from above (Train's Orbits stages read it)
           pts: Math.round((trickPoints(this.live.name) * this.live.laps) / 2),
           counts: this.live.laps >= 1
         });

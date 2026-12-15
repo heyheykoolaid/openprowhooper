@@ -7,12 +7,13 @@ const FS_LESSONS = [
   {
     name: 'Orbits',
     icon: '🎡',
-    blurb: 'Circle the thick test pole and keep it in the middle of the screen the whole way round. Your first lesson.',
+    blurb:
+      'Circle the thick test pole and keep it in the middle of the screen: one lap each way, then two laps each way. Your first lesson.',
     how: [
       'You start hovering beside the pole, looking at it.',
-      'Push roll and yaw the SAME way, gently, and slide round it.',
-      'Keep the pole in the middle of the screen for a lap or two.',
-      'Then fly away from it to finish.'
+      'Push roll and yaw the SAME way, gently, and slide round it. Each lap counts the moment you finish it.',
+      'Stage 1: one lap, either way round. Stage 2: one lap the other way.',
+      'Stage 3: two laps the first way. Stage 4: two laps the other way.'
     ],
     tip: 'Small stick movements. If the pole drifts off centre, a touch of yaw brings it back.'
   },
@@ -110,7 +111,7 @@ const FS_LESSONS = [
 ];
 // one line per lesson for its card on the Flight School screen and the objective in the instructor panel
 const FS_SHORT = {
-  Orbits: 'Circle the thick pole and keep it in the middle of the screen.',
+  Orbits: 'Circle the thick pole: one lap each way, then two laps each way.',
   'Yaw Spin': 'Spin round on the spot like a top. An easy warm-up.',
   Flip: 'One full flip, front or back. Over quicker than you think.',
   Roll: 'The same idea as the flip, sideways this time.',
@@ -147,7 +148,9 @@ function fsUpNext(prog) {
   return null;
 }
 // landings toward a lesson not passed yet: kept between visits (misses never take a star away: owner, 2026-12-08)
-const fsLanded = (P, name) => (P.passed[name] ? DRILL_STREAK : Math.max(0, Math.min(DRILL_STREAK - 1, +P.land[name] || 0)));
+// landings to pass: 3, or Orbits' four stages (coach.js `coachNeedOf`)
+const fsNeed = name => (typeof coachNeedOf === 'function' ? coachNeedOf(name) : DRILL_STREAK);
+const fsLanded = (P, name) => (P.passed[name] ? fsNeed(name) : Math.max(0, Math.min(fsNeed(name) - 1, +P.land[name] || 0)));
 const fsStars = (n, of = DRILL_STREAK) =>
   `<span class="fsStars" role="img" aria-label="${n} of ${of} landed">${Array.from({ length: of }, (_, k) => `<i class="${k < n ? 'ok' : ''}">${k < n ? '★' : '☆'}</i>`).join('')}</span>`;
 // coach.js asks, in coachStart: is this trick being flown as a Flight School lesson?
@@ -173,7 +176,9 @@ function fsStart(name, checked) {
 }
 function fsHello() {
   const L = coach.school;
-  flash(`<b>${L.icon} ${esc(L.name).toUpperCase()}</b><small>land it 3 times to pass · misses never take a star away</small>`);
+  flash(
+    `<b>${L.icon} ${esc(L.name).toUpperCase()}</b><small>${L.name === 'Orbits' ? 'four stages: one lap each way, then two laps each way · every lap counts as you finish it' : `land it ${fsNeed(L.name)} times to pass · misses never take a star away`}</small>`
+  );
 }
 // the drill's verdict, in Flight School's words (coachVerdict has already moved the streak and the help)
 // returns { t: title, s: line, cls } for the verdict card (coachVerdictShow); a pass opens the lesson card instead
@@ -183,26 +188,33 @@ function fsVerdict(d, v, how) {
       ghostOn: '👻 A ghost will fly it ahead of you next time: follow it.',
       slowOn: "🐢 Next time runs at half speed, with the ghost's sticks as arrows."
     }[d.note],
-    left = DRILL_STREAK - Math.min(d.streak, DRILL_STREAK);
+    N = fsNeed(L.name),
+    left = N - Math.min(d.streak, N);
   if (v === 'land') {
     if (d.counted) {
       const P = fsProg();
       if (!P.passed[L.name]) {
-        P.land[L.name] = Math.max(+P.land[L.name] || 0, Math.min(d.streak, DRILL_STREAK));
+        P.land[L.name] = Math.max(+P.land[L.name] || 0, Math.min(d.streak, N));
         store.set('fsProg', P);
       }
     }
     if (d.note === 'slow')
       return { t: 'LANDED IN SLOW-MO!', s: 'Lovely. Now try it at full speed: that is the one that counts.', cls: 'ok' };
-    if (d.counted && d.streak === DRILL_STREAK) {
+    if (d.counted && d.streak === N) {
       fsPass(L);
       return null;
     }
-    const n = Math.min(d.streak, DRILL_STREAK);
+    const n = Math.min(d.streak, N);
+    if (L.name === 'Orbits' && d.counted && typeof orbStage === 'function')
+      return {
+        t: n === 1 ? 'ONE LAP! NICE.' : fsPick(FS_CHEERS),
+        s: `${esc(fsWhy(how))} ${d.streak > N ? 'Keep circling for fun.' : `Stage ${(d.streak % N) + 1} of ${N}: ${esc(orbStage(d.streak % N).text)}.`}`,
+        cls: 'ok'
+      };
     return {
       t: n === 1 ? "NICE! THAT'S ONE." : fsPick(FS_CHEERS),
       s:
-        d.streak > DRILL_STREAK
+        d.streak > N
           ? `${d.streak} landed. You've got this one.`
           : left === 1
             ? 'One more landing to pass.'
@@ -272,9 +284,9 @@ function fsCard(L, first) {
   el.innerHTML = `<div class="fsConf">${conf}</div><div class="fsCardIn${grad ? ' grad' : ''}" role="dialog" aria-label="${esc(L.name)} passed">
     ${
       grad
-        ? `<div class="fsBig">🎓</div><small class="fcEye">All ${FS_LESSONS.length} lessons passed</small><h2>You graduated<br>Flight School!</h2>${path}<p>Orbits to the Barani, every one landed three times. That's a real pilot right there. Now chain them together in a 2:00 Session.</p>
+        ? `<div class="fsBig">🎓</div><small class="fcEye">All ${FS_LESSONS.length} lessons passed</small><h2>You graduated<br>Flight School!</h2>${path}<p>Orbits to the Barani, every one of them landed. That's a real pilot right there. Now chain them together in a 2:00 Session.</p>
       <div class="fsBtns"><button class="primary" data-fs="session">Fly a 2:00 Session ▸</button><div class="fcRow"><button data-fs="stay" class="ghost">Keep practising</button><button data-fs="list" class="ghost">All lessons</button></div></div>`
-        : `<div class="fsBig">${L.icon}</div><small class="fcEye">Lesson ${i + 1} ${first ? 'passed' : 'landed again'}</small><h2>${esc(L.name)}<br>${first ? 'learned!' : 'still got it!'}</h2>${fsStars(DRILL_STREAK)}<p>${first ? 'Three landed. Nice flying.' : 'Three more landed.'}</p>${path}${next}
+        : `<div class="fsBig">${L.icon}</div><small class="fcEye">Lesson ${i + 1} ${first ? 'passed' : 'landed again'}</small><h2>${esc(L.name)}<br>${first ? 'learned!' : 'still got it!'}</h2>${fsStars(fsNeed(L.name), fsNeed(L.name))}<p>${L.name === 'Orbits' ? (first ? 'Both ways round, one lap and two. Nice flying.' : 'All four stages again.') : first ? 'Three landed. Nice flying.' : 'Three more landed.'}</p>${path}${next}
       <div class="fsBtns">${nx ? `<button class="primary" data-fs="go" data-n="${esc(nx.name)}">Next lesson: ${esc(nx.name)} ▸</button>` : ''}<div class="fcRow"><button data-fs="stay" class="${nx ? 'ghost' : ''}">Keep practising</button><button data-fs="list" class="ghost">All lessons</button></div></div>`
     }</div>`;
   el.classList.remove('hide');
@@ -288,14 +300,15 @@ function fsPanel(box) {
     i = fsIndex(L.name),
     P = fsProg(),
     passed = !!P.passed[L.name],
-    n = Math.min(d.streak, DRILL_STREAK),
+    N = fsNeed(L.name),
+    n = Math.min(d.streak, N),
     nx = passed ? fsNextOf(P, L.name) : null;
   const html = coachHudHtml({
     chip: `🎓 FLIGHT SCHOOL · LESSON ${i + 1} OF ${FS_LESSONS.length}`,
     icon: L.icon,
     name: L.name,
     badge: passed ? '✓ passed' : '',
-    prog: `${fsStars(n)}<small>${passed && !d.streak ? 'passed · fly it for fun' : d.streak > DRILL_STREAK ? d.streak + ' landed' : `${n} of ${DRILL_STREAK} landed${passed ? '' : n < DRILL_STREAK ? ` · ${DRILL_STREAK - n} to pass` : ''}`}</small>`,
+    prog: `${fsStars(n, N)}<small>${passed && !d.streak ? 'passed · fly it for fun' : d.streak > N ? d.streak + ' landed' : `${n} of ${N} ${L.name === 'Orbits' ? 'stages' : 'landed'}${passed ? '' : n < N ? ` · ${N - n} to pass` : ''}`}</small>`,
     obj: FS_SHORT[L.name] || L.blurb,
     how: L.how.map(h => esc(h)),
     tip: L.tip,
@@ -328,17 +341,17 @@ function fsRender() {
       open = fsOpenAt(P, i),
       cur = up && up.name === L.name,
       got = fsLanded(P, L.name),
-      st = done ? 'Passed' : !open ? 'Locked' : got ? `${got} of ${DRILL_STREAK} landed` : 'Not started',
+      st = done ? 'Passed' : !open ? 'Locked' : got ? `${got} of ${fsNeed(L.name)} landed` : 'Not started',
       cls = `${done ? 'done' : open ? (got ? 'open prog' : 'open') : 'locked'}${cur ? ' cur' : ''}${here === L.name ? ' here' : ''}${i === FS_LESSONS.length - 1 ? ' final' : ''}`;
     return `<div class="fsC ${cls}"${open ? ` data-fs="go" data-n="${esc(L.name)}" tabindex="0" role="button" aria-label="Lesson ${i + 1}: ${esc(L.name)}, ${st}"` : ` aria-label="Lesson ${i + 1}: ${esc(L.name)}, locked"`}>
       ${cur ? '<span class="fsTag">UP NEXT</span>' : here === L.name ? '<span class="fsTag here">FLYING NOW</span>' : ''}
       <div class="fsCTop"><span class="fsNum">${done ? '✓' : i + 1}</span><span class="fsIco" aria-hidden="true">${L.icon}</span></div>
       <h3>${esc(L.name)}</h3><p>${esc(FS_SHORT[L.name] || L.blurb)}</p>
-      <div class="fsCFoot">${open ? `${fsStars(got)}<span class="fsSt">${esc(st)}</span><span class="fsGo">${here === L.name ? 'Back to it ▸' : done ? 'Fly again' : cur ? 'Start ▸' : 'Start'}</span>` : `<span class="fsSt">🔒 ${i === FS_LESSONS.length - 1 ? 'the final exam' : `pass ${esc(FS_LESSONS[i - 1].name)} to open`}</span>`}</div></div>`;
+      <div class="fsCFoot">${open ? `${fsStars(got, fsNeed(L.name))}<span class="fsSt">${esc(st)}</span><span class="fsGo">${here === L.name ? 'Back to it ▸' : done ? 'Fly again' : cur ? 'Start ▸' : 'Start'}</span>` : `<span class="fsSt">🔒 ${i === FS_LESSONS.length - 1 ? 'the final exam' : `pass ${esc(FS_LESSONS[i - 1].name)} to open`}</span>`}</div></div>`;
   }).join('');
   const ring = `<svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="#2a2621" stroke-width="10"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--acid)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${((213.6 * n) / FS_LESSONS.length).toFixed(1)} 214" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle" fill="#f3ead8" font-family="Bungee" font-size="17">${pct}%</text></svg>`;
   const upHtml = up
-    ? `<div class="fsUp"><small>▶ UP NEXT · LESSON ${fsIndex(up.name) + 1}</small><h3>${up.icon} ${esc(up.name)}</h3><p>${esc(up.blurb)}</p>${fsStars(fsLanded(P, up.name))}<span class="fsUpN">${fsLanded(P, up.name) ? `${fsLanded(P, up.name)} of ${DRILL_STREAK} landed so far` : `land it ${DRILL_STREAK} times to pass`}</span><button class="primary" data-fs="go" data-n="${esc(up.name)}">${here === up.name ? 'Back to it ▸' : 'Start lesson ▸'}</button></div>`
+    ? `<div class="fsUp"><small>▶ UP NEXT · LESSON ${fsIndex(up.name) + 1}</small><h3>${up.icon} ${esc(up.name)}</h3><p>${esc(up.blurb)}</p>${fsStars(fsLanded(P, up.name), fsNeed(up.name))}<span class="fsUpN">${fsLanded(P, up.name) ? `${fsLanded(P, up.name)} of ${fsNeed(up.name)} landed so far` : up.name === 'Orbits' ? 'four stages to pass' : `land it ${fsNeed(up.name)} times to pass`}</span><button class="primary" data-fs="go" data-n="${esc(up.name)}">${here === up.name ? 'Back to it ▸' : 'Start lesson ▸'}</button></div>`
     : `<div class="fsUp grad"><small>🎓 GRADUATED</small><h3>Every lesson passed</h3><p>Fly any of them again whenever you like, or take it all into a 2:00 Session.</p><button class="primary" data-fs="session">Fly a 2:00 Session ▸</button></div>`;
   box.innerHTML = `<div class="fsHub">
     <aside class="fsSide">
