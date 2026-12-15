@@ -53,4 +53,19 @@ const near = (a, b) => Math.abs(a - b) < 1e-9, pts = nm => window.TPW_TRICKS.fin
 { const k = new S.ScoreKeeper(); k.inverted(1); k.inverted(2); k.add({ name: 'Barani', exec: 'CLEAN' }); const st = k.streak;
   k.add({ name: 'Flip', exec: 'CLEAN' }); const a = k.inverted(1); k.inverted(2); const b = k.inverted(1);
   check('back-to-back stretches: -50 % on top of the repeat, and the streak ends', a === Math.round(S.invPts(1) * 0.75) && b === Math.round(S.invPts(1) * 0.5 * 0.5) && st > 1 && k.streak === 1, `${a} ${b} ${k.streak}`); }
+// lap tricks bank lap by lap (bob, 2026-12-15: "a lap should count"): the points are in the score as each lap ends, the call settles them
+{ const tp = pts('Trippy Spin'), mk = () => { const k = new S.ScoreKeeper(); k.add({ name: 'Barani', exec: 'CLEAN' }); return k; };
+  const plain = mk(); plain.add({ name: 'Trippy Spin', exec: 'CLEAN', laps: 3.5, basePts: Math.round(tp * 3.5 / 2) });
+  const k = mk(), t0 = k.total; const a = k.lapBank('Trippy Spin', 1.2), a2 = k.lapBank('Trippy Spin', 1.7);
+  check('the first whole lap banks at once (half the book value at the streak)', a && a.add === Math.round(tp / 2 * k.streak) && k.total === t0 + a.add, a && a.add);
+  check('nothing more until the next whole lap', a2 === null);
+  const b = k.lapBank('Trippy Spin', 2.1), c = k.lapBank('Trippy Spin', 3.4);
+  check('laps 2 and 3 bank their share', b && c && b.add > 0 && c.add > 0 && k.total === t0 + a.add + b.add + c.add, `${b && b.add} ${c && c.add}`);
+  check('banking changes no count, streak or log', !k.counts['Trippy Spin'] && k.log.length === 1, JSON.stringify(k.counts));
+  const r = k.add({ name: 'Trippy Spin', exec: 'CLEAN', laps: 3.5, basePts: Math.round(tp * 3.5 / 2) });
+  check('the call settles the banked laps: the same total as scoring it at the end', k.total === plain.total && r.held === a.add + b.add + c.add && !k.lapHeld, `${k.total} vs ${plain.total}`);
+  const k2 = mk(); k2.lapBank('Orbits', 1); k2.lapBank('Orbits', 2); const t2 = k2.total; k2.add({ name: 'Flip', exec: 'CLEAN' });
+  check('another trick leaves the banked laps alone', k2.lapHeld && k2.total > t2);
+  const t3 = k2.total; const back = k2.lapDrop();
+  check('lapDrop takes them back', back > 0 && k2.total === t3 - Math.round(back) && !k2.lapHeld, `${k2.total} ${t3} ${back}`); }
 console.log(`\n${ok}/${n} scoring rule checks`); if (ok !== n) process.exit(1);

@@ -3176,3 +3176,12 @@ A stage lands the moment its laps are done, from `detector.liveState()` (now car
 facing the pole), not from the Orbits call (it comes ~3-4 s later, when the orbit ends, and is ignored in this drill). The first way flown
 is `coach.orbDir` (`store 'orbDir'`, for stages carried over). Going the wrong way says so in the panel; idle back to the start after
 `ORBIT_IDLE` 30 s. Scoring and detection unchanged. Checked in a headless browser with a fed-in live lap (`window.__pwOrbLive`); **not flown by hand**.
+**Laps bank as they are flown, in ordinary play too** (bob, 2026-12-15: "yes", to banking points the moment a lap finishes; `lapPreview`,
+`lapBank`, `lapDrop`, `retotal`, `lapHeld` on `ScoreKeeper` in sim.js; `lapTick`, `lapSettle`, `LAP_DROP` in play.js; test/scoring.js): each whole
+lap of a live Trippy Spin / Orbits / Double Rolling Trippy Spin (`liveState`, which now carries `obstacle`) puts what the call would pay for
+those laps (graded CLEAN, the streak and repeats as they stand, on a copy of the keeper) into the score and the combo at once, with a
+"TRIPPY SPIN · LAP n +pts" pop; the call at the orbit's end settles it (`add` takes the held points back first and returns `held`; the combo
+entry is renamed to the call's laps and grade, its points put right), so the end total is what it always was. Banked laps of a spin whose call
+never comes (the picture's Trippy Spin call took it) are taken back after `LAP_DROP` 2.5 s with no live lap; nothing banks after the 2:00
+buzzer. Counts, the streak, K.W.A.D. and the log change only at the call. The flight viewer and board replays score the calls as before.
+Checked in a headless browser with a fed-in live lap (`window.__pwLapLive`, `window.__pwLap`); **not flown by hand**.

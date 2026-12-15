@@ -323,6 +323,8 @@ function startFlyGo(withSession) {
   combo.names = [];
   combo.pts = 0;
   combo.active = false;
+  lapEntry = -1;
+  lapGone = 0;
   if (!$('#judgeBox').classList.contains('hide')) stopJudge(); // however Judge the Bot was left, its panel, trail and big model go
   initAudio();
   if (actx && actx.state === 'suspended') actx.resume();
