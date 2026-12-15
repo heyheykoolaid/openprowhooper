@@ -65,7 +65,7 @@ for (const id of Object.keys(S.MAPS)) {
 { const M = S.MAPS.tcreal, w = M.build(), a = S.MAPS.tcwarehouse.build();
   const roof = Math.max(...w.objs.filter(o => o.name === 'Hall Roof').flatMap(o => o.prims.map(p => p.aabb.max.y)));
   const door = (m, nm) => { const g = m.objs.find(o => o.name === nm && o.gap); return g ? (g.gap.hu + 0.07) * 2 : 0; };
-  check('tcreal: owner-only beside the live TC Warehouse', M.hidden === true && M.owner === true && !S.MAPS.tcwarehouse.hidden, '');
+  check('tcreal: hidden from every menu beside the live TC Warehouse (bob, 2026-12-15)', M.hidden === true && !M.owner && !M.pilots && !S.MAPS.tcwarehouse.hidden, '');
   check('tcreal: the hall roof is ~5.1 m', roof > 4.9 && roof < 5.3, roof.toFixed(2));
   check('tcreal: the plan is two thirds the size', (() => { const x = m => Math.min(...m.objs.filter(o => o.name === 'West Wall').flatMap(o => o.prims.map(p => p.aabb.min.x))); return Math.abs(x(w) / x(a) - 0.66) < 0.01; })(), '');
   check('tcreal: people doors stay about 0.9 m wide', ['Kitchen Back Door', 'Office Door', 'Kitchen Door'].every(n => Math.abs(door(w, n) - 0.9) < 0.08), ['Kitchen Back Door', 'Office Door'].map(n => door(w, n).toFixed(2)).join(' '));

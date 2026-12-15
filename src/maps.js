@@ -1946,9 +1946,7 @@
       // bob, 2026-12-14: a copy of TC Warehouse at its real size (from VGGT-Ω + COLMAP on the HD flight and an 80 in door); his only
       // for now, beside the live one
       id: 'tcreal',
-      hidden: true,
-      owner: true,
-      pilots: ['tcmore'], // bob, 2026-12-14: "give tcmore access"
+      hidden: true, // removed from the menus (bob, 2026-12-15; tcmore's access with it): it still builds for old flights
       title: 'TC Warehouse (real size)',
       blurb: 'TC Warehouse at its real size: the same shop, about two thirds as big, under a 5.1 m roof.',
       build: () => closeIn(S.surveyObstacles(edited('tcreal', S.buildTCReal())))
