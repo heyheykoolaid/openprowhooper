@@ -21,6 +21,7 @@ VIEWS = {
     'murderdome': ([30, 13, 44], [-4, 1, 8]),
     'mainframe':  ([30, 30, 64], [0, 22, -10]),   # the core and the packet spiral from over the plaza (cyberspace layout, 2026-12-13)
     'slackvegan': ([-34, 9, 15], [20, 9, 8]),
+    'edge': ([46, 30, 58], [5, 6, -14]),   # The Edge from over the sea, the tower and the coaster's helix in front (2026-12-15)
     'impossible': ([7, 8.6, 11], [-2, 13, -12]),   # the Grand Atrium from the floor's south side, the Gyre and the north portal (2026-12-14)   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
 }
 EXTRA = {
@@ -190,6 +191,19 @@ EXTRA = {
     'mf-stream': ('mainframe', [2, 17, 40], [-50, 17, 34]),   # the Data Stream from the plaza: relay gates and the trail (2026-12-13)
     'mf-stream2':('mainframe', [-66, 33, 26], [-66, 31, -32]),
     'mf-stream3':('mainframe', [34, 15, -50], [30, 10, 30]),
+    'edge-wide':    ('edge', [46, 30, 58], [5, 6, -14]),
+    'edge-sea':     ('edge', [-30, 14, 60], [0, 9, 0]),
+    'edge-top':     ('edge', [0, 150, 8], [0, 0, 0]),
+    'edge-yard':    ('edge', [-14, 10.5, -1], [0, 13, -24]),
+    'edge-plant':   ('edge', [-2.2, 13.2, -26], [-2.2, 30, -27.5]),
+    'edge-lanes':   ('edge', [-50, 9.2, 8.5], [-50, 9.4, -12]),
+    'edge-lobby':   ('edge', [-25, 9.5, 9], [-36, 14, -2]),
+    'edge-ravine':  ('edge', [24, 3.2, 20], [24, 5, -20]),
+    'edge-drop':    ('edge', [57, 25, -14], [32, 8, -6]),
+    'edge-helix':   ('edge', [30, 6, 48], [46, 8, 38]),
+    'edge-tower':   ('edge', [-8, 13, 40], [10, 22, 24]),
+    'edge-gallery': ('edge', [12, 13.5, -20.5], [12, 19, 10]),
+    'edge-park':    ('edge', [30, 9, -36], [50, 8, 10]),
     'ip-atrium': ('impossible', [0, 5.6, 11.5], [0, 14, -6]),
     'ip-gyre':   ('impossible', [0, 13.6, 6.5], [0, 18.3, 0]),
     'ip-portal': ('impossible', [0, 6, 6], [0, 7, -30]),
