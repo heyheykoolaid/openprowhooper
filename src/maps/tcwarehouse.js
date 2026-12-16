@@ -7,6 +7,7 @@
   // =============================================================== TC Warehouse (owner, 2026-12-07; rebuilt 2026-12-08 from HD footage)
   // After a real millwork / exhibit shop (the owner's walk-through flights; reference only, not in the repo), built to the traced plan
   // docs/warehouse-plan.json (draft 3) and docs/tc-warehouse-plan.png. x east, z south. No real company names, logos or people.
+  const TC_ROOF = 8.36; // TC Warehouse's roof deck (bob, 2026-12-16: 7.6 m raised about 10 %)
   const ICE_F = 0.06; // the rink's friction (concrete: the quad's own 0.45)
   function buildTCWarehouse(real) {
     // Rebuilt 2026-12-08 from the owner's HD walk-through flight (docs/warehouse-plan.json draft 3, docs/tc-warehouse-plan.png):
@@ -22,12 +23,12 @@
       { bar, slabOU } = parts(K);
     let seed = 7711;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const H = 7.6, // the hall's roof deck
+    const H = TC_ROOF, // the hall's roof deck (7.6 m until bob, 2026-12-16: "about 10% higher")
       T = 0.3,
       OH = 2.7, // office ceilings
       SH = 3.2, // the print room and its neighbours
       PH = 5.0, // the paint room
-      GY = 6.6, // the red girders' middle
+      GY = H - 1.0, // the red girders' middle
       HX0 = -32,
       HX1 = 32,
       HZ0 = -22,
@@ -253,14 +254,14 @@
       const j = O('Roof Joist', 'deco');
       for (let z = ZN + 1; z <= ZS - 0.4; z += 1.75) {
         const x1 = z < ZL ? XE : XT;
-        box(j, v3((XW + x1) / 2, 7.12, z), v3((x1 - XW) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
+        box(j, v3((XW + x1) / 2, H - 0.48, z), v3((x1 - XW) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
       }
       for (let z = ZS + 1; z <= ZB - 0.4; z += 1.75)
-        box(j, v3((XW + XK) / 2, 7.12, z), v3((XK - XW) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
+        box(j, v3((XW + XK) / 2, H - 0.48, z), v3((XK - XW) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
       for (const z of [8.1, 9.5]) {
         const x1 = DX + ((10 + T / 2 - z) * (XT + T / 2 - DX)) / (10 - ZS) - 0.1; // up to the slant
         const x0 = XS; // from the dip's west wall
-        box(j, v3((x0 + x1) / 2, 7.12, z), v3((x1 - x0) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
+        box(j, v3((x0 + x1) / 2, H - 0.48, z), v3((x1 - x0) / 2, 0.28, 0.04), 'tcJoist', 0, 0, 0, trim);
       }
       for (const [x, z0, z1] of [
         [-23, ZN, ZS],
@@ -309,7 +310,7 @@
       for (const [x, z] of TC_COLS) pipe(col, v3(x, 0, z), v3(x, GY - 0.22, z), 0.13, 'tcColumn');
       const lt = O('Strip Light', 'deco');
       for (let x = -28; x <= 30; x += 5.8)
-        for (const z of [-35, -25, -15, -5, 3]) if (z < ZL || x < XT) neon(lt, v3(x, 6.25, z), v3(0.1, 0.03, 1.2), 'tcLight');
+        for (const z of [-35, -25, -15, -5, 3]) if (z < ZL || x < XT) neon(lt, v3(x, H - 1.35, z), v3(0.1, 0.03, 1.2), 'tcLight');
       for (const [x, z] of [
         [-22, -32],
         [-6, -32],
@@ -320,12 +321,12 @@
         [24, -30],
         [24, -6]
       ])
-        O('Shop Light', 'deco', { light: v3(x, 6.0, z), lightColor: 0xfff4e2, lightPower: 55, lightRange: 28, float: true });
+        O('Shop Light', 'deco', { light: v3(x, H - 1.6, z), lightColor: 0xfff4e2, lightPower: 55, lightRange: 28, float: true });
       const sp = O('Sprinkler Main', 'deco', { float: true });
       for (const z of [-38, -29, -20, -11, -2])
-        pipe(sp, v3(XW + 0.4, 6.85, z), v3(XE - 0.4, 6.85, z), 0.045, 'tcSprink', { noCollide: true });
-      pipe(sp, v3(XW + 0.4, 6.85, 4), v3(XT - 0.4, 6.85, 4), 0.045, 'tcSprink', { noCollide: true });
-      pipe(sp, v3(XW + 0.4, 6.85, 14), v3(XK - 0.4, 6.85, 14), 0.045, 'tcSprink', { noCollide: true });
+        pipe(sp, v3(XW + 0.4, H - 0.75, z), v3(XE - 0.4, H - 0.75, z), 0.045, 'tcSprink', { noCollide: true });
+      pipe(sp, v3(XW + 0.4, H - 0.75, 4), v3(XT - 0.4, H - 0.75, 4), 0.045, 'tcSprink', { noCollide: true });
+      pipe(sp, v3(XW + 0.4, H - 0.75, 14), v3(XK - 0.4, H - 0.75, 14), 0.045, 'tcSprink', { noCollide: true });
     }
     // ================================================================================== small builders
     const table = (name, x, z, lx, lz, h, top, leg, th = 0.03) => {
@@ -547,8 +548,8 @@
         const FZ = 0, // the rack's front (bay side)
           BZ = 1.4, // its back (hall side)
           PX1 = 0, // the passage: from the wall ...
-          PX0 = 1.5, // ... to the rack's end
-          TOP = 2.12,
+          PX0 = 1.65, // ... to the rack's end (1.5 until bob, 2026-12-16: the Barani Door 10 % bigger)
+          TOP = 2.33, // (2.12 until then)
           UX = [PX0, PX0 + 2.1, PX0 + 4.2, PX0 + 6.3], // the rack's uprights, three bays north from the passage
           rk = O('Rack Corner', 'deco');
         for (const x of UX) for (const z of [FZ + 0.05, BZ - 0.05]) box(rk, v3(x, 1.7, z), v3(0.045, 1.7, 0.045), 'tcTeal', 0, 0, 0, trim);
@@ -1089,7 +1090,16 @@
           GX = XT - 0.018;
         const wb = O('White Block', 'deco');
         // each layer in its own slice of depth, none touching another (they shared faces and flickered: bob, 2026-12-09)
-        box(wb, v3(XT - 0.015, 6.84 / 2, (5.55 + ZS + T) / 2), v3(0.005, 6.84 / 2, (ZS + T - 5.55) / 2), 'tcWhite', 0, 0, 0, dec);
+        box(
+          wb,
+          v3(XT - 0.015, (H - 0.8) / 2, (5.55 + ZS + T) / 2),
+          v3(0.005, (H - 0.8) / 2, (ZS + T - 5.55) / 2),
+          'tcWhite',
+          0,
+          0,
+          0,
+          dec
+        );
         const gd = O('Digital Department Door', 'deco');
         box(gd, v3(GX - 0.017, 1.02, GZ), v3(0.008, 1.04, 0.46), 'tcBlack', 0, 0, 0, dec);
         box(gd, v3(GX - 0.037, 1.02, GZ), v3(0.008, 1.0, 0.42), 'tcSteel');
@@ -1274,7 +1284,13 @@
         }
         // the dive: over the short rack between the white block and the tall rack's end, down behind the rack
         O('Dip Gap', 'gap', {
-          gap: { c: v3((XS + 14.5) / 2, 5.92, 8.15), n: v3(0, 0, 1), hu: (14.5 - XS) / 2 - 0.12, hv: 0.72, u: v3(1, 0, 0) } // over the tall rack
+          gap: {
+            c: v3((XS + 14.5) / 2, (5.2 + H - 0.96) / 2, 8.15),
+            n: v3(0, 0, 1),
+            hu: (14.5 - XS) / 2 - 0.12,
+            hv: (H - 0.96 - 5.2) / 2,
+            u: v3(1, 0, 0)
+          } // over the tall rack
         });
       }
       // the lobby: the curved reception desk, the TC MORE INDUSTRIES sign, a photo board, the cube stack, the door mat (built in
@@ -1516,7 +1532,7 @@
         TC_GOALS.push({ x0: Math.min(gx, bx), x1: Math.max(gx, bx), y1: 1.22, z0, z1, mouth: gx, d });
       }
       const sb = slabOU('Scoreboard', v3(RCX + 2, 4.9, RCZ), v3(1.3, 0.5, 0.18), 'tcBlack');
-      for (const x of [RCX + 1.2, RCX + 2.8]) pipe(sb, v3(x, 5.4, RCZ), v3(x, 6.85, RCZ), 0.02, 'galv', trim);
+      for (const x of [RCX + 1.2, RCX + 2.8]) pipe(sb, v3(x, 5.4, RCZ), v3(x, H - 0.75, RCZ), 0.02, 'galv', trim);
       sign(sb, v3(RCX + 2, 4.9, RCZ + 0.185), 2.4, 0.9, 's', 'tcSignScore', true);
       sign(sb, v3(RCX + 2, 4.9, RCZ - 0.185), 2.4, 0.9, 'n', 'tcSignScore', true);
       const st = O('Hockey Sticks', 'deco');
@@ -1583,11 +1599,11 @@
       pipe(cn, v3(-3.5, 4.6, cz), v3(-4.5, 4.72, cz), 0.36, 'tcRed', { cone: true, noCollide: true });
       pipe(cn, v3(0.3, 4.6, cz), v3(1.3, 4.72, cz), 0.36, 'tcRed', { cone: true, noCollide: true });
       box(cn, v3(-1.6, 4.93, cz), v3(1.8, 0.02, 0.3), 'tcCrate2', 0, 0, 0, seen);
-      for (const x of [-3.2, 0]) pipe(cn, v3(x, 4.9, cz), v3(x, 6.85, cz), 0.012, 'tcCard', trim);
+      for (const x of [-3.2, 0]) pipe(cn, v3(x, 4.9, cz), v3(x, H - 0.75, cz), 0.012, 'tcCard', trim);
       const fz = -2.5,
         fl = bar('Flag Line', v3(-18, 5.3, fz), v3(-6, 5.3, fz), 0.012, 'tcBlack');
       fl.float = true; // hung from the joists
-      for (const x of [-18, -6]) pipe(fl, v3(x, 5.3, fz), v3(x, 6.85, fz), 0.008, 'tcCard', trim);
+      for (const x of [-18, -6]) pipe(fl, v3(x, 5.3, fz), v3(x, H - 0.75, fz), 0.008, 'tcCard', trim);
       for (let i = 0; i < 7; i++) {
         const x = -16.8 + 1.6 * i,
           m = i % 2 ? 'tcFlagCA' : ['tcBulbR', 'tcWhite', 'tcBulbG', 'tcWhite'][(i / 2) | 0];
@@ -1982,7 +1998,7 @@
   function tcRealSize(w) {
     const k = TC_REAL_K,
       kn = TC_REAL_KNEE,
-      g = y => (y <= kn ? y : kn + ((y - kn) * (TC_REAL_ROOF - kn)) / (7.6 - kn)),
+      g = y => (y <= kn ? y : kn + ((y - kn) * (TC_REAL_ROOF - kn)) / (TC_ROOF - kn)),
       P = p => v3(p.x * k, g(p.y), p.z * k);
     // a round thing keeps its radius: its underside goes through g, so what rested on a shelf still rests on it
     const Pr = (p, r) => v3(p.x * k, p.y - r > kn ? g(p.y - r) + r : g(p.y), p.z * k);
