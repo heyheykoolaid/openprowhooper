@@ -2641,6 +2641,15 @@ moon and the big peaks are seen from the middle of the map; the moon behind it; 
 Drawn only. The string lights, neon and lit windows stay. The thumbnail was re-shot. Check shots `haunt-shade`, `haunt-pipes`,
 `haunt-sky`, `haunt-lamps`. The 'lo-fi dusk' text above is the old look.
 
+**The playground at 1.5x** (bob, 2026-12-16: "scale the playground area and its equipment up by like 1.5x"; `SC`, `PV`, `TX` / `TZ` / `T3`
+at the top of `buildHaunt`): the bed and everything on it (curb to the teal structure, the slides' over/unders and gaps) are built at the
+sizes written in this file and grown 1.5x (heights too) about the bed's south-east corner (29, 12.1) just before `K.done` (`moveObject`).
+**Every playground position written above is the pre-scale one.** The school, portable and yard stay; the bed now runs x -52.3..29, z
+-20.15..12.1 (west block from z -7.95), the fence along its north edge, the forest, birches and notch trees moved out round it, the shed to
+x -58, a street lamp to (-56, -6), the spawn to (27.5, 3.7). Three decks are now too high for the Surveyor's low gaps: hand-made `Under the
+Slide Deck` / `Pink Bridge` / `Slide Deck West` gaps replace them. gapcheck 182/182, floatcheck 0, clipcheck 0. Pilots' own layouts of Haunt
+lose their playground pieces (keys move). Check shots `haunt-wide`, `haunt-eye`.
+
 **The Rollback Bridge plaque** (owner, 2026-12-01: "You gotta give our homeboy Rod a plaque on the bridge"): a bronze plaque on Clappy's
 footbridge (`Rollback Bridge Plaque`, the last object before the zones in `buildClappy`; a drawn-only `sign`, `MAT.rodPlaque` drawn on a
 canvas at the end of `parkMats`, no random draws) on the north rail at the west end, between two railing posts, facing the deck: "THE
