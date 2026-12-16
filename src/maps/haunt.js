@@ -3,7 +3,7 @@
 (function (root) {
   const S = root.Sim,
     { v3 } = S,
-    { kit, parts, natureKit } = S.mapKit;
+    { kit, parts, natureKit, moveObject } = S.mapKit;
   // =============================================================== Koolaid School Haunt
   // The owner's school playground, from his walk-round video of 2026-11-28 (the video is not in the repo), read a second time on
   // 2026-11-29 at 1.5 s steps. One wood-chip bed inside a timber curb, forest along the north behind a black chain-link fence, the
@@ -39,25 +39,43 @@
       BZ1 = 12.1,
       NX1 = 8.8,
       NZ = -1.2;
+    // the playground at 1.5x (bob, 2026-12-16: "scale the playground area and its equipment up by like 1.5x"): the bed and
+    // everything on it are built at the sizes above and grown about the bed's south-east corner at the end of buildHaunt (`SC`,
+    // `PV`), so the school and the portable stay where they are and the bed grows north and west into the trees. Things round
+    // the bed that are not scaled (the fence, the trees behind it, the string lights' ends, the shed) are placed with `TX` / `TZ`.
+    const SC = 1.5,
+      PV = v3(BX1, 0, BZ1),
+      TX = x => PV.x + (x - PV.x) * SC,
+      TZ = z => PV.z + (z - PV.z) * SC,
+      T3 = p => v3(TX(p.x), p.y * SC, TZ(p.z)),
+      TZN = zn => ({ ...zn, c: v3(TX(zn.c.x), zn.c.y, TZ(zn.c.z)), h: v3(zn.h.x * SC, 0, zn.h.z * SC) }),
+      // the scaled bed with a margin, for keeping the forest and lamps out of it
+      inBed = (x, z, m) =>
+        x > TX(BX0) - m && x < TX(BX1) + m && z < TZ(BZ1) + m && (z > TZ(BZ0) - m && x > TX(NX1) - m ? true : z > TZ(NZ) - m);
     zones.push({ shape: 'zone', mat: 'dryGrass', c: v3(0, 0.004, 0), h: v3(60, 0, 44) });
     zones.push({ shape: 'zone', mat: 'duff', c: v3(0, 0.0045, -26), h: v3(60, 0, 15.5) }); // under the trees
-    zones.push({
-      shape: 'zone',
-      mat: 'duff',
-      c: v3((BX0 + NX1) / 2 - 2, 0.0045, (NZ + BZ0) / 2 - 1),
-      h: v3((NX1 - BX0) / 2 + 2, 0, (NZ - BZ0) / 2 + 1)
-    });
+    zones.push(
+      TZN({
+        shape: 'zone',
+        mat: 'duff',
+        c: v3((BX0 + NX1) / 2 - 2, 0.0045, (NZ + BZ0) / 2 - 1),
+        h: v3((NX1 - BX0) / 2 + 2, 0, (NZ - BZ0) / 2 + 1)
+      })
+    );
     zones.push({ shape: 'zone', mat: 'duff', c: v3(-42, 0.0045, 0), h: v3(16, 0, 12) });
     zones.push({ shape: 'zone', mat: 'asphalt', c: v3(-6, 0.005, 25.6), h: v3(40, 0, 12.2) }); // the school yard
     zones.push({ shape: 'zone', mat: 'gravel', c: v3(BX1 + 2.1, 0.0055, 2), h: v3(1.2, 0, 16) }); // the concrete path down the east side
-    zones.push({ shape: 'zone', mat: 'gravel', c: v3(2, 0.0055, BZ1 + 0.75), h: v3(27, 0, 0.55) }); // the gravel strip along the south curb
+    zones.push(TZN({ shape: 'zone', mat: 'gravel', c: v3(2, 0.0055, BZ1 + 0.75), h: v3(27, 0, 0.55) })); // the gravel strip along the south curb
     for (const [x0, x1, z0] of [
       [BX0, NX1, NZ],
       [NX1, BX1, BZ0]
     ])
-      zones.push({ shape: 'zone', mat: 'woodchip', c: v3((x0 + x1) / 2, 0.007, (z0 + BZ1) / 2), h: v3((x1 - x0) / 2, 0, (BZ1 - z0) / 2) });
-    zones.push({ shape: 'zone', mat: 'leafLitter', c: v3(-4, 0.0075, NZ + 0.8), h: v3(9, 0, 0.8) }); // leaves blown in under the trees
-    zones.push({ shape: 'zone', mat: 'leafLitter', c: v3(19, 0.0075, BZ0 + 0.9), h: v3(9.5, 0, 0.9) });
+      zones.push(
+        TZN({ shape: 'zone', mat: 'woodchip', c: v3((x0 + x1) / 2, 0.007, (z0 + BZ1) / 2), h: v3((x1 - x0) / 2, 0, (BZ1 - z0) / 2) })
+      );
+    zones.push(TZN({ shape: 'zone', mat: 'leafLitter', c: v3(-4, 0.0075, NZ + 0.8), h: v3(9, 0, 0.8) })); // leaves blown in under the trees
+    zones.push(TZN({ shape: 'zone', mat: 'leafLitter', c: v3(19, 0.0075, BZ0 + 0.9), h: v3(9.5, 0, 0.9) }));
+    const PG0 = K.objs.length; // the playground's objects start here (the curb)
     {
       const cb = O('Timber Curb', 'deco'),
         seg = (x0, z0, x1, z1) =>
@@ -544,7 +562,7 @@
       for (const a of [-1, 1]) for (const b of [-1, 1]) post(ld, X0 + a * 0.7, LZ + b * 0.7, LY + 1.05, SG, 0.05);
       const dial = (x, z, alongX, hw) => {
         const pn = O('Dial Panel', 'deco');
-        box(pn, v3(x, LY + 0.5, z), alongX ? v3(hw, 0.46, 0.03) : v3(0.03, 0.46, hw), TD, 0, 0, 0, NS);
+        box(pn, v3(x, LY + 0.47, z), alongX ? v3(hw, 0.46, 0.03) : v3(0.03, 0.46, hw), TD, 0, 0, 0, NS);
         pipe(
           pn,
           alongX ? v3(x, LY + 0.52, z + 0.03) : v3(x - 0.03, LY + 0.52, z),
@@ -682,6 +700,16 @@
       for (let i = 0; i < 9; i++) ball(sl, v3(SX + rr(-0.3, 0.3), SYy + 0.06, WZ + SR + rr(0.1, 1.4)), 0.04, 'climbBlack', ND);
     });
 
+    // the ways under the low decks the Surveyor used to find (at 1.5x they stand above its 1.3 m limit for low gaps)
+    for (const [name, x, y, z, nx, hu, hv] of [
+      ['Under the Slide Deck', 24.6, 0.61, -1, 1, 0.5, 0.545],
+      ['Under the Pink Bridge', 22.275, 0.61, -1, 1, 0.46, 0.545],
+      ['Under the Slide Deck West', -20.8, 0.56, 6, 1, 0.46, 0.495],
+      ['Under the Slide Deck West', -20.8, 0.56, 6, 0, 0.38, 0.495]
+    ])
+      O(name, 'gap', { gap: { c: v3(x, y, z), n: v3(nx, 0, 1 - nx), hu, hv, u: v3(1 - nx, 0, nx) } });
+    const PG1 = K.objs.length, // and end here
+      SHX = TX(BX0) - 5.8; // the shed, west of the grown bed (it stood at x -30.5)
     // ================= round the bed: the school, the portable, the fence along the trees, the shed
     {
       const sc = O('School', 'building', { tall: 4.4 });
@@ -712,15 +740,17 @@
       box(pt, v3(33.78, 1.6, -3), v3(0.02, 1.0, 0.45), 'portTeal', 0, 0, 0, { noCollide: true });
       box(pt, v3(33.1, 0.3, -3), v3(0.7, 0.3, 1.6), 'oldWood'); // its deck, on the path
       const fn = O('Chain-link Fence', 'deco');
-      box(fn, v3(20.4, 0.6, -10.4), v3(12.0, 0.6, 0.02), 'chain', 0, 0, 0, NS);
-      pipe(fn, v3(8.4, 1.22, -10.4), v3(32.4, 1.22, -10.4), 0.02, 'darkMetal', NS);
-      for (let x = 8.4; x <= 32.5; x += 3.2) pipe(fn, v3(x, 0, -10.4), v3(x, 1.25, -10.4), 0.025, 'darkMetal', NS);
+      const FX0 = TX(8.4),
+        FZ = TZ(BZ0) - 1;
+      box(fn, v3((FX0 + 32.4) / 2, 0.6, FZ), v3((32.4 - FX0) / 2, 0.6, 0.02), 'chain', 0, 0, 0, NS);
+      pipe(fn, v3(FX0, 1.22, FZ), v3(32.4, 1.22, FZ), 0.02, 'darkMetal', NS);
+      for (let x = FX0; x <= 32.5; x += 3.2) pipe(fn, v3(x, 0, FZ), v3(x, 1.25, FZ), 0.025, 'darkMetal', NS);
       const sh = O('Shed', 'building', { tall: 3 });
-      box(sh, v3(-30.5, 1.2, 10), v3(2.6, 1.2, 2), 'shedGrey', 0, 0, 0, {
+      box(sh, v3(SHX, 1.2, 10), v3(2.6, 1.2, 2), 'shedGrey', 0, 0, 0, {
         graffiti: 'east',
         art: [{ name: 'clappy', x: 0.5, y: 1.2, h: 1.8, rot: 0.05 }]
       });
-      for (const s of [-1, 1]) box(sh, v3(-30.5, 2.62, 10 + s * 1.05), v3(2.8, 0.05, 1.15), 'roofDark', 0, s * 0.3);
+      for (const s of [-1, 1]) box(sh, v3(SHX, 2.62, 10 + s * 1.05), v3(2.8, 0.05, 1.15), 'roofDark', 0, s * 0.3);
       for (const x of [33.5, 36.8]) {
         const pl = O('Planter', 'deco');
         box(pl, v3(x, 0.3, 15.5), v3(1.3, 0.3, 0.6), 'oldWood');
@@ -742,7 +772,7 @@
       [-11, -3.3, 14],
       [-17, -2.9, 15]
     ])
-      birch(x, z, h, z < -8 && rnd() < 0.3);
+      birch(TX(x), TZ(z), h, z < -8 && rnd() < 0.3);
     // the trees that stand in the notch behind the swing set
     for (const [x, z, h, r, kind] of [
       [4.6, -5.4, 23, 0.3, 'cedar'],
@@ -752,14 +782,15 @@
       [-13, -6.1, 27, 0.36, 'cedar'],
       [-19.5, -5.0, 25, 0.32, 'hemlock']
     ])
-      conifer(x, z, h, r, kind);
+      conifer(TX(x), TZ(z), h, r, kind);
     for (let k = 0; k < 2600 && trees.length < 126; k++) {
       const u0 = rnd(),
         west = u0 < 0.18,
         notch = !west && u0 < 0.34,
-        x = west ? rr(-58, -28.5) : notch ? rr(-27, 6.5) : rr(-58, 58),
-        z = west ? rr(-12, 14) : notch ? rr(-13, -4.2) : rr(-40, -13.5);
-      if (Math.hypot(x - 38.8, z + 2) < 10.5 || Math.hypot(x + 30.5, z - 10) < 4.8) continue;
+        x = west ? rr(-66, TX(BX0) - 2.4) : notch ? rr(TX(-27), TX(6.5)) : rr(-58, 58),
+        z = west ? rr(-12, 14) : notch ? rr(TZ(-13), TZ(-4.2)) : rr(-48, -13.5);
+      if (Math.hypot(x - 38.8, z + 2) < 10.5 || Math.hypot(x - SHX, z - 10) < 4.8 || Math.hypot(x + 56, z + 6) < 2.4) continue;
+      if (inBed(x, z, 2.4) || (z > TZ(BZ0) - 1.6 - 1 && z < TZ(BZ0) - 1 + 1.6 && x > TX(8.4) - 1)) continue; // the bed, the fence
       if (!clear(x, z, 2.4)) continue;
       const u = rnd();
       if (u < 0.14) birch(x, z, rr(11, 17), false);
@@ -804,11 +835,11 @@
           O('String Light Glow', 'deco', { light: v3(p.x, p.y, p.z), lightColor: 0xffc890, lightPower: 16, lightRange: 13, float: true });
         }
       };
-      string(v3(-20.8, 4.7, 3.6), v3(-13.05, 2.5, 5.05), 0.5);
-      string(v3(-13.05, 2.5, 5.05), v3(-8.3, 2.9, 3.6), 0.35);
-      string(v3(3.9, 2.9, 3.6), v3(9.6, 2.5, -2.2), 0.5);
-      string(v3(15.2, 3.6, 2.6), v3(19.4, 3.6, 0.8), 0.4);
-      string(v3(25.25, 3.1, -1.65), v3(33.6, 3.6, -3), 0.7);
+      string(T3(v3(-20.8, 4.7, 3.6)), T3(v3(-13.05, 2.5, 5.05)), 0.75);
+      string(T3(v3(-13.05, 2.5, 5.05)), T3(v3(-8.3, 2.9, 3.6)), 0.5);
+      string(T3(v3(3.9, 2.9, 3.6)), T3(v3(9.6, 2.5, -2.2)), 0.75);
+      string(T3(v3(15.2, 3.6, 2.6)), T3(v3(19.4, 3.6, 0.8)), 0.6);
+      string(T3(v3(25.25, 3.1, -1.65)), v3(33.6, 3.6, -3), 0.7);
       string(v3(4, 2.8, 18.15), v3(-15, 5.2, 20.6), 1.2);
     }
     // ================= Hauntland and the skate park (owner, 2026-11-30: "an old abandoned theme park with a big creepy wooden
@@ -1514,7 +1545,7 @@
         [4, 42, 0],
         [-8, 44, 0],
         [-28, 45, 0],
-        [-46, -6, PI / 2],
+        [-56, -6, PI / 2],
         [-48, 18, PI / 2],
         [-52, 44, PI / 2],
         [24, 64, PI],
@@ -1559,6 +1590,7 @@
     // Surveyor skips them. Added last, so every object above keeps its key. Each slide (a double one as one) gets over/unders along
     // it in pieces of about 1.3 m where it is 0.75 m up or more (its height there, rails 0.21 m over it), and a gap under it, flown
     // through sideways, where there is 0.55 m of air, split round any post under it.
+    const SL0 = K.objs.length;
     {
       const groups = new Map();
       for (const S of SLIDES) {
@@ -1632,13 +1664,18 @@
         void half;
       }
     }
+    // grow the playground (see `SC` above): its objects and the slides' over/unders and gaps, all made at the old size
+    for (const o of [...K.objs.slice(PG0, PG1), ...K.objs.slice(SL0)]) {
+      moveObject(o, PV, v3(0, 0, 0), 0, SC);
+      for (const v of o.vis) if (v.shape === 'torus' && v.tube != null) v.tube *= SC;
+    }
     return K.done({
       look: 'lofi',
       id: 'haunt',
       title: 'Koolaid School Haunt',
       theme: 'pnw',
       zones,
-      spawn: { pos: v3(28, 0.03, 6.5), yaw: 0.9 },
+      spawn: { pos: v3(TX(28), 0.03, TZ(6.5)), yaw: 0.9 },
       bounds: { x: [-66, 92], z: [-48, 88] }
     });
   }

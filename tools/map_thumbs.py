@@ -88,6 +88,8 @@ EXTRA = {
     'haunt-sky':    ('haunt', [0, 4, 20], [-60, 40, 70]),               # the cloud deck, the moon and Mt Begbie in a window
     'haunt-lamps':  ('haunt', [-30, 3, 14], [10, 2, 18]),
     'haunt-high':   ('haunt', [7, 30, 30], [7, 0, -2]),
+    'haunt-wide':   ('haunt', [24, 26, 42], [-14, 0, -4]),          # the whole bed from over the school (the 1.5x scale-up, 2026-12-16)
+    'haunt-eye':    ('haunt', [22, 1.7, 15.5], [17, 2.2, -2]),        # the primary structure from the yard at eye height
     'tc-hall': ('tcwarehouse', [10, 4.5, -2], [-15, 2, -28]),
     'tc-doorway': ('tcwarehouse', [-25.8, 1.6, 9.3], [-21, 1.4, 10.7]),
     'tc-doorway2': ('tcwarehouse', [-26.5, 2.0, 4.5], [-22, 1.4, 12]),
