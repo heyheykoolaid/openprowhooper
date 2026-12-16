@@ -3188,3 +3188,14 @@ entry is renamed to the call's laps and grade, its points put right), so the end
 never comes (the picture's Trippy Spin call took it) are taken back after `LAP_DROP` 2.5 s with no live lap; nothing banks after the 2:00
 buzzer. Counts, the streak, K.W.A.D. and the log change only at the call. The flight viewer and board replays score the calls as before.
 Checked in a headless browser with a fed-in live lap (`window.__pwLapLive`, `window.__pwLap`); **not flown by hand**.
+
+## The Edge: K.W.A.D. spots and natural rock (bob, 2026-12-16: "finish it!"; src/maps/edge.js, `cliffSheetGeo` / `rockGeo` / `RK` / `egCliffTex` in worldview.js)
+**K.W.A.D.**: `KWAD_SPOTS.edge` = Rock Arch, Yard Gantry, Pipe Bridge, Footbridge, Maintenance Bridge (each passes tools/kwadroom.js's room
+check and every pool trick 3/3 with the bot). The bowling alley's Score Monitor Truss and the machine shop's Shop Crane also pass but were left
+out by hand (indoor loops); the Water Tower Tank, Pier, Pergola, canopies, scaffold and flume have no room. **Cliffs**: the strata blocks still
+collide exactly as before (`noDraw`), but are drawn as one rock face per ~20 m of each cliff run (vis shape `cliffsheet` { ax, e, out, u0, u1, a,
+b, y0, y1, cells }): the blocks' depths smoothed over ~0.4 m so steps become ledges, moved by world-space noise (about ±0.4 m), a top lip back
+into the land, end caps where the run ends, no rock where no block is (cave mouths); vertex colours for the wet foot, weathering and lichen
+(`egCliff`, `vertexColors`; `staticFlush` now merges a `color` attribute). `moveObject` records a cliffsheet's moves in `xf` (it is drawn in world
+space). Shore rocks are lumpy balls (`rock: 1` on a sphere vis → `rockGeo`). tools/floatcheck.js knows `cliffsheet`. Shots:
+/mnt/project-files/the-edge/rock/. **Not flown by hand.**

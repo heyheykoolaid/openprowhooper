@@ -181,6 +181,7 @@
       const o = O(name, kind, kind === 'wall' ? { wallNormal: ax === 'x' ? v3(0, 0, out) : v3(out, 0, 0) } : {});
       const brk = [...new Set([a, b, ...skips.flatMap(k => [k[0], k[1]]).filter(v => v > a && v < b)])].sort((p, q) => p - q);
       let s = a;
+      const cells = []; // [along0, along1, y0, y1, out] of every block: the drawn rock face follows them (cliffsheet below)
       while (s < b - 0.01) {
         const nb = brk.find(v => v > s + 0.01),
           s1 = Math.min(nb, s + 2.6 + R() * 4.4),
@@ -198,12 +199,37 @@
             c1 = Math.max(lo, hi),
             jig = (R() - 0.5) * 0.06,
             mat = (y + yb) / 2 < 2.4 ? 'egRockDark' : 'egRock';
-          if (ax === 'x')
-            box(o, P((s + s1) / 2, (y + yb) / 2, (c0 + c1) / 2), v3((s1 - s) / 2 + 0.2, (yb - y) / 2, (c1 - c0) / 2), mat, jig);
-          else box(o, P((c0 + c1) / 2, (y + yb) / 2, (s + s1) / 2), v3((c1 - c0) / 2, (yb - y) / 2, (s1 - s) / 2 + 0.2), mat, jig);
+          const c = ax === 'x' ? P((s + s1) / 2, (y + yb) / 2, (c0 + c1) / 2) : P((c0 + c1) / 2, (y + yb) / 2, (s + s1) / 2),
+            hh = ax === 'x' ? v3((s1 - s) / 2 + 0.2, (yb - y) / 2, (c1 - c0) / 2) : v3((c1 - c0) / 2, (yb - y) / 2, (s1 - s) / 2 + 0.2);
+          box(o, c, hh, mat, jig, 0, 0, { noDraw: true });
+          cells.push([s, s1, y, yb, p]);
           y = yb;
         }
         s = s1;
+      }
+      // drawn as one natural rock face per ~20 m (worldview.js cliffSheetGeo: the blocks' depths smoothed a little, moved by noise
+      // in world space, wet at the foot); the colliders are the plain blocks above, the face stays within ~0.5 m of them
+      const n = Math.max(1, Math.round((b - a) / 20));
+      for (let i = 0; i < n; i++) {
+        const u0 = a + ((b - a) * i) / n,
+          u1 = a + ((b - a) * (i + 1)) / n,
+          um = (u0 + u1) / 2,
+          ym = (y0 + y1) / 2;
+        o.vis.push({
+          shape: 'cliffsheet',
+          mat: 'egCliff',
+          c: ax === 'x' ? P(um, ym, e) : P(e, ym, um),
+          ax,
+          e,
+          out,
+          u0,
+          u1,
+          a,
+          b,
+          y0,
+          y1,
+          cells: cells.filter(k => k[1] > u0 - 1 && k[0] < u1 + 1)
+        });
       }
       return o;
     };
@@ -221,7 +247,7 @@
         const r = r0 + R() * (r1 - r0),
           x = x0 + R() * (x1 - x0),
           z = z0 + R() * (z1 - z0);
-        ball(o, P(x, r * 0.15, z), r, 'egRockDark', { leafSolid: true });
+        ball(o, P(x, r * 0.15, z), r, 'egCliff', { leafSolid: true, rock: 1 });
         if (R() < 0.6) o.vis.push({ shape: 'disc', c: P(x, 0.02, z), r: r * 1.35, th: 0.005, mat: 'egFoam', decal: 1 });
       }
     };
