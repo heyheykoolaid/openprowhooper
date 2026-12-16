@@ -2580,6 +2580,271 @@ function boxGeo(h, density = 0.5, off = null, t0 = null) {
   }
   return g;
 }
+// Natural rock (The Edge's cliffs and shore rocks, bob 2026-12-16): a box (v.shape 'box') or ball ('sphere') drawn rounded and
+// lumpy. The surface is moved by noise read in world space, so neighbouring blocks at the same depth run into one another and the
+// steps between bands become ragged ledges; colours (wet foot, weathering, lichen) come from the same noise as vertex colours.
+// Drawn only: the collider is the plain box / ball, and the look stays within about +-0.3 m of it.
+const RK = (() => {
+  const hash = (x, y, z) => {
+    let h = (x * 374761393 + y * 668265263 + z * 1274126177) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  const vn = (x, y, z) => {
+    const xi = Math.floor(x),
+      yi = Math.floor(y),
+      zi = Math.floor(z),
+      fx = x - xi,
+      fy = y - yi,
+      fz = z - zi,
+      u = fx * fx * (3 - 2 * fx),
+      v = fy * fy * (3 - 2 * fy),
+      w = fz * fz * (3 - 2 * fz);
+    const L = (a, b, t) => a + (b - a) * t;
+    const c = (i, j, k) => hash(xi + i, yi + j, zi + k);
+    return L(
+      L(L(c(0, 0, 0), c(1, 0, 0), u), L(c(0, 1, 0), c(1, 1, 0), u), v),
+      L(L(c(0, 0, 1), c(1, 0, 1), u), L(c(0, 1, 1), c(1, 1, 1), u), v),
+      w
+    );
+  };
+  const fbm = (x, y, z, n = 4) => {
+    let s = 0,
+      a = 0.5,
+      f = 1;
+    for (let i = 0; i < n; i++) {
+      s += a * (vn(x * f, y * f, z * f) * 2 - 1);
+      a *= 0.5;
+      f *= 2.03;
+    }
+    return s;
+  };
+  return { fbm };
+})();
+function rockGeo(v) {
+  const sph = v.shape === 'sphere',
+    cell = sph ? 0 : 0.55,
+    h = sph ? null : v.h,
+    g = sph
+      ? new THREE.IcosahedronGeometry(v.r, v.r > 1.2 ? 4 : 3)
+      : new THREE.BoxGeometry(
+          h.x * 2,
+          h.y * 2,
+          h.z * 2,
+          Math.min(40, Math.max(2, Math.ceil((h.x * 2) / cell))),
+          Math.min(40, Math.max(2, Math.ceil((h.y * 2) / cell))),
+          Math.min(40, Math.max(2, Math.ceil((h.z * 2) / cell)))
+        ),
+    p = g.attributes.position,
+    n = p.count,
+    col = new Float32Array(n * 3),
+    uv = g.attributes.uv,
+    cy = Math.cos(v.euler ? v.euler[1] : 0),
+    sy = Math.sin(v.euler ? v.euler[1] : 0),
+    amp = sph ? Math.min(0.35, v.r * 0.22) : 0.42;
+  const q = new THREE.Vector3(),
+    d = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    q.set(p.getX(i), p.getY(i), p.getZ(i));
+    if (sph) d.copy(q).normalize();
+    else {
+      // a rounded box: the point clamped to the inner box, then out by the radius
+      const r = Math.min(0.14, h.x * 0.9, h.y * 0.9, h.z * 0.9),
+        ix = Math.max(-(h.x - r), Math.min(h.x - r, q.x)),
+        iy = Math.max(-(h.y - r), Math.min(h.y - r, q.y)),
+        iz = Math.max(-(h.z - r), Math.min(h.z - r, q.z));
+      d.set(q.x - ix, q.y - iy, q.z - iz);
+      if (d.lengthSq() < 1e-9) d.set(0, 1, 0);
+      d.normalize();
+      q.set(ix, iy, iz).addScaledVector(d, r);
+    }
+    // world position for the noise (the block's own small turn about y counted)
+    const wx = v.c.x + q.x * cy + q.z * sy,
+      wy = v.c.y + q.y,
+      wz = v.c.z - q.x * sy + q.z * cy;
+    let k = RK.fbm(wx * 0.3, wy * 0.42, wz * 0.3) + 0.35 * RK.fbm(wx * 1.4, wy * 1.1, wz * 1.4, 2);
+    if (!sph && d.y > 0.7) k = Math.min(k, 0) * 0.4; // tops stay under the cover laid over them
+    q.addScaledVector(d, k * amp);
+    if (sph && q.y + v.c.y < 0.02) q.y = Math.max(q.y, -v.c.y - 0.6); // a shore rock's foot sits in the sea
+    p.setXYZ(i, q.x, q.y, q.z);
+    // colour: weathered grey-tan, darker and greener at the wet foot, paler streaks and lichen higher up
+    const wy2 = v.c.y + q.y,
+      wet = Math.max(0, Math.min(1, (2.6 - wy2) / 2.2)),
+      t = RK.fbm(wx * 0.18 + 7, wy2 * 0.9, wz * 0.18, 3),
+      lich = Math.max(0, RK.fbm(wx * 0.9 + 3, wy2 * 0.9, wz * 0.9 - 5, 3) - 0.18) * 2.2 * (1 - wet),
+      b = (0.92 + t * 0.35) * (1 - wet * 0.45) + (d.y > 0.6 ? 0.06 : 0) - (d.y < -0.5 ? 0.12 : 0);
+    col[i * 3] = Math.max(0, b * (1 + t * 0.06) + lich * 0.05);
+    col[i * 3 + 1] = Math.max(0, b * (0.98 + wet * 0.04) + lich * 0.1);
+    col[i * 3 + 2] = Math.max(0, b * (0.93 + wet * 0.05) - lich * 0.02);
+  }
+  // smooth normals across the box's split edges: average by position
+  g.computeVertexNormals();
+  const nr = g.attributes.normal,
+    acc = new Map(),
+    key = i => Math.round(p.getX(i) * 500) + ',' + Math.round(p.getY(i) * 500) + ',' + Math.round(p.getZ(i) * 500);
+  for (let i = 0; i < n; i++) {
+    const kk = key(i),
+      a = acc.get(kk) || [0, 0, 0];
+    a[0] += nr.getX(i);
+    a[1] += nr.getY(i);
+    a[2] += nr.getZ(i);
+    acc.set(kk, a);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = acc.get(key(i)),
+      l = Math.hypot(a[0], a[1], a[2]) || 1;
+    nr.setXYZ(i, a[0] / l, a[1] / l, a[2] / l);
+  }
+  // texture laid in world space, from the side the surface faces
+  for (let i = 0; i < n; i++) {
+    const lx = p.getX(i),
+      lz = p.getZ(i),
+      wx = v.c.x + lx * cy + lz * sy,
+      wy = v.c.y + p.getY(i),
+      wz = v.c.z - lx * sy + lz * cy,
+      nx = Math.abs(nr.getX(i) * cy + nr.getZ(i) * sy),
+      ny = Math.abs(nr.getY(i)),
+      nz = Math.abs(-nr.getX(i) * sy + nr.getZ(i) * cy),
+      D = 1 / 7;
+    if (ny > nx && ny > nz) uv.setXY(i, wx * D, wz * D);
+    else if (nx > nz) uv.setXY(i, wz * D, wy * D);
+    else uv.setXY(i, wx * D, wy * D);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+// The Edge's cliff faces: one sheet over a run of strata blocks (cells [along0, along1, y0, y1, out]). The face's depth is the
+// blocks' own, smoothed over ~0.4 m so the steps become ledges, plus world-space noise; a top lip back to the land, end caps at
+// the run's real ends, no rock where no block is (cave mouths). In world coordinates (the mesh sits at the origin).
+function cliffSheetGeo(v) {
+  const ST = 0.33,
+    cells = v.cells,
+    out = v.out,
+    back = v.e - out * 1.4,
+    pAt = (u, y) => {
+      for (const k of cells) if (u >= k[0] - 0.2 && u <= k[1] + 0.2 && y >= k[2] - 1e-3 && y <= k[3] + 1e-3) return k[4];
+      return null;
+    },
+    depth = (u, y) => {
+      const c = pAt(u, y);
+      if (c === null) return null;
+      let s = 0,
+        n = 0;
+      for (const du of [-0.4, 0, 0.4])
+        for (const dy of [-0.4, 0, 0.4]) {
+          const q = pAt(u + du, y + dy);
+          if (q !== null) {
+            s += q;
+            n++;
+          }
+        }
+      return s / n;
+    },
+    W = (u, y, d) => (v.ax === 'x' ? [u, y, v.e + out * d] : [v.e + out * d, y, u]);
+  const nu = Math.max(1, Math.round((v.u1 - v.u0) / ST)),
+    ny = Math.max(1, Math.round((v.y1 - 0.06 - v.y0) / ST)),
+    pos = [],
+    idx = [],
+    grid = [];
+  const vert = (x, y, z) => {
+    pos.push(x, y, z);
+    return pos.length / 3 - 1;
+  };
+  const noise = (x, y, z) =>
+    RK.fbm(x * 0.3, y * 0.42, z * 0.3) + 0.4 * RK.fbm(x * 1.3, y * 1.6, z * 1.3, 2) + 0.18 * RK.fbm(x * 4, y * 4, z * 4, 2);
+  for (let j = 0; j <= ny; j++) {
+    const row = [];
+    for (let i = 0; i <= nu; i++) {
+      const u = v.u0 + ((v.u1 - v.u0) * i) / nu,
+        y = v.y0 + ((v.y1 - 0.06 - v.y0) * j) / ny;
+      let d = depth(u, Math.min(y, v.y1 - 0.07));
+      if (d === null) {
+        row.push(-1);
+        continue;
+      }
+      const w0 = W(u, y, d),
+        top = j === ny,
+        k = noise(w0[0], w0[1], w0[2]);
+      d = Math.max(0.02, d + k * (top ? 0.12 : 0.42));
+      row.push(vert(...W(u, y + (top ? Math.min(0, k) * 0.15 : 0), d)));
+    }
+    grid.push(row);
+  }
+  const quad = (a, b, c, d) => {
+    if (a < 0 || b < 0 || c < 0 || d < 0) return;
+    // a, b along at the lower row; c, d the row above; wound to face out
+    const flip = (v.ax === 'x' ? out > 0 : out < 0) !== false;
+    if (flip) idx.push(a, b, d, a, d, c);
+    else idx.push(a, d, b, a, c, d);
+  };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nu; i++) quad(grid[j][i], grid[j][i + 1], grid[j + 1][i], grid[j + 1][i + 1]);
+  // the top lip: from the face's top edge back into the land
+  const tl = grid[ny].map((g, i) => {
+    if (g < 0) return -1;
+    const u = v.u0 + ((v.u1 - v.u0) * i) / nu;
+    return vert(...W(u, v.y1 - 0.06, -1.4));
+  });
+  for (let i = 0; i < nu; i++) quad(grid[ny][i], grid[ny][i + 1], tl[i], tl[i + 1]);
+  // end caps where the run really ends (not between two chunks of it)
+  const cap = (i, sgn) => {
+    const u = v.u0 + ((v.u1 - v.u0) * i) / nu;
+    for (let j = 0; j < ny; j++) {
+      const a = grid[j][i],
+        c = grid[j + 1][i];
+      if (a < 0 || c < 0) continue;
+      const y0 = pos[a * 3 + 1],
+        y1 = pos[c * 3 + 1],
+        b = vert(...W(u, y0, -1.4)),
+        d = vert(...W(u, y1, -1.4));
+      if (sgn > 0) quad(a, b, c, d);
+      else quad(b, a, d, c);
+    }
+  };
+  if (Math.abs(v.u0 - v.a) < 1e-6) cap(0, -1);
+  if (Math.abs(v.u1 - v.b) < 1e-6) cap(nu, 1);
+  for (const f of v.xf || []) {
+    // moved by a map layout (moveObject): about the pivot, turned, scaled, shifted
+    const c = Math.cos(f.ry),
+      sn = Math.sin(f.ry);
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = (pos[i] - f.pv.x) * f.s,
+        y = (pos[i + 1] - f.pv.y) * f.s,
+        z = (pos[i + 2] - f.pv.z) * f.s;
+      pos[i] = f.pv.x + x * c + z * sn + f.d.x;
+      pos[i + 1] = f.pv.y + y + f.d.y;
+      pos[i + 2] = f.pv.z - x * sn + z * c + f.d.z;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const n = pos.length / 3,
+    col = new Float32Array(n * 3),
+    uv = new Float32Array(n * 2),
+    nr = g.attributes.normal;
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3],
+      y = pos[i * 3 + 1],
+      z = pos[i * 3 + 2];
+    const ax = Math.abs(nr.getX(i)),
+      ay = Math.abs(nr.getY(i)),
+      az = Math.abs(nr.getZ(i));
+    uv[i * 2] = (ay > ax && ay > az ? x : ax > az ? z : x) / 7;
+    uv[i * 2 + 1] = (ay > ax && ay > az ? z : y) / 7;
+    const wet = Math.max(0, Math.min(1, (2.6 - y) / 2.2)),
+      t = RK.fbm(x * 0.18 + 7, y * 0.9, z * 0.18, 3),
+      lich = Math.max(0, RK.fbm(x * 0.9 + 3, y * 0.9, z * 0.9 - 5, 3) - 0.18) * 2.2 * (1 - wet),
+      ledge = Math.max(0, nr.getY(i)) * 0.12,
+      bb = (0.92 + t * 0.35) * (1 - wet * 0.45) + ledge;
+    col[i * 3] = Math.max(0, bb * (0.9 + t * 0.05) + lich * 0.04);
+    col[i * 3 + 1] = Math.max(0, bb * (0.99 + wet * 0.04) + lich * 0.1 + ledge * 0.15);
+    col[i * 3 + 2] = Math.max(0, bb * (1.0 + wet * 0.06) - lich * 0.02);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
 // TC Warehouse's open-web joists: along the joist one picture every 1.2 m, up it once (the web drawn with see-through gaps)
 function trussGeo(h) {
   const g = new THREE.BoxGeometry(h.x * 2, h.y * 2, h.z * 2),
@@ -2670,11 +2935,13 @@ function staticFlush() {
     for (const x of g.geos) n += x.attributes.position.count;
     const pos = new Float32Array(n * 3),
       nor = new Float32Array(n * 3),
-      uv = new Float32Array(n * 2);
+      uv = new Float32Array(n * 2),
+      col = g.mat.vertexColors ? new Float32Array(n * 3).fill(1) : null;
     let o = 0;
     for (const x of g.geos) {
       const k = x.attributes.position.count;
       pos.set(x.attributes.position.array, o * 3);
+      if (col && x.attributes.color) col.set(x.attributes.color.array, o * 3);
       if (x.attributes.normal) nor.set(x.attributes.normal.array, o * 3);
       if (x.attributes.uv) uv.set(x.attributes.uv.array, o * 2);
       o += k;
@@ -2684,6 +2951,7 @@ function staticFlush() {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, g.mat);
     mesh.castShadow = g.cast;
@@ -2701,7 +2969,13 @@ function staticFlush() {
 // one drawn piece of an object as a mesh (the map, and the Map Editor's asset thumbnails); art: draw its graffiti too
 function visMesh(v, art) {
   let m;
-  if (v.shape === 'box') {
+  if (v.shape === 'cliffsheet') {
+    m = new THREE.Mesh(cliffSheetGeo(v), MAT[v.mat] || MAT.concrete);
+  } else if (v.rock) {
+    m = new THREE.Mesh(rockGeo(v), MAT[v.mat] || MAT.concrete);
+    m.position.set(v.c.x, v.c.y, v.c.z);
+    if (v.euler) m.rotation.set(v.euler[0], v.euler[1], v.euler[2], 'YXZ');
+  } else if (v.shape === 'box') {
     m = new THREE.Mesh(
       v.mat === 'backboard' || v.mat === 'mooseSign'
         ? new THREE.BoxGeometry(v.h.x * 2, v.h.y * 2, v.h.z * 2)
@@ -4225,6 +4499,46 @@ function facilityTick(dt) {
 }
 // The Edge (bob, 2026-12-15): an abandoned coastal resort on a headland, late afternoon. Weathered, not glossy: salt-stained
 // concrete, faded stucco, rust, layered rock, dry grass, a grey-green sea. Its own random stream (nothing else moves).
+// The Edge's natural rock: weathered grey-tan stone, no strata bands (the shape and the vertex colours do that); its own stream
+function egCliffTex(T) {
+  let s = 77141;
+  const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return T(512, 512, (g, w, h) => {
+    g.fillStyle = '#7f7a72';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) {
+      const x = R() * w,
+        y = R() * h,
+        r = 10 + R() * 60;
+      g.fillStyle = ['rgba(150,142,128,0.25)', 'rgba(95,88,78,0.25)', 'rgba(120,112,98,0.3)', 'rgba(170,165,150,0.18)'][(R() * 4) | 0];
+      g.beginPath();
+      g.ellipse(x, y, r, r * (0.4 + R() * 0.6), R() * 3, 0, 7);
+      g.fill();
+    }
+    for (let i = 0; i < 30000; i++) {
+      g.fillStyle = ['#000', '#fff', '#5b5246', '#a39a88'][(R() * 4) | 0];
+      g.globalAlpha = 0.18;
+      const z = 1 + R() * 2;
+      g.fillRect(R() * w, R() * h, z, z);
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 70; i++) {
+      // cracks
+      let x = R() * w,
+        y = R() * h;
+      g.strokeStyle = 'rgba(35,30,25,' + (0.25 + R() * 0.3) + ')';
+      g.lineWidth = 0.8 + R() * 1.6;
+      g.beginPath();
+      g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) {
+        x += (R() - 0.5) * 50;
+        y += (R() - 0.3) * 40;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+  });
+}
 function edgeMats() {
   const R = (() => {
     let s = 51177;
@@ -4537,6 +4851,7 @@ function edgeMats() {
   MAT.egRock = M({ map: TX.egRock, roughness: 0.95, color: 0xd4d4d0 });
   MAT.egRockDark = M({ map: TX.egRockDark, roughness: 0.85, color: 0xd8dcdc });
   MAT.egRockTop = M({ map: TX.egRockTop });
+  MAT.egCliff = M({ map: egCliffTex(T), roughness: 0.93, color: 0xbab5ab, vertexColors: true }); // natural rock (rockGeo)
   MAT.egConc = M({ map: TX.egConc });
   MAT.egConcDark = M({ map: TX.egConcDark });
   MAT.egConcFloor = M({ map: TX.egConcFloor });

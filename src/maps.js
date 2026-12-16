@@ -659,6 +659,7 @@
         n.hgt = v.hgt * s;
         n.len = v.len * s;
       }
+      if (v.shape === 'cliffsheet') n.xf = [...(v.xf || []), { pv: { x: pv.x, y: pv.y, z: pv.z }, d: { x: d.x, y: d.y, z: d.z }, ry, s }]; // drawn in world space: moved where it is made
       if (v.shape === 'arcwall') {
         n.ry = (v.ry || 0) + ry;
         n.r0 = v.r0 * s;

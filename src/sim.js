@@ -9898,6 +9898,15 @@
   // and Pink Ring, the playground's Swing Set (trees round it), the ship's Lifeboats, Sawhorses and Crime Scene Tape, TC's Corner Rack
   // Shelf, Clappy's Alley Walkway (a loop in a narrow alley); in: roomy ones on each map. Earlier (2026-12-08, TC) gone: the Dust Trunk and Dust Duct, the Roof Beams, the rack's beams.
   const KWAD_SPOTS = {
+    // The Edge (bob, 2026-12-16): outdoor spots only; the bowling alley's Score Monitor Truss and the machine shop's Shop Crane
+    // pass the room check too but were left out by hand (indoor loops)
+    'edge': {
+      'Rock Arch': [],
+      'Yard Gantry': [],
+      'Pipe Bridge': [],
+      'Footbridge': [],
+      'Maintenance Bridge': []
+    },
     'playground': {
       'Test Bar 1.6 m': [],
       'Test Bar 2.2 m': [],
