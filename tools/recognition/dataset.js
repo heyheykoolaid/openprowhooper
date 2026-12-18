@@ -109,11 +109,26 @@ function decisionWarnings(rows) {
 function projected(e) {
   return { name: e.name, t: e.t, exec: e.exec, obstacle: e.obstacle, dur: e.dur, confidence: e.watch?.conf };
 }
-function replay(run) {
+// Observe only the replay instance. The detector advances its clock by
+// one millisecond before each update, while replay timestamps start at from.
+function traceCalls(rows, opts, signals) {
+  const from = opts.from ?? rows[0][0];
+  const { events, maybes } = S.replayTrace(rows, { ...opts, debug:false, hook(det) {
+    const push = det.pushReview;
+    det.pushReview = function(rv) {
+      if (rv.veto) signals.push({ kind:'veto', name:rv.name, reason:rv.why,
+        t:from + this.time - 0.001 });
+      return push.call(this,rv);
+    };
+  } });
+  for (const { name,t } of maybes) signals.push({ kind:'maybe', name,t });
+  return events.map(projected);
+}
+function replay(run, signals) {
   if (run.rows.some((r, i) => !Number.isFinite(r[0]) || (i && r[0] < run.rows[i-1][0])) ||
     run.T1 - run.T0 > 14400) throw Error('Invalid replay time range');
-  return S.replayTrace(run.rows, { world: run.world, camTilt: run.camTilt, pilot: run.own,
-    tail: 1.8, debug: false }).events.map(projected);
+  return traceCalls(run.rows, { world: run.world, camTilt: run.camTilt, pilot: run.own,
+    tail: 1.8 }, signals);
 }
 
 async function build(data, replayFn = replay) {
@@ -137,10 +152,10 @@ async function build(data, replayFn = replay) {
       if (refs.length > 1) warnings.push({ reason: 'multiple flight sources, first eligible trace used' });
       if (require.main?.filename === path.join(__dirname, 'audit.js'))
         console.log('Replaying', ++processed, key, Math.round(r.T1 - r.T0), 's');
-      const calls = replayFn(r);
+      const signals = [], calls = replayFn(r, signals);
       const ev = r.ev.filter(x => (x.kind === 'want' || x.kind === 'not') && !x.inferred && x.src !== 'F flag');
       runs.push({ key, sources, ...identity(r.pilot), source: r.pilot === 'bot' ? 'bot review' : 'community',
-        map: r.map, tilt: r.camTilt, seconds: r.T1 - r.T0, raw, warnings, calls, ev,
+        map: r.map, tilt: r.camTilt, seconds: r.T1 - r.T0, raw, warnings, calls, signals, ev,
         flags: r.ev.filter(x => x.kind === 'miss' || x.src === 'F flag').length,
         tiles: r.tiles.map(({ a,b,names }) => ({ a,b,names })) });
     } catch (err) { issues.push({ sources, reason: err.message }); }
@@ -162,9 +177,9 @@ async function build(data, replayFn = replay) {
           ev.push({ ...base, name: l.detected, kind: 'not' });
       }
       if (!ev.length) throw Error('No decided labels');
-      const calls = ep.kind === 'trace' ? replayFn({ rows: ep.rows, world: S.buildPlayground(),
-        camTilt: ep.camTilt, T0: ep.rows[0][0], T1: ep.rows.at(-1)[0] }) : U.run(ep);
-      runs.push({ key, sources, source: ep.source, tilt: ep.camTilt, ev, calls, warnings: [] });
+      const signals = [], calls = ep.kind === 'trace' ? replayFn({ rows: ep.rows, world: S.buildPlayground(),
+        camTilt: ep.camTilt, T0: ep.rows[0][0], T1: ep.rows.at(-1)[0] }, signals) : U.run(ep);
+      runs.push({ key, sources, source: ep.source, tilt: ep.camTilt, ev, calls, signals, warnings: [] });
     } catch (err) { issues.push({ sources, key, reason: err.message }); }
   }
   for (const ref of other) {
