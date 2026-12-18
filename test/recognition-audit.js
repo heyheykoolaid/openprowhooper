@@ -13,6 +13,32 @@ const want = (a,b,name='Roll') => ({ kind: 'want', name, a,b, w: 0.5 });
 const no = { ...want(1,2,'Flip'), kind: 'not' };
 const call = (t,name='Roll') => ({ t,name });
 
+function testMissDiagnostics() {
+  const x = want(2,3);
+  const row = (calls, signals=[], ev=[x]) => evaluate({ calls, signals, ev });
+  const veto = { kind:'veto', t:3, name:'Roll', reason:'<unsafe>' };
+  const rows = [row([call(3)],[],[x,{...x}]), row([call(3,'Flip')],[veto]),
+    row([],[{ ...veto,kind:'maybe' }]), row([call(1.69)]), row([call(4.01)]),
+    row([call(2,'Flip')]), row([call(5.01)],[{ ...veto,t:4.01 }])];
+  const { labels } = report.missDiagnostics(rows);
+  assert.deepEqual(labels.counts, { shared:1, veto:1, maybe:1, early:1, late:1, other:1, quiet:1 });
+  assert.deepEqual(labels.tricks.Roll,labels.counts);
+  assert.equal(labels.vetoes['<unsafe>'],1);
+  assert.equal(report.missDiagnostics([row([call(4.1)],[],[x,want(4,5)])]).labels.counts.quiet,1);
+  const seq = evaluate({ ev:[], calls:[call(3,'Flip')], signals:[veto],
+    tiles:[{ a:2,b:3,names:['Roll','Flip'] }] });
+  assert.equal(report.missDiagnostics([seq]).gaps.counts.veto,1);
+  assert.equal(report.missDiagnostics([{ ...seq,signals:[] }]).gaps.counts.quiet,1);
+  assert.equal(report.missDiagnostics([seq]).labels.counts.veto,0);
+  const run = { key:'test',source:'community',warnings:[],ev:[x],calls:[] };
+  const plain = baseline([],{},[run],[]);
+  const traced = baseline([],{},[{ ...run,signals:[veto] }],[]);
+  assert.equal(plain.fingerprint,traced.fingerprint);
+  assert.deepEqual(plain.summary,traced.summary);
+  assert(!report(traced).includes('<unsafe>'));
+  assert(report(traced).includes('&lt;unsafe&gt;'));
+}
+
 function testCrossings() {
   const S = globalThis.Sim, v = S.v3;
   const bar = id => ({ id, name:'bar', obstacle:{ a:v(-1,0,0), b:v(1,0,0), under:2, over:3 } });
@@ -63,6 +89,7 @@ function testSequences() {
 
 async function test() {
   testCrossings();
+  testMissDiagnostics();
   testSequences();
   const knife = match([want(1,1.3,'Knife Edge')], [call(1.282,'Knife Edge'),call(1.531,'Knife Edge')]);
   assert.deepEqual(knife.events.map(e => e.review), ['matched','possible repeat']);
@@ -126,6 +153,13 @@ async function test() {
     const d = D.index([dir]);
     assert.equal(d.issues[0].reason, 'missing flight');
     const rows = await D.build(d, r => { assert.equal(r.rows.length, run.trace.length); return [call(4,'Flip')]; });
+    const [observed] = await D.build(d);
+    const [control] = await D.build(d, r => globalThis.Sim.replayTrace(r.rows, {
+      world:r.world, camTilt:r.camTilt, pilot:r.own, tail:1.8, debug:false
+    }).events);
+    assert(observed.calls.length > 0);
+    const times = r => r.calls.map(c => [c.name,c.t]);
+    assert.deepEqual(times(observed),times(control));
     assert.equal(rows.length,1);
     assert.equal(rows[0].raw.length,1);
     assert.equal(evaluate(rows[0]).results[0].status,'hit');
