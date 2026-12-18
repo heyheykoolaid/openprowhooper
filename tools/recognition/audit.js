@@ -25,7 +25,7 @@ function baseline(manifest, model, runs, issues) {
     policy.files[f] = D.digest(path.join(D.root, f));
   // Fingerprint evidence independently of candidate detector output.
   const fingerprint = D.hash(JSON.stringify({ manifest, policy, issues,
-    evidence: runs.map(({ calls, signals, ...evidence }) => evidence) }));
+    evidence: runs.map(({ calls, signals, candidateAudit, ...evidence }) => evidence) }));
   const measured = runs.map(evaluate);
   return { format, fingerprint, policy, model, manifest, issues, catalog,
     summary: summarize(measured, catalog),

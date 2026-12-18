@@ -107,15 +107,53 @@ function decisionWarnings(rows) {
 }
 
 function projected(e) {
-  return { name: e.name, t: e.t, exec: e.exec, obstacle: e.obstacle, dur: e.dur, confidence: e.watch?.conf };
+  return { name: e.name, t: e.t, latency: e.latency, exec: e.exec, obstacle: e.obstacle, dur: e.dur, confidence: e.watch?.conf };
 }
 // Observe only the replay instance. The detector advances its clock by
 // one millisecond before each update, while replay timestamps start at from.
 function traceCalls(rows, opts, signals) {
   const from = opts.from ?? rows[0][0];
   const { events, maybes } = S.replayTrace(rows, { ...opts, debug:false, hook(det) {
+    // Observe this offline instance only. Record stage transitions, never
+    // retain the flight's token graphs or change the detector's decisions.
+    const seen = new WeakSet();
+    let tick, names = new Set();
+    function mark(kind, name, extra) {
+      const t = from + det.time - 0.001;
+      if (tick !== t) { names.clear(); tick = t; }
+      const key = kind + '/' + name;
+      if (names.has(key)) return;
+      names.add(key);
+      signals.push({ kind, name, t, ...extra });
+    }
+    for (const method of ['candidates','eventCands']) {
+      const generate = det[method];
+      det[method] = function(...args) {
+        const pool = generate.apply(this,args);
+        for (const c of pool) mark('candidate',c.name);
+        return pool;
+      };
+    }
+    const trigger = det.trigger;
+    det.trigger = function(...args) {
+      const before = this.pend;
+      const result = trigger.apply(this,args);
+      for (const p of this.pend) if (!seen.has(p)) {
+        seen.add(p);
+        mark('pending',p.name);
+        for (const prior of before) if (!this.pend.includes(prior))
+          mark('replaced',prior.name,{ by:p.name });
+      }
+      return result;
+    };
+    const commit = det.commit;
+    det.commit = function(p,t) {
+      mark('commit',p.name);
+      return commit.call(this,p,t);
+    };
     const push = det.pushReview;
     det.pushReview = function(rv) {
+      if (!rv.veto) mark("reviewed",rv.name);
       if (rv.veto) signals.push({ kind:'veto', name:rv.name, reason:rv.why,
         t:from + this.time - 0.001 });
       return push.call(this,rv);
@@ -155,7 +193,7 @@ async function build(data, replayFn = replay) {
       const signals = [], calls = replayFn(r, signals);
       const ev = r.ev.filter(x => (x.kind === 'want' || x.kind === 'not') && !x.inferred && x.src !== 'F flag');
       runs.push({ key, sources, ...identity(r.pilot), source: r.pilot === 'bot' ? 'bot review' : 'community',
-        map: r.map, tilt: r.camTilt, seconds: r.T1 - r.T0, raw, warnings, calls, signals, ev,
+        map: r.map, tilt: r.camTilt, seconds: r.T1 - r.T0, raw, warnings, calls, signals, candidateAudit:replayFn === replay, ev,
         flags: r.ev.filter(x => x.kind === 'miss' || x.src === 'F flag').length,
         tiles: r.tiles.map(({ a,b,names }) => ({ a,b,names })) });
     } catch (err) { issues.push({ sources, reason: err.message }); }
@@ -179,7 +217,7 @@ async function build(data, replayFn = replay) {
       if (!ev.length) throw Error('No decided labels');
       const signals = [], calls = ep.kind === 'trace' ? replayFn({ rows: ep.rows, world: S.buildPlayground(),
         camTilt: ep.camTilt, T0: ep.rows[0][0], T1: ep.rows.at(-1)[0] }, signals) : U.run(ep);
-      runs.push({ key, sources, source: ep.source, tilt: ep.camTilt, ev, calls, signals, warnings: [] });
+      runs.push({ key, sources, source: ep.source, tilt: ep.camTilt, ev, calls, signals, candidateAudit:ep.kind === "trace" && replayFn === replay, warnings: [] });
     } catch (err) { issues.push({ sources, key, reason: err.message }); }
   }
   for (const ref of other) {
