@@ -3,8 +3,15 @@
 // output; a first dry pass notes which suites are wanted, they are run together, and the checks then read the stored output.
 const { execFile } = require('child_process'); const path = require('path'), os = require('os');
 const key = (f, args) => f + '\u0000' + args.join('\u0000'), OUT = new Map(), WANT = new Map(); let dry = true;
-const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [f, args]); return ''; } return OUT.get(k) || ''; };
+const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [f, args]); return ''; }
+  const result = OUT.get(k);
+  if (!result) throw new Error(`Missing result for ${f}`);
+  if (result.err) throw new Error(`${f} failed (${result.err.signal || result.err.code || result.err.message})\n${result.se || result.so}`);
+  if (!result.so.trim()) throw new Error(`${f} produced no output`);
+  return result.so;
+};
 const checks = [
+  ['upload retention, retries, race records and test failures', () => run('reliability.js').trim() === 'Reliability checks passed' ? null : 'Unexpected reliability test output'],
   ['the page as a browser gets it (no Node globals; every script runs, every map builds, the game module compiles)', () => { const o = run('browser.js'); const m = o.match(/(\d+)\/(\d+) browser checks/); return m && m[1] === m[2] ? null : o.split('\n').filter(l => l.startsWith('✗')).join('\n') || o; }],
   ['single tricks', () => { const o = run('t3.js'); const want = ['Flip', 'Flip', 'Roll', 'Double Roll', "Cubik's Rube", 'Yaw Spin', 'Inverted Rewind', 'Inverted Yaw Spin', 'Flip', 'Juicy Flick', 'Flip', 'Powerloop', 'Power Roll', 'Split S', 'Segmented Flips/Rolls', 'Flip', 'Roll', 'Flip', 'Segmented Flips/Rolls', 'Flip', 'Flip', 'Roll', 'Double Flip', 'Double Roll', 'Yaw Spin', 'Inverted Rewind', 'Inverted Rewind', 'Vanny Roll', "Rubik's Cube", "Cubik's Rube", 'Juicy Flick', 'Inverted Yaw Spin'];
       const got = o.trim().split('\n').map(l => (l.split('-> ')[1] || '').split(' [')[0]); return want.every((w, i) => got[i] === w) ? null : 'got: ' + got.join(', '); }],
@@ -96,7 +103,7 @@ for (const [, fn] of checks) { try { fn(); } catch { /* the dry pass: only which
 dry = false;
 const jobsArg = process.argv.find(a => a.startsWith('--jobs=')), JOBS = process.argv.includes('--serial') ? 1 : Math.max(1, jobsArg ? +jobsArg.split('=')[1] : os.cpus().length);
 const todo = [...WANT.entries()];
-const one = ([k, [f, args]]) => new Promise(res => execFile('node', [path.join(__dirname, f), ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }, (err, so, se) => { OUT.set(k, err ? (so || '') + (se || '') : so); res(); }));
+const one = ([k, [f, args]]) => new Promise(res => execFile('node', [path.join(__dirname, f), ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }, (err, so, se) => { OUT.set(k, { err, so, se }); res(); }));
 (async () => {
   let n = 0; await Promise.all(Array.from({ length: JOBS }, async () => { while (n < todo.length) await one(todo[n++]); }));
   let bad = 0;

@@ -40,7 +40,7 @@ function telSet(on) {
   saveTel();
   if (tel.on) {
     telPilot();
-    telPump(true);
+    telPump();
   }
   telRenderStatus();
 }
@@ -441,16 +441,22 @@ async function procFlight(job, after) {
 
 // ---- the waiting list (IndexedDB, falling back to memory)
 async function telList() {
-  const a = await idb.all('telemetry');
-  return (a.length ? a : telState.mem).slice().sort((x, y) => (x.at < y.at ? -1 : 1));
+  const items = new Map((await idb.all('telemetry')).map(x => [x.id, x]));
+  for (const x of telState.mem) items.set(x.id, x);
+  return [...items.values()].sort((a, b) => a.at.localeCompare(b.at));
 }
 async function telStore(item) {
-  const ok = await idb.ok();
-  if (ok) await idb.put('telemetry', item);
-  else {
-    const i = telState.mem.findIndex(x => x.id === item.id);
-    if (i >= 0) telState.mem[i] = item;
-    else telState.mem.push(item);
+  // The IndexedDB wrapper returns null on a failed write, including quota errors.
+  const saved = await idb.put('telemetry', item);
+  telState.mem = telState.mem.filter(x => x.id !== item.id);
+  if (saved == null) telState.mem.push(item);
+}
+async function telTrimReceipts() {
+  // The history limit applies only to receipts. Pending bodies must remain available for export.
+  const receipts = (await telList()).filter(x => x.sent && !x.body);
+  for (const old of receipts.slice(0, -TEL.keep)) {
+    await idb.del('telemetry', old.id);
+    telState.mem = telState.mem.filter(x => x.id !== old.id);
   }
 }
 async function telQueue(kind, name, payload, explicit) {
@@ -464,13 +470,8 @@ async function telQueue(kind, name, payload, explicit) {
     sent: null,
     explicit: !!explicit
   });
-  const all = await telList();
-  for (const old of all.slice(0, Math.max(0, all.length - TEL.keep))) {
-    await idb.del('telemetry', old.id);
-    telState.mem = telState.mem.filter(x => x.id !== old.id);
-  }
   telRenderStatus();
-  return telPump(true); // a new item gets one immediate try
+  return telPump();
 }
 
 // ---- drop-off 1: the project database behind the Claude link
@@ -635,25 +636,40 @@ setTimeout(ownerVerify, 0);
 async function telToGitHub(it) {
   if (!gh.token) return false;
   try {
-    const r = await ghFetch(`/contents/${['telemetry', it.kind, telPilot(), it.name + '.json'].map(encodeURIComponent).join('/')}`, {
+    const path = `/contents/${['telemetry', it.kind, telPilot(), it.name + '.json'].map(encodeURIComponent).join('/')}`,
+      branch = gh.branch,
+      content = b64(it.body);
+    const r = await ghFetch(path, {
       method: 'PUT',
-      body: JSON.stringify({ message: `telemetry: ${it.kind} ${it.name}`, content: b64(it.body), branch: gh.branch })
+      body: JSON.stringify({ message: `telemetry: ${it.kind} ${it.name}`, content, branch })
     });
-    return r.ok || r.status === 422;
+    if (r.ok) return true;
+    if (r.status !== 422 && r.status !== 409) return false;
+    // A previous PUT may have succeeded before its response was lost. Verify the exact bytes.
+    const remote = await ghFetch(`${path}?ref=${encodeURIComponent(branch)}`);
+    const file = remote.body;
+    return !!(
+      remote.ok &&
+      file &&
+      file.encoding === 'base64' &&
+      typeof file.content === 'string' &&
+      file.content.replace(/\s/g, '') === content
+    );
   } catch {
     return false;
-  } // 422: already there
+  }
 }
 // One upload = one request to the relay. To stay well inside the relay's free allowance and not hammer it when it is
 // busy or closed: a refused item (not valid, too big) is never retried; "slow down" / errors back off 1, 2, 5, 15, 60
 // minutes; a copy the relay will not accept from (the downloaded file) stops trying for the session.
 const TEL_BACKOFF = [60, 120, 300, 900, 3600];
-async function telPump(force) {
+async function telPump() {
   if (anonOn()) return; // no name chosen: nothing leaves the browser
   if (telState.busy) return;
-  if (!force && telState.retryAt && Date.now() < telState.retryAt) return;
+  if (telState.retryAt && Date.now() < telState.retryAt) return;
   telState.busy = true;
   try {
+    let wroteReceipt = false;
     for (const it of await telList()) {
       if (it.sent) continue;
       if (it.kind !== 'feedback' && it.kind !== 'video' && !it.explicit && !tel.on) continue; // feedback and a video review are sent by the player's own click
@@ -690,7 +706,9 @@ async function telPump(force) {
       }
       telState.last = refused ? `the drop-off would not take one ${it.kind} (kept off the retry list)` : `sent ${it.kind} → ${route}`;
       await telStore({ id: it.id, kind: it.kind, name: it.name, at: it.at, sent: route, chars: it.body.length }); // keep a receipt, drop the body
+      wroteReceipt = true;
     }
+    if (wroteReceipt) await telTrimReceipts();
   } finally {
     telState.busy = false;
     telRenderStatus();
@@ -731,6 +749,9 @@ async function telRenderStatus() {
         ? `On — this copy sends to ${where}. `
         : 'On, but this copy has nowhere to send yet: flights are kept in this browser. Save them as a file and pass it to the project. ') +
     `${wait} waiting · ${sent} sent from this browser${telState.last ? ' · ' + telState.last : ''}${window.claude && telState.dbWhy ? ' · project database: ' + telState.dbWhy : ''}`;
+  if (telState.mem.some(x => !x.sent))
+    el.textContent += ' Some uploads are only in memory. Save a file before closing this tab.';
+  else if (wait >= TEL.keep) el.textContent += ' Many uploads are waiting. Save a file to free browser storage.';
   const col = $('#telCollect');
   if (col) col.classList.toggle('hide', !(c && c.owner));
 }
@@ -896,6 +917,7 @@ document.addEventListener('click', async e => {
     if (ok === true) {
       for (const x of items)
         if (!x.sent) await telStore({ id: x.id, kind: x.kind, name: x.name, at: x.at, sent: 'file', chars: x.body.length });
+      await telTrimReceipts();
       telState.last = `saved ${items.length} to a file`;
     }
     telRenderStatus();
@@ -950,7 +972,7 @@ addEventListener('pagehide', () => telCapture('closed'));
 // anything still waiting is tried again now and then (telPump keeps to its back-off)
 setInterval(async () => {
   if (document.hidden) return;
-  if ((await telList()).some(x => !x.sent && (x.kind === 'feedback' || tel.on))) telPump();
+  if ((await telList()).some(x => !x.sent && (x.kind === 'feedback' || x.kind === 'video' || x.explicit || tel.on))) telPump();
 }, 30000);
 pilotShowName();
 setTimeout(async () => {
@@ -2591,7 +2613,7 @@ async function moveGo() {
   procShow('Moving to ' + to.host + '…', 'Sending any flights still waiting, then packing your pilot, settings and maps', 0.1);
   procCreep(0.6, 8000);
   try {
-    await Promise.race([telPump(true), new Promise(r => setTimeout(r, 12000))]);
+    await Promise.race([telPump(), new Promise(r => setTimeout(r, 12000))]);
   } catch {
     /* what is still waiting stays here */
   }

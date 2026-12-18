@@ -360,17 +360,19 @@ raceResults = function (e, prev) {
     total = hs + e.laps.reduce((a, b) => a + b, 0),
     k = String(race.laps),
     rt = (B.rt = B.rt || {}),
-    before = rt[k];
-  if (!e.invalid && race.mode === 'timeattack' && (!before || total < before.total)) {
+    before = rt[k],
+    valid = !(e.invalid || []).some(Boolean),
+    record = valid && race.mode === 'timeattack' && (!before || total < before.total);
+  if (record) {
     rt[k] = { total, holeshot: hs, laps: e.laps, at: new Date().toISOString() };
     store.set(rgBestKey(race.track), B);
   }
   let cum = hs;
-  const best = Math.min(...e.laps),
+  const best = Math.min(...e.laps.filter((_, i) => !e.invalid?.[i])),
     rows = e.laps
       .map((l, i) => {
         cum += l;
-        return `<tr class="${l === best ? 'best' : ''}"><td>Lap ${i + 1}</td><td>${fmtLap(l)}</td><td>${fmtLap(cum)}</td></tr>`;
+        return `<tr class="${!e.invalid?.[i] && l === best ? 'best' : ''}"><td>Lap ${i + 1}${e.invalid?.[i] ? ' (invalid)' : ''}</td><td>${fmtLap(l)}</td><td>${fmtLap(cum)}</td></tr>`;
       })
       .join('');
   const title = race.mode === 'timeattack' ? (race.laps === 3 ? '3-lap race' : race.laps + '-lap time attack') : 'Finished';
@@ -378,7 +380,7 @@ raceResults = function (e, prev) {
   $('#rgResBody').innerHTML = `<h2>${esc(title)} · ${esc(race.track.name)}</h2>
     <div class="big">${fmtLap(total)}</div>
     <table class="rgSheet"><tr><th></th><th>Time</th><th>Race time</th></tr><tr><td>Holeshot</td><td>${fmtLap(hs)}</td><td>${fmtLap(hs)}</td></tr>${rows}</table>
-    <p>${before ? (total < before.total ? `New personal best (was ${fmtLap(before.total)})` : `Personal best ${fmtLap(before.total)}`) : 'First finish on this track: that is the time to beat.'} · Best lap ever ${fmtLap(B.lap)}</p>
+    <p>${!valid ? 'Invalid finish. Personal best unchanged.' : before ? (record ? `New personal best (was ${fmtLap(before.total)})` : `Personal best ${fmtLap(before.total)}`) : 'First finish on this track: that is the time to beat.'} · Best lap ever ${fmtLap(B.lap)}</p>
     <p class="rgRate">Rate this track ${rgrStars(race.track)} <span class="note" id="rgRateMsg"></span></p>
     <div class="row"><button class="primary" data-rg="again" title="Back on the pad (Enter)">Race again</button>${race.fromEditor ? '<button data-rg="toEditor">Back to editor</button>' : ''}${rel ? '<button data-rg="postLap">Post my best lap</button>' : ''}<button data-rg="practice">Practice this track</button>${reviewBtn}<button data-rg="tracks">Tracks</button></div><p class="note" id="rgPostMsg"></p>`;
   mode = 'paused';
