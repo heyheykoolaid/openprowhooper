@@ -235,6 +235,20 @@ function openOptions() {
       <div class="row"><button data-act="garage" class="ghost">Garage & Tune ▸</button><button data-act="controls" class="ghost">Controls / Radio ▸</button></div>`,
     sound: `<h3>Sound</h3>
       ${optRow('Motor sound', 'The whoop: motors, wind, hits.', `<input id="optVol" type="range" min="0" max="1" step="0.01" value="${store.get('vol', 0.25)}" data-def="0.25">`)}
+      ${optRow(
+        'Motor model',
+        'Choppoop follows each motor and prop. Classic restores the original sound.',
+        optSel(
+          'optMotorVoice',
+          [
+            ['choppoop', 'Choppoop'],
+            ['classic', 'Classic']
+          ],
+          motorVoice,
+          'choppoop'
+        )
+      )}
+      ${optRow('Reward volume', 'KWAD letters and banked combos. Set to zero to mute.', `<input id="optRewards" type="range" min="0" max="1" step="0.01" value="${rewardLevel}" data-def="0.25">`)}
       ${optRow('Music', 'byTe_me Radio and the built-in track.', `<input id="optMusic" type="range" min="0" max="1" step="0.01" value="${music.el.volume}" data-def="0.25">`)}`,
     graphics: `<h3>Graphics</h3>${gpuBanner}
       <div class="oPresets"><button data-gfx="low" title="Shadows, glow and screen effects off, 4 map lights, resolution 70%">Low<small>slower computers</small></button><button data-gfx="normal" title="Shadows, glow and screen effects on, map lights Auto, resolution Auto">Normal<small>the full look</small></button></div>
@@ -419,6 +433,10 @@ document.addEventListener('click', e => {
   flash('<b>BACK TO DEFAULTS</b>', 'near');
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'optMotorVoice') {
+    store.set('motorVoice', e.target.value);
+    setMotorVoice(e.target.value);
+  }
   if (e.target.id === 'telOn') telSet(e.target.checked);
   if (e.target.id === 'optKwGlow') store.set('kwadGlow', e.target.checked);
   if (e.target.id === 'optMtOsd') {
@@ -505,6 +523,11 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'osdSize') osdSet('size', +e.target.value);
+  if (e.target.id === 'optRewards') {
+    rewardLevel = +e.target.value;
+    store.set('rewardVol', rewardLevel);
+    if (SND.rewards) SND.rewards.gain.value = rewardLevel;
+  }
   if (e.target.id === 'optMusic') {
     music.el.volume = +e.target.value;
     store.set('musicVol', music.el.volume);
