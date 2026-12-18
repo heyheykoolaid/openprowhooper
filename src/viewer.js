@@ -162,7 +162,7 @@ function fvStep(dt) {
   fvPose();
   combo.lastT = performance.now() / 1000 - (FV.t - FV.lastT); // the combo timer runs on the flight's clock
   if (FV.playing) updateAudio();
-  else if (actx) for (const g of gains) g.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+  else if (actx) quietMotors();
   hud();
   stickHud(lastRC);
   renderCombo();

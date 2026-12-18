@@ -18,6 +18,23 @@ function initAudio() {
   master.gain.value = store.get('vol', 0.25);
   master.connect(actx.destination);
   window._master = master;
+  const buf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate),
+    d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  SND.noise = buf;
+  SND.rewards = actx.createGain();
+  SND.rewards.gain.value = rewardLevel;
+  SND.rewards.connect(actx.destination);
+  setMotorVoice(motorVoice);
+  // Pay synthesis cost once at audio startup, never on the scoring frame.
+  try {
+    for (const key of [0, 1, 2, 3, 'bank', 'big']) skateCache.set(key, skateBuffer(key));
+  } catch (err) {
+    console.warn('Some skate cues unavailable', err);
+  }
+}
+function initClassic(master) {
+  const buf = SND.noise;
   // Prop sound: a soft-harmonic tone an octave-and-a-bit under the blade-pass whine, plus rushing air that follows
   // the rpm. (The first version was four raw sawtooths at the blade frequency: thin and whiny.)
   const lp = actx.createBiquadFilter();
@@ -37,10 +54,8 @@ function initAudio() {
     osc.push(o);
     gains.push(g);
   }
-  const buf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate),
-    d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ns = actx.createBufferSource();
+  SND.classicNoise = ns;
   ns.buffer = buf;
   ns.loop = true;
   const bp = actx.createBiquadFilter();
@@ -64,7 +79,7 @@ function initAudio() {
   airG.connect(master);
   // ---- the rest of the sound (owner, 2026-12-01: "6"): the blade-pass whine each motor really makes (it hardens under load),
   // prop wash as a fluttering rumble, wind that rises in pitch with speed, and one shared noise source for hits and pass-bys
-  SND.noise = buf;
+
   SND.whBp = actx.createBiquadFilter();
   SND.whBp.type = 'bandpass';
   SND.whBp.frequency.value = 2400;
@@ -423,6 +438,290 @@ function meowTick(dt) {
     }
   }
 }
+// Per-motor synthesis from the Choppoop listening test. The sim already integrates
+// torque, motor inertia and battery sag. Use its actual shaft speeds, including 3D.
+let motorVoice = store.get('motorVoice', 'choppoop'),
+  propAudio = null;
+function setMotorVoice(value) {
+  motorVoice = value;
+  if (!actx) return;
+  if (propAudio) {
+    for (const source of propAudio.sources) source.stop();
+    propAudio.bus.disconnect();
+    propAudio = null;
+  }
+  if (value !== 'classic') {
+    try {
+      propAudio = makePropAudio();
+    } catch (err) {
+      console.warn('Using classic motor audio', err);
+    }
+  }
+  if (propAudio && osc.length) {
+    for (const source of [...osc, ...SND.wh, ...SND.ew, SND.washLfo, SND.classicNoise]) source.stop();
+    osc.length = gains.length = SND.wh.length = SND.whGs.length = 0;
+  } else if (!propAudio && !osc.length) initClassic(window._master);
+}
+function muteClassic() {
+  for (const g of [...gains, ...SND.whGs, ...SND.ewGs, airG, noiseG, SND.washG, SND.washLfoG])
+    g.gain.setTargetAtTime(0, actx.currentTime, 0.015);
+}
+// Band-limited air, generated once. Loop at independent offsets rather than generating noise in the flight loop.
+function audioBand(n, lo, hi) {
+  const rate = actx.sampleRate,
+    data = new Float32Array(n);
+  let energy = 0;
+  for (let i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
+  for (const cutoff of [lo, hi]) {
+    const w = (2 * Math.PI * cutoff) / rate,
+      cos = Math.cos(w),
+      alpha = Math.sin(w) / Math.SQRT2;
+    const high = cutoff === lo,
+      b0 = ((1 + (high ? cos : -cos)) * 0.5) / (1 + alpha),
+      b1 = high ? -2 * b0 : 2 * b0;
+    const a1 = (-2 * cos) / (1 + alpha),
+      a2 = (1 - alpha) / (1 + alpha);
+    let x1 = 0,
+      x2 = 0,
+      y1 = 0,
+      y2 = 0;
+    for (let i = 0; i < n; i++) {
+      const x = data[i],
+        y = b0 * (x + x2) + b1 * x1 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = x;
+      y2 = y1;
+      y1 = y;
+      data[i] = y;
+    }
+  }
+  for (const v of data) energy += v * v;
+  const scale = Math.sqrt(n / Math.max(energy, 1e-9));
+  for (let i = 0; i < n; i++) data[i] *= scale;
+  return data;
+}
+function makePropAudio() {
+  const sources = [],
+    motors = [],
+    bus = actx.createGain(),
+    hp = actx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 82;
+  hp.Q.value = -3;
+  bus.connect(hp);
+  const shape = actx.createWaveShaper();
+  shape.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.24 * Math.tanh(0.68 * 4 * (i / 1024 - 1)));
+  bus.gain.value = 0.25;
+  hp.connect(shape);
+  const air = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate),
+    data = air.getChannelData(0);
+  for (const [lo, hi, level] of [
+    [140, 580, 0.42],
+    [520, 1370, 0.39],
+    [1160, 2700, 0.16]
+  ]) {
+    const band = audioBand(data.length, lo, hi);
+    for (let i = 0; i < data.length; i++) data[i] += band[i] * level;
+  }
+  for (let i = 0; i < data.length; i++) data[i] *= Math.min(1, i / 256, (data.length - 1 - i) / 256);
+  for (let i = 0; i < 4; i++) {
+    const gain = actx.createGain(),
+      mod = actx.createGain(),
+      tone = actx.createOscillator(),
+      pulse = actx.createOscillator(),
+      flow = actx.createBufferSource();
+    gain.gain.value = 0;
+    mod.gain.value = 0.72;
+    flow.buffer = air;
+    flow.loop = true;
+    flow.playbackRate.value = 1 + i * 0.013;
+    flow.connect(mod);
+    pulse.connect(mod.gain);
+    mod.connect(gain);
+    tone.connect(gain);
+    gain.connect(bus);
+    motors.push({ gain, tone, pulse, flow, mod });
+    sources.push(flow, pulse, tone);
+  }
+  let previous = 0;
+  function tuneWave(blades) {
+    // Sum coincident harmonics (e.g. shaft harmonic 2 and a bi-blade prop).
+    const wave = parts => {
+      const re = new Float32Array(32),
+        im = new Float32Array(32);
+      for (const [order, level, angle] of parts) {
+        re[order] += level * Math.sin(angle);
+        im[order] += level * Math.cos(angle);
+      }
+      return actx.createPeriodicWave(re, im, { disableNormalization: true });
+    };
+    const tone = wave([
+      [1, 0.38, 0],
+      [2, 0.185, 0.9],
+      [blades, 0.59, 0],
+      [2 * blades, 0.16, 0.46],
+      [3 * blades, 0.046, 0],
+      [SND_POLE_PAIRS, 0.054, 0]
+    ]);
+    const pulse = wave([
+      [blades, 0.72 * 0.31, 0],
+      [1, 0.72 * 0.12, Math.PI / 2]
+    ]);
+    for (const m of motors) {
+      m.tone.setPeriodicWave(tone);
+      m.pulse.setPeriodicWave(pulse);
+    }
+    previous = blades;
+  }
+  tuneWave(S.PARTS.props[spec.prop].blades);
+  for (const [i, m] of motors.entries()) {
+    m.flow.start(0, i * 0.447);
+    m.tone.start();
+    m.pulse.start();
+  }
+  shape.connect(window._master);
+  return {
+    sources,
+    bus: shape,
+    motors,
+    update(t, blades) {
+      if (previous !== blades) tuneWave(blades);
+      const power = Math.min(1, Math.max(0, (drone.ibat || 0) / 12));
+      for (let i = 0; i < 4; i++) {
+        const m = motors[i],
+          hz = Math.abs(drone.motorW[i]) / (2 * Math.PI),
+          k = Math.min(1, hz / 895);
+        const gain = (0.09 + 0.91 * k ** 1.18) * Math.min(1, Math.max(0, (hz - 12) / 130)) * (0.81 + 0.44 * power);
+        m.tone.frequency.setTargetAtTime(hz, t, 0.006);
+        m.pulse.frequency.setTargetAtTime(hz, t, 0.006);
+        m.gain.gain.setTargetAtTime(drone.armed && !drone.crashed ? gain : 0, t, 0.009);
+        m.mod.gain.setTargetAtTime(0.58 + 0.25 * k + 0.16 * (drone.washLevel || 0), t, 0.02);
+      }
+    }
+  };
+}
+function quietMotors() {
+  if (propAudio) for (const m of propAudio.motors) m.gain.gain.setTargetAtTime(0, actx.currentTime, 0.018);
+  else if (osc.length) muteClassic();
+}
+// Skate cues are short, cached mono buffers. They stay out of the motor mix and race reverb.
+let rewardLevel = store.get('rewardVol', store.get('vol', 0.25) === 0 ? 0 : 0.25);
+const skateCache = new Map(),
+  skateVoices = new Set();
+function rewardSound(key) {
+  if (!actx || actx.state !== 'running' || mode !== 'fly' || race.on || !rewardLevel) return;
+  try {
+    const buffer = skateCache.get(key === 'finish' ? 'big' : key);
+    if (!buffer) return;
+    if (skateVoices.size >= 3) {
+      const first = skateVoices.values().next().value;
+      first.stop();
+      skateVoices.delete(first);
+    }
+    const source = actx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(SND.rewards);
+    source.onended = () => skateVoices.delete(source);
+    source.start(actx.currentTime + (key === 'finish' ? 0.35 : 0));
+    skateVoices.add(source);
+  } catch (e) {
+    console.warn('Reward sound unavailable', e);
+  }
+}
+function skateBuffer(key) {
+  const rate = actx.sampleRate,
+    pi = Math.PI;
+  const buf = actx.createBuffer(1, Math.ceil(0.64 * rate), rate),
+    data = buf.getChannelData(0);
+  function hit(at, d, amp, lo, hi, fn, attack = 0.002, decay = 4) {
+    const n = Math.round(d * rate),
+      start = Math.round(at * rate),
+      grain = audioBand(n, lo, hi);
+    for (let i = 0; i < n; i++) {
+      const t = i / rate;
+      data[start + i] += amp * fn(t, grain[i]) * Math.min(1, t / attack, (d - t) / 0.013) * Math.exp((-decay * t) / d);
+    }
+  }
+  function deck(at, g) {
+    for (const r of [1, 0.51])
+      hit(
+        at + (r === 1 ? 0 : 0.021),
+        0.082,
+        g * r,
+        320,
+        2500,
+        (t, z) => {
+          const p = 2 * pi * r * t;
+          return Math.tanh(0.43 * z + 0.85 * Math.sin(341 * p) + 0.46 * Math.sin(522 * p) + 0.24 * Math.sin(963 * p));
+        },
+        0.0008,
+        6
+      );
+  }
+  function punch(at, f, g, d = 0.18) {
+    hit(
+      at,
+      d,
+      g,
+      550,
+      1900,
+      (t, z) => {
+        const p = 2 * pi * f * (t + 0.023 * (1 - Math.exp(-t / 0.011)));
+        return Math.tanh(1.6 * Math.sin(p) + 0.42 * Math.sin(2 * p) + 0.19 * z * Math.exp(-95 * t));
+      },
+      0.0015
+    );
+  }
+  function riff(at, f, g, d) {
+    // Tabulate the eight harmonics once and soften the distorted chord.
+    const table = skateTable;
+    let lp = 0,
+      lp2 = 0;
+    const k = 1 - Math.exp((-2 * pi * 2240) / rate);
+    hit(
+      at,
+      d,
+      g,
+      200,
+      1550,
+      (t, z) => {
+        const p = f * (t + 0.00065 * (1 - Math.exp(-t / 0.013))) * 2048;
+        const v = table[p & 2047] + table[(p * 1.498) & 2047] + table[(p * 2.007) & 2047];
+        lp += k * (Math.tanh(1.55 * v + 0.18 * z * Math.exp(-65 * t)) - lp);
+        lp2 += k * (lp - lp2);
+        return lp2;
+      },
+      0.003,
+      2.25
+    );
+  }
+  function bank(at, big) {
+    punch(at, 81, 2.45, 0.25);
+    deck(at, 2.55);
+    riff(at, 110, 1.96, 0.115);
+    riff(at + 0.122, big ? 130.81 : 82.41, 1.92, big ? 0.144 : 0.235);
+    if (big) riff(at + 0.238, 82.41, 2.1, 0.37);
+    hit(at + (big ? 0.242 : 0.125), 0.136, 1.55, 480, 2650, (t, z) => 0.46 * z + 0.6 * Math.sin(2 * pi * 198 * t));
+    punch(at + (big ? 0.24 : 0.126), big ? 96 : 122, 1.95, 0.29);
+  }
+  if (key === 'bank' || key === 'big') bank(0, key === 'big');
+  else {
+    deck(0, 2.65);
+    riff(0.019, 110 * [1, 1.189, 1.335, 1.498][key], 1.52, 0.129);
+  }
+  let bass = 0;
+  const k = 1 - Math.exp((-2 * pi * 850) / rate);
+  for (let i = 0; i < data.length; i++) {
+    bass += k * (data[i] - bass);
+    data[i] = 0.58 * Math.tanh(0.17 * (data[i] + 0.27 * (data[i] - bass)));
+  }
+  return buf;
+}
+const skateTable = Float32Array.from({ length: 2048 }, (_, i) => {
+  let v = 0;
+  for (let n = 1; n <= 8; n++) v += Math.sin(n * ((2 * Math.PI * i) / 2048 + 0.17)) / n;
+  return v;
+});
 function updateAudio() {
   if (!actx) return;
   if (drone.crashed && !audioWasCrashed) {
@@ -433,6 +732,23 @@ function updateAudio() {
   audioWasCrashed = drone.crashed;
   const t = actx.currentTime;
   const blades = S.PARTS.props[spec.prop].blades;
+  if (propAudio) propAudio.update(t, blades);
+  else updateClassic(t, blades);
+  const sp = S.len(drone.vel);
+  if (mode === 'fly' && detector) {
+    for (const c of detector.crossLog || [])
+      if (!SND.seen.has(c)) {
+        SND.seen.add(c);
+        if (c.kind !== 'O') audioWhoosh(sp);
+      }
+    for (const ps of detector.passes || [])
+      if (!SND.seen.has(ps)) {
+        SND.seen.add(ps);
+        audioWhoosh(sp);
+      }
+  }
+}
+function updateClassic(t, blades) {
   for (let i = 0; i < 4; i++) {
     const rpm = (Math.abs(drone.motorW[i]) * 60) / (2 * Math.PI);
     osc[i].frequency.setTargetAtTime(Math.max(24, (rpm / 60) * blades * 0.2 * (1 + (i - 1.5) * 0.012)), t, 0.015);
@@ -474,18 +790,6 @@ function updateAudio() {
     SND.washG.gain.setTargetAtTime(w * 0.35, t, 0.05);
     SND.washLfoG.gain.setTargetAtTime(w * 0.25, t, 0.05);
     SND.washLfo.frequency.setTargetAtTime(8 + 10 * w, t, 0.1);
-    if (mode === 'fly' && detector) {
-      for (const c of detector.crossLog || [])
-        if (!SND.seen.has(c)) {
-          SND.seen.add(c);
-          if (c.kind !== 'O') audioWhoosh(sp);
-        }
-      for (const ps of detector.passes || [])
-        if (!SND.seen.has(ps)) {
-          SND.seen.add(ps);
-          audioWhoosh(sp);
-        }
-    }
   }
 }
 
@@ -572,6 +876,7 @@ function comboEnd(bailed) {
   if (!combo.active) return;
   const el = $('#comboBank');
   const n = combo.names.length;
+  if (!bailed && n >= 2) rewardSound(n >= 5 ? 'big' : 'bank');
   el.innerHTML = bailed
     ? `<b>BAILED</b><small>${n} trick${n > 1 ? 's' : ''} · ${combo.pts.toLocaleString()} pts kept · streak lost</small>`
     : `<b>+${combo.pts.toLocaleString()}</b><small>${n > 1 ? n + ' TRICK COMBO' : 'LANDED'}</small>`;
@@ -980,6 +1285,11 @@ function onTrick(ev) {
   if (r.exec === 'BUMP') comboEnd(true); // a bump ends the combo and the streak (official rules)
   lateTrick =
     r.exec === 'CLEAN' || r.exec === 'SLOPPY' ? { until: drone.time + S.BUMP_LATE, name: r.name, i: recap.events.length - 1 } : null;
+  if (r.kwadHit) {
+    const count = Object.keys(score.kwad).length;
+    rewardSound(count - 1);
+    if (count === 4) rewardSound('finish');
+  }
   trickPop(r);
   if (r.chainHit) {
     combo.pts += r.chainHit.pts;
@@ -1825,10 +2135,7 @@ function frame(now) {
     stickHud(rc);
     if (race.on) raceHud();
   } else if (actx && mode !== 'viewer') {
-    for (const g of gains.concat(SND.whGs, SND.ewGs || [])) g.gain.setTargetAtTime(0, actx.currentTime, 0.05);
-    if (SND.washG) SND.washG.gain.setTargetAtTime(0, actx.currentTime, 0.05);
-    if (airG) airG.gain.setTargetAtTime(0, actx.currentTime, 0.05);
-    if (noiseG) noiseG.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+    quietMotors();
   }
   if (mode === 'judge') judgeStep(dt);
   if (mode !== 'fly') detFlush(now);
