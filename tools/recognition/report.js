@@ -108,6 +108,100 @@ function missReport(runs) {
     ${rows.join('')}</details>` : '';
 }
 
+// One observation per missed label. Sequence gaps use the wider tile
+// window and are kept separate, just as in missDiagnostics.
+const stages = {
+  unavailable:'No instrumentation', unseen:'No candidate observed', candidate:'Generated only',
+  pending:'Reached pending', replaced:'Replaced while pending', commit:'Entered commit',
+  veto:'Watcher vetoed', reviewed:'Passed review'
+};
+function recognitionDetails(runs, describe) {
+  const rows = new Map();
+  const blank = () => Object.fromEntries(Object.keys(stages).map(k => [k,0]));
+  function row(name) {
+    if (!rows.has(name)) rows.set(name, { name, misses:0, alternatives:new Map(), multiple:0,
+      assignedOnly:0, noAlternative:0, labels:blank(), gaps:blank(),
+      confirmation:[], offset:[], earlyBy:[], lateBy:[] });
+    return rows.get(name);
+  }
+  for (const r of runs) {
+    const byName = new Map();
+    for (const s of r.signals || []) {
+      if (!byName.has(s.name)) byName.set(s.name,[]);
+      byName.get(s.name).push(s);
+    }
+    for (const e of r.events) if (Number.isFinite(e.latency))
+      row(e.name).confirmation.push(e.latency);
+    for (const x of r.results) if (x.status === 'hit' && x.b < 1e9)
+      row(x.name).offset.push(r.events[x.call].t - x.b);
+    missDiagnostics([r], (_,x,clue,tile) => {
+      const a = x.a - early, b = x.b + late;
+      const inside = e => e.t >= a && e.t <= b;
+      const signals = (byName.get(x.name) || []).filter(inside);
+      const stage = ['reviewed','veto','commit','replaced','pending','candidate']
+        .find(k => signals.some(s => s.kind === k)) || (r.candidateAudit ? 'unseen' : 'unavailable');
+      const d = row(x.name);
+      (tile ? d.gaps : d.labels)[stage]++;
+      const alternatives = new Set();
+      if (!tile) {
+        d.misses++;
+        const others = r.events.filter(e => inside(e) && e.name !== x.name);
+        for (const e of others) if (e.review !== 'matched') alternatives.add(e.name);
+        if (!alternatives.size) d[others.length ? 'assignedOnly' : 'noAlternative']++;
+        else if (alternatives.size > 1) d.multiple++;
+        else {
+          const [name] = alternatives;
+          d.alternatives.set(name,(d.alternatives.get(name) || 0) + 1);
+        }
+        if (clue.kind === 'early') d.earlyBy.push(a - clue.t);
+        if (clue.kind === 'late') d.lateBy.push(clue.t - b);
+      }
+      if (describe) describe(r,x,tile,stage,signals,alternatives);
+    });
+  }
+  function ms(values) {
+    if (!values.length) return null;
+    values.sort((a,b) => a-b);
+    const n = values.length;
+    return { n, median:Math.round(500*(values[(n-1)>>1]+values[n>>1])),
+      p90:Math.round(1000*values[Math.ceil(n*0.9)-1]) };
+  }
+  return [...rows.values()].map(d => ({ ...d, alternatives:Object.fromEntries(d.alternatives),
+    confirmation:ms(d.confirmation), offset:ms(d.offset), earlyBy:ms(d.earlyBy), lateBy:ms(d.lateBy) }))
+    .sort((a,b) => b.misses-a.misses);
+}
+
+function recognitionReport(runs) {
+  const examples = [];
+  const rows = recognitionDetails(runs,(r,x,tile,stage,signals,alternatives) => {
+    const path = signals.slice(0,12).map(s => stages[s.kind] &&
+      stages[s.kind] + (s.by ? ' by ' + s.by : '') + ' @ ' + s.t.toFixed(3)).filter(Boolean);
+    examples.push(`<article><strong>${tile ? 'Sequence gap' : 'Miss'} · ${esc(x.name)}</strong>
+      <small>${esc(r.key)} · ${x.a.toFixed(2)}–${x.b.toFixed(2)} s</small>
+      ${stages[stage]}${alternatives.size ? ' · Other calls: ' + [...alternatives].map(esc).join(', ') : ''}
+      <br>${path.map(esc).join(' → ')}${signals.length > 12 ? ' …' : ''}</article>`);
+  });
+  const pairs = rows.flatMap(d => Object.entries(d.alternatives).map(([name,n]) => [d.name,name,n]))
+    .sort((a,b) => b[2]-a[2]);
+  const time = v => v ? v.median + ' / ' + v.p90 + ' (' + v.n + ')' : '—';
+  const table = (titles, data) => `<div class="scroller"><table><thead><tr>${titles.map(x=>'<th>'+x+'</th>').join('')}</tr></thead>
+    <tbody>${data.map(cells=>'<tr>'+cells.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
+  const sum = key => rows.reduce((n,d) => n+d[key],0);
+  return `<details><summary>Possible confusions · ${pairs.reduce((n,p)=>n+p[2],0)} misses with one alternative name</summary>
+    <p>Calls assigned to another positive label are excluded. Each miss counts once. Nearby movements can be unrelated.
+    Multiple names · ${sum('multiple')} · Only assigned alternatives · ${sum('assignedOnly')} · No different call · ${sum('noAlternative')}</p>
+    ${table(['Expected','Other call','Misses'],pairs)}</details>
+    <details><summary>Candidate stages · ${examples.length} observations</summary>
+    <p>Furthest same-name stage seen in the allowed window. Different attempts can overlap. Direct calls may bypass the candidate pool.
+    Gaps use the entire sequence. Times are in seconds. Up to twelve observations are shown per window.</p>
+    ${examples.join('')}</details>
+    <details><summary>Timing by trick · median / 90th percentile in ms (count)</summary>
+    <p>Confirmation measures time from the detector’s estimated finish to its call, where available.
+    Matched offset is call time minus label end. Early and late values measure the extra time beyond the scoring allowance for misses classified as early or late in 2B, up to one second.</p>
+    ${table(['Trick','Confirmation','Matched offset','Early by','Late by'],rows.map(d =>
+      [d.name,time(d.confirmation),time(d.offset),time(d.earlyBy),time(d.lateBy)]))}</details>`;
+}
+
 function section(runs, catalog, id) {
   const rows = summarize(runs, catalog);
   const sum = k => rows.reduce((s,r) => s + r[k], 0);
@@ -140,6 +234,7 @@ function section(runs, catalog, id) {
   <div class="cards">${cards.map(([n,k]) => `<div><b>${n}</b>${k}</div>`).join('')}</div>
   <p>${sum('unreviewed')} calls without a matching decision. These do not count as errors.</p>
   ${sequenceReport(runs)}
+  ${recognitionReport(runs)}
   ${missReport(runs)}
   ${notes.length ? '<details><summary>Review ' + notes.length + ' source or timing warnings</summary>' +
     notes.map(n => '<article>' + esc(n) + '</article>').join('') + '</details>' : ''}
@@ -187,7 +282,7 @@ const get = id => document.getElementById(id);
 function update(){
  const term=get('query').value.toLowerCase(), filter=get('filter').value;
  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== 's'+get('source').value);
- document.querySelectorAll('tbody tr').forEach(r => r.hidden = !r.dataset.name.toLowerCase().includes(term) ||
+ document.querySelectorAll('tbody tr[data-name]').forEach(r => r.hidden = !r.dataset.name.toLowerCase().includes(term) ||
    (filter !== 'all' && !Number(r.dataset[filter])));
 }
 document.querySelectorAll('input,select').forEach(el => el.addEventListener('input',update));
@@ -197,3 +292,4 @@ update();
 
 module.exports.sequenceCounts = sequenceCounts;
 module.exports.missDiagnostics = missDiagnostics;
+module.exports.recognitionDetails = recognitionDetails;
