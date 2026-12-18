@@ -59,11 +59,20 @@ function testCubeReplay() {
   }
   const signals = [], opts = { world:S.buildPlayground(),tail:0 };
   const pair = D.pairedWindow(rows,opts,signals);
-  assert(pair.changed);
+  // The former experimental behavior is now native to this branch.
+  assert.equal(pair.changed,false);
+  const control = S.replayTrace(rows,{ ...opts, hook(det) {
+    det.awaitingSegment = det.segmentMayFollow;
+  } }).events;
   const names = calls => calls.map(c=>c.name);
   assert.deepEqual(names(pair.calls),["Rubik's Cube"]);
   assert.deepEqual(names(pair.calls),names(pair.trial));
-  assert(pair.trial[0].t < pair.calls[0].t);
+  assert.deepEqual(names(control),names(pair.calls));
+  assert(pair.calls[0].t < control[0].t);
+  const det = new S.TrickDetector(S.buildPlayground());
+  det.segmentMayFollow = () => true;
+  assert.equal(det.awaitingSegment({ name:"Rubik's Cube" }),false);
+  assert.equal(det.awaitingSegment({ name:'Roll' }),true);
   assert.equal(pair.calls[0].t,S.replayTrace(rows,opts).events[0].t);
 }
 
