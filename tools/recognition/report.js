@@ -1,5 +1,5 @@
 'use strict';
-const { summarize } = require('./matching');
+const { summarize, early, late } = require('./matching');
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const pct = r => r == null ? '—' : Math.round(r * 100) + '%';
 
@@ -38,6 +38,76 @@ function sequenceReport(runs) {
     ${list.join('')}</details>`;
 }
 
+const missLabels = {
+  shared: 'Same call assigned elsewhere', veto: 'Watcher veto', maybe: 'Tentative detection',
+  early: 'Up to 1 s early beyond allowance', late: 'Up to 1 s late beyond allowance',
+  other: 'Different call in window', quiet: 'No further clue'
+};
+
+// Attribute one primary observation per miss, in priority order. Sequence
+// alignment gaps use the whole tile and are counted separately from labels.
+function missEvidence(r, x, tile) {
+  const start = x.a - early, end = x.b + late;
+  const within = c => c.t >= start && c.t <= end;
+  const same = c => c.name === x.name;
+  const shared = !tile && r.events.find(c => same(c) && within(c) && c.review === 'matched');
+  if (shared) return { kind:'shared', t:shared.t };
+  for (const kind of ['veto','maybe']) {
+    const signal = (r.signals || []).find(c => same(c) && within(c) && c.kind === kind);
+    if (signal) return signal;
+  }
+  let nearest, gap = Infinity;
+  for (const c of r.events) {
+    if (!same(c) || within(c) || c.review === 'matched') continue;
+    const d = Math.max(start - c.t, c.t - end);
+    if (d <= 1 && d < gap) { nearest = c; gap = d; }
+  }
+  if (nearest) return { kind:nearest.t < start ? 'early' : 'late', t:nearest.t };
+  // Other steps are expected in a tile and do not explain the gap.
+  const other = !tile && r.events.find(c => !same(c) && within(c));
+  return other ? { kind:'other', t:other.t, name:other.name } : { kind:'quiet' };
+}
+
+function missDiagnostics(runs, describe) {
+  function group() {
+    return { counts:Object.fromEntries(Object.keys(missLabels).map(k => [k,0])), tricks:new Map(), vetoes:new Map() };
+  }
+  const labels = group(), gaps = group();
+  function record(g, r, x) {
+    const clue = missEvidence(r, x, g === gaps);
+    g.counts[clue.kind]++;
+    if (!g.tricks.has(x.name)) g.tricks.set(x.name, group().counts);
+    g.tricks.get(x.name)[clue.kind]++;
+    if (clue.kind === 'veto') g.vetoes.set(clue.reason, (g.vetoes.get(clue.reason) || 0) + 1);
+    if (describe) describe(r,x,clue,g === gaps);
+  }
+  for (const r of runs) {
+    for (const x of r.results) if (x.status === 'miss') record(labels,r,x);
+    for (const s of r.sequences || []) if (s.kind === 'differs')
+      for (const p of s.parts) if (p.kind === 'missed')
+        for (const name of p.said) record(gaps,r,{ name, a:s.a, b:s.b });
+  }
+  for (const g of [labels,gaps]) {
+    g.tricks = Object.fromEntries(g.tricks);
+    g.vetoes = Object.fromEntries(g.vetoes);
+  }
+  return { labels, gaps };
+}
+
+function missReport(runs) {
+  const rows = [];
+  missDiagnostics(runs, (r,x,c,tile) => {
+    const info = [missLabels[c.kind], c.kind === 'other' && c.name, c.reason,
+      c.t != null && c.t.toFixed(3) + ' s'].filter(Boolean).map(esc).join(' · ');
+    rows.push(`<article><strong>${tile ? 'Sequence gap' : 'Miss'} · ${esc(x.name)}</strong>
+      <small>${esc(r.key)} · ${x.a.toFixed(2)}–${x.b.toFixed(2)} s</small>${info}</article>`);
+  });
+  return rows.length ? `<details><summary>Investigate missed tricks and sequence gaps</summary>
+    <p>One clue per observation, in priority order. Sequence gaps use the entire sequence window and can overlap individual misses.
+    Nearby calls may belong to another movement. Other calls in the sequence are expected and ignored for gaps. These clues cannot establish causation.</p>
+    ${rows.join('')}</details>` : '';
+}
+
 function section(runs, catalog, id) {
   const rows = summarize(runs, catalog);
   const sum = k => rows.reduce((s,r) => s + r[k], 0);
@@ -70,6 +140,7 @@ function section(runs, catalog, id) {
   <div class="cards">${cards.map(([n,k]) => `<div><b>${n}</b>${k}</div>`).join('')}</div>
   <p>${sum('unreviewed')} calls without a matching decision. These do not count as errors.</p>
   ${sequenceReport(runs)}
+  ${missReport(runs)}
   ${notes.length ? '<details><summary>Review ' + notes.length + ' source or timing warnings</summary>' +
     notes.map(n => '<article>' + esc(n) + '</article>').join('') + '</details>' : ''}
   <div class="scroller"><table><thead><tr><th>Trick / expand for evidence</th><th>Pilots</th><th>Hits</th><th>Misses</th><th>Recall</th><th>Weighted</th><th>Rejected again</th><th>Check repeats</th></tr></thead>
@@ -125,3 +196,4 @@ update();
 };
 
 module.exports.sequenceCounts = sequenceCounts;
+module.exports.missDiagnostics = missDiagnostics;
