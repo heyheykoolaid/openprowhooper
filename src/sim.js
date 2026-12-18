@@ -3681,8 +3681,8 @@
         up = d.up(),
         rates = d.pilotRates();
       const rmag = Math.hypot(rates[0], rates[1], rates[2]);
-      this.trackCrossings(d, t);
-      this.continuousDetectors(d, dt, t, rc);
+      const firstNew = this.trackCrossings(d, t);
+      this.continuousDetectors(d, dt, t, rc, firstNew);
       if (d.contactThisStep && d.armed) this.contacts.push({ t, owner: d.contactOwner, impact: d.lastImpact, n: d.contactNormal, up });
       const resting = rmag < 75 && up.y > 0.05;
       if (this.pending) {
@@ -3775,6 +3775,9 @@
       return out;
     }
     trackCrossings(d, t) {
+      // New crossings form a suffix. Adjust its start when old entries leave
+      // during this tick, even if the total log length stays unchanged.
+      let firstNew = this.crossLog.length;
       for (const o of this.nearObjs(d, t)) {
         if (o.round) {
           // round obstacle (tree): aim the over/under line across the approach, hold it while nearby
@@ -3840,7 +3843,7 @@
               const L = li >= 0 ? this.crossLog[li] : null;
               if (L && L.kind === kind && t - L.t < 0.25 && !L.used) {
                 this.crossLog.splice(li, 1);
-                this.nCross = Math.min(this.nCross ?? 0, this.crossLog.length);
+                if (li < firstNew) firstNew--;
               } else
                 this.crossLog.push({
                   t,
@@ -3900,7 +3903,12 @@
           }
         }
       }
-      if (this.crossLog.length && t - this.crossLog[0].t >= 20) this.crossLog = this.crossLog.filter(c => t - c.t < 20); // only when something has expired (it ran every step)
+      if (this.crossLog.length && t - this.crossLog[0].t >= 20) {
+        const before = this.crossLog.length;
+        this.crossLog = this.crossLog.filter(c => t - c.t < 20);
+        firstNew -= before - this.crossLog.length;
+      }
+      return firstNew;
     }
     // the most upside-down the quad was from UP_WIN before a pass (the attitude log) to now; the StreamDetector carries it on
     // for UP_WIN after the pass (update), so 'over the top upside-down' is not judged from one sample of a roll still turning
@@ -4947,7 +4955,7 @@
       }
       return { exec, clean, notes };
     }
-    continuousDetectors(d, dt, t, rc) {
+    continuousDetectors(d, dt, t, rc, firstNew) {
       const up = d.up(),
         speed = len(d.vel);
       // Wall tap: gentle contact with a wall surface, bottom of the whoop toward the wall
@@ -5108,7 +5116,7 @@
       this.juicyViewTick(d, t);
       this.halfMattyViewTick(d, t);
       this.trippyViewTick(d, t);
-      this.rollbackTick(d, t);
+      this.rollbackTick(d, t, firstNew);
       const sl = this.slide;
       if (sl) {
         const hs = Math.hypot(d.vel.x, d.vel.z);
@@ -5657,15 +5665,9 @@
     // (back, a Snapback's way = Rollback: 136-189 deg measured; forward, a Juicy Flick's = Juicy Rollback: 173-200), a roll back upright
     // (114-417 deg as the gyro split it with yaw), and back UNDER the same object the other way, upright and travelling backward,
     // 1.6-2.4 s after the first pass. Judged when the pass back under comes: nothing else is read from that stretch
-    rollbackTick(d, t) {
-      const L = this.crossLog,
-        n0 = this.rbN ?? 0;
-      this.rbN = L.length;
-      if (L.length <= n0) {
-        if (L.length < n0) this.rbN = L.length;
-        return;
-      }
-      for (let i = Math.min(n0, L.length); i < L.length; i++) {
+    rollbackTick(d, t, firstNew) {
+      const L = this.crossLog;
+      for (let i = firstNew; i < L.length; i++) {
         const u2 = L[i];
         if (u2.kind !== 'U' || !(u2.upY > UP_UPRIGHT) || !(u2.fwdDot < -0.4) || t - (this.rbT ?? -9) < 1.0) continue;
         let u1 = null;
@@ -6485,7 +6487,6 @@
       this.toks = [];
       this.pend = [];
       this.crashSeen = false;
-      this.nCross = 0;
       this.lastD = null;
       if (this.m3) this.m3.on = false;
       if (this.m3) this.m3.tInv = this.m3.tUp = 0;
@@ -8111,10 +8112,9 @@
         trates = this.tokRates(d, rates);
       TOL_X = this.learned.tol;
       if (LIBRARY || CHALLENGES) this.libTick(d, t, rates, dt);
-      this.trackCrossings(d, t);
-      const newCross = this.crossLog.length !== this.nCross;
-      this.nCross = this.crossLog.length;
-      this.continuousDetectors(d, dt, t, rc);
+      const firstNew = this.trackCrossings(d, t);
+      const newCross = firstNew < this.crossLog.length;
+      this.continuousDetectors(d, dt, t, rc, firstNew);
       if (d.contactThisStep && d.armed) this.contacts.push({ t, owner: d.contactOwner, impact: d.lastImpact, n: d.contactNormal, up });
       if (this.contacts.length && t - this.contacts[0].t >= 6) {
         let i = 0;
