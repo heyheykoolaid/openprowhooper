@@ -13,7 +13,57 @@ const want = (a,b,name='Roll') => ({ kind: 'want', name, a,b, w: 0.5 });
 const no = { ...want(1,2,'Flip'), kind: 'not' };
 const call = (t,name='Roll') => ({ t,name });
 
+function testCrossings() {
+  const S = globalThis.Sim, v = S.v3;
+  const bar = id => ({ id, name:'bar', obstacle:{ a:v(-1,0,0), b:v(1,0,0), under:2, over:3 } });
+  const drone = { pos:v(0,1,-0.001), vel:v(0,0,-2), up:()=>v(0,1,0), fwd:()=>v(0,0,1), right:()=>v(1,0,0) };
+  const under = (obj,t) => ({ obj,t,kind:'U',dir:1,upY:1,fwdDot:1 });
+  const setup = (log, ids) => {
+    const d = new S.TrickDetector(S.buildPlayground());
+    d.nearObjs = () => ids.map(bar);
+    for (const id of ids) d.prevSide[id] = 1;
+    d.crossLog = log;
+    return d;
+  };
+  for (const expired of [[], [under(8,2)], [under(7,1),under(8,2)]]) {
+    const d = setup([...expired,under(1,20)], [1]);
+    d.attLog = [[19.7,1,0,0,0],[20.1,-1,0,5,150],[20.3,-1,0,15,180],[21,1,0,185,180]];
+    const first = d.trackCrossings(drone,22);
+    assert.deepEqual(d.crossLog.map(c=>c.t), [20,22]);
+    assert.equal(first,1);
+    d.rollbackTick(drone,22,first);
+    assert.deepEqual(d.drain().map(e=>e.name), ['Rollback']);
+    assert.equal(d.trackCrossings(drone,22.001),2);
+  }
+  const expiry = setup([under(1,2),under(2,20)], []);
+  assert.equal(expiry.trackCrossings(drone,22),expiry.crossLog.length);
+  // A quick recross cancels an old entry even if another bar was just added.
+  const d = setup([under(2,21.9)], [1,2,3]);
+  const start = d.trackCrossings(drone,22);
+  assert.deepEqual(d.crossLog.slice(start).map(c=>c.obj),[1,3]);
+}
+
+function testSequences() {
+  const row = (names, observed) => evaluate({
+    ev:[], tiles:[{a:1,b:2,names}], calls:observed.map((name,i)=>call(1+i*0.4,name))
+  });
+  const pair = ['Roll','Flip'];
+  const runs = [row(pair,pair), row(pair,['Flip','Roll']), row(pair,['Roll','Flip','Yaw Spin']),
+    row(pair,['Roll']), row(pair,['Roll','Yaw Spin']), row(pair,['Yaw Spin']),
+    row(pair,['A','B','C']), row(pair,['A','Roll'])];
+  assert.deepEqual(report.sequenceCounts(runs), {
+    same:1, order:1, extra:1, missed:1, name:1, merge:1, split:1, mixed:1
+  });
+  const extra = evaluate({ev:[want(1,2),want(1,2,'Flip')], tiles:[{a:1,b:2,names:pair}],
+    calls:[call(1.2),call(1.8,'Flip'),call(2.85,'Yaw Spin'),call(3.01)]});
+  assert.equal(report.sequenceCounts([extra]).extra,1);
+  assert.deepEqual(extra.results.map(x=>x.status),['hit','hit']);
+  assert.equal(extra.sequences[0].kind,'differs');
+}
+
 async function test() {
+  testCrossings();
+  testSequences();
   const knife = match([want(1,1.3,'Knife Edge')], [call(1.282,'Knife Edge'),call(1.531,'Knife Edge')]);
   assert.deepEqual(knife.events.map(e => e.review), ['matched','possible repeat']);
   const wide = match([want(0.2,4.128)], [call(2.527),call(4.828)]);
@@ -46,6 +96,9 @@ async function test() {
   const unsafe = '<img src=x onerror=alert(1)>';
   assert(!report({ ...before, catalog:[unsafe] }).includes(unsafe));
   const html = report(before);
+  assert(html.includes('Missing calls only'));
+  const seq = { ...before.runs[0].sequences[0], observed:[unsafe] };
+  assert(!report({ ...before, runs:[{ ...before.runs[0], sequences:[seq] }] }).includes(unsafe));
   const nodes = { source: { value: '0' }, query: { value: 'roll' }, filter: { value: 'reviewed' } };
   const rows = [{ dataset: { name: 'Roll', reviewed: '1', issues: '0' } },
     { dataset: { name: 'Flip', reviewed: '2', issues: '1' } }];
