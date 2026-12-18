@@ -2915,6 +2915,9 @@ function pnwBackdrop(lofi) {
     m.position.set(x, h / 2 - 6, z);
     m.rotation.y = ang * 3;
     m.renderOrder = order++;
+    if (lofi && world.id === 'haunt') {
+      m.material.color.setHex(snowy ? 0x55567c : [0x283457, 0x303861, 0x28304a, 0x39416a][Math.abs(m.renderOrder) % 4]);
+    }
     playRoot.add(m);
     if (snowy) {
       const s = new THREE.Mesh(new THREE.ConeGeometry(r * 0.22, h * 0.22, 7, 1), snow);
@@ -6468,12 +6471,57 @@ function parkBackdrop() {
   PARK.petals = pts;
   PARK.pv = { pv, spawn, R };
 }
+// After Hours. Keep the separately cloned signs, decals and skate slab at their original colours.
+function hauntPalette() {
+  MAT.cedarLeaf.color.setHex(0x205352);
+  MAT.cedarLeaf.emissive.setHex(0x205352);
+  MAT.hemlockLeaf.color.setHex(0x2a4a50);
+  MAT.hemlockLeaf.emissive.setHex(0x2a4a50);
+  MAT.birchLeaf.color.setHex(0x668669);
+  MAT.birchLeaf.emissive.setHex(0x668669);
+  MAT.schoolWall.color.setHex(0xc2d8ff).multiplyScalar(1.1);
+  MAT.litWindow.color.setHex(0xffdf9e);
+  MAT.portWhite.color.setHex(0xb2d6ed);
+  MAT.woodchip.color.setHex(0xffdeb6);
+  MAT.grass.color.setHex(0xbac3e2);
+  MAT.dryGrass.color.setHex(0xadbbd1);
+  MAT.wheelWhite.color.setHex(0xaadec9).multiplyScalar(1.28);
+  MAT.coasterWood.color.setHex(0xf0b58d).multiplyScalar(1.4);
+  MAT.coasterDark.color.setHex(0x766172);
+  MAT.coasterRust.color.setHex(0xbc5441);
+  MAT.carouselGold.color.setHex(0xfaba5e);
+  MAT.fadedRed.color.setHex(0xffb3c4).multiplyScalar(1.42);
+  MAT.poolPaint.color.setHex(0x87bdca);
+  MAT.skateConcrete.color.setHex(0xaaa8bc);
+  MAT.rampWood.color.setHex(0xd6ad87);
+  MAT.bulbPink.color.setHex(0xff80a9);
+  MAT.bulbTeal.color.setHex(0x61ffef);
+  MAT.bulbWarm.color.setHex(0xffbd77);
+  MAT.playTeal.color.setHex(0x8fe4dc).multiplyScalar(1.65);
+  MAT.playPink.color.setHex(0xffb8ca).multiplyScalar(1.3);
+  MAT.slideRed.color.setHex(0xffdfa9).multiplyScalar(1.36);
+  MAT.playYellow.color.setHex(0xffdb92).multiplyScalar(1.25);
+  MAT.litWindow.emissive.setHex(0xff963e).multiplyScalar(1.85);
+  MAT.coasterWood.emissive.setHex(0x291812);
+  MAT.carouselGold.emissive.setHex(0x613410);
+  MAT.fadedRed.emissive.setHex(0x400f19);
+  MAT.wheelWhite.emissive.setHex(0x143739);
+  MAT.poolPaint.emissive.setHex(0x071825);
+  MAT.coasterRust.emissive.setHex(0x371714);
+  MAT.galv.emissive.setHex(0x192636);
+  MAT.playTeal.emissive.setHex(0x093632);
+  MAT.slideRed.emissive.setHex(0x310c10);
+  MAT.playPink.emissive.setHex(0x351326);
+  MAT.slideOrange.emissive.setHex(0x4c1b09);
+}
+
 // Koolaid School Haunt's winter night (owner, 2026-12-01: "a hazy low overhang of clouds, with some brief windows through to the
 // peaks above … a locked in winter night vibe"). Drawn only: a cloud deck 58 m up over the whole map (soft, fogged into the haze
 // toward the horizon, with holes: a few of them where the moon and the big peaks are), the moon behind it, and light snow falling
 // round the quad. Nothing collides, nothing is in the physics or the detector.
 const HNT = { t: 0, deck: null, snow: null, sv: null };
 function hauntNight() {
+  const afterHours = world.id === 'haunt';
   const S = 1024,
     SIZE = 640,
     Y = 58,
@@ -6522,7 +6570,7 @@ function hauntNight() {
   tex.colorSpace = THREE.SRGBColorSpace;
   const deck = new THREE.Mesh(
     new THREE.PlaneGeometry(SIZE, SIZE),
-    new THREE.MeshBasicMaterial({ map: tex, color: 0x6d7892, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ map: tex, color: afterHours ? 0x74759e : 0x6d7892, transparent: true, depthWrite: false, side: THREE.DoubleSide })
   );
   deck.rotation.x = Math.PI / 2;
   deck.position.set(0, Y, 20);
@@ -6567,7 +6615,7 @@ function hauntNight() {
   const ft = new THREE.CanvasTexture(fc);
   const snow = new THREE.Points(
     geo,
-    new THREE.PointsMaterial({ map: ft, size: 0.09, color: 0xe8eefc, transparent: true, opacity: 0.85, depthWrite: false })
+    new THREE.PointsMaterial({ map: ft, size: 0.09, color: afterHours ? 0xd8eaff : 0xe8eefc, transparent: true, opacity: 0.85, depthWrite: false })
   );
   snow.frustumCulled = false;
   playRoot.add(snow);
@@ -7531,6 +7579,7 @@ function buildScene() {
     NYC_ = world.theme === 'nyc';
   const PARK_ = world.theme === 'park',
     LIFT = PARK_ ? 1.05 : 1; // Clappy Park: 5 % brighter (owner, 2026-11-27: "a little dark")
+  const AFTER_HOURS = world.id === 'haunt' && world.look === 'lofi';
   const LOFI = world.look === 'lofi'; // Koolaid School Haunt: the 'pnw' place under a lo-fi dusk (owner, 2026-11-29)
   const MACH_ = world.theme === 'machine'; // Mainframe: inside a closed chassis, lit by its lid panels and its own lights (2026-12-13)
   const HOUSE = world.theme === 'house'; // House of Giants: a sunny afternoon outside, the light comes in through the windows
@@ -7575,6 +7624,13 @@ function buildScene() {
       gr.addColorStop(0.64, '#f49a58');
       gr.addColorStop(0.74, '#b8705a');
       gr.addColorStop(1, '#5a4a48');
+    } else if (AFTER_HOURS) {
+      gr.addColorStop(0, '#090a23');
+      gr.addColorStop(0.36, '#202453');
+      gr.addColorStop(0.47, '#494680');
+      gr.addColorStop(0.53, '#966589');
+      gr.addColorStop(0.6, '#53476c');
+      gr.addColorStop(1, '#1b2334');
     } else if (LOFI) {
       // a locked-in winter night (owner, 2026-12-01; was a lo-fi dusk): deep blue above, a cold haze at the horizon
       gr.addColorStop(0, '#070b18');
@@ -7649,8 +7705,15 @@ function buildScene() {
       sun.position.set(...HOUSE_SUN); // a low golden afternoon from the south-west: long beams across the floors through the south windows
       sun.intensity = 3.9;
       sun.color.set(0xff9450);
-    } else if (LOFI)
-      sun.position.set(-34, 30, 39); // the moon, low in the south-west over Mt Begbie
+    } else if (LOFI) {
+      if (AFTER_HOURS) {
+        const fill = playRoot.children.find(o => o.isHemisphereLight);
+        fill.color.setHex(0x9fafe1);
+        fill.groundColor.setHex(0x5d527a);
+        sun.color.setHex(0xa6c7ff);
+      }
+      sun.position.set(-34, 30, 39);
+    } // the moon, low in the south-west over Mt Begbie
     else if (NYC_) sun.position.set(-62, 17, 9);
     else if (PNW) sun.position.set(-26, 17, 30);
     else sun.position.set(-30, 22, 18);
@@ -7724,6 +7787,8 @@ function buildScene() {
     // they can never flicker against it at any distance (pilot: the grid showed through the plaza). Objects are drawn
     // later and still hide them properly, because the ground itself wrote the depth.
     const zm = MAT[z.mat].clone();
+    if (AFTER_HOURS && z.mat === 'woodchip') zm.color.setHex(0xffdeb6);
+    if (AFTER_HOURS && z.mat === 'dryGrass') zm.color.setHex(0xadbbd1);
     if (world.id === 'moose') zm.color.multiplyScalar({ path: 1.4, duff: 1.12, woodchip: 1.13, dryGrass: 0.91 }[z.mat] ?? 1);
     zm.depthTest = false;
     zm.depthWrite = false;
@@ -7751,8 +7816,9 @@ function buildScene() {
     houseShafts();
   }
   if (PNW) {
-    scene.fog = new THREE.Fog(LOFI ? 0x283042 : 0xc6d4de, LOFI ? 35 : 60, LOFI ? 175 : 220);
+    scene.fog = AFTER_HOURS ? new THREE.Fog(0x484975, 25, 145) : new THREE.Fog(LOFI ? 0x283042 : 0xc6d4de, LOFI ? 35 : 60, LOFI ? 175 : 220);
     pnwBackdrop(LOFI);
+    if (AFTER_HOURS) hauntPalette();
     if (LOFI) hauntNight();
   }
   if (NYC_) {
