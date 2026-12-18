@@ -1,5 +1,5 @@
 'use strict';
-const { summarize, early, late } = require('./matching');
+const { summarize, early, late, match } = require('./matching');
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const pct = r => r == null ? '—' : Math.round(r * 100) + '%';
 
@@ -202,6 +202,125 @@ function recognitionReport(runs) {
       [d.name,time(d.confirmation),time(d.offset),time(d.earlyBy),time(d.lateBy)]))}</details>`;
 }
 
+// A paired timing experiment. Re-use each matched or unmatched call exactly
+// once. Only the two target names move, with the original one-to-one matcher.
+function timingStudy(runs, describe) {
+  const targets = ['Split S',"Rubik's Cube"];
+  const direct = new Map();
+  const rows = targets.map(name => ({ name, hits:0, misses:0, gained:0, lost:0,
+    addedRejections:0, removedRejections:0, camera:0, pool:0, unknown:0,
+    gainedCamera:0, gainedPool:0, cameraWaitMs:[], poolWaitMs:[],
+    missedView:{ called:0, suppressed:0, ready:0, ended:0, opened:0, absent:0 },
+    waitChecks:{}, missedLongHold:0, missedSplitShape:0, unseenWithView:0 }));
+  for (const r of runs) {
+    const signals = r.signals || [];
+    const moved = r.events.map(e => {
+      if (e.route && e.route !== 'pool') direct.set(e.name,(direct.get(e.name) || 0)+1);
+      const d = rows.find(x => x.name === e.name);
+      if (!d) return e;
+      const wait = e.route === 'camera' ? e.cameraWait : e.latency;
+      if (!Number.isFinite(wait) || wait < 0) { d.unknown++; return e; }
+      const route = e.route === 'camera' ? 'camera' : 'pool';
+      d[route]++;
+      d[route+'WaitMs'].push(Math.round(wait*1000));
+      return { ...e, t:e.t-wait, route };
+    });
+    const after = match(r.results,moved).results;
+    r.results.forEach((x,i) => {
+      const d = rows.find(v => v.name === x.name);
+      if (!d) return;
+      const y = after[i];
+      if (x.kind !== 'want') {
+        if (x.status !== y.status) d[y.status === 'rejected' ? 'addedRejections' : 'removedRejections']++;
+        return;
+      }
+      if (x.status === 'hit') {
+        d.hits++;
+        if (y.status === 'miss') d.lost++;
+      } else {
+        d.misses++;
+        const local = signals.filter(s => s.name === x.name && s.t >= x.a-early && s.t <= x.b+late);
+        const has = kind => local.some(s => s.kind === kind);
+        const view = has('viewCall') ? 'called' : has('viewSuppressed') ? 'suppressed' :
+          has('viewReady') ? 'ready' : has('viewEnded') ? 'ended' : has('viewOpened') ? 'opened' : 'absent';
+        d.missedView[view]++;
+        if (view !== 'absent' && r.candidateAudit &&
+            !['candidate','pending','replaced','commit','veto','reviewed'].some(has)) d.unseenWithView++;
+        for (const reason of new Set(local.filter(s => s.kind === 'wait').map(s => s.reason)))
+          d.waitChecks[reason] = (d.waitChecks[reason] || 0) + 1;
+        if (local.some(s => s.kind === 'pending' && s.hold > late)) d.missedLongHold++;
+        if (has('splitShape') && !has('openSplit')) d.missedSplitShape++;
+        if (y.status === 'hit') {
+          d.gained++;
+          if (moved[y.call].route === 'camera') d.gainedCamera++;
+          if (moved[y.call].route === 'pool') d.gainedPool++;
+        }
+        if (describe) describe(r,x,view,local,y.call == null ? null : moved[y.call]);
+      }
+    });
+  }
+  for (const d of rows) for (const k of ['cameraWaitMs','poolWaitMs']) {
+    const a = d[k].sort((a,b) => a-b), n = a.length;
+    d[k] = n ? { n, median:Math.round((a[(n-1)>>1]+a[n>>1])/2), p90:a[Math.ceil(n*0.9)-1] } : null;
+  }
+  return { targets:rows, directCalls:Object.fromEntries(direct) };
+}
+
+function cubeComparison(runs) {
+  const totals = { flights:0, gained:0, lost:0, addedRejections:0, removedRejections:0,
+    repeatsDelta:0, callsDelta:0, sequencesGained:0, sequencesLost:0 };
+  const tricks = new Map();
+  const count = (r,review) => r.events.filter(e => e.review === review).length;
+  for (const r of runs) {
+    if (!r.cubeTrial) continue;
+    totals.flights++;
+    const next = { ...match(r.results,r.cubeTrial.filter(c => !c.open && c.name !== 'near' && c.name !== 'Crash')) };
+    totals.repeatsDelta += count(next,'possible repeat') - count(r,'possible repeat');
+    totals.callsDelta += next.events.length-r.events.length;
+    for (const s of r.sequences || []) {
+      const names = next.events.filter(e => e.t >= s.a-early && e.t <= s.b+late).map(e => e.name);
+      const exact = names.length === s.names.length && names.every((v,i) => v === s.names[i]);
+      if (exact !== (s.kind === 'same')) totals[exact ? 'sequencesGained' : 'sequencesLost']++;
+    }
+    r.results.forEach((x,i) => {
+      const y = next.results[i];
+      if (x.status === y.status) return;
+      const key = { hit:'gained',miss:'lost',rejected:'addedRejections',avoided:'removedRejections' }[y.status];
+      totals[key]++;
+      if (!tricks.has(x.name)) tricks.set(x.name,{ gained:0,lost:0,addedRejections:0,removedRejections:0 });
+      tricks.get(x.name)[key]++;
+    });
+  }
+  return { ...totals, tricks:Object.fromEntries(tricks) };
+}
+
+function timingReport(runs) {
+  const trial = cubeComparison(runs);
+  const notes = [];
+  const study = timingStudy(runs,(r,x,view,local,e) => {
+    const path = local.filter(s => s.kind.startsWith('view') || s.kind === 'pending' || s.kind === 'splitShape' || s.kind === 'wait')
+      .slice(0,12).map(s => (s.kind === 'wait' ? s.reason : s.kind) + ' at ' + s.t.toFixed(3) + ' s' +
+        (s.hold != null ? ' (hold ' + Math.round(1000*s.hold) + ' ms)' : ''));
+    notes.push(`<article><strong>${esc(x.name)} · ${e ? 'matched at finish' : 'still missed'}</strong>
+      <small>${esc(r.key)} · ${x.a.toFixed(2)}–${x.b.toFixed(2)} s</small>
+      Camera · ${view}${e ? ' · ' + esc(e.route) + ' finish at ' + e.t.toFixed(3) + ' s' : ''}
+      <br>${path.map(esc).join(' → ')}</article>`);
+  });
+  return `<details><summary>3A · Cube replay experiment · ${trial.flights} affected flights</summary>
+    <p>Skip only the wait for another segment on Rubik’s Cube. All other rules stay active. Deltas cover every trick on affected flights.</p>
+    <p>Gained ${trial.gained} · Lost ${trial.lost} · Added rejections ${trial.addedRejections} · Removed rejections ${trial.removedRejections}
+    · Change in repeats ${trial.repeatsDelta} · Change in calls ${trial.callsDelta}
+    · Exact sequences gained ${trial.sequencesGained} · Lost ${trial.sequencesLost}</p>
+    ${Object.entries(trial.tricks).map(([name,x]) => `<article>${esc(name)} · ${x.gained} gained · ${x.lost} lost · ${x.addedRejections} added rejections · ${x.removedRejections} removed</article>`).join('')}</details>
+    <details><summary>3A · Finish time versus call time</summary>
+    <p>The experiment moves calls with known delays to the detector’s estimated finish, keeping the same scoring allowances.
+    Official scores above use call time. A gain may reflect a different nearby movement. Camera observations can overlap.</p>
+    ${study.targets.map(d => `<article><strong>${esc(d.name)} · ${d.hits} hits and ${d.misses} misses</strong>
+      Gains ${d.gained} · Losses ${d.lost} · Added rejections ${d.addedRejections} · Removed rejections ${d.removedRejections}
+      <br>Camera activity in ${d.unseenWithView} previously unseen windows · Long initial holds in ${d.missedLongHold} misses</article>`).join('')}
+    ${notes.join('')}</details>`;
+}
+
 function section(runs, catalog, id) {
   const rows = summarize(runs, catalog);
   const sum = k => rows.reduce((s,r) => s + r[k], 0);
@@ -234,6 +353,7 @@ function section(runs, catalog, id) {
   <div class="cards">${cards.map(([n,k]) => `<div><b>${n}</b>${k}</div>`).join('')}</div>
   <p>${sum('unreviewed')} calls without a matching decision. These do not count as errors.</p>
   ${sequenceReport(runs)}
+  ${timingReport(runs)}
   ${recognitionReport(runs)}
   ${missReport(runs)}
   ${notes.length ? '<details><summary>Review ' + notes.length + ' source or timing warnings</summary>' +
@@ -293,3 +413,5 @@ update();
 module.exports.sequenceCounts = sequenceCounts;
 module.exports.missDiagnostics = missDiagnostics;
 module.exports.recognitionDetails = recognitionDetails;
+module.exports.timingStudy = timingStudy;
+module.exports.cubeComparison = cubeComparison;
