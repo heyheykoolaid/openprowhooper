@@ -9029,6 +9029,13 @@
       return W.length && W.reduce((s, x) => s + x.up.y, 0) / W.length < 0.3 ? A * 1.5 : A;
     }
     awaitingSegment(p) {
+      // A completed Cube can end on a half flip that also starts another
+      // pattern. Skip only the idle extension wait. Live rotations and
+      // obstacle holds are still checked by the normal commit path.
+      if (p.name === "Rubik's Cube") return false;
+      return this.segmentMayFollow(p);
+    }
+    segmentMayFollow(p) {
       const t = this.time,
         gap = t - p.tDone;
       if (!p.toks.length || p.part || (p.clen || 0) > 0 || gap > this.airAllowed(p.tDone, t)) return false; // an open-air extension never beats a context/obstacle trick
