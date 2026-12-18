@@ -3,6 +3,41 @@ const { summarize } = require('./matching');
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const pct = r => r == null ? '—' : Math.round(r * 100) + '%';
 
+const sequenceLabels = {
+  same: 'Exact match', order: 'Different order', extra: 'In order with extra calls',
+  missed: 'Missing calls only', name: 'Different names', merge: 'Fewer calls in a replacement',
+  split: 'More calls in a replacement', mixed: 'Mixed differences'
+};
+
+// One category per labelled sequence. A merge or split describes the alignment,
+// without assuming which detector decision caused the difference.
+function sequenceKind(seq) {
+  if (seq.kind !== 'differs') return seq.kind;
+  const kinds = new Set(seq.parts.map(p => p.kind));
+  return kinds.size === 1 ? seq.parts[0].kind : 'mixed';
+}
+
+function sequenceCounts(runs) {
+  const counts = Object.fromEntries(Object.keys(sequenceLabels).map(k => [k, 0]));
+  for (const r of runs) for (const seq of r.sequences || []) counts[sequenceKind(seq)]++;
+  return counts;
+}
+
+function sequenceReport(runs) {
+  const counts = sequenceCounts(runs);
+  const total = Object.values(counts).reduce((a,b) => a+b, 0);
+  if (!total) return '';
+  const labels = names => names.length ? names.map(esc).join(' → ') : 'No calls';
+  const list = runs.flatMap(r => (r.sequences || []).map(seq =>
+    `<article><strong>${sequenceLabels[sequenceKind(seq)]}</strong>
+    <small>${esc(r.key)} · ${seq.a.toFixed(2)}–${seq.b.toFixed(2)} s</small>
+    Labelled · ${labels(seq.names)}<br>Called · ${labels(seq.observed)}</article>`));
+  return `<details><summary>Sequences · ${counts.same} of ${total} exact · ${counts.extra} in order with extra calls</summary>
+    <p>${Object.keys(counts).filter(k => counts[k]).map(k => sequenceLabels[k] + ' (' + counts[k] + ')').join(' · ')}</p>
+    <p>Calls in the timing allowance count here. Extra calls can be nearby movements. These categories describe differences, not their causes.</p>
+    ${list.join('')}</details>`;
+}
+
 function section(runs, catalog, id) {
   const rows = summarize(runs, catalog);
   const sum = k => rows.reduce((s,r) => s + r[k], 0);
@@ -34,6 +69,7 @@ function section(runs, catalog, id) {
   return `<section id="s${id}" ${id ? 'hidden' : ''}>
   <div class="cards">${cards.map(([n,k]) => `<div><b>${n}</b>${k}</div>`).join('')}</div>
   <p>${sum('unreviewed')} calls without a matching decision. These do not count as errors.</p>
+  ${sequenceReport(runs)}
   ${notes.length ? '<details><summary>Review ' + notes.length + ' source or timing warnings</summary>' +
     notes.map(n => '<article>' + esc(n) + '</article>').join('') + '</details>' : ''}
   <div class="scroller"><table><thead><tr><th>Trick / expand for evidence</th><th>Pilots</th><th>Hits</th><th>Misses</th><th>Recall</th><th>Weighted</th><th>Rejected again</th><th>Check repeats</th></tr></thead>
@@ -87,3 +123,5 @@ document.querySelectorAll('input,select').forEach(el => el.addEventListener('inp
 update();
 </script></body></html>`;
 };
+
+module.exports.sequenceCounts = sequenceCounts;
