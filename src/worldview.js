@@ -2440,6 +2440,20 @@ function mats() {
     MAT.playTan = P('#bca67a');
     MAT.playRed = P('#a8322c');
     MAT.playYellow = P('#d8b234');
+    // Cedar & copper. Haunt shares the PNW materials but keeps its own night palette.
+    if (world.id === 'moose') {
+      for (const [key, colour] of Object.entries({
+        cedarLeaf: 0x295346, hemlockLeaf: 0x355d52, mapleLeaf: 0x77904c, birchLeaf: 0x8c994f, shrub: 0x426341
+      })) {
+        MAT[key].color.setHex(colour);
+        MAT[key].emissive.setHex(colour);
+      }
+      MAT.fadedBlue.color.setHex(0x5997a7);
+      MAT.playRed.color.setHex(0xc74430);
+      MAT.carvedCedar.color.setHex(0xffbc79).multiplyScalar(1.4);
+      MAT.fenceWood.color.multiplyScalar(1.85);
+      MAT.tireTread.emissive.setHex(0x141a21);
+    }
     // Koolaid School Haunt (owner, 2026-11-28): the school playground's own colours
     MAT.playBlue = P('#2a4fc0');
     MAT.playPink = P('#d98a9c');
@@ -7609,8 +7623,8 @@ function buildScene() {
     else
       playRoot.add(
         new THREE.HemisphereLight(
-          LOFI ? 0x8ea4d0 : NYC_ ? 0xffd8b4 : IND ? 0xdfe6f0 : PNW ? 0xb8cfe6 : PARK_ ? 0xb4c8e4 : 0xa9c0e0,
-          LOFI ? 0x2a3040 : NYC_ ? 0x6a5244 : IND ? 0x6a645a : PNW ? 0x74684e : PARK_ ? 0x7d6a52 : 0x5a4532,
+          LOFI ? 0x8ea4d0 : NYC_ ? 0xffd8b4 : IND ? 0xdfe6f0 : world.id === 'moose' ? 0xc2dbef : PNW ? 0xb8cfe6 : PARK_ ? 0xb4c8e4 : 0xa9c0e0,
+          LOFI ? 0x2a3040 : NYC_ ? 0x6a5244 : IND ? 0x6a645a : world.id === 'moose' ? 0x978876 : PNW ? 0x74684e : PARK_ ? 0x7d6a52 : 0x5a4532,
           (LOFI ? 1.7 : NYC_ ? 1.7 : IND ? 1.9 : PNW ? 2.1 : PARK_ ? 1.2 : 0.9) * LIFT
         )
       ); /* Clappy: the shade lifted (owner, 2026-11-27) */ // Moose: brighter sky fill and ground bounce, so the shade under the cedars stays readable for trippies (owner, 2026-11-19)
@@ -7710,6 +7724,7 @@ function buildScene() {
     // they can never flicker against it at any distance (pilot: the grid showed through the plaza). Objects are drawn
     // later and still hide them properly, because the ground itself wrote the depth.
     const zm = MAT[z.mat].clone();
+    if (world.id === 'moose') zm.color.multiplyScalar({ path: 1.4, duff: 1.12, woodchip: 1.13, dryGrass: 0.91 }[z.mat] ?? 1);
     zm.depthTest = false;
     zm.depthWrite = false;
     const m = new THREE.Mesh(g, zm);
