@@ -1,0 +1,89 @@
+'use strict';
+const { summarize } = require('./matching');
+const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const pct = r => r == null ? '—' : Math.round(r * 100) + '%';
+
+function section(runs, catalog, id) {
+  const rows = summarize(runs, catalog);
+  const sum = k => rows.reduce((s,r) => s + r[k], 0);
+  const details = new Map();
+  function note(name, msg) {
+    if (!details.has(name)) details.set(name, []);
+    details.get(name).push(msg);
+  }
+  for (const r of runs) {
+    const where = [r.key, r.map, r.tilt == null ? '' : r.tilt + '°', r.group].filter(Boolean).join(' · ');
+    for (const x of r.results) {
+      const when = x.b >= 1e9 ? 'whole clip' : x.a.toFixed(2) + '–' + x.b.toFixed(2) + ' s';
+      const obs = x.call == null ? '' : ' · call at ' + r.events[x.call].t.toFixed(3) + ' s';
+      const alt = x.alternatives ? ' · nearby calls: ' + (x.alternatives.join(', ') || 'none') : '';
+      note(x.name, [x.status, when + obs + alt, where]);
+    }
+    for (const e of r.events) if (e.review === 'possible repeat')
+      note(e.name, ['check repeat', e.t.toFixed(3) + ' s · paired with ' + r.events[e.pairedWith].t.toFixed(3) + ' s', where]);
+  }
+  const notes = runs.flatMap(r => r.warnings.map(w => {
+    const times = (w.rows || []).map(i => {
+      const x = r.raw[i];
+      return [x.target || 'unassigned', '→', x.actual, Number(x.a).toFixed(2) + '–' + Number(x.b).toFixed(2) + ' s'].join(' ');
+    });
+    return [r.key, w.reason, ...times].join(' · ');
+  }));
+  const cards = [[runs.length,'Episodes'], [sum('hit') + ' / ' + (sum('hit') + sum('miss')), 'Confirmed tricks found'],
+    [sum('rejected') + ' / ' + (sum('rejected') + sum('avoided')), 'Rejected calls repeated'], [sum('repeats'), 'Possible extra calls']];
+  return `<section id="s${id}" ${id ? 'hidden' : ''}>
+  <div class="cards">${cards.map(([n,k]) => `<div><b>${n}</b>${k}</div>`).join('')}</div>
+  <p>${sum('unreviewed')} calls without a matching decision. These do not count as errors.</p>
+  ${notes.length ? '<details><summary>Review ' + notes.length + ' source or timing warnings</summary>' +
+    notes.map(n => '<article>' + esc(n) + '</article>').join('') + '</details>' : ''}
+  <div class="scroller"><table><thead><tr><th>Trick / expand for evidence</th><th>Pilots</th><th>Hits</th><th>Misses</th><th>Recall</th><th>Weighted</th><th>Rejected again</th><th>Check repeats</th></tr></thead>
+  <tbody>${rows.map(r => {
+    const list = details.get(r.name) || [];
+    const name = esc(r.name);
+    const cell = list.length ? `<details><summary>${name}</summary>${list.map(([status,when,where]) =>
+      `<article><strong>${esc(status)}</strong> · ${esc(when)}<small>${esc(where)}</small></article>`).join('')}</details>` : name;
+    return `<tr data-name="${name}" data-issues="${r.miss+r.rejected+r.repeats}" data-reviewed="${list.length}">
+    <td>${cell}</td><td>${r.pilots || '—'}</td><td>${r.hit}</td><td class="${r.miss?'warn':''}">${r.miss}</td>
+    <td>${pct(r.recall)}</td><td>${pct(r.weightedRecall)}</td><td>${r.rejected + r.avoided ? r.rejected+' / '+(r.rejected+r.avoided) : '—'}</td><td>${r.repeats}</td></tr>`;
+  }).join('')}</tbody></table></div></section>`;
+}
+module.exports = function report(a, scope = '') {
+  const sources = [...new Set(a.runs.map(r => r.source))].sort((x,y) => Number(y==='community') - Number(x==='community'));
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OPW · Recognition audit</title><style>
+*{box-sizing:border-box}body{background:#0c151e;color:#edf5fc;font:15px/1.5 system-ui;margin:0 auto;padding:4vw;max-width:1360px}
+header,small,p,.cards{color:#aec3d4}header{font: bold 13px monospace;letter-spacing:2px;color:#80edc8}
+h1{font-size:clamp(30px,5vw,52px);margin:12px 0;letter-spacing:-1.4px}p{max-width:920px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:24px 0 12px}
+.cards div,select,input{border:1px solid #344453;background:#152431;border-radius:9px;padding:16px}
+.cards b{display:block;font:600 29px system-ui;color:white}nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,input{font:inherit;color:white;padding:9px 14px;max-width:100%}.scroller{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:12px 9px;border-bottom:1px solid #2b3a47;text-align:right;vertical-align:top;white-space:nowrap}
+th{font-size:13px;color:#aec3d4}td:first-child,th:first-child{text-align:left;white-space:normal;min-width:245px}
+summary{color:#80edc8;cursor:pointer;font-weight:600}article{margin:10px 0;padding:9px;background:#152431;font-size:13px;overflow-wrap:anywhere}
+small{display:block}.warn{color:#ffc483}tr:hover{background:#111f2a}footer{margin-top:32px}
+</style><body><header>OPEN PRO WHOOPER &nbsp; / &nbsp; OFFLINE EVALUATION</header>
+<h1>Recognition audit</h1>
+<p>${esc(scope)} ${a.manifest.length} input files · ${a.issues.length} input or replay issues · evidence ${a.fingerprint.slice(0,12)}</p>
+${a.coverage?.reviewedIds ? '<p>Matched recordings for ' + a.coverage.matchedIds + ' of ' + a.coverage.reviewedIds + ' reviewed flight IDs. The input includes ' + a.coverage.flightIds + ' unique flight IDs.</p>' : ''}
+<nav><select aria-label="Source" id="source">${sources.map((s,i)=>`<option value="${i}">${esc(s)}</option>`).join('')}</select>
+<input type="search" aria-label="Find a trick" id="query" placeholder="Find a trick">
+<select aria-label="Show rows" id="filter"><option value="reviewed">Reviewed tricks</option><option value="issues">Needs review</option><option value="all">All tricks</option></select></nav>
+${sources.map((s,i) => section(a.runs.filter(r => r.source === s), a.catalog, i)).join('')}
+<footer><h2>Reading the results</h2>
+<p>Recall counts matches among confirmed examples. Weighted recall applies evidence weights. A dash means there is no usable denominator. A small sample can give a misleading percentage. Source totals stay fixed when filtering tricks.</p>
+<p>Rejected again counts explicit negative decisions where the detector still called that name. Extra calls near a match need human review. Nearby calls may belong to other movements. These figures describe selected labels, not precision across all flying.</p>
+<p>Expand a trick for episode IDs and replay times. Group names indicate proposed pilot partitions only. The current model may have seen these examples.</p>
+${a.issues.length ? '<details><summary>Coverage notes</summary>' + a.issues.map(x=>'<p>'+esc(x.reason)+' · input '+esc(x.file ?? x.files ?? x.sources)+'</p>').join('')+'</details>' : ''}
+</footer><script>
+const get = id => document.getElementById(id);
+function update(){
+ const term=get('query').value.toLowerCase(), filter=get('filter').value;
+ document.querySelectorAll('section').forEach(s => s.hidden = s.id !== 's'+get('source').value);
+ document.querySelectorAll('tbody tr').forEach(r => r.hidden = !r.dataset.name.toLowerCase().includes(term) ||
+   (filter !== 'all' && !Number(r.dataset[filter])));
+}
+document.querySelectorAll('input,select').forEach(el => el.addEventListener('input',update));
+update();
+</script></body></html>`;
+};

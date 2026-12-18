@@ -10,6 +10,9 @@
     "replay": "node test/replay.js",
     "calibrate": "node test/calibrate.js",
     "bench": "node test/benchmark.js",
+    "recognition:audit": "node tools/recognition/audit.js",
+    "recognition:compare": "node tools/recognition/compare.js",
+    "recognition:test": "node test/recognition-audit.js",
     "stress": "node test/stress.js",
     "format": "npx --yes prettier@3.3.3 --write \"src/*.js\" \"src/maps/*.js\"",
     "format:check": "npx --yes prettier@3.3.3 --check \"src/*.js\" \"src/maps/*.js\""

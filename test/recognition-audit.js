@@ -1,0 +1,83 @@
+// Offline tests. The synthetic review is written only under a fresh OS temp directory.
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const D = require('../tools/recognition/dataset');
+const { match, summarize } = require('../tools/recognition/matching');
+const { baseline, evaluate } = require('../tools/recognition/audit');
+const compare = require('../tools/recognition/compare');
+const report = require('../tools/recognition/report');
+const FL = require('../src/flightlog');
+const want = (a,b,name='Roll') => ({ kind: 'want', name, a,b, w: 0.5 });
+const no = { ...want(1,2,'Flip'), kind: 'not' };
+const call = (t,name='Roll') => ({ t,name });
+
+async function test() {
+  const knife = match([want(1,1.3,'Knife Edge')], [call(1.282,'Knife Edge'),call(1.531,'Knife Edge')]);
+  assert.deepEqual(knife.events.map(e => e.review), ['matched','possible repeat']);
+  const wide = match([want(0.2,4.128)], [call(2.527),call(4.828)]);
+  assert.equal(wide.results[0].call, 0);
+  assert.equal(wide.events[1].review, 'unreviewed');
+  const one = match([want(1,2),want(1.9,2.3)], [call(2)]);
+  assert.equal(one.results.filter(x => x.status === 'hit').length, 1);
+  const two = match([want(0,2),want(1.9,2.3)], [call(1),call(2)]);
+  assert.equal(two.results.filter(x => x.status === 'hit').length, 2);
+  assert.equal(two.results[0].call, 0);
+  const r = match([no], [call(1.5),call(1.6,'Flip'),call(8,'Flip')]);
+  assert.deepEqual(r.events.map(e => e.review), ['unreviewed','rejected','unreviewed']);
+  assert.equal(summarize([r]).find(x=>x.name==='Flip').recall, null);
+  assert.equal(match([no],[]).results[0].status, 'avoided');
+  assert.equal(match([want(1,2)], [call(3.01)]).results[0].status, 'miss');
+  const base = { key:'x', source:'test', ev:[want(1,2),no], warnings:[], sources:[0],
+    tiles:[{a:1,b:2,names:['Roll','Flip']}] };
+  const evaluated = evaluate({ ...base, calls:[call(1,'near'),call(1.1,'Flip'),call(2)] });
+  assert.equal(evaluated.sequences[0].kind, 'order');
+  assert.equal(evaluated.calls.length, 3);
+  assert.equal(evaluated.events.length, 2);
+  const before = baseline([], {}, [{ ...base, calls:[call(2,'Flip')] }], []);
+  const after = baseline([], {}, [{ ...base, calls:[call(2)] }], []);
+  const change = compare(before, after);
+  assert.equal(change.totals.gained, 1);
+  assert.equal(change.totals.fixed, 1);
+  assert.equal(compare(after,before).totals.lost, 1);
+  assert.equal(compare(before,before).changes.length, 0);
+  assert.throws(() => compare(before, { ...after, fingerprint: 'different' }));
+  const unsafe = '<img src=x onerror=alert(1)>';
+  assert(!report({ ...before, catalog:[unsafe] }).includes(unsafe));
+  const html = report(before);
+  const nodes = { source: { value: '0' }, query: { value: 'roll' }, filter: { value: 'reviewed' } };
+  const rows = [{ dataset: { name: 'Roll', reviewed: '1', issues: '0' } },
+    { dataset: { name: 'Flip', reviewed: '2', issues: '1' } }];
+  const ctx = { document: { getElementById: id => nodes[id], querySelectorAll: q => q === 'tbody tr' ? rows : [] } };
+  require('node:vm').runInNewContext(html.split('<script>')[1].split('</script>')[0], ctx);
+  assert.deepEqual(rows.map(r => r.hidden), [false,true]);
+  nodes.query.value = '';
+  nodes.filter.value = 'issues';
+  ctx.update();
+  assert.deepEqual(rows.map(r => r.hidden), [true,false]);
+  assert.equal(D.decisionWarnings([{file:1,a:0,b:1,actual:'Roll'}, {file:1,a:1.1,b:2,actual:'Roll'}])[0].reason,
+    'possible collapsed repeat');
+  assert.deepEqual(D.identity('pilot'), D.identity('pilot'));
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'opw-audit-'));
+  try {
+    const { run } = require('./fixtures/session-flips-rolls.json');
+    const trace = await FL.pack(run.trace,run.cols,100);
+    const put = (file, obj) => fs.writeFileSync(path.join(dir,file), JSON.stringify(obj));
+    put('flight.json', { format:'pro-whooper-flight/1', id:'abc', pilot:'pilot', map:'playground', trace });
+    put('labels.json', { format:'pro-whooper-flight-labels/1', flight:'abc', pilot:'pilot', labels:[
+      { verdict:'yes', actual:'Flip', target:'Flip', repStart:0.2, t:4.29 },
+      { verdict:'yes', actual:'Roll', target:'Roll', repStart:1, t:3, undone:true }
+    ] });
+    put('orphan.json', { format:'pro-whooper-flight-labels/1', flight:'missing', labels:[] });
+    const d = D.index([dir]);
+    assert.equal(d.issues[0].reason, 'missing flight');
+    const rows = await D.build(d, r => { assert.equal(r.rows.length, run.trace.length); return [call(4,'Flip')]; });
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].raw.length,1);
+    assert.equal(evaluate(rows[0]).results[0].status,'hit');
+    assert.deepEqual(D.index([dir]).manifest, d.manifest);
+  } finally { fs.rmSync(dir, {recursive:true,force:true}); }
+  console.log('Recognition audit checks passed');
+}
+test().catch(e => { console.error(e); process.exitCode = 1; });
