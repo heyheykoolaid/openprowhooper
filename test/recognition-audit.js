@@ -13,6 +13,30 @@ const want = (a,b,name='Roll') => ({ kind: 'want', name, a,b, w: 0.5 });
 const no = { ...want(1,2,'Flip'), kind: 'not' };
 const call = (t,name='Roll') => ({ t,name });
 
+function testRecognitionDetails() {
+  const row = (calls,signals=[],ev=[want(1,2)]) => evaluate({ calls,signals,ev,candidateAudit:true });
+  const signal = kind => ({ kind,t:2,name:'Roll' });
+  const examples = [
+    row([call(2,'Flip'),call(2.1,'Flip')],[signal('candidate')]),
+    row([call(2,'Flip'),call(2,'Yaw Spin')],[signal('pending')]),
+    row([call(2,'Flip')],[signal('pending'),signal('replaced')],[want(1,2),want(1,2,'Flip')]),
+    row([call(3.25)],[signal('commit')]), row([],[signal('commit'),signal('veto')]),
+    row([],[signal('reviewed')]), row([call(0.5)],[{ ...signal('pending'),t:3.01 }]),
+    row([{...call(2.1),latency:0.2}]), row([{...call(2.3),latency:0.4}]),
+    evaluate({ ev:[], calls:[], tiles:[{a:1,b:2,names:['Roll']}] })
+  ];
+  const d = report.recognitionDetails(examples).find(x => x.name === 'Roll');
+  assert.deepEqual(d.alternatives,{ Flip:1 });
+  assert.deepEqual([d.misses,d.multiple,d.assignedOnly,d.noAlternative],[7,1,1,4]);
+  assert.deepEqual(d.labels,{ unavailable:0, unseen:1, candidate:1, pending:1,
+    replaced:1, commit:1, veto:1, reviewed:1 });
+  assert.equal(d.gaps.unavailable,1);
+  assert.deepEqual(d.confirmation,{ n:2, median:300, p90:400 });
+  assert.deepEqual(d.offset,{ n:2, median:200, p90:300 });
+  assert.equal(d.lateBy.median,250);
+  assert.equal(d.earlyBy.median,200);
+}
+
 function testMissDiagnostics() {
   const x = want(2,3);
   const row = (calls, signals=[], ev=[x]) => evaluate({ calls, signals, ev });
@@ -90,6 +114,7 @@ function testSequences() {
 async function test() {
   testCrossings();
   testMissDiagnostics();
+  testRecognitionDetails();
   testSequences();
   const knife = match([want(1,1.3,'Knife Edge')], [call(1.282,'Knife Edge'),call(1.531,'Knife Edge')]);
   assert.deepEqual(knife.events.map(e => e.review), ['matched','possible repeat']);
@@ -122,6 +147,8 @@ async function test() {
   assert.throws(() => compare(before, { ...after, fingerprint: 'different' }));
   const unsafe = '<img src=x onerror=alert(1)>';
   assert(!report({ ...before, catalog:[unsafe] }).includes(unsafe));
+  const unsafePair = baseline([],{},[{ ...base, calls:[call(2,unsafe)] }],[]);
+  assert(!report(unsafePair).includes(unsafe));
   const html = report(before);
   assert(html.includes('Missing calls only'));
   const seq = { ...before.runs[0].sequences[0], observed:[unsafe] };
@@ -129,7 +156,7 @@ async function test() {
   const nodes = { source: { value: '0' }, query: { value: 'roll' }, filter: { value: 'reviewed' } };
   const rows = [{ dataset: { name: 'Roll', reviewed: '1', issues: '0' } },
     { dataset: { name: 'Flip', reviewed: '2', issues: '1' } }];
-  const ctx = { document: { getElementById: id => nodes[id], querySelectorAll: q => q === 'tbody tr' ? rows : [] } };
+  const ctx = { document: { getElementById: id => nodes[id], querySelectorAll: q => q === 'tbody tr[data-name]' ? rows : [] } };
   require('node:vm').runInNewContext(html.split('<script>')[1].split('</script>')[0], ctx);
   assert.deepEqual(rows.map(r => r.hidden), [false,true]);
   nodes.query.value = '';
@@ -158,6 +185,9 @@ async function test() {
       world:r.world, camTilt:r.camTilt, pilot:r.own, tail:1.8, debug:false
     }).events);
     assert(observed.calls.length > 0);
+    for (const kind of ['candidate','pending','commit','reviewed'])
+      assert(observed.signals.some(s => s.kind === kind),kind);
+    assert(observed.calls.some(c => Number.isFinite(c.latency)));
     const times = r => r.calls.map(c => [c.name,c.t]);
     assert.deepEqual(times(observed),times(control));
     assert.equal(rows.length,1);
