@@ -13,6 +13,60 @@ const want = (a,b,name='Roll') => ({ kind: 'want', name, a,b, w: 0.5 });
 const no = { ...want(1,2,'Flip'), kind: 'not' };
 const call = (t,name='Roll') => ({ t,name });
 
+function testTimingStudy() {
+  const cube = "Rubik's Cube", split = 'Split S';
+  const ev = [want(1,2,cube),want(1,2,split),{ ...no,name:cube,a:1,b:2 }];
+  const calls = [{ ...call(3.4,cube),latency:1.5,route:'pool' },
+    { ...call(2.1,split),route:'camera',cameraWait:1.2 }];
+  const signals = [{kind:'wait',name:cube,reason:'awaitingSegment',t:2},
+    {kind:'viewReady',name:cube,t:2}];
+  const r = evaluate({ ev,calls,signals,candidateAudit:true,
+    tiles:[{a:1,b:2,names:[cube,split]}], cubeTrial:[call(1.9,cube),call(2.1,split),call(2,cube)] });
+  const saved = JSON.stringify(r);
+  const study = report.timingStudy([r]);
+  const [s,c] = study.targets;
+  assert.equal(c.gainedPool,1);
+  assert.equal(c.unseenWithView,1);
+  assert.equal(c.waitChecks.awaitingSegment,1);
+  assert.equal(s.cameraWaitMs.median,1200);
+  const trial = report.cubeComparison([r]);
+  assert.equal(trial.gained,1);
+  assert.equal(trial.addedRejections,1);
+  assert.equal(trial.sequencesGained,0);
+  assert.equal(report.cubeComparison([{ ...r,cubeTrial:[call(2,cube)] }]).lost,1);
+  assert.equal(JSON.stringify(r),saved);
+  assert.equal(report.cubeComparison([{ ...r,cubeTrial:undefined }]).flights,0);
+  assert.equal(report.timingStudy([evaluate({ev:[want(1,2,split)],calls:[
+    { ...call(1,split),route:'camera',cameraWait:1.2 }] })]).targets[0].lost,1);
+}
+
+function testCubeReplay() {
+  const S = globalThis.Sim, rows = [];
+  // Pitch, roll, pitch in open air, then hold still for the extension timer.
+  for (let i=0;i<=400;i++) {
+    const t = i/100;
+    let q = {w:1,x:0,y:0,z:0}, pitch = 0, roll = 0;
+    for (const [start,duration,degrees,isRoll] of [[0.5,0.3,180,false],[0.8,0.53,360,true],[1.33,0.4,180,false]]) {
+      const fraction = Math.min(1,Math.max(0,(t-start)/duration));
+      const axis = isRoll ? S.v3(0,0,-1) : S.v3(1,0,0);
+      q = S.qmul(q,S.qaxis(axis,degrees*S.D2R*fraction));
+      if (t>=start && t<start+duration) {
+        if (isRoll) roll=degrees/duration;
+        else pitch=degrees/duration;
+      }
+    }
+    rows.push([t,0,4,8,q.w,q.x,q.y,q.z,roll,pitch,0,0,0,1,0]);
+  }
+  const signals = [], opts = { world:S.buildPlayground(),tail:0 };
+  const pair = D.pairedWindow(rows,opts,signals);
+  assert(pair.changed);
+  const names = calls => calls.map(c=>c.name);
+  assert.deepEqual(names(pair.calls),["Rubik's Cube"]);
+  assert.deepEqual(names(pair.calls),names(pair.trial));
+  assert(pair.trial[0].t < pair.calls[0].t);
+  assert.equal(pair.calls[0].t,S.replayTrace(rows,opts).events[0].t);
+}
+
 function testRecognitionDetails() {
   const row = (calls,signals=[],ev=[want(1,2)]) => evaluate({ calls,signals,ev,candidateAudit:true });
   const signal = kind => ({ kind,t:2,name:'Roll' });
@@ -115,6 +169,8 @@ async function test() {
   testCrossings();
   testMissDiagnostics();
   testRecognitionDetails();
+  testTimingStudy();
+  testCubeReplay();
   testSequences();
   const knife = match([want(1,1.3,'Knife Edge')], [call(1.282,'Knife Edge'),call(1.531,'Knife Edge')]);
   assert.deepEqual(knife.events.map(e => e.review), ['matched','possible repeat']);
