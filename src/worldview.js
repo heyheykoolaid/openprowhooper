@@ -544,7 +544,7 @@ function vaporMats() {
   MAT.crt = new THREE.MeshBasicMaterial({ map: TX.crt, toneMapped: false });
   MAT.vPlaza = new THREE.MeshStandardMaterial({ map: TX.vTile, color: 0xb9a9e8, roughness: 0.7, metalness: 0.05 });
   MAT.vRubberFloor = new THREE.MeshStandardMaterial({ map: TX.vChecker, roughness: 1 });
-  MAT.blossom = new THREE.MeshStandardMaterial({ color: 0xf6b3cf, roughness: 0.85, flatShading: true }); // Clappy Park's sakura
+  MAT.blossom = new THREE.MeshStandardMaterial({ color: 0xff8dbc, roughness: 0.85, flatShading: true }); // Clappy Park's sakura
   MAT.fluoro = new THREE.MeshBasicMaterial({ color: 0xf2f8ff, toneMapped: false });
   MAT.glass = new THREE.MeshStandardMaterial({ color: 0x2c3a4a, roughness: 0.12, metalness: 0.7, emissive: 0x0d1620 }); // windows                         // More Warehouse's tube lights
   MAT.vChromeFloor = new THREE.MeshStandardMaterial({
@@ -6358,7 +6358,7 @@ function parkBackdrop() {
   g.fillRect(0, 0, 256, 256);
   for (let y = 10; y < 256; y += 32)
     for (let x = 8; x < 256; x += 24) {
-      g.fillStyle = R() < 0.5 ? '#8a96a4' : '#a2acb6';
+      g.fillStyle = R() < 0.5 ? '#587996' : '#829db5';
       g.fillRect(x, y, 12, 18);
     }
   const t = tex(c),
@@ -6393,16 +6393,16 @@ function parkBackdrop() {
       const X = p.getX(k) + W / 2,
         Y = p.getY(k) + H / 2,
         Z = p.getZ(k) + D / 2;
-      if (Math.abs(n.getX(k)) > 0.5) uv.setXY(k, Z / 8, Y / 8);
+      if (Math.abs(n.getX(k)) > 0.5) uv.setXY(k, Z / 19, Y / 22);
       else if (Math.abs(n.getY(k)) > 0.5) uv.setXY(k, 0, 0);
-      else uv.setXY(k, X / 8, Y / 8);
+      else uv.setXY(k, X / 19, Y / 22);
     }
     const m = new THREE.Mesh(geo, mats[i % 5]);
     m.position.set(x, H / 2, z);
     playRoot.add(m);
   }
   // clouds: flattened white clusters, within the cameras' 400 m reach from anywhere on the map
-  const top = new THREE.MeshBasicMaterial({ color: 0xf4f6fa, fog: false }),
+  const top = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }),
     belly = top; // one white: where the puffs cross nothing can flicker
   const grp = new THREE.Group();
   grp.renderOrder = -3500;
@@ -6419,6 +6419,14 @@ function parkBackdrop() {
     parts.sort((p, q) => p[1] - q[1]);
     for (const [dx, dy, dz, r] of parts) {
       const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), dy < 0 ? belly : top);
+      const points = m.geometry.attributes.position, colors = [];
+      const lit = new THREE.Color(0xfff9e7);
+      for (let j=0; j<points.count; j++) {
+        const h = (dy + points.getY(j)*0.55)/s;
+        const tint = new THREE.Color(0xebbcd9).lerp(lit, Math.min(1,Math.max(0, 0.6 + h)));
+        colors.push(tint.r,tint.g,tint.b);
+      }
+      m.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
       m.scale.set(1, 0.55, 1);
       m.position.set(cx + dx, y + dy, cz + dz);
       m.renderOrder = -3500 + (dy < 0 ? 0 : 1);
@@ -7593,7 +7601,14 @@ function buildScene() {
     // sky
     const [sc, sg] = cnv(16, 512);
     const gr = sg.createLinearGradient(0, 0, 0, 512);
-    if (EDGE) {
+    if (world.id === 'clappy') {
+      gr.addColorStop(0, '#2679bf');
+      gr.addColorStop(0.29, '#379fde');
+      gr.addColorStop(0.43, '#78cff0');
+      gr.addColorStop(0.50, '#ffe0c7');
+      gr.addColorStop(0.56, '#f5baba');
+      gr.addColorStop(1, '#74647b');
+    } else if (EDGE) {
       gr.addColorStop(0, '#5f7c9a');
       gr.addColorStop(0.36, '#9fb2c0');
       gr.addColorStop(0.5, '#d9d2c0');
@@ -7714,6 +7729,15 @@ function buildScene() {
       }
       sun.position.set(-34, 30, 39);
     } // the moon, low in the south-west over Mt Begbie
+    else if (world.id === 'clappy') {
+      const fill = playRoot.children.find(o => o.isHemisphereLight);
+      fill.color.setHex(0xb1d8ff);
+      fill.groundColor.setHex(0xb895b4);
+      fill.intensity = 1.62;
+      sun.position.set(-36, 32, 44);
+      sun.color.setHex(0xffcc91);
+      sun.intensity = 3.18;
+    }
     else if (NYC_) sun.position.set(-62, 17, 9);
     else if (PNW) sun.position.set(-26, 17, 30);
     else sun.position.set(-30, 22, 18);
@@ -7826,7 +7850,7 @@ function buildScene() {
     nycBackdrop();
   }
   if (PARK_) {
-    scene.fog = new THREE.Fog(0xbcc6ce, 50, 270);
+    scene.fog = new THREE.Fog(0xcad8f1, 34, 233);
     parkBackdrop();
   } // Clappy: a clear blue haze, so the city round the block reads
   // lamp lights are made with the objects (buildObjects)
