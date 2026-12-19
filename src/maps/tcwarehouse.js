@@ -136,6 +136,7 @@
     // white block the wall steps back into a red-floored recess open to the roof (x `XD`..XT, z ZS..10), the passage under it
     const dipZ = x => 10 + T / 2 - ((x - DX) * (10 - ZH)) / (XT + T / 2 - DX); // the slant's z at x
     // the dip's west side (bob, 2026-12-11): a straight wall at XS, the back wall running on west to it
+    const rackFront = ZS - 1.28, rackBack = ZS - 0.18, rackEnd = DX;
     const XS = XD - (XT + T / 2 - DX);
     wallRun('Hall South Wall', 'x', ZS + T / 2, XK + T, XT, H, 'tcWall', v3(0, 0, -1), [
       [-15.9, 0.9, 2.03, 'Kitchen Back Door'],
@@ -629,9 +630,9 @@
           } else pipe(tb, v3(x, y, FZ - 0.02), v3(x, y, BZ), r, m, { noCollide: true });
         });
         for (const [x, y, z, w, h, d, m] of [
-          [PX1 + 0.25, TOP + 1.12, FZ + 0.45, 0.21, 0.28, 0.4, 'tcCard'],
-          [PX1 + 0.35, TOP + 1.6, FZ + 0.5, 0.3, 0.2, 0.35, 'tcCrate'],
-          [PX0 - 0.14, TOP + 1.12, FZ + 0.4, 0.14, 0.3, 0.36, 'tcCard']
+          [PX1 + 0.25, TOP + 0.83, FZ + 0.45, 0.21, 0.28, 0.4, 'tcCard'],
+          [PX1 + 0.35, TOP + 1.31, FZ + 0.5, 0.3, 0.2, 0.35, 'tcCrate'],
+          [PX0 - 0.23, TOP + 0.91, FZ + 0.4, 0.14, 0.3, 0.36, 'tcCard']
         ])
           box(tb, v3(x, y, z), v3(w, h, d), m, 0, 0, 0, trim);
         // on the bay's east wall beside the doorway, in line with the rack's front: the bear poster, the fire sign, an
@@ -945,12 +946,8 @@
       table('Rolling Cart', 12.5, -1, 1.8, 0.9, 0.85, 'tcWhite', 'tcBlack');
       ladder(-6.5, -11, false, 'tcBlue', 1.9);
       ladder(12, 2.5, true, 'tcBulbY', 2.1);
-      // teal racks along the hall's south wall (either side of the office door), yellow flammables cabinets in front
-      for (const [x0, x1] of [
-        [-14, -2],
-        [1.5, 7.0] // stops short of the dip's west wall at XS
-      ])
-        rackRun('Rack Run', x0, x1, ZS - 0.9, 1.1);
+      // The matching run east of the office door spans the dip below.
+      rackRun('Rack Run', -14, -2, ZS - 0.9, 1.1);
       const fc = O('Flammables Cabinet', 'deco');
       for (const x of [-7, 5.4]) {
         box(fc, v3(x, 0.9, ZS - 1.9), v3(0.55, 0.9, 0.3), 'tcBulbY');
@@ -1077,10 +1074,8 @@
         for (let j = 0; j < 4; j++) {
           box(bw, v3(10.3 + 0.5 * i, 0.55 + 0.45 * j, 10 - 0.18), v3(0.2, 0.15, 0.14), 'tcBlue', 0, 0, 0, trim);
         }
-      // the dip (TC More's photo from the hall, 2026-12-09, and the HD flight ~2:21 and ~6:28): a white block runs up to the roof
-      // beside the teal rack with the grey Digital Department door in it; east of it the wall steps back into a recess open to the
-      // joists: a short blue rack with boxes over wooden cubbies at the back, a tall blue rack on the right, red floor.
-      // The open air over the short rack, between the block and the tall rack, is the gap TC More dives through.
+      // The hall rack continues straight past the wall return. The recess behind
+      // its last two bays is the dive slot, with a walk-around at the door end.
       {
         // the graphics department's door (bob's sketch, 2026-12-09: "the hallway is between the dip in the wall gap and the door"):
         // flat on the hall face of the saw room wall at its south end, facing west, in a white panel up to the roof; the red rack
@@ -1105,60 +1100,15 @@
         box(gd, v3(GX - 0.037, 1.02, GZ), v3(0.008, 1.0, 0.42), 'tcSteel');
         box(gd, v3(GX - 0.052, 1.55, GZ), v3(0.003, 0.09, 0.2), 'tcWhite');
         box(gd, v3(GX - 0.08, 1.0, GZ - 0.32), v3(0.02, 0.06, 0.015), 'tcBlack');
-        let dsd = 4242;
+        let dsd = 2086361518; // Preserve the red rack cargo after separating the dip layout.
         const drr = () => (dsd = (dsd * 16807) % 2147483647) / 2147483647; // its own stream: nothing after it moves
-        const blueRack = (name, x0, x1, z0, z1, levels, top) => {
-          const o = O(name, 'deco');
-          for (const x of [x0, x1]) for (const z of [z0, z1]) box(o, v3(x, top / 2, z), v3(0.04, top / 2, 0.04), 'tcBlue', 0, 0, 0, trim);
-          for (const y of levels) {
-            for (const z of [z0, z1]) box(o, v3((x0 + x1) / 2, y, z), v3((x1 - x0) / 2 - 0.04, 0.06, 0.035), 'tcBlue', 0, 0, 0, trim);
-            box(
-              o,
-              v3((x0 + x1) / 2, y + 0.075, (z0 + z1) / 2),
-              v3((x1 - x0) / 2 - 0.04, 0.015, (z1 - z0) / 2 - 0.04),
-              'tcPallet',
-              0,
-              0,
-              0,
-              trim
-            );
-            for (let k = 0; k < 4; k++) {
-              if (drr() < 0.25) continue;
-              const w = 0.3 + drr() * 0.25,
-                h = 0.25 + drr() * 0.45,
-                m = ['tcCard', 'tcWrap', 'tcCard', 'tcWhite'][Math.floor(drr() * 4)];
-              const bx = x0 + ((k + 0.5) * (x1 - x0)) / 4;
-              box(
-                o,
-                v3(bx, y + 0.09 + h / 2, (z0 + z1) / 2),
-                v3(Math.min(w, (x1 - x0) / 8), h / 2, (z1 - z0) / 2 - 0.12),
-                m,
-                0,
-                0,
-                0,
-                trim
-              );
-            }
-          }
-          return o;
-        };
-        // bob's outline (2026-12-09): the short rack stands out in front of the dip's back wall, so there is open air behind it
-        // down to the floor; the cubbies fill the left half under it, the right half is open (the way out, past the cabinet)
-        // TC More's FPV clip (hdz_0200, 2026-12-09) climbs the slot between this rack and the back wall, the grey door on the wall
-        // beside it, up to the joists and dives back down: a tall pallet rack (red X-braced end frames, teal beams) in front of the
-        // back wall with the door behind its west bay, not a short blue one; out under its lowest beam to the hall
+        const rackMid = (rackFront + rackBack) / 2;
         {
-          // bob, 2026-12-11: "make the red shelf wider, so it touches the other side of the wall": a third bay to the west, its back
-          // corner on the west slant
           const o = O('Dip Rack', 'deco'),
-            x0 = XS + 0.12,
-            x1 = 14.6,
-            z0 = 7.6,
-            z1 = 8.7,
-            top = 4.45,
-            xs = [0, 1, 2, 3, 4, 5].map(i => x0 + ((x1 - x0) * i) / 5); // one rack of five bays, wall to slant
+            x0 = 1.5, x1 = rackEnd, z0 = rackFront, z1 = rackBack, top = 4.45,
+            xs = [x0, (x0 + XS) / 2, XS, (XS + x1) / 2, x1];
           for (const x of xs) {
-            for (const z of [z0, z1]) box(o, v3(x, top / 2, z), v3(0.04, top / 2, 0.04), 'tcRackRed', 0, 0, 0, trim);
+            for (const z of [z0, z1]) box(o, v3(x, top / 2, z), v3(0.04, top / 2, 0.04), 'tcBlue', 0, 0, 0, trim);
             for (let k = 0; k < 4; k++) {
               const ya = 0.25 + k * 1.05,
                 yb = ya + 1.05,
@@ -1167,7 +1117,7 @@
                 o,
                 v3(x, (ya + yb) / 2, (z0 + z1) / 2),
                 v3(0.015, L / 2, 0.015),
-                'tcRackRed',
+                'tcBlue',
                 0,
                 Math.atan2(z1 - z0, yb - ya) * (k % 2 ? 1 : -1),
                 0,
@@ -1189,27 +1139,26 @@
                 0,
                 trim
               );
-              for (let k = 0; k < 3; k++) {
-                if (drr() < 0.25) continue;
-                const w = 0.25 + drr() * 0.2,
-                  h = 0.25 + drr() * (y > 4 ? 0.4 : 0.6),
-                  m = ['tcCard', 'tcWhite', 'tcCard', 'tcCrate2'][Math.floor(drr() * 4)];
-                box(
-                  o,
-                  v3(a + ((k + 0.5) * (b - a)) / 3, y + 0.09 + h / 2, (z0 + z1) / 2),
-                  v3(Math.min(w, (b - a) / 7), h / 2, (z1 - z0) / 2 - 0.12),
-                  m,
-                  0,
-                  0,
-                  0,
-                  trim
-                );
+              // Flat stock, wrapped pallets and open bays as seen from the hall.
+              const bay = xs.indexOf(a), mid = (a + b) / 2, base = y + 0.09;
+              if (y === 3.5 && bay === 3) {
+                for (let k = 0; k < 4; k++)
+                  box(o, v3(mid, base + 0.009 + k * 0.018, rackMid), v3(0.6, 0.009, 0.51), k % 2 ? 'tcOSB' : 'tcMDF', 0, 0, 0, trim);
+              } else if (y === 4.35 && bay < 3) {
+                for (let k = 0; k < 2; k++) {
+                  const x = mid + (k ? 0.65 : -0.65);
+                  box(o, v3(x, base + 0.06, rackMid), v3(0.59, 0.06, 0.5), 'tcPallet', 0, 0, 0, trim);
+                  box(o, v3(x, base + 0.39, rackMid), v3(0.55, 0.27, 0.47), (bay + k) % 2 ? 'tcWrap' : 'tcCard', 0, 0, 0, trim);
+                }
+              } else if (!(bay === 2 && y === 2.35)) {
+                for (let k = 0; k < 3; k++) {
+                  const h = [0.21, 0.34, 0.26][(k + bay) % 3];
+                  box(o, v3(mid + (k - 1) * 0.84, base + h, rackMid), v3(0.39, h, 0.44),
+                    ['tcCrate2', 'tcCard', 'tcWhite'][(k + bay) % 3], 0, 0, 0, trim);
+                }
               }
             }
           }
-          // plywood boards leaning on its front at the base (the clip, 2.4 s)
-          for (let k = 0; k < 4; k++)
-            box(o, v3(10.25 + k * 0.03, 0.62, z0 - 0.14 - k * 0.025), v3(0.6, 0.6, 0.009), k % 2 ? 'tcOSB' : 'tcMDF', 0, -0.18, 0, trim);
         }
         // the big red rack against the saw room wall (bob, 2026-12-09: where the blue shelf stood), north of the graphics door
         {
@@ -1275,19 +1224,19 @@
         }
         const cu = O('Dip Cubbies', 'deco');
         {
-          const x0 = XS + 1.55,
-            x1 = XS + 2.85; // under the rack's second bay; the others are the way out
-          box(cu, v3((x0 + x1) / 2, 0.6, 8.6), v3((x1 - x0) / 2, 0.6, 0.02), 'tcCrate2', 0, 0, 0, trim);
-          for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 3) box(cu, v3(x, 0.6, 8.17), v3(0.012, 0.6, 0.4), 'tcCrate', 0, 0, 0, trim);
+          const x0 = XS + 0.2,
+            x1 = XS + 1.50; // under the rack's third bay; the others are the way out
+          box(cu, v3((x0 + x1) / 2, 0.6, rackMid + 0.43), v3((x1 - x0) / 2, 0.6, 0.02), 'tcCrate2', 0, 0, 0, trim);
+          for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 3) box(cu, v3(x, 0.6, rackMid), v3(0.012, 0.6, 0.4), 'tcCrate', 0, 0, 0, trim);
           for (const y of [0.02, 0.42, 0.82, 1.2])
-            box(cu, v3((x0 + x1) / 2, y, 8.17), v3((x1 - x0) / 2, 0.012, 0.4), 'tcCrate', 0, 0, 0, trim);
+            box(cu, v3((x0 + x1) / 2, y, rackMid), v3((x1 - x0) / 2, 0.012, 0.4), 'tcCrate', 0, 0, 0, trim);
         }
-        // the dive: over the short rack between the white block and the tall rack's end, down behind the rack
+        // the dive: over the two exposed bays, down behind the rack
         O('Dip Gap', 'gap', {
           gap: {
-            c: v3((XS + 14.5) / 2, (5.2 + H - 0.96) / 2, 8.15),
+            c: v3((XS + rackEnd) / 2, (5.2 + H - 0.96) / 2, rackMid),
             n: v3(0, 0, 1),
-            hu: (14.5 - XS) / 2 - 0.12,
+            hu: (rackEnd - XS) / 2 - 0.12,
             hv: (H - 0.96 - 5.2) / 2,
             u: v3(1, 0, 0)
           } // over the tall rack
@@ -1659,11 +1608,7 @@
       for (let x = -30; x <= 8; x += 6) lights(sl, v3(x, 6.1, ZN + 0.4), v3(x + 6, 6.1, ZN + 0.4), 14, 0.45);
       for (let x = RX0; x < RX1; x += 4) lights(sl, v3(x, 6.1, RZ0), v3(x + 4, 6.1, RZ0), 10, 0.5);
       for (let x = -14; x < 2; x += 6) lights(sl, v3(x, 4.7, ZS - 0.5), v3(x + 6, 4.7, ZS - 0.5), 12, 0.2);
-      lights(sl, v3(4, 4.7, ZS - 0.5), v3(XS - 0.05, 4.7, ZS - 0.5), 9, 0.12); // up to the dip
-      // bob, 2026-12-11: on across the dip, along the top of its rack, and back to the hall's south wall at the saw room wall
-      lights(sl, v3(XS - 0.05, 4.7, ZS - 0.5), v3(XS + 0.2, 4.62, 7.5), 3, 0.05);
-      lights(sl, v3(XS + 0.2, 4.62, 7.5), v3(14.5, 4.62, 7.5), 22, 0.12);
-      lights(sl, v3(14.5, 4.62, 7.5), v3(XT - 0.1, 4.7, ZS - 0.5), 4, 0.05);
+      lights(sl, v3(4, 4.7, rackFront - 0.1), v3(rackEnd, 4.7, rackFront - 0.1), 28, 0.12);
       lights(sl, v3(-21.8, 3.75, ZN + 0.3), v3(-18.2, 3.75, ZN + 0.3), 9, 0.05);
       for (const x of [-21.8, -18.2]) lights(sl, v3(x, 0.2, ZN + 0.3), v3(x, 3.75, ZN + 0.3), 9, 0);
       lights(sl, v3(-14, 2.45, ZC1 - 0.2), v3(19, 2.45, ZC1 - 0.2), 60, 0.1);
@@ -1791,7 +1736,7 @@
       box(pc, v3(-24.5, 2.15, -2.5), v3(0.6, 0.04, 1.1), 'tcRed', 0, 0, 0, trim);
       sign(pc, v3(-24.5 + 0.52, 0.65, -2.5), 1.6, 0.6, 'e', 'tcSignPoutine');
       const js = O('Hockey Jerseys', 'deco', { float: true });
-      for (const x of [-12, -6, 2.5, 6]) sign(js, v3(x, 2.4, ZS - 0.9 - 0.62), 0.9, 0.9, 'n', 'tcJersey');
+      for (const x of [-12, -6, 2.5, 6]) sign(js, v3(x, 2.4, x > 0 ? rackFront - 0.07 : ZS - 1.52), 0.9, 0.9, 'n', 'tcJersey');
       const sy = O('Syrup Buckets', 'deco');
       for (const [x, z] of TC_COLS) {
         if (x === 1 && z === -4) continue; // the padded one
