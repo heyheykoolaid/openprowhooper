@@ -4,6 +4,14 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-20 — Timed freestyle session finale and restart
+The approved direction is a short score tally, a map-best comparison and a taped map photo with the best combo.
+Run it back is the main action. Keep Quick check available when useful, the full breakdown, explicit board posting
+and SKITTLES review. Reuse map art to avoid capturing frames during flight. An actual combo replay can be considered later.
+Tap R to respawn, hold for 750 ms to restart, or choose Restart session below Resume. Keep the same map and setup.
+Abandoned attempts stay out of completed runs. Existing sharing preferences apply and restart waits for local packing
+while the upload may finish later. No changes to points, recognition, physics or radio bindings.
+
 ## 2026-12-15: Barani by its yaw, tight half loops count (bob: "both sound good")
 tcmore's Baranis through the Barani Door on the real-size TC Warehouse were missed: his half loop read 100-130 deg (the rule wanted
 130+) and his yaw started with the camera 50-70 deg up, which the game renamed Power Swap (our 2026-11-23 reading of "the horizon in

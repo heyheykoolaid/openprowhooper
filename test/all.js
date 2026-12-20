@@ -11,6 +11,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['timed session retry, sharing handoff and score card', () => run('session-flow.js').trim() === 'Session flow passed' ? null : 'Unexpected session flow output'],
   ['selective Cube and adaptive Split S timing', () => run('exit-timing.js').trim() === 'Exit timing passed' ? null : 'Unexpected timing output'],
   ['upload retention, retries, race records and test failures', () => run('reliability.js').trim() === 'Reliability checks passed' ? null : 'Unexpected reliability test output'],
   ['the page as a browser gets it (no Node globals; every script runs, every map builds, the game module compiles)', () => { const o = run('browser.js'); const m = o.match(/(\d+)\/(\d+) browser checks/); return m && m[1] === m[2] ? null : o.split('\n').filter(l => l.startsWith('✗')).join('\n') || o; }],

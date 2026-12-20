@@ -882,7 +882,7 @@ function comboEnd(bailed) {
     : `<b>+${combo.pts.toLocaleString()}</b><small>${n > 1 ? n + ' TRICK COMBO' : 'LANDED'}</small>`;
   el.className = bailed ? 'bail show' : 'show';
   void el.offsetWidth;
-  if (score && (!score.comboBest || combo.pts > score.comboBest.pts)) score.comboBest = { pts: combo.pts, n }; // the board's "biggest combo" record
+  if (score && (!score.comboBest || combo.pts > score.comboBest.pts)) score.comboBest = { pts: combo.pts, n, names: combo.names.slice() }; // the board's "biggest combo" record
   combo.names = [];
   combo.pts = 0;
   combo.active = false;

@@ -263,6 +263,8 @@ document.addEventListener('click', e => {
 });
 setTimeout(menuMapLabels, 0);
 function show(id) {
+  cancelRetry();
+  if (id === '#pause') $('#retrySession').classList.toggle('hide', !canRetry());
   for (const el of document.querySelectorAll('.screen')) el.classList.add('hide');
   if (id) $(id).classList.remove('hide');
   if (id === '#mainMenu' || id === '#pause') {
@@ -318,8 +320,23 @@ function startFly(withSession) {
   if (job) procFlight(job, () => startFlyGo(withSession));
   else startFlyGo(withSession);
 }
-function startFlyGo(withSession) {
-  mtLogRun('free'); // the flight that ends here goes into My tricks' run log (a 2:00 Session already did at its end)
+function startFlyGo(withSession, restarting = false) {
+  if (!restarting) mtLogRun('free'); // the flight that ends here goes into My tricks' run log (a 2:00 Session already did at its end)
+  cancelRetry();
+  if (withSession) {
+    invT.stop();
+    armReady = false;
+    combo.chain = null;
+    combo.lastT = 0;
+    invEntry = -1;
+    lateTrick = null;
+    bumpWait = null;
+    crashLock = false;
+    kb.thr = tune.flightMode === '3d' ? 0.5 : 0;
+    detQ.length = 0;
+    $('#comboBank').classList.remove('show');
+    $('#combo').classList.add('hide');
+  }
   combo.names = [];
   combo.pts = 0;
   combo.active = false;
@@ -364,25 +381,33 @@ function resume() {
   lastT = performance.now();
 }
 function endSession() {
+  if (!session || session.finished) return;
+  session.finished = true;
+  cancelRetry();
+  const previous = homeBestOn(MAP_ID);
   mtLogRun('session');
   mode = 'paused';
   drone.armed = false;
   const r = score;
   const best = store.get('best', 0);
   if (r.total > best) store.set('best', r.total);
-  $('#results').innerHTML = `<h2>SESSION OVER</h2><div class="big">${r.total.toLocaleString()}</div>
+  $('#results').innerHTML = `${sessionCard(r, previous)}<div id="finishSheet" class="panel" hidden><h2>Run details</h2>
     <p>Trick score ${r.trickScore.toLocaleString()} × switch ${r.switchMult()} + K.W.A.D. ${r.kwadBonus}${Object.keys(r.kwad).length ? ' (' + ['K', 'W', 'A', 'D'].filter(L => r.kwad[L]).join(' ') + ')' : ''}${r.chainBonus ? ` + ${r.chains.map(c => c.title + ' ×' + c.n).join(', ')} ${r.chainBonus.toLocaleString()}` : ''}${r.gapBonus ? ` + ${r.gapN} gap${r.gapN > 1 ? 's' : ''} ${r.gapBonus.toLocaleString()}` : ''}${r.commBonus ? ` + ${r.commN} community trick${r.commN > 1 ? 's' : ''} ${r.commBonus.toLocaleString()}` : ''}${r.invBonus ? ` + INVERTED ${r.invN}s ${r.invBonus.toLocaleString()} (longest ${r.invBest}s)` : ''}</p>
     <p>Biggest trick: <b>${r.biggest ? r.biggest.name + ' (' + r.biggest.net + ')' : '—'}</b> · Max streak ×${r.maxStreak.toFixed(2)} · Obstacles ${r.uniqueObs.size}</p>
-    <p>Personal best: <b>${Math.max(best, r.total).toLocaleString()}</b></p>
+    <p>Overall personal best: <b>${Math.max(best, r.total).toLocaleString()}</b></p>
     <ol>${r.log
       .filter(x => x.net || x.exec === 'CRASH')
       .map(x => `<li>${x.name} <span class="${x.exec}">${x.exec}</span> +${x.net}</li>`)
       .join('')}</ol>
-    <div class="row"><button data-act="session">Run it back</button><button data-act="quick" class="primary" title="Say whether the game got its least sure calls right">Quick check</button><button data-act="recap" title="Replay your run and say what each trick really was">SKITTLES mode</button><button data-act="menu">Menu</button></div><div id="lbBox"></div>`;
+    <div id="lbBox"></div></div>`;
+  $('#hud').classList.add('hide');
   show('#resultsScreen');
+  setupSessionCard();
   quickLabels();
   lbSessionOver(r);
-  procFlight(telCapture('session-over'));
+  procFlight(telCapture('session-over'), () => {
+    if (score === r) sessionTally(r.total);
+  });
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
@@ -415,6 +440,7 @@ document.addEventListener('click', e => {
   if (a === 'tricks') openTricks();
   if (a === 'rules') show('#rulesScreen');
   if (a === 'school' && ghMenus()) fsOpen();
+  if (a === 'retrySession') restartSession();
   if (a === 'resume') resume();
   if (a === 'menu') {
     if (mode === 'fly' || mode === 'paused') mtLogRun('free');
