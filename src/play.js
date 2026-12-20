@@ -1385,7 +1385,7 @@ addEventListener('keydown', e => {
 // flight controller's pitch / roll angle. Options → OSD; `store 'osd'`.
 const OSD_DEF = {
   presentation: 'arcade',
-  keepKwad: false,
+  kwadDisplay: 'dynamic',
   cross: true,
   thr: 'right',
   pitch: false,
@@ -1400,6 +1400,10 @@ const OSD_DEF = {
 };
 // `pos` { element id: [x, y] }: where the pilot dragged it in the preview, its centre as a share of the screen (absent = its usual place)
 const OSD = Object.assign({}, OSD_DEF, store.get('osd', {}));
+// Preserve the original keep-open preference until the next OSD save.
+if (OSD.keepKwad === true) OSD.kwadDisplay = 'expanded';
+delete OSD.keepKwad;
+if (!['expanded', 'dynamic', 'compact'].includes(OSD.kwadDisplay)) OSD.kwadDisplay = 'dynamic';
 OSD.pos = Object.assign({}, OSD.pos && typeof OSD.pos === 'object' ? OSD.pos : {});
 OSD.dirty = true;
 // what the preview shows, in the game's own element ids; osdState and the prop wash meter come and go, so they stay where they are

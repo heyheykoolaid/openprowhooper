@@ -226,8 +226,9 @@
   font: 1em var(--type);
   padding: 3px 12px;
 }
+#flightArt { display: none; }
+#hud[data-flight="arcade"] #hudQuest,
 #flightArt {
-  display: none;
   --lime: #dcff36;
   --coral: #ff5238;
   --ivory: #fff4d8;
@@ -273,7 +274,7 @@
   top: calc(5% + min(7vw, 12vh));
   right: 3%;
 }
-#hud[data-flight].flightArmed:not(.flightKwad) #kwadList {
+#hud[data-flight='arcade']:not(.flightKwad) #kwadList {
   display: none;
 }
 #hud[data-flight] #passFeed {
@@ -534,4 +535,87 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
 }
 #hud[data-flight] #flightCall .ink .mark {
   max-width: 48vw;
+}
+
+/* Keep the pause menu and Classic list independent of the Arcade display choice. */
+#hud[data-flight='arcade'] #flightTiles::before {
+  content: attr(data-count);
+  align-self: center;
+  color: var(--lime);
+  font: bold 1.2em var(--type);
+  text-shadow: 1px 2px #100f13;
+  transform: rotate(-7deg);
+  margin-right: .35em;
+}
+#hud[data-flight='arcade'] #flightTiles .lit { background: var(--lime); }
+#hud[data-flight='arcade'] #hudQuest {
+  font-size: clamp(11px, min(1.31vw, 2.5vh), 24px);
+  top: calc(5% + 3em);
+  max-width: 43vw;
+}
+#hud[data-flight='arcade'] #flightPickup {
+  position: absolute;
+  right: 100%;
+  top: .2em;
+  margin-right: .7em;
+  white-space: nowrap;
+}
+#hud[data-flight='arcade'] #kwadList {
+  font: 1em var(--type);
+  width: min(15em, 43vw);
+  min-width: 0;
+  align-self: flex-end;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+#hud[data-flight='arcade'] #kwadList > small,
+#hud[data-flight='arcade'] #kwadList .got small,
+#hud[data-flight='arcade'] #kwadList .got span::after { display: none; }
+#hud[data-flight='arcade'] #kwadList .kwRow {
+  background: linear-gradient(95deg, #121015ed, #121015cc);
+  color: var(--ivory);
+  border-left: .2em solid #fffa;
+  transform: skewX(-5deg);
+  padding: .36em .55em;
+  margin-bottom: .19em;
+  gap: .64em;
+  align-items: center;
+  font: .98em/1.22 var(--fat);
+  overflow-wrap: anywhere;
+}
+#hud[data-flight='arcade'] #kwadList .kwRow b {
+  flex: 0 0 1.42em;
+  line-height: 1.5;
+  text-align: center;
+  background: var(--ivory);
+  color: #131217;
+}
+#hud[data-flight='arcade'] #kwadList .kwRow:not(.got) small {
+  display: block;
+  color: #59eaff;
+  font: 1.06em/1.15 var(--type);
+  transform: skewX(5deg);
+}
+#hud[data-flight='arcade'] #kwadList .got { border-color: var(--lime); background: #101014ba; }
+#hud[data-flight='arcade'] #kwadList .got b { background: var(--lime); }
+#hud[data-flight='arcade'] #kwadList .got span {
+  color: #cbd4bc;
+  text-decoration: line-through .12em var(--lime);
+}
+#hud[data-flight='arcade'] #kwadList .got::after {
+  content: '✓';
+  color: var(--lime);
+  font: bold 1.2em sans-serif;
+  margin-left: auto;
+}
+@keyframes kwadSlide {
+  from { opacity: 0; transform: translateX(1.5em); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #hud[data-flight='arcade'].flightArmed.flightKwad #kwadList { animation: kwadSlide .16s ease-out; }
+}
+@media (max-width: 690px) {
+  #hud[data-flight='arcade'] #hudQuest { top: calc(5% + min(7.2vw, 8vh)); }
+  #hud[data-flight='arcade'] #flightPickup { display: none; }
 }

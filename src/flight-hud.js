@@ -7,7 +7,8 @@ const flightHUD = (() => {
     total = $('#flightTotal'),
     streak = $('#flightStreak'),
     pickup = $('#flightPickup'),
-    tiles = [...$('#flightTiles').children];
+    tileBar = $('#flightTiles'),
+    tiles = [...tileBar.children];
   const fmt = new Intl.NumberFormat();
   const num = n => fmt.format(Math.round(n));
   const text = (el, value) => {
@@ -77,7 +78,7 @@ const flightHUD = (() => {
     };
     if (r.kwadHit) {
       letter = r.kwadHit;
-      letterTime = last.at + 1950;
+      letterTime = last.at + 3000;
     }
     render();
     return true;
@@ -210,7 +211,9 @@ const flightHUD = (() => {
     const now = performance.now(),
       won = now < letterTime;
     root.classList.toggle('flightArmed', drone.armed);
-    root.classList.toggle('flightKwad', won || OSD.keepKwad);
+    const display = OSD.kwadDisplay;
+    root.classList.toggle('flightKwad', display === 'expanded' || (display === 'dynamic' && (!drone.armed || won)));
+    let collected = 0;
     panel.classList.toggle('sticks', stickUI.on);
     text(clock, $('#sessionT').textContent);
     text(panel.querySelector('.tagline'), session ? 'SESSION SCORE' : 'SCORE');
@@ -224,8 +227,11 @@ const flightHUD = (() => {
     for (const tile of tiles) {
       const L = tile.textContent,
         c = score.kwad[L] ? 'lit' + (won && L === letter ? ' won' : '') : '';
+      if (score.kwad[L]) collected++;
       if (tile.className !== c) tile.className = c;
     }
+    const count = display === 'compact' ? '' : collected + '/4';
+    if (tileBar.dataset.count !== count) tileBar.dataset.count = count;
     text(pickup, won ? letter + ' collected!' : '');
   }
   return { render, reset, confirm, tick, link, finish, sync };
