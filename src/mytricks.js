@@ -263,7 +263,10 @@ function mtOsdRender() {
 
 // ---- the screen ------------------------------------------------------------------------------------------------------------------
 function openMyTricks() {
+  MT.tab = 'overview';
+  MT.query = '';
   show('#mtScreen');
+  $('#mtScreen').scrollTop = 0;
   mtRender();
 }
 function mtCard(n) {
@@ -290,41 +293,139 @@ function mtSorted() {
     return ta.next - ta.n - (tb.next - tb.n) || (tb.frac || 0) - (ta.frac || 0);
   }); // closest to its next badge first
 }
+const mtTabs = {
+  overview: 'Overview',
+  tricks: 'My tricks',
+  records: 'Personal records',
+  flights: 'Flight history',
+  school: 'Flight School'
+};
+const mtLink = (tab, label) => `<button data-mttab="${tab}">${label} ↗</button>`;
+function mtFlights(runs) {
+  if (!runs.length) return '<p class="muted">Score a trick in Free Fly or a 2:00 Session on an official map to log your first flight.</p>';
+  return runs
+    .slice()
+    .reverse()
+    .map(
+      r => `<details>
+    <summary class="flight"><div><b>${esc(mtMapName(r.map))}</b><div class="tag">${r.k === 'session' ? '2:00 Session' : 'Free Fly'} · ${mtDate(r.at)}</div></div>
+    <strong>${r.s.toLocaleString()}</strong><span class="tag">VIEW +</span></summary>
+    <p class="muted">${fmtSec(+r.t || 0)} · ${+r.n || 0} tricks · ×${(+r.st || 1).toFixed(2)} streak · ${+r.kw || 0}/4 K.W.A.D.</p>
+    ${Object.entries(r.tr || {})
+      .map(([n, v]) => `<div class="mtLine"><b class="grow">${esc(n)}</b>${+v[0]} / ${+v[1]} clean</div>`)
+      .join('')}
+    </details>`
+    )
+    .join('');
+}
+function mtSchool(short) {
+  const p = fsProg(),
+    next = fsUpNext(p),
+    passed = FS_LESSONS.filter(l => p.passed[l.name]);
+  const lessons = short ? [...passed.slice(-1), next].filter(Boolean) : FS_LESSONS;
+  return `<div class="mtBox"><div class="eyebrow">FLIGHT SCHOOL / ${passed.length} OF ${FS_LESSONS.length}</div>
+    <h2>${next ? 'Keep learning.' : 'All lessons passed!'}</h2>
+    ${lessons
+      .map(({ name }) => {
+        const i = fsIndex(name),
+          done = !!p.passed[name],
+          open = fsOpenAt(p, i);
+        return `<div class="mtLine"><span class="mtLabel ${done ? 'gold' : ''}">${done ? '✓' : String(i + 1).padStart(2, '0')}</span>
+        <div class="grow"><b>${esc(name)}</b><p class="muted">${done ? 'Lesson complete' : open ? (next?.name === name ? 'Next lesson · ' : '') + fsLanded(p, name) + ' / ' + fsNeed(name) : 'Locked'}</p></div>
+        ${short || !open ? '' : `<button data-fs="go" data-n="${esc(name)}">${done ? 'Revisit' : 'Train'}</button>`}</div>`;
+      })
+      .join('')}
+    <button class="mtPrimary" data-fs="list">OPEN FLIGHT SCHOOL →</button></div>`;
+}
+function mtOverview(D) {
+  const secs = D.R.reduce((s, r) => s + (+r.t || 0), 0),
+    counts = Object.values(MT.st.c);
+  const best = D.best,
+    scoreText = best ? best.s.toLocaleString() : '—';
+  const stat = (k, v) => `<div class="mtBox"><div class="tag">${k}</div><div class="number">${v}</div></div>`;
+  const pins = MT.st.pins
+    .map(n => {
+      const t = mtTier(n);
+      return `<div class="mtLine">${mtBadge(n, t.i, t.lvl, 'm')}<div class="grow"><b>${esc(n)}</b>
+      <div class="mtProgress"><i style="width:${100 * t.frac}%"></i></div>
+      <small>${t.n} / ${t.next} clean · Next up, ${esc(t.nextName)}</small></div></div>`;
+    })
+    .join('');
+  return `<div class="mtMetrics">
+    ${stat('LOGGED FLIGHT TIME', secs < 60 ? secs + 's' : Math.floor(secs / 3600) + 'h ' + Math.floor((secs % 3600) / 60) + 'm')}
+    ${stat('CLEAN LANDINGS', counts.reduce((s, c) => s + (+c?.n || 0), 0).toLocaleString())}
+    ${stat('TRICKS DISCOVERED', counts.filter(c => c?.t > 0).length)}
+    ${stat('BEST SESSION', scoreText)}</div>
+    <div class="mtGrid"><div class="stack">
+    <div class="mtBox"><div class="heading"><h2>Pinned tricks</h2>${mtLink('tricks', 'MANAGE PINS')}</div>
+    ${pins || '<p class="muted">Earn Bronze with 10 clean landings of one trick. Pin up to three badges to show on the boards.</p>'}</div>
+    <div class="mtBox"><div class="heading"><h2>Recent flights</h2>${mtLink('flights', 'VIEW ALL')}</div>${mtFlights(D.R.slice(-3))}</div></div>
+    <div class="stack"><div class="mtBox"><div class="eyebrow">PERSONAL BEST</div><div class="number">${scoreText}</div>
+    ${best ? `<h3>${esc(mtMapName(best.map))}</h3><p class="muted">2:00 Session · ${mtDate(best.at)}</p>` : '<p class="muted">Finish a scored 2:00 Session to set your first record.</p>'}
+    ${mtLink('records', 'ALL RECORDS')}</div>${mtSchool(true)}</div></div>`;
+}
 function mtRender() {
   const box = $('#mtPanel');
   if (!box) return;
+  const name = pilotName() || 'Guest pilot',
+    tab = MT.tab || 'overview';
+  const D = mtStats();
+  const pages = {
+    overview: () => mtOverview(D),
+    tricks: mtPractice,
+    records: () => mtRecords(D),
+    flights: () => `<div class="mtBox"><h2>Flight history</h2>${mtFlights(D.R)}</div>`,
+    school: () => mtSchool(false)
+  };
+  box.innerHTML = `<header><b><span class="orange">OPEN PRO</span> WHOOPER</b><button data-act="menu">◂ MENU</button></header>
+    <article><div class="eyebrow">PILOT / PERSONAL LOGBOOK</div>
+    <div class="mtHero"><div class="avatar" aria-hidden="true">${esc(Array.from(name).slice(0, 2).join('').toUpperCase())}</div>
+    <div><div class="eyebrow">CALLSIGN</div><h1>${esc(name)}</h1><p class="muted">Your flights. Your tricks. Your progression.</p></div>
+    <button class="mtPrimary" data-mtedit>EDIT PROFILE</button></div>
+    <nav aria-label="Pilot logbook">${Object.entries(mtTabs)
+      .map(([k, label]) => `<button data-mttab="${k}" class="${k === tab ? 'active' : ''}" aria-pressed="${k === tab}">${label}</button>`)
+      .join('')}</nav>
+    ${pages[tab]()}
+    <footer>Saved in this browser · Time and records cover the latest ${MT_RUNS} scored flights on official maps. Trick counts carry over.</footer></article>`;
+  if (tab === 'tricks') {
+    const search = $('#mtSearch');
+    search.value = MT.query || '';
+    search.onkeydown = e => e.stopPropagation();
+    search.oninput = () => {
+      MT.query = search.value;
+      const q = MT.query.trim().toLowerCase();
+      for (const row of box.querySelectorAll('[data-mtn],[data-mtaddn]'))
+        row.style.display = (row.dataset.mtn || row.dataset.mtaddn).toLowerCase().includes(q) ? '' : 'none';
+      for (const opt of $('#mtAdd').options) opt.hidden = !!opt.value && !opt.value.toLowerCase().includes(q);
+    };
+    search.oninput();
+  }
+}
+function mtPractice() {
   const book = mtBook(),
     wk = mtWeek(),
     ups = MT.st.list.filter(n => mtRec(n).wk === wk && (mtRec(n).w || 0) > 0).length;
   const others = abcSort(Object.keys(MT.st.c).filter(n => !mtOn(n) && mtTier(n).i > 0));
   const addable = abcSort(book.filter(n => !mtOn(n)));
-  const D = mtStats();
-  const stat = (k, v, n, cls) =>
-    `<div class="mtSt"><div class="k">${k}</div><div class="v${cls ? ' ' + cls : ''}">${v}</div><div class="n">${n}</div></div>`;
-  const pins = MT.st.pins.map(n => (t => mtBadge(n, t.i, t.lvl, 's'))(mtTier(n))).join('');
-  box.innerHTML = `<div class="mtHead"><div><h2>My profile</h2><div class="mtSub">${MT.st.list.length} on your list · ${ups} practised this week</div></div>
+  return `<div class="mtBox"><div class="heading"><h2>My tricks</h2><span class="tag">${MT.st.pins.length} / 3 PINNED</span></div>
+    <p class="muted">${MT.st.list.length} on your list · ${ups} practised this week · Pin earned badges to show on the boards.</p>
+    <input type="search" id="mtSearch" aria-label="Search practice list and Add a trick" placeholder="Search your list and Add a trick…">
     <div class="mtTools"><select id="mtSort" title="Order of the list"><option value="next"${MT.sort === 'next' ? ' selected' : ''}>Closest to the next badge</option><option value="tier"${MT.sort === 'tier' ? ' selected' : ''}>Most landed</option><option value="abc"${MT.sort === 'abc' ? ' selected' : ''}>A to Z</option></select>
-    <select id="mtAdd"><option value="">＋ Add a trick…</option>${addable.map(n => `<option>${esc(n)}</option>`).join('')}</select><button data-act="menu" class="ghost">◂ Menu</button></div></div>
-    <div class="mtCols"><div><h3>Practice list</h3>${
+    <select id="mtAdd"><option value="">＋ Add a trick…</option>${addable.map(n => `<option>${esc(n)}</option>`).join('')}</select></div>
+    <h3>Practice list</h3>${
       MT.st.list.length
         ? mtSorted().map(mtCard).join('')
         : '<p class="note">Your list is empty. Add tricks with ＋ above or the ☆ by each trick in the Tricktionary. Every trick the game calls CLEAN in Free Fly or a 2:00 Session counts toward its badge, on your list or not.</p>'
     }${others.length ? `<h3>Badges off your list</h3><div class="mtOthers">${others.map(n => (t => `<button class="ghost" data-mtaddn="${esc(n)}" title="Add to your list">${mtBadge(n, t.i, t.lvl, 's')} ${esc(n)} <small>${mtRec(n).n}</small></button>`)(mtTier(n))).join('')}</div>` : ''}
     <div class="mtTiers"><h3>Badge tiers <small>clean landings of that trick</small></h3>${[1, 2, 3, 4, 5].map(i => `<div>${mtBadge('Tier', i, 1, 'm').replace('>Ti<', '>' + ['', 'B', 'S', 'G', 'HF', 'L'][i] + '<')}<b>${esc(S.BADGE_TIERS[i - 1].name)}</b><small>${S.BADGE_TIERS[i - 1].at}${i === 5 ? ', then every 50' : ''}</small></div>`).join('')}</div></div>
-    <div><h3>My dashboard</h3><div class="mtPins">Pinned (${MT.st.pins.length} of 3) · shown beside your name on the leaderboards and board runs: ${pins || '<i>none yet: pin up to three badges from your list</i>'}</div>
-    <div class="mtStats">${stat('BEST SESSION', D.best ? D.best.s.toLocaleString() : '—', D.best ? `${esc(mtMapName(D.best.map))} · ${mtDate(D.best.at)}` : 'fly a 2:00 Session')}${stat('BEST STREAK', D.streak ? '×' + D.streak.st.toFixed(2) : '—', D.streak ? `${esc(mtMapName(D.streak.map))} · ${mtDate(D.streak.at)}` : '')}${stat('MOST IMPROVED', D.imp ? esc(D.imp.n.toUpperCase()) : '—', D.imp ? `clean ${Math.round(100 * D.imp.from)} % → ${Math.round(100 * D.imp.to)} %` : 'needs 30 runs with the same tricks', 'mtWord')}${stat('AVG · LAST 10', D.n10 ? Math.round(D.a10).toLocaleString() : '—', D.p10 && D.S2.length >= 20 ? (d => `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(d))} % on the 10 before</span>`)(100 * (D.a10 / D.p10 - 1)) : `${D.S2.length} session${D.S2.length === 1 ? '' : 's'}`)}${stat('AVG · LAST 30', D.S2.length ? Math.round(D.a30).toLocaleString() : '—', `${D.S2.length} sessions · ${D.R.length - D.S2.length} free flights`)}${stat('K.W.A.D. DONE', D.kwN, D.kwBest ? `fastest: all four in ${fmtSec(D.kwBest)}` : 'all four letters in one run')}</div>
+ `;
+}
+function mtRecords(D) {
+  const stat = (k, v, n, cls) =>
+    `<div class="mtSt"><div class="k">${k}</div><div class="v${cls ? ' ' + cls : ''}">${v}</div><div class="n">${n}</div></div>`;
+  return `<div class="mtStats">${stat('BEST SESSION', D.best ? D.best.s.toLocaleString() : '—', D.best ? `${esc(mtMapName(D.best.map))} · ${mtDate(D.best.at)}` : 'fly a 2:00 Session')}${stat('BEST STREAK', D.streak ? '×' + D.streak.st.toFixed(2) : '—', D.streak ? `${esc(mtMapName(D.streak.map))} · ${mtDate(D.streak.at)}` : '')}${stat('MOST IMPROVED', D.imp ? esc(D.imp.n.toUpperCase()) : '—', D.imp ? `clean ${Math.round(100 * D.imp.from)} % → ${Math.round(100 * D.imp.to)} %` : 'needs 30 runs with the same tricks', 'mtWord')}${stat('AVG · LAST 10', D.n10 ? Math.round(D.a10).toLocaleString() : '—', D.p10 && D.S2.length >= 20 ? (d => `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(d))} % on the 10 before</span>`)(100 * (D.a10 / D.p10 - 1)) : `${D.S2.length} session${D.S2.length === 1 ? '' : 's'}`)}${stat('AVG · LAST 30', D.S2.length ? Math.round(D.a30).toLocaleString() : '—', `${D.S2.length} sessions · ${D.R.length - D.S2.length} free flights`)}${stat('K.W.A.D. DONE', D.kwN, D.kwBest ? `fastest: all four in ${fmtSec(D.kwBest)}` : 'all four letters in one run')}</div>
     <div class="mtChart"><div class="k">SESSION SCORES · LAST 30</div>${mtChart(D.S2)}</div>
-    <div class="mtRecent"><div class="k">RECENT RUNS</div>${
-      D.R.length
-        ? D.R.slice(-8)
-            .reverse()
-            .map(
-              r =>
-                `<div class="mtRr"><span>${mtDate(r.at)}</span><span>${esc(mtMapName(r.map))} · ${r.k === 'session' ? '2:00' : 'free fly'} · ${r.n} trick${r.n === 1 ? '' : 's'}</span><span>×${(+r.st || 1).toFixed(2)}</span><span class="sc">${r.s.toLocaleString()}</span></div>`
-            )
-            .join('')
-        : '<p class="note">Your runs show up here from now on (kept in this browser).</p>'
-    }</div></div></div>`;
+`;
 }
 function mtToggle(n, on) {
   const L = MT.st.list;
@@ -349,6 +450,21 @@ function mtPin(n) {
 const mtStar = n =>
   `<a href="#" class="mtStar${mtOn(n) ? ' on' : ''}" data-mtstar="${esc(n)}" title="${mtOn(n) ? 'On My tricks (click to take it off)' : 'Add to My tricks'}">${mtOn(n) ? '★' : '☆'}</a>`;
 document.addEventListener('click', e => {
+  const tab = e.target.closest('#mtPanel [data-mttab]');
+  if (tab) {
+    MT.tab = tab.dataset.mttab;
+    mtRender();
+    $('#mtPanel nav .active').focus({ preventScroll: true });
+    $('#mtPanel nav').scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (e.target.closest('#mtPanel [data-mtedit]')) {
+    OPT.tab = 'pilot';
+    OPT.q = '';
+    openOptions();
+    $('#optPilotName')?.focus();
+    return;
+  }
   const a = e.target.closest('[data-act="mytricks"]');
   if (a) {
     openMyTricks();

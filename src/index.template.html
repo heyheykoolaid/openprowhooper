@@ -600,6 +600,87 @@ body.fvOn #stickView { bottom: 90px; } body.fvOn #hudStack { bottom: 186px; } bo
 .mtSt .up, .mtLegend .up { color: var(--acid); } .mtSt .dn { color: var(--hot); }
 .mtChart, .mtRecent { border: 1px solid #fff2; background: #0006; padding: 8px 10px; margin-bottom: 12px; } .mtLegend { font: 11px var(--mono); display: flex; gap: 14px; margin-top: 2px; }
 .mtRr { display: grid; grid-template-columns: 105px 1fr 56px 64px; font: 12px var(--mono); padding: 4px 0; border-bottom: 1px solid #fff1; } .mtRr:last-child { border: 0; } .mtRr .sc { text-align: right; font: 400 13px 'Bungee'; }
+#mtPanel
+* {box-sizing:border-box}
+#mtPanel {margin:0;background:#111116;color:#fff4d8;font:15px system-ui,sans-serif}
+#mtPanel button, #mtPanel input {font:inherit}
+#mtPanel button {transform:none;box-shadow:none;text-align:center;cursor:pointer;color:inherit;background:#24242b;border:1px solid #414149;padding:10px 16px;font-weight:800}
+#mtPanel button:hover, #mtPanel button:focus-visible {border-color:#dcff36}
+#mtPanel button.active, #mtPanel .mtPrimary {background:#dcff36;color:#141317;border-color:#dcff36}
+#mtPanel header {display:flex;justify-content:space-between;align-items:center;padding:18px 4%;border-bottom:1px solid #35353d}
+#mtPanel small, #mtPanel .muted {color:#a9a9ad}
+#mtPanel article {max-width:1400px;margin:auto;padding:28px 4%}
+#mtPanel h1, #mtPanel h2, #mtPanel h3, #mtPanel p {font-family:inherit;color:inherit;-webkit-text-stroke:0;margin:0}
+#mtPanel h1 {font-size:clamp(32px,5vw,64px);font-weight:1000;letter-spacing:-.06em;font-style:italic;line-height:1}
+#mtPanel h2 {font-size:23px;font-weight:900;letter-spacing:-.035em}
+#mtPanel h3 {font-size:17px}
+#mtPanel .eyebrow {font: bold 12px monospace;letter-spacing:2px;color:#dcff36}
+#mtPanel .mtHero {display:flex;align-items:center;gap:24px;background:repeating-linear-gradient(135deg,transparent 0 18px,#ffffff03 18px 20px),#202027;border:1px solid #393941;border-left:5px solid #ff5238;padding:24px;margin:20px 0}
+#mtPanel .avatar {width:100px;height:100px;flex-shrink:0;background:#dcff36;color:#15151a;display:grid;place-items:center;font-size:44px;font-weight:1000;transform:rotate(-5deg);box-shadow:5px 5px #000}
+#mtPanel .mtHero .mtPrimary {margin-left:auto}
+#mtPanel nav {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+#mtPanel .mtMetrics {display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+#mtPanel .mtBox {background:#1d1d24;border:1px solid #36363e;padding:19px;min-width:0}
+#mtPanel .number {font-size:clamp(24px,3vw,40px);font-weight:950;letter-spacing:-.05em;color:#dcff36}
+#mtPanel .mtGrid {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+#mtPanel .stack {display:grid;gap:16px;align-content:start}
+#mtPanel .mtLine {display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #36363e}
+#mtPanel .mtLine:last-child {border:0}
+#mtPanel .grow {flex:1;min-width:0}
+#mtPanel .mtProgress {height:7px;background:#38383e;margin-top:8px;overflow:hidden}
+#mtPanel .mtProgress i {display:block;height:100%;background:#dcff36}
+#mtPanel .mtLabel {font:bold 12px monospace;color:#141317;background:#fff4d8;padding:7px 9px;transform:skew(-5deg)}
+#mtPanel .mtLabel.gold {background:#dcff36}
+#mtPanel .cyan {color:#73edff}
+#mtPanel .orange {color:#ff755b}
+#mtPanel .heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#mtPanel .heading button {font-size:12px;padding:7px 10px}
+#mtPanel .flight {display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #36363e}
+#mtPanel .flight strong {font-size:20px}
+#mtPanel .tag {font:12px monospace;color:#a9a9ad}
+#mtPanel footer {padding:20px 4%;color:#aaa;font:12px monospace;text-align:center}
+#mtPanel input {margin-top:12px;background:#111116;color:#fff4d8;border:1px solid #555;padding:10px;width:100%}
+@media(max-width:760px){#mtPanel .mtGrid {grid-template-columns:1fr}
+#mtPanel .mtMetrics {grid-template-columns:repeat(2,1fr)}
+#mtPanel .mtHero {flex-wrap:wrap}
+#mtPanel .mtHero .mtPrimary {margin-left:0}
+#mtPanel .avatar {width:65px;height:65px;font-size:30px}
+}
+
+
+body:has(#mtScreen:not(.hide)) :is(#music:not(.open), #fbTab) { display:none !important }
+#mtScreen { padding:0; align-items:flex-start; background:#111116 }
+#mtPanel { width:100%; overflow-wrap:anywhere; min-width:0 }
+#mtPanel .mtHero > div:nth-child(2) { min-width:0; flex:1 }
+#mtPanel h1 { text-transform:uppercase }
+#mtPanel .mtTools { flex-wrap:wrap; margin:12px 0 }
+#mtPanel .mtTools select { max-width:100%; padding:10px; background:#111116 }
+#mtPanel .mtRt button, #mtPanel .mtOthers button { font-size:12px; padding:6px }
+#mtPanel .mtTiers h3 { margin:18px 0 10px }
+#mtPanel .mtGrid .mtBox > button { margin-top:15px }
+#mtPanel summary { cursor:pointer; list-style:none }
+#mtPanel summary:focus-visible, #mtPanel summary:hover { color:#dcff36 }
+#mtPanel .flight strong { color:#73edff }
+#mtPanel details .mtLine { padding:7px 0 }
+#mtPanel details[open] summary .tag:last-child { font-size:0 }
+#mtPanel details[open] summary .tag:last-child:after { content:'CLOSE −'; font-size:12px }
+#mtPanel .mtStats { gap:12px }
+#mtPanel .mtSt { background:#1d1d24; padding:16px }
+#mtPanel .mtSt .v { color:#dcff36; margin:8px 0 }
+#mtPanel .mtLegend { flex-wrap:wrap }
+@media(max-width:760px){
+ #mtPanel .mtStats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ #mtPanel .mtHero { padding:15px; gap:14px }
+ #mtPanel .mtHero .mtPrimary { width:100% }
+ #mtPanel .mtBox, #mtPanel .mtSt { padding:12px }
+ #mtPanel .mtCard { grid-template-columns:50px minmax(0,1fr) }
+ #mtPanel .mtRt { grid-column:1/-1; flex-direction:row; align-items:center; justify-content:space-between }
+ #mtPanel nav button, #mtPanel header button { font-size:13px; padding:9px }
+ #mtPanel h1 { font-size:clamp(20px,7vw,32px) }
+ #mtPanel h2 { font-size:19px }
+ #mtPanel .flight { gap:6px }
+ #mtPanel .flight strong { font-size:16px }
+}
 .popup.mtPop .mtB { display: flex; }
 .lbT { width: 100%; border-collapse: collapse; font: 13px var(--mono); } .lbT td, .lbT th { padding: 4px 8px; text-align: left; border-bottom: 1px solid #ffffff18; } .lbT td:nth-child(3) { text-align: right; font-weight: 700; }
 .lbT .lbPlay { padding: 1px 9px; font-size: 12px; min-width: 0; } .lbT td.lbPlayC { width: 30px; text-align: right; } .lbT tr[data-lbrun] { cursor: pointer; } .lbT tr[data-lbrun]:hover { background: #ffffff14; } .lbT tr.me td { color: #ffd34d; }
@@ -1306,7 +1387,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <p>Kept on their own lines, apart from the trick score: points for every gap you fly through (tighter pays more), INFINITY LOOPS and BIG BEN for five Powerloops or Matty Flips in a row, community tricks from Trick challenges, and in 3D mode <b>INVERTED</b>: 200 for the first full second upside-down in the air and 50 more for each second after it, until you touch something or crash. Only the first 10 seconds of a stretch pay. Each stretch counts as one INVERTED: your second stretch in a run pays 75 %, the third 50 %, after that nothing, and a stretch straight after another with no trick between is back to back (half, and your streak ends). Flying many different objects in a run multiplies the trick score a little; many tricks in a row on one object pay less.</p>
   </div></div></div>
 <div id="fsScreen" class="screen hide"><div class="panel" id="fsPanel"></div></div>
-<div id="mtScreen" class="screen hide"><div class="panel" style="max-width:1240px" id="mtPanel"></div></div>
+<div id="mtScreen" class="screen hide"><div id="mtPanel"></div></div>
 <div id="chScreen" class="screen hide"><div class="panel" style="max-width:980px" id="chPanel"></div></div>
 <div id="lbScreen" class="screen hide"><div class="panel" style="max-width:940px" id="lbPanel"></div></div>
 <div id="pilotScreen" class="screen hide"><div class="panel" style="max-width:940px" id="pilotPanel"></div></div>
