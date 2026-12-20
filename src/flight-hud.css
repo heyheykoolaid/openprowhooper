@@ -110,6 +110,12 @@
   transform: translateX(-50%);
   text-align: center;
 }
+#hud[data-flight='arcade'] #flightCall .ink {
+  font-size: 90%;
+}
+#hud[data-flight='arcade'] #flightCall .sum {
+  font-size: 1.215em;
+}
 #flightCall .ink {
   display: inline-flex;
   flex-direction: column;
