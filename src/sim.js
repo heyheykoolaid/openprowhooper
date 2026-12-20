@@ -5252,19 +5252,51 @@
       S.done = true;
       S.ready = t;
     }
-    // a Split S read from the picture is said SV_LATE after it is seen, unless a bigger trick built on it (a 540 Split S, a Power Roll, a
-    // Rubik's Cube, a stall rewind) was called or is waiting over the same stretch: then that one stands
+    // Phase 4A: the two timing rules replayed together in 3C. Only shorten
+    // a wait with a recent, upright, quiet exit. Missing history keeps the wait.
+    stableTimingExit(t) {
+      const h = this.fbIn(t - 0.16, t);
+      if (h.length < 10 || h[0].t > t - 0.13 || h[h.length - 1].t < t - 0.03) return false;
+      if (h.some(x => x.up.y < 0.55) || this.contacts.some(x => x.t >= t - 0.25)) return false;
+      return this.sweptBetween(t - 0.16, t, h) <= 20;
+    }
+    // Only open-air reversals can settle early. Keep the full observation
+    // window if a Roll competes or the next rotation has already started.
+    splitViewDelay(state, t, over) {
+      if (over || t - state.ready < 0.85 || t - state.ready >= SV_LATE) return SV_LATE;
+      const overlap = (a, b) => b >= state.a.t - 0.2 && a <= state.ready;
+      if (
+        this.pend.some(p => p.name === 'Roll' && overlap(p.t0, p.tDone)) ||
+        (this.callLog || []).some(p => p.name === 'Roll' && overlap(p.t0, p.t1)) ||
+        this.cur.some(k => k && k.raw >= 45) ||
+        !this.stableTimingExit(t)
+      ) return SV_LATE;
+      const first = this.camFwd(state.a),
+        now = this.fb[this.fb.length - 1],
+        f = this.camFwd(now),
+        h = Math.hypot(f.x, f.z),
+        a = Math.hypot(first.x, first.z),
+        v = Math.hypot(now.v.x, now.v.z);
+      if (h < 0.3 || a < 0.3 || v < 1.2) return SV_LATE;
+      const reversal = -(first.x * f.x + first.z * f.z) / (a * h),
+        forward = (now.v.x * f.x + now.v.z * f.z) / (v * h);
+      if (reversal >= 0.85 && forward >= 0.75) return 0.85;
+      if (reversal >= 0.65 && forward >= 0.55) return 1;
+      return SV_LATE;
+    }
+    // Larger overlapping tricks still take priority over the camera's Split S.
     splitViewSay(t) {
       const S = this.sv;
       if (!S || !S.done || S.said) return;
       // over something on the way: a Matty or a stall rewind may still come round to the pass back under it, so wait longer for it
       const overT = this.crossLog.some(c => c.kind === 'O' && c.t >= S.a.t - 0.6 && c.t <= S.ready);
-      if (t - S.ready < (overT ? SV_LATE_OVER : SV_LATE)) return;
+      const delay = this.splitViewDelay(S, t, overT);
+      if (t - S.ready < (overT ? SV_LATE_OVER : delay)) return;
       S.said = true;
       // still pitching on the same way after it came upright: the pull ran on into a loop (a half roll into a Powerloop), not a Split S
       {
         const hR = this.attAt(S.ready),
-          hL = this.attAt(S.ready + SV_LATE),
+          hL = this.attAt(S.ready + delay),
           hM = this.attAt(S.mT);
         if ((hR && hL && hL[4] - hR[4] > SV_ON) || (hM && hL && hL[4] - hM[4] > 180 + SV_ON)) return;
       }
@@ -7555,8 +7587,7 @@
     fbIn(a, b) {
       return this.fb.filter(x => x.t >= a && x.t <= b);
     }
-    sweptBetween(a, b) {
-      const W = this.fbIn(a, b);
+    sweptBetween(a, b, W = this.fbIn(a, b)) {
       let s = 0;
       for (let i = 1; i < W.length; i++) s += Math.acos(Math.max(-1, Math.min(1, dot(W[i - 1].up, W[i].up))));
       return s * R2D;
@@ -9029,6 +9060,18 @@
       return W.length && W.reduce((s, x) => s + x.up.y, 0) / W.length < 0.3 ? A * 1.5 : A;
     }
     awaitingSegment(p) {
+      if (!this.segmentMayFollow(p)) return false;
+      // Release only the idle extension of an isolated, finished Cube.
+      // Obstacle waits and live segments still go through the usual gates.
+      if (p.name !== "Rubik's Cube" || this.time - p.tDone < 0.5) return true;
+      if (
+        this.crossLog.some(x => x.t >= p.t0 - 0.3 && x.kind !== 'G') ||
+        this.pend.some(x => x !== p && x.tDone >= p.t0) ||
+        this.cur.some(x => x && x.raw >= 20)
+      ) return true;
+      return !this.stableTimingExit(this.time);
+    }
+    segmentMayFollow(p) {
       const t = this.time,
         gap = t - p.tDone;
       if (!p.toks.length || p.part || (p.clen || 0) > 0 || gap > this.airAllowed(p.tDone, t)) return false; // an open-air extension never beats a context/obstacle trick
