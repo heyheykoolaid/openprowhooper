@@ -1,0 +1,232 @@
+// This layer reads score events and never writes to the detector, combo or score.
+const flightHUD = (() => {
+  const root = $('#hud'),
+    panel = $('#flightArt'),
+    card = $('#flightCall'),
+    clock = $('#flightClock'),
+    total = $('#flightTotal'),
+    streak = $('#flightStreak'),
+    pickup = $('#flightPickup'),
+    tiles = [...$('#flightTiles').children];
+  const fmt = new Intl.NumberFormat();
+  const num = n => fmt.format(Math.round(n));
+  const text = (el, value) => {
+    if (el.textContent !== value) el.textContent = value;
+  };
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let style = '',
+    last = null,
+    bank = null,
+    letter = '',
+    letterTime = 0,
+    linkTime = 0,
+    stamp = '',
+    serial = 0,
+    fill = null,
+    sum = null,
+    scoreTarget = 0,
+    scoreFrom = 0,
+    scoreAt = 0,
+    finalPoints = 0,
+    pointsFrom = 0,
+    pointsAt = 0;
+  const view = () =>
+    mode === 'fly' &&
+    !race.on &&
+    !train.on &&
+    !coach.on &&
+    !warm.on &&
+    !document.body.classList.contains('fvOn') &&
+    ['arcade', 'minimal', 'goggles'].includes(OSD.presentation)
+      ? OSD.presentation
+      : '';
+  function reset() {
+    last = bank = fill = sum = null;
+    letter = stamp = '';
+    letterTime = linkTime = scoreTarget = scoreFrom = scoreAt = finalPoints = pointsFrom = pointsAt = 0;
+    card.replaceChildren();
+    pickup.textContent = '';
+    panel.classList.remove('sticks');
+    for (const tile of tiles) tile.className = '';
+    root.classList.remove('flightArmed', 'flightKwad');
+    delete root.dataset.flight;
+    style = '';
+  }
+  function sync() {
+    const v = view();
+    if (v !== style) {
+      style = v;
+      stamp = '';
+      card.replaceChildren();
+      fill = sum = null;
+      if (v) {
+        root.dataset.flight = v;
+        $('#combo').classList.add('hide');
+      } else delete root.dataset.flight;
+    }
+    return style;
+  }
+  function confirm(r) {
+    if (!sync()) return false;
+    last = {
+      title: (r.inv3d ? '3D ' : '') + r.name,
+      grade: r.exec + (Number.isFinite(r.clean) ? ' · ' + r.clean + '%' : ''),
+      gain: r.net,
+      at: performance.now(),
+      id: ++serial
+    };
+    if (r.kwadHit) {
+      letter = r.kwadHit;
+      letterTime = last.at + 1950;
+    }
+    render();
+    return true;
+  }
+  function finish(bailed, n, pts) {
+    if (!sync()) return;
+    bank = { bailed, n, pts, at: performance.now(), id: ++serial };
+    last = null;
+    linkTime = 0;
+    finalPoints = 0;
+  }
+  function link() {
+    if (style && combo.active) linkTime = performance.now() + 480;
+  }
+  function draw(title, gain, label, cls, history, active, roll) {
+    const length = title.length + (gain != null ? String(gain).length + 2 : 0);
+    const size = length > 27 ? 'tiny' : length > 18 ? 'long' : '';
+    const digits = gain == null ? '' : '<span class="gain">+' + num(gain) + '</span>';
+    const banner = title
+      ? '<div class="ink ' +
+        cls +
+        '">' +
+        (label ? '<div class="mark">' + esc(label) + '</div>' : '') +
+        '<div class="heading ' +
+        size +
+        '">' +
+        esc(title) +
+        digits +
+        '</div></div>'
+      : '';
+    card.innerHTML =
+      banner +
+      (history ? '<div><div class="history">' + esc(history) + '</div></div>' : '') +
+      (active ? '<div class="sum"><span></span><b></b></div><div class="flightTrack"><b></b></div>' : '');
+    sum = card.querySelector('.sum');
+    fill = card.querySelector('.flightTrack b');
+    if (roll && !reduced.matches && card.animate)
+      card.querySelector('.ink')?.animate(
+        [
+          { opacity: 0.35, scale: '.85' },
+          { opacity: 1, scale: '1.05', offset: 0.65 },
+          { opacity: 1, scale: '1' }
+        ],
+        { duration: 190 }
+      );
+  }
+  function render() {
+    if (!sync()) return false;
+    if (style === 'goggles') return true;
+    const now = performance.now(),
+      active = combo.active,
+      n = combo.names.length;
+    if (active) bank = null;
+    const live = detector
+      .liveState?.()
+      .filter(l => !(l.laps !== undefined && l.counts && lapEntry >= 0))
+      .at(-1);
+    const pending = detector.provisional().at(-1);
+    const fresh = last && now - last.at < 1800;
+    const prompt = live
+      ? live.name.replace(' x2', '') +
+        (live.laps != null ? ' ×' + live.laps : live.meters != null ? ' ' + live.meters.toFixed(1) + ' m' : '')
+      : pending
+        ? pending + '…'
+        : '';
+    let title = '',
+      mark = '',
+      cls = '',
+      history = '',
+      gain = null,
+      id = 0;
+    if (!active && bank && now - bank.at < 1650) {
+      const b = bank;
+      id = b.id;
+      cls = b.bailed ? 'recovery' : 'bank';
+      title = b.bailed ? num(b.pts) + ' pts kept' : '+' + num(b.pts);
+      mark = b.bailed ? 'Bailed · streak lost' : b.n > 1 ? b.n + ' trick combo · banked' : 'Landed';
+      if (b.bailed && fresh && last.grade.startsWith('BUMP')) mark = 'Bump · ' + last.title;
+    } else if (prompt && (!fresh || now - last.at > 650)) {
+      title = prompt;
+      cls = 'tentative';
+      mark = live ? 'In progress' : '';
+    } else if (active && fresh) {
+      title = last.title;
+      mark = last.grade;
+      gain = last.gain;
+      id = last.id;
+      if (mark.startsWith('SLOPPY')) cls = 'rough';
+    } else if (active && n) {
+      title = combo.names[n - 1];
+      cls = 'settled';
+    }
+    if (active && n > 1 && style === 'arcade') {
+      const end = cls === 'tentative' ? n : n - 1;
+      history =
+        (end > 2 ? '+' + (end - 2) + ' MORE  /  ' : '') +
+        combo.names
+          .slice(Math.max(0, end - 2), end)
+          .join(' + ')
+          .toUpperCase();
+    }
+    const key = [title, mark, gain, cls, history, active, id].join('|');
+    if (stamp !== key) {
+      stamp = key;
+      draw(title, gain, mark, cls, history, active, !!id);
+    }
+    if (active && sum) {
+      const linked = now < linkTime,
+        seconds = Math.max(0, now / 1000 - combo.lastT);
+      const factor = detector.busy() ? 1 : Math.max(0, 1 - seconds / COMBO_IDLE);
+      const name = sum.firstElementChild;
+      text(name, linked ? 'LINKED  /  ' : n + ' TRICK' + (n === 1 ? '' : 'S') + '  /  ');
+      name.classList.toggle('link', linked);
+      if (finalPoints !== combo.pts) {
+        pointsFrom = finalPoints;
+        finalPoints = combo.pts;
+        pointsAt = now;
+      }
+      text(sum.lastElementChild, num(tween(finalPoints, pointsFrom, now - pointsAt)));
+      const width = 'scaleX(' + Number(factor.toFixed(3)) + ')';
+      if (fill.style.transform !== width) fill.style.transform = width;
+    }
+    return true;
+  }
+  function tween(to, from, ms) {
+    return reduced.matches || to <= from || ms >= 220 ? to : to - (to - from) * (1 - ms / 220) ** 3;
+  }
+  function tick() {
+    if (!sync()) return;
+    const now = performance.now(),
+      won = now < letterTime;
+    root.classList.toggle('flightArmed', drone.armed);
+    root.classList.toggle('flightKwad', won || OSD.keepKwad);
+    panel.classList.toggle('sticks', stickUI.on);
+    text(clock, $('#sessionT').textContent);
+    text(panel.querySelector('.tagline'), session ? 'SESSION SCORE' : 'SCORE');
+    if (scoreTarget !== score.total) {
+      scoreFrom = scoreTarget;
+      scoreTarget = score.total;
+      scoreAt = now;
+    }
+    text(total, num(tween(scoreTarget, scoreFrom, now - scoreAt)));
+    text(streak, '×' + score.streak.toFixed(2) + ' STREAK');
+    for (const tile of tiles) {
+      const L = tile.textContent,
+        c = score.kwad[L] ? 'lit' + (won && L === letter ? ' won' : '') : '';
+      if (tile.className !== c) tile.className = c;
+    }
+    text(pickup, won ? letter + ' collected!' : '');
+  }
+  return { render, reset, confirm, tick, link, finish, sync };
+})();

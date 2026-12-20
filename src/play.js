@@ -823,7 +823,10 @@ function comboLink(now) {
       comboSeen.add(p);
       hit = true;
     }
-  if (hit && combo.active) combo.lastT = now;
+  if (hit && combo.active) {
+    combo.lastT = now;
+    flightHUD.link();
+  }
 }
 const combo = { names: [], pts: 0, lastT: 0, active: false };
 // gap points (owner, 2026-11-20): every gap flown through, armed, scores a little (Sim gapPoints: tighter = more, repeats in a combo
@@ -876,6 +879,7 @@ function comboEnd(bailed) {
   if (!combo.active) return;
   const el = $('#comboBank');
   const n = combo.names.length;
+  flightHUD.finish(bailed, n, combo.pts);
   if (!bailed && n >= 2) rewardSound(n >= 5 ? 'big' : 'bank');
   el.innerHTML = bailed
     ? `<b>BAILED</b><small>${n} trick${n > 1 ? 's' : ''} · ${combo.pts.toLocaleString()} pts kept · streak lost</small>`
@@ -892,6 +896,7 @@ function comboEnd(bailed) {
   if (score && score.chainBreak) score.chainBreak();
 }
 function renderCombo() {
+  if (flightHUD.render()) return;
   const el = $('#combo');
   const prov = mode === 'fly' ? detector.provisional() : [],
     live = mode === 'fly' && detector.liveState ? detector.liveState() : [];
@@ -1305,10 +1310,11 @@ function trickPop(r) {
   if (r.b2bM < 1) mults.push(`b2b ×${r.b2bM}`);
   if (r.obsM < 1) mults.push(`same obstacle ×${r.obsM}`);
   if (r.streakM > 1.0001) mults.push(`streak ×${r.streakM.toFixed(2)}`);
-  flash(
-    `<b>${r.inv3d ? '3D ' : ''}${r.name.toUpperCase()}</b>${r.draft ? '<small class="draftTag">new rule</small>' : ''}<div class="pRow"><span class="ex ${r.exec}">${r.exec}${r.clean !== undefined ? ' ' + r.clean + '%' : ''}</span><em>+${r.net}</em></div>${r.obstacle ? `<small>on ${r.obstacle}</small>` : ''}${mults.length ? `<small>${mults.join(' · ')}</small>` : ''}${r.kwadHit ? `<small class="kw">K.W.A.D. letter ${r.kwadHit}!</small>` : ''}`,
-    r.exec
-  );
+  if (!flightHUD.confirm(r))
+    flash(
+      `<b>${r.inv3d ? '3D ' : ''}${r.name.toUpperCase()}</b>${r.draft ? '<small class="draftTag">new rule</small>' : ''}<div class="pRow"><span class="ex ${r.exec}">${r.exec}${r.clean !== undefined ? ' ' + r.clean + '%' : ''}</span><em>+${r.net}</em></div>${r.obstacle ? `<small>on ${r.obstacle}</small>` : ''}${mults.length ? `<small>${mults.join(' · ')}</small>` : ''}${r.kwadHit ? `<small class="kw">K.W.A.D. letter ${r.kwadHit}!</small>` : ''}`,
+      r.exec
+    );
   if (r.kwadHit) {
     kwadShow();
     if (Object.keys(score.kwad).length === 4)
@@ -1378,6 +1384,8 @@ addEventListener('keydown', e => {
 // ---- OSD (bob, 2026-12-09, after RodFPV's asks): which OSD elements show, where the throttle sits, the font size, and the
 // flight controller's pitch / roll angle. Options → OSD; `store 'osd'`.
 const OSD_DEF = {
+  presentation: 'arcade',
+  keepKwad: false,
   cross: true,
   thr: 'right',
   pitch: false,
@@ -2131,12 +2139,14 @@ function frame(now) {
     }
     updateAudio();
     hud();
+    flightHUD.tick();
     passFeed();
     stickHud(rc);
     if (race.on) raceHud();
   } else if (actx && mode !== 'viewer') {
     quietMotors();
   }
+  if (mode !== 'fly' && mode !== 'paused') flightHUD.sync();
   if (mode === 'judge') judgeStep(dt);
   if (mode !== 'fly') detFlush(now);
   if (mode === 'editor') {

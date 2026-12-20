@@ -1083,6 +1083,7 @@ input.oSw:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 @media (max-width: 1200px) { body:has(#coachBox.chv:not(.hide):not(.mini)) #coachFreeze, body:has(#coachBox.chv:not(.hide):not(.mini)) .cv { left: calc(185px + 50vw); width: min(460px, calc(100vw - 400px)); min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { #fsCard .fsConf { display: none; } #fsCard .fsCardIn, .cv { animation: none; } .cv .cvT i { animation: none; } .fsC { transition: none; } }
 /*SESSION_STYLE*/
+/*FLIGHT_STYLE*/
 /*DESK_STYLE*/
 </style>
 <!--THREE-->
@@ -1109,7 +1110,12 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 
 
 <div id="gfxOffer" class="hide"></div>
-<div id="hud" class="hide"><div id="passFeed"></div>
+<div id="hud" class="hide"><div id="flightArt" aria-hidden="true">
+<div class="tally sport"><div class="tagline">SESSION SCORE</div><strong id="flightTotal"></strong><div id="flightStreak"></div></div>
+<div id="flightClock" class="sport"></div>
+<div id="flightLetters"><div id="flightTiles"><i>K</i><i>W</i><i>A</i><i>D</i></div><div id="flightPickup"></div></div>
+<div id="flightCall"></div></div>
+<div id="passFeed"></div>
   <div id="scoreBox"><div id="scoreRow"><div id="score">0</div><button id="hudPause" title="Pause / menu (Esc)" aria-label="Pause">❚❚</button><button id="hudFull" title="Fullscreen (F11)" aria-label="Fullscreen">⛶</button></div><div id="streak">STREAK ×1.00</div><div id="streakTrack"><div id="streakbar"></div></div><div id="switch"></div></div>
   <div id="retryMeter" hidden>Restart session<i></i></div>
   <div id="sessionT">FREE FLY</div>
