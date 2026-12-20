@@ -185,6 +185,7 @@ function homeBoardHtml() {
 }
 function homeRender() {
   try {
+    pilotDeskRender();
     const h = $('#homeBest');
     if (h) h.innerHTML = homeHeroHtml();
     const b = $('#homeBoard');
@@ -233,3 +234,150 @@ document.addEventListener('click', e => {
     lbOpen('menu');
   }
 });
+
+// Opening angles from tools/map_thumbs.py, with the Clappy construction site in view.
+const DESK_VIEWS = {
+  'school': { 'p': [22, 16, 40], 'l': [-4, 2, 2] },
+  'clappy': { 'p': [-9, 6, 10], 'l': [3, 3, 0] },
+  'warehouse': { 'p': [-27, 9, 17], 'l': [6, 3, -6] },
+  'tcwarehouse': { 'p': [10, 4.5, -2], 'l': [-15, 2, -28] },
+  'tcreal': { 'p': [6.6, 3.2, -1.3], 'l': [-9.9, 1.4, -18.5] },
+  'playground': { 'p': [14, 9, 16], 'l': [-6, 1.5, -2] },
+  'moose': { 'p': [-22, 3.2, 10], 'l': [-34, 1.4, 0] },
+  'haunt': { 'p': [28, 3.6, 11], 'l': [10, 1.2, -1] },
+  'house': { 'p': [57.6, 9.36, -1.44], 'l': [10.8, 2.88, 23.04] },
+  'ship': { 'p': [-52, 17, -34], 'l': [4, 9, 2] },
+  'murderdome': { 'p': [30, 13, 44], 'l': [-4, 1, 8] },
+  'mainframe': { 'p': [30, 30, 64], 'l': [0, 22, -10] },
+  'slackvegan': { 'p': [-34, 9, 15], 'l': [20, 9, 8] },
+  'edge': { 'p': [46, 30, 58], 'l': [5, 6, -14] },
+  'impossible': { 'p': [7, 8.6, 11], 'l': [-2, 13, -12] }
+};
+function pilotDeskRender() {
+  const maps = menuMaps(),
+    i = maps.findIndex(m => m.id === MAP_ID),
+    custom = MY_MAP || COMM_MAP;
+  const name = pilotName(),
+    best = homeBestOn(MAP_ID),
+    ev = bdEventNow(),
+    me = homeMe();
+  const pad = n => String(n).padStart(2, '0');
+  $('#serial').textContent = pad(i + 1) + ' / ' + pad(maps.length);
+  $('#type').textContent = MY_MAP ? 'My map' : COMM_MAP ? 'Community map' : MAP_ID === 'clappy' ? 'City playground' : 'Official map';
+  $('#menuMap').textContent = world.title;
+  $('#name').classList.toggle('long', world.title.length > 11);
+  $('#name').classList.toggle('extra', world.title.length > 22);
+  $('#tagline').textContent = best ? (custom ? 'Base map best ' : 'Map best ') + homeN(best.s) + ' pts' : 'Set your first score';
+  $('#mtBtn .id b').textContent = name || 'Guest pilot';
+  $('#build').textContent = (S.PARTS.frames[spec.frame]?.name || spec.frame).replace(/ frame$/i, '') + ' · ' + tune.camTilt + '°';
+  for (const [id, key] of [
+    ['mascot', !custom && MAP_ID === 'clappy' ? 'clappy' : ''],
+    ['deskArt', name.toLowerCase() === 'heyheykoolaid' ? 'heyhey' : 'clappy']
+  ]) {
+    const img = $('#' + id);
+    img.hidden = !ART[key];
+    if (ART[key] && img.src !== ART[key].src) img.src = ART[key].src;
+  }
+  const poster = $('#desk .poster');
+  poster.hidden = !ev;
+  if (ev) {
+    $('#deskLeft').textContent = bdEventLeft(ev);
+    const title = ev.map ? lbMapTitle(ev.map) : ev.name;
+    $('#desk .art span').textContent = title;
+    $('#desk .art i').textContent = ev.map ? 'Map of the week' : 'All maps';
+    poster.classList.toggle('long', title.length > 11);
+    const pic = window.PW_MAPTHUMBS?.[ev.map || MAP_ID];
+    if (pic) poster.style.setProperty('--poster', 'url("' + pic + '")');
+  }
+  const ranks = $('#deskRanks');
+  const entries = ev && BD.data ? S.eventStandings(ev, bdCards()) : [];
+  const mine = entries.findIndex(x => homeIsMe(x.c, me));
+  ranks.innerHTML =
+    entries
+      .slice(0, 3)
+      .map((entry, k) => {
+        const n = k === 2 && mine > 2 ? mine : k,
+          { c, v } = entries[n];
+        return (
+          '<div class="rank' +
+          (mine === n ? ' you' : '') +
+          '"><span>' +
+          pad(n + 1) +
+          '</span><span>' +
+          esc(c.n) +
+          '</span><span>' +
+          esc(String(bdEventVal(ev, v))) +
+          '</span></div>'
+        );
+      })
+      .join('') ||
+    (!lbBase() ? 'Online standings unavailable' : !ev ? 'No event scheduled' : !BD.data ? esc(BD.msg || 'Loading…') : 'No entries yet');
+  $('#deskInput').textContent = inputCfg.mode + ' · Controls';
+  $('#deskWarning').classList.toggle('hide', !GPU_SOFT);
+}
+$('#desk').addEventListener('click', e => {
+  const step = e.target.closest('[data-step]');
+  if (e.target.closest('button')) pilotDeskCue(step ? 215 : 315);
+  if (step) {
+    openMaps();
+    mapCarGo(mapCar.i + Number(step.dataset.step));
+  }
+});
+document.addEventListener('keydown', e => {
+  if (
+    mode !== 'menu' ||
+    e.defaultPrevented ||
+    e.repeat ||
+    e.altKey ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.shiftKey ||
+    $('#mainMenu').classList.contains('hide') ||
+    document.querySelector('#music.open, #pilotModal:not(.hide), #fbModal:not(.hide), #procModal:not(.hide), dialog[open]')
+  )
+    return;
+  if (e.target !== document.body && !e.target.closest('#mainMenu')) return;
+  if (e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if ($('#desk').classList.contains('hide')) {
+    if (e.key === 'Escape') $('#mainMenu .menuSub:not(.hide) [data-act="settingsBack"]')?.click();
+    return;
+  }
+  const selector =
+    e.key === 'ArrowLeft'
+      ? '[data-step="-1"]'
+      : e.key === 'ArrowRight'
+        ? '[data-step="1"]'
+        : e.code === 'KeyF'
+          ? '[data-act="free"]'
+          : e.key === 'Enter' && e.target === document.body
+            ? '[data-act="session"]'
+            : null;
+  if (selector) {
+    e.preventDefault();
+    $('#desk ' + selector).click();
+  }
+});
+
+// Short menu cue through the existing effects bus. Respect the pilot's reward volume.
+function pilotDeskCue(hz) {
+  if (!rewardLevel) return;
+  initAudio();
+  if (!actx || !SND.rewards) return;
+  const t = actx.currentTime;
+  for (const [freq, level, type] of [
+    [hz, 0.22, 'triangle'],
+    [hz * 1.49, 0.06, 'sawtooth'],
+    [110, 0.3, 'sine']
+  ]) {
+    const voice = actx.createOscillator(),
+      gain = actx.createGain();
+    voice.type = type;
+    voice.frequency.setValueAtTime(freq, t);
+    voice.frequency.exponentialRampToValueAtTime(freq * 0.56, t + 0.075);
+    gain.gain.setValueAtTime(level, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+    voice.connect(gain).connect(SND.rewards);
+    voice.start(t);
+    voice.stop(t + 0.075);
+  }
+}
