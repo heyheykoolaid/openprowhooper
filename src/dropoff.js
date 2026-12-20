@@ -1196,6 +1196,16 @@ function lbView(dir) {
 }
 document.addEventListener('keydown', e => {
   if ($('#lbScreen').classList.contains('hide') || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+  if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('#music.open,dialog[open]')) {
+    e.preventDefault();
+    if (BD.more || BD.mapOpen || LB.open) {
+      BD.more = BD.mapOpen = BD.sheet = false;
+      LB.open = null;
+      lbRender();
+    } else $('#lbPanel [data-lb="close"]').click();
+    return;
+  }
+  if (!BD_TIME.includes(BD.tab) && BD.tab !== 'records') return;
   if (e.key === 'ArrowLeft') {
     lbView(-1);
     e.preventDefault();
@@ -1208,7 +1218,7 @@ document.addEventListener('keydown', e => {
 function lbOpen(from) {
   LB.from = from || (mode === 'menu' ? 'menu' : 'results');
   LB.open = null;
-  LB.view = MAP_ID;
+  LB.view = from === 'menu' ? (deskPreview ?? MAP_ID) : MAP_ID;
   show('#lbScreen');
   lbRender();
   lbLoad(lbToday()).then(lbRender);

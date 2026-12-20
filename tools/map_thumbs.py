@@ -1,4 +1,4 @@
-# Renders a thumbnail of every map for the Maps carousel: assets/maps/<id>.webp (480 x 270).
+# Renders a thumbnail of every map for the desk and pause menu in assets/maps/<id>.webp.
 # Needs a built dist/standalone.html, Playwright and Chrome:  python3 build.py && python3 tools/map_thumbs.py && python3 build.py
 # Each map's view (camera position and look-at point) is set below; add one when a map is added.
 # Pass --extra to also save the check shots listed in EXTRA (full size, into /tmp/map_shots/).
@@ -9,7 +9,7 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 VIEWS = {
     'school':     ([22, 16, 40], [-4, 2, 2]),
-    'clappy':     ([-17, 13, 9], [40, 5, -5]),   # the plaza in front, the footbridge and East Campus behind (2026-11-28)
+    'clappy':     ([-9, 6, 10], [3, 3, 0]),      # same opening angle as the Pilot’s Desk
     'warehouse':  ([-27, 9, 17], [6, 3, -6]),
     'tcwarehouse': ([10, 4.5, -2], [-15, 2, -28]),
     'tcreal': ([6.6, 3.2, -1.3], [-9.9, 1.4, -18.5]),
@@ -251,7 +251,10 @@ async def main():
             one = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--map=')), '')   # --map=<id>: only that map's thumbnail
             for mid, view in VIEWS.items():
                 if one and mid != one: continue
-                (await shot(b, mid, view, (480, 270))).save(d / (mid + '.webp'), quality=78); print('thumb', mid)
+                public = mid in {'moose', 'clappy', 'tcwarehouse', 'house', 'haunt', 'murderdome', 'edge'}
+                size = (1152, 648) if public else (480, 270)
+                (await shot(b, mid, view, size)).save(d / (mid + '.webp'), quality=81 if public else 78)
+                print('thumb', mid)
         await b.close()
 
 asyncio.run(main())

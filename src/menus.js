@@ -34,7 +34,21 @@ function menuMaps() {
   return Object.values(S.MAPS).filter(m => !m.hidden || m.id === MAP_ID || (m.owner && mapOk(m)));
 }
 function openMaps() {
+  const library = mode === 'menu';
+  $('#mapScreen').classList.toggle('libraryOnly', library);
+  $('#mapScreen h2').textContent = library ? 'Map library' : 'Maps';
   show('#mapScreen');
+  if (library) {
+    $('#mapList').replaceChildren();
+    if (MAPS_UI.tab === 'official') MAPS_UI.tab = 'mine';
+    $('#mapsEdBtn').title = 'Edit the loaded map · ' + world.title;
+    $('#mapsEdBtn').textContent = 'Edit ' + world.title;
+    mapsRender();
+    return;
+  }
+  MAPS_UI.tab = 'official';
+  $('#mapsEdBtn').textContent = 'Map Editor';
+  $('#mapsEdBtn').title = 'Edit the loaded map';
   if (mode === 'fly') {
     mode = 'paused';
   }
@@ -175,6 +189,12 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if ($('#mapScreen').classList.contains('hide')) return;
+  if (e.key === 'Escape' && !e.defaultPrevented && !e.target.closest('input,textarea,select,[contenteditable]')) {
+    e.preventDefault();
+    $('#mapScreen [data-act=back]').click();
+    return;
+  }
+  if ($('#mapList').classList.contains('hide') || e.target.closest('button,input,textarea,select')) return;
   if (e.key === 'ArrowLeft') {
     mapCarGo(mapCar.i - 1);
     e.preventDefault();
@@ -243,16 +263,14 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-mapid]');
   if (!b || !S.MAPS[b.dataset.mapid]) return;
-  const next = b.dataset.mapid;
+  loadOfficialMap(b.dataset.mapid);
+});
+function loadOfficialMap(next) {
   store.set('map', next);
   store.set('myMap', null);
   store.set('commMap', null);
-  procFlight(telCapture('map'), () => {
-    $('#loading').textContent = 'Loading ' + S.MAPS[next].title + '…';
-    show('#loading');
-    setTimeout(() => location.reload(), 350);
-  });
-});
+  mapGoLoad(S.MAPS[next].title);
+}
 
 let menuView = null;
 function show(id) {
@@ -407,6 +425,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const a = b.dataset.act;
+  if ((a === 'session' || a === 'free') && b.closest('#mainMenu') && deskPreview !== null) {
+    deskLaunch(deskPreview, a);
+    return;
+  }
   if (a === 'free' || a === 'session') {
     train.on = false;
     renderTrain();
@@ -427,6 +449,7 @@ document.addEventListener('click', e => {
     const sub = a === 'bulletin' ? '#menuBulletin' : a === 'settings' ? '#menuSettings' : a === 'training' ? '#menuTraining' : null;
     $('#desk').classList.toggle('hide', !!sub);
     for (const id of ['#menuSettings', '#menuTraining', '#menuBulletin']) $(id).classList.toggle('hide', id !== sub);
+    if (sub === '#menuBulletin') homeRender();
     if (sub) {
       ownerMenus();
       $(sub).scrollTop = 0;

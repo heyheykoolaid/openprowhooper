@@ -274,8 +274,43 @@ function bdEventMedalHtml(name, E) {
   const tip = L.map(x => `${BD_MEDAL[x.place - 1]} ${x.name}${x.map ? ' (' + lbMapTitle(x.map) + ')' : ''}, week of ${x.week}`).join('\n');
   return `<span class="bdTrophy" title="${esc(tip)}">🎖${L.length > 1 ? '×' + L.length : ''}</span>`;
 }
+// Match the event's actual scoring unit. Letters and tricks use session points as a tie-break.
+function bdSpotlight(ev) {
+  const list = S.eventStandings(ev, bdCards()),
+    me = homeMe();
+  const i = list.findIndex(x => bdMeIs(x.c, me)),
+    mine = list[i],
+    next = list[i - 1];
+  const V = ev.map || deskPreview || MAP_ID;
+  const title = ev.map ? lbMapTitle(V) : ev.name;
+  const thumb = window.PW_MAPTHUMBS?.[V];
+  let target = list.length ? 'Post a session to join the board' : 'Set the first score';
+  if (i === 0) target = 'You lead this week';
+  if (next) {
+    const gap = next.v - mine.v + 1;
+    target = ['totw', 'kwad'].includes(ev.id)
+      ? 'Next up · ' + esc(next.c.n) + ' · ' + bdEventVal(ev, next.v)
+      : bdNum(gap) + ' ' + (gap === 1 ? 'point' : 'points') + ' to take #' + i;
+  }
+  const fly = mode === 'menu' && menuMaps().some(m => m.id === V && !m.hidden && !m.owner);
+  return `<section class="bdSpot" ${thumb ? `style="--shot:url('${thumb}')"` : ''}>
+    <div><small>${esc(ev.map ? ev.name : 'Weekly event')} · ${bdEventLeft(ev)}</small>
+    <h3>${esc(title)}</h3><div class="bdTarget">${target}</div></div>
+    <div class="bdTicket"><small>${mine ? 'Your rank' : 'Pilots'}</small>
+    <strong>${mine ? '#' + (i + 1) : list.length}</strong><span>${mine ? bdEventVal(ev, mine.v) : 'This week'}</span></div>
+    ${fly ? `<button data-eventfly="${esc(V)}">Fly event</button>` : ''}
+  </section>`;
+}
+document.addEventListener('click', e => {
+  const fly = e.target.closest('[data-eventfly]');
+  if (fly && mode === 'menu') deskLaunch(fly.dataset.eventfly, 'session');
+});
 function bdEventHead(ev) {
-  return `<div class="bdEvent"><small>THIS WEEK'S EVENT · ${esc(ev.week.slice(5))} TO ${esc(ev.end.slice(5))} (UTC) · ${bdEventLeft(ev)}</small><b>🏁 ${esc(ev.name)}</b><p>${esc(S.eventWhat(ev, ev.map ? lbMapTitle(ev.map) : ''))}</p>${ev.id === 'totw' ? `<p><small>This week's tricks: ${ev.totw.map(esc).join(' · ')}</small></p>` : ''}<p><small>Only 2:00 Sessions posted from the results screen count. The top three keep a 🎖.</small></p></div>`;
+  return (
+    bdSpotlight(ev) +
+    `<div class="bdRules">${esc(S.eventWhat(ev, ev.map ? lbMapTitle(ev.map) : ''))} ${ev.id === 'totw' ? ev.totw.map(esc).join(' · ') : ''}
+ <small>Post a 2:00 session from results. Top three earn medals · ${esc(ev.week.slice(5))} – ${esc(ev.end.slice(5))} UTC</small></div>`
+  );
 }
 function bdEventHtml() {
   const ev = bdEventNow();
@@ -286,8 +321,9 @@ function bdEventHtml() {
     L = S.eventStandings(ev, bdCards());
   const rows = L.slice(0, 50)
     .map(({ v, c }, i) => {
+      const open = LB.open?.id === c.id;
       const podium = i < 3 ? ' pod pod' + (i + 1) : '';
-      return `<tr data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}" class="${c.p === me.id || (me.name && c.n === me.name) ? 'me' : ''}${podium}" title="Click for the scoring sheet and the replay"><td>${i < 3 ? BD_MEDAL[i] : i + 1}</td><td>${badgeHtml(c.n)}${bdName(c.n)}${bdTrophyHtml(c.n, T)}${bdEventMedalHtml(c.n, E)}<small class="bdWhen">${esc(lbMapTitle(c.m))} · ${esc(c.d.slice(5))}</small></td><td>${bdEventVal(ev, v)}${ev.id !== 'map' && ev.id !== 'clean' ? `<small class="bdWhen">${Number(c.s).toLocaleString()} pts</small>` : ''}</td><td class="lbPlayC"><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></td></tr>`;
+      return `<tr ${open ? 'data-bdclose' : `data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}"`} class="${c.p === me.id || (me.name && c.n === me.name) ? 'me' : ''}${podium}" title="Click for the scoring sheet and the replay"><td>${i + 1}</td><td>${badgeHtml(c.n)}${bdName(c.n)}${bdTrophyHtml(c.n, T)}${bdEventMedalHtml(c.n, E)}<small class="bdWhen">${ev.map ? '' : esc(lbMapTitle(c.m)) + ' · '}${esc(c.d.slice(5))}</small></td><td>${bdEventVal(ev, v)}${ev.id !== 'map' && ev.id !== 'clean' ? `<small class="bdWhen">${Number(c.s).toLocaleString()} pts</small>` : ''}</td><td class="lbPlayC"><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></td></tr>${open ? `<tr><td colspan="4">${bdDetail(c, c.m)}</td></tr>` : ''}`;
     })
     .join('');
   const past = [];
@@ -304,7 +340,7 @@ function bdEventHtml() {
     (L.length
       ? `<table class="lbT"><tr><th>#</th><th>Pilot</th><th>${ev.id === 'totw' ? 'Tricks' : ev.id === 'kwad' ? 'Letters' : ev.id === 'combo' ? 'Combo' : 'Score'}</th><th></th></tr>${rows}</table>`
       : `<p class="note">Nobody has entered yet. Fly a 2:00 Session${ev.map ? ` on ${esc(lbMapTitle(ev.map))}` : ''} and post it from the results screen.</p>`) +
-    (past.length ? `<h3>Last weeks</h3><div class="bdPast">${past.join('')}</div>` : '')
+    (past.length ? `<details class="pastBoards"><summary>Past events</summary><div class="bdPast">${past.join('')}</div></details>` : '')
   );
 }
 // after a session: this week's event, one line
@@ -359,7 +395,7 @@ function bdTabsHtml() {
   const name = k => (BD_TABS.find(x => x[0] === k) || [k, k])[1];
   const vis = BD_MAIN_TABS.includes(BD.tab) ? BD_MAIN_TABS : [...BD_MAIN_TABS, BD.tab];
   const more = BD_TABS.filter(([k]) => !vis.includes(k));
-  return `<div class="cbTabs">${vis.map(k => `<button data-bdtab="${k}" class="${BD.tab === k ? 'on' : ''}">${name(k)}</button>`).join('')}<span class="cbMoreW"><button class="cbMore" data-bdmore>More ▾</button>${BD.more ? `<span class="cbMenu">${more.map(([k, t]) => `<button data-bdtab="${k}">${t}</button>`).join('')}</span>` : ''}</span><span class="meta">${esc(bdTabMeta())}</span></div>`;
+  return `<div class="cbTabs">${vis.map(k => `<button data-bdtab="${k}" class="${BD.tab === k ? 'on' : ''}">${name(k)}</button>`).join('')}<span class="cbMoreW"><button class="cbMore" data-bdmore>More +</button>${BD.more ? `<span class="cbMenu">${more.map(([k, t]) => `<button data-bdtab="${k}">${t}</button>`).join('')}</span>` : ''}</span><span class="meta">${esc(bdTabMeta())}</span></div>`;
 }
 // the map picker: the map you are looking at, a menu of the others
 function bdMapsHtml(V) {
@@ -394,7 +430,9 @@ function bdYouHtml(V) {
   const go =
     V === MAP_ID
       ? `<button class="cbGo" data-act="session" title="Fly a 2:00 Session on this map">${i > 0 ? 'Beat it ▸' : i === 0 ? 'Go again ▸' : 'Fly ▸'}</button>`
-      : `<span class="dim cbElse">pick it in Maps to fly it</span>`;
+      : mode === 'menu' && menuMaps().some(m => m.id === V)
+        ? `<button class="cbGo" data-eventfly="${esc(V)}">Fly here ▸</button>`
+        : `<span class="dim cbElse">pick it in Maps to fly it</span>`;
   return `<div class="cbYou"><span class="dim">You</span>${mine ? `<b class="s">${bdNum(mine.s)}</b><span class="r">#${i + 1} of ${L.length}</span>` : '<span class="dim">not on it yet</span>'}<span class="dim">${txt}</span>${go}</div>`;
 }
 // what opens under a row: the run's card, how you compare, watch / profile / beat link, the scoring sheet
@@ -506,7 +544,7 @@ function bdPage() {
   const el = $('#lbPanel');
   if (!el) return;
   const V = S.MAPS[LB.view] ? LB.view : MAP_ID;
-  el.innerHTML = `<div class="cbWrap"><div class="cbTop"><h2>LEADERBOARDS</h2>${bdMapsHtml(V)}<span class="sp"></span><button class="cbRef" data-lb="refresh" title="Refresh">↻</button><button class="bdBack" data-lb="close">◂ Back</button></div>
+  el.innerHTML = `<div class="cbWrap"><div class="cbTop"><h2>LEADERBOARDS</h2>${BD_TIME.includes(BD.tab) || BD.tab === 'records' ? bdMapsHtml(V) : ''}<span class="sp"></span><button class="cbRef" data-lb="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/></svg></button><button class="bdBack" data-lb="close">Back</button></div>
     ${bdTabsHtml()}${bdYouHtml(V)}${bdBoardHtml(V)}${bdFootHtml(V)}</div>`;
 }
 document.addEventListener(
