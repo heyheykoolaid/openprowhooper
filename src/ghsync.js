@@ -306,6 +306,22 @@ function openOptions() {
       ${optRow('Field of view', 'How wide the camera sees, side to side.', `<input type=range data-t="camFov" min=80 max=160 step=1 value="${tune.camFov}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camFov}°</b>`)}
       ${optRow('Camera tilt', 'How far the camera points up.', `<input type=range data-t="camTilt" min=0 max=60 step=1 value="${tune.camTilt}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camTilt}°</b>`)}`,
     osd: `<h3>OSD</h3>
+      ${optRow(
+        'Flight HUD',
+        'Free Fly and Sessions. Training, races and replays keep their own layouts.',
+        optSel(
+          'flightStyle',
+          [
+            ['arcade', 'Arcade'],
+            ['minimal', 'Minimal'],
+            ['goggles', 'Goggles'],
+            ['classic', 'Classic']
+          ],
+          OSD.presentation,
+          'arcade'
+        )
+      )}
+      ${optRow('Keep K.W.A.D. list open', 'Arcade shows the list before takeoff and when you earn a letter.', optChk('flightKeep', OSD.keepKwad, false), { chk: 1 })}
       ${osdPrevHtml()}
       ${optRow('Crosshair', '', optChk('osdCross', OSD.cross, true), { chk: 1 })}
       ${optRow(
@@ -433,6 +449,8 @@ document.addEventListener('click', e => {
   flash('<b>BACK TO DEFAULTS</b>', 'near');
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'flightStyle') osdSet('presentation', e.target.value);
+  if (e.target.id === 'flightKeep') osdSet('keepKwad', e.target.checked);
   if (e.target.id === 'optMotorVoice') {
     store.set('motorVoice', e.target.value);
     setMotorVoice(e.target.value);

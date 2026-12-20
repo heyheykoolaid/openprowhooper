@@ -1,0 +1,537 @@
+#flightArt {
+  position: absolute;
+  inset: 0;
+  font-size: clamp(11px, min(1.31vw, 2.5vh), 24px);
+}
+#flightArt .sport {
+  font-family: var(--fat);
+  transform: skewX(-8deg);
+  line-height: 1;
+}
+#flightArt .tally {
+  position: absolute;
+  left: 3.1%;
+  top: 5%;
+  text-shadow: 2px 3px #110f12;
+}
+#flightArt .tagline {
+  font: 1em var(--type);
+  letter-spacing: 0.12em;
+  background: #141317;
+  padding: 2px 8px;
+  display: inline-block;
+  color: var(--ivory);
+}
+#flightTotal {
+  display: block;
+  font: 3em/1.1 var(--fat);
+  color: white;
+  letter-spacing: -0.045em;
+  -webkit-text-stroke: 0.115em var(--black);
+  paint-order: stroke fill;
+  text-shadow: 0.04em 0.085em var(--black);
+}
+#flightStreak {
+  display: inline-block;
+  font: 1.12em var(--fat);
+  letter-spacing: -0.02em;
+  padding: 0 0.48em;
+  background: var(--lime);
+  color: var(--black);
+  text-shadow: none;
+  box-shadow: 0.2em 0.2em #100f13;
+  transform: rotate(-3deg);
+}
+#flightClock {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%) skew(-8deg);
+  font-size: 1.65em;
+  letter-spacing: 0.02em;
+  color: white;
+  -webkit-text-stroke: 0.14em #121017;
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.08em #100f13;
+}
+#flightLetters {
+  position: absolute;
+  top: 5%;
+  right: 3%;
+  text-align: right;
+  transform: rotate(2deg);
+}
+#flightTiles {
+  display: flex;
+  gap: 0.32em;
+  justify-content: flex-end;
+}
+#flightTiles i {
+  display: grid;
+  place-items: center;
+  font: 1.66em/1 var(--fat);
+  color: #fff9;
+  width: 1.23em;
+  height: 1.34em;
+  background: #100e17aa;
+  border: 0.08em solid #fff7;
+  transform: skewX(-9deg);
+}
+#flightTiles .lit {
+  background: var(--ivory);
+  color: #100f13;
+  border-color: #100f13;
+  box-shadow: 3px 3px #100f13;
+  transform: rotate(-6deg);
+}
+#flightTiles .lit:nth-child(even) {
+  transform: rotate(6deg);
+}
+#flightTiles .won {
+  background: var(--lime);
+  transform: scale(1.18) rotate(-9deg);
+}
+#flightPickup {
+  font: 1.13em var(--hand);
+  color: var(--lime);
+  text-shadow: 1px 2px black;
+  transform: rotate(-5deg);
+  margin-top: 0.22em;
+}
+#flightPickup:not(:empty) {
+  background: var(--black);
+  padding: 0 0.45em;
+}
+#flightCall {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  width: 64%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#flightCall .ink {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  transform: skew(-7deg) rotate(-2.5deg);
+  filter: drop-shadow(2px 4px 0 #110f14);
+}
+#flightArt .ink .heading {
+  position: relative;
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  color: white;
+  font: 2.55em/1.15 var(--fat);
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: 0.115em #110f14;
+  paint-order: stroke fill;
+  text-shadow: 0.04em 0.06em #110f14;
+}
+#flightArt .heading:before {
+  content: '';
+  position: absolute;
+  inset: 24% -6% 0;
+  background: var(--coral);
+  z-index: -1;
+  clip-path: polygon(0 14%, 93% 0, 89% 10%, 100% 8%, 96% 55%, 100% 49%, 93% 90%, 4% 100%, 6% 90%, 0 91%, 4% 45%);
+}
+#flightArt .ink .gain {
+  color: var(--lime);
+  font-size: 0.8em;
+}
+#flightArt .ink .mark {
+  font: 1.12em/1.1 var(--hand);
+  align-self: flex-start;
+  background: var(--lime);
+  padding: 0.12em 0.6em;
+  color: var(--black);
+  transform: rotate(-3deg);
+  margin-left: -0.6em;
+}
+#flightArt .ink .mark.bump {
+  background: #ffae45;
+}
+#flightCall .history {
+  font: 0.92em var(--type);
+  margin-top: 0.45em;
+  letter-spacing: 0.04em;
+  color: var(--ivory);
+  text-shadow: 1px 1px 3px black;
+  background: #110f14d6;
+  display: inline-block;
+  padding: 0.12em 0.6em;
+}
+#flightCall .sum {
+  font: 1.35em var(--fat);
+  color: var(--lime);
+  -webkit-text-stroke: 0.13em var(--black);
+  paint-order: stroke fill;
+  text-shadow: 2px 2px #110f14;
+  transform: skew(-7deg);
+}
+#flightArt .sum span {
+  font-size: 0.73em;
+  color: white;
+}
+#flightArt .flightTrack {
+  width: 14.5em;
+  height: 0.46em;
+  transform: skew(-25deg);
+  background: #18161dcc;
+  margin: auto;
+  box-shadow: 0 0 0 2px #111;
+}
+#flightArt .flightTrack b {
+  height: 100%;
+  display: block;
+  background: var(--lime);
+  transform-origin: left;
+}
+#flightCall .pending {
+  font: 1.2em var(--type);
+  background: #100f13ad;
+  display: inline-block;
+  color: #fff;
+  padding: 0.14em 0.8em;
+  transform: skew(-6deg);
+}
+#flightCall .bank .heading {
+  font-size: 3.6em;
+  color: var(--lime);
+}
+#flightCall .bank .heading:before {
+  background: var(--black);
+}
+#flightCall .bank .mark {
+  background: var(--sky);
+}
+#flightCall .recovery .mark {
+  background: var(--coral);
+  color: white;
+}
+#flightCall .recovery .heading {
+  font-size: 1.9em;
+}
+#flightCall .recovery .heading:before {
+  background: #141317;
+}
+#flightCall .hint {
+  display: block;
+  width: fit-content;
+  margin: 0.45em auto 0;
+  background: var(--ivory);
+  color: var(--black);
+  font: 1em var(--type);
+  padding: 3px 12px;
+}
+#flightArt {
+  display: none;
+  --lime: #dcff36;
+  --coral: #ff5238;
+  --ivory: #fff4d8;
+  --black: #100f13;
+  --sky: #73edff;
+  --type: 'Share Tech Mono', monospace;
+  --fat: Bungee, impact, sans-serif;
+  --hand: 'Permanent Marker', cursive;
+  color: var(--ivory);
+  pointer-events: none;
+}
+#hud[data-flight] #flightArt {
+  display: block;
+  font-size: clamp(10px, min(1.31vw, 2.43vh), 24px);
+}
+#hud[data-flight] :is(#score, #streak, #streakTrack, #switch, #combo, #comboBank, #sessionT, #kwad) {
+  display: none;
+}
+#hud[data-flight] #scoreBox {
+  left: clamp(174px, 21%, 410px);
+  top: 5%;
+  z-index: 3;
+}
+#hud[data-flight] #scoreRow {
+  gap: 6px;
+}
+#hud[data-flight] #scoreRow button {
+  width: 34px;
+  height: 34px;
+  line-height: 28px;
+  font-size: 15px;
+  box-shadow: 2px 2px #101013;
+  opacity: 0.8;
+}
+#hud[data-flight].flightArmed #scoreRow button {
+  opacity: 0.14;
+}
+#hud[data-flight] #scoreRow button:hover,
+#hud[data-flight] #scoreRow button:focus-visible {
+  opacity: 1;
+}
+#hud[data-flight] #hudQuest {
+  top: calc(5% + min(7vw, 12vh));
+  right: 3%;
+}
+#hud[data-flight].flightArmed:not(.flightKwad) #kwadList {
+  display: none;
+}
+#hud[data-flight] #passFeed {
+  left: 3%;
+  top: 24%;
+}
+#hud[data-flight] #hudStack {
+  bottom: 21%;
+  left: 3%;
+  transform: none;
+  max-width: 24%;
+  align-items: flex-start;
+}
+#hud[data-flight] #popups {
+  align-items: flex-start;
+}
+#hud[data-flight] .popup {
+  text-align: left;
+  max-width: 24vw;
+}
+#hud[data-flight] .popup b {
+  font-size: clamp(14px, 1.4vw, 21px);
+}
+#hud[data-flight] .popup .pRow {
+  justify-content: flex-start;
+}
+#hud[data-flight] #osdMode {
+  left: 30px;
+  bottom: calc(32px + 2.6em);
+}
+#hud[data-flight] #osdState {
+  top: 30%;
+  font-size: calc(clamp(13px, 1.4vw, 22px) * var(--osdS, 1));
+  text-align: center;
+  padding: 0.2em 0.6em;
+  background: #110f14cf;
+  color: #fff4dc;
+  max-width: 74%;
+}
+#hud[data-flight] #osdState:empty {
+  display: none;
+}
+#flightCall .heading.long {
+  font-size: 1.95em;
+}
+#flightCall .heading.tiny {
+  font-size: 1.5em;
+}
+#flightCall .heading {
+  overflow-wrap: anywhere;
+}
+#flightCall .rough .mark {
+  background: #ffb047;
+}
+#flightCall .recovery .mark {
+  background: var(--coral);
+  color: white;
+}
+#flightCall .settled .heading,
+#flightCall .tentative .heading {
+  font-size: 1.38em;
+}
+#flightCall .tentative .heading {
+  color: #fffce5ce;
+}
+#flightCall :is(.tentative, .settled) .heading:before {
+  background: #101013aa;
+}
+#flightCall .history {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#flightCall .sum b {
+  font-weight: 400;
+}
+#flightCall .sum .link {
+  color: var(--sky);
+}
+#flightArt.sticks #flightCall {
+  bottom: 103px;
+}
+
+#flightTiles .won {
+  animation: flightStamp 0.22s ease-out;
+}
+#hud[data-flight='minimal'] :is(.tagline, #flightStreak, #flightLetters, #flightCall .history, #flightCall .mark, #hudQuest, #passFeed),
+#hud[data-flight='goggles'] :is(#flightArt, #hudQuest, #passFeed, #popups .gapPop, #popups .chainBonus, #popups .crash) {
+  display: none;
+}
+#hud[data-flight='minimal'] :is(#flightCall .heading, #flightTotal) {
+  font-size: 1.6em;
+}
+#hud[data-flight='minimal'] #flightCall .heading:before {
+  background: #141317;
+}
+#hud[data-flight='minimal'] #flightCall .ink {
+  transform: skew(-6deg);
+}
+#hud[data-flight='minimal'] #flightCall .sum {
+  font-size: 1em;
+}
+#hud[data-flight='goggles'] #scoreBox {
+  left: 3%;
+}
+
+@keyframes flightStamp {
+  from {
+    scale: 1.7;
+    opacity: 0.55;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #flightTiles .won {
+    animation: none;
+  }
+}
+@media (max-width: 920px), (max-height: 570px) {
+  #hud[data-flight] #scoreBox {
+    left: 22%;
+  }
+  #hud[data-flight] #osd {
+    font-size: calc(13px * var(--osdS, 1));
+  }
+  #hud[data-flight] #stickView {
+    width: 130px;
+    height: 60px;
+  }
+  #hud[data-flight] #flightArt.sticks #flightCall {
+    bottom: 72px;
+  }
+  #hud[data-flight] #hudQuest {
+    top: 86px;
+  }
+  #hud[data-flight] #passFeed {
+    top: 29%;
+  }
+}
+@media (max-width: 690px) {
+  #hud[data-flight] #flightArt {
+    font-size: min(2.4vw, 2.65vh);
+  }
+  #hud[data-flight] #flightCall {
+    bottom: 18%;
+    width: 92%;
+  }
+  #hud[data-flight] #scoreBox {
+    left: 4%;
+    top: calc(5% + 17vw);
+  }
+  #hud[data-flight] #scoreRow button {
+    width: 28px;
+    height: 28px;
+    line-height: 22px;
+  }
+  #hud[data-flight] #passFeed {
+    top: 32%;
+    font-size: 10px;
+  }
+  #hud[data-flight] #osd {
+    font-size: calc(11px * var(--osdS, 1));
+  }
+  #hud[data-flight] #hudStack {
+    bottom: 36%;
+    max-width: 50%;
+  }
+  #hud[data-flight] .popup {
+    max-width: 50vw;
+  }
+  #hud[data-flight] #hudQuest {
+    transform: scale(0.76);
+    transform-origin: top right;
+  }
+}
+body:has(#hud[data-flight]:not(.hide)):not(:has(.screen:not(.hide))) :is(#music:not(.open), #fbTab) {
+  display: none;
+}
+body:has(#optionsScreen:not(.hide)) #music:not(.open) {
+  display: none;
+}
+#hud[data-flight] #cross {
+  font-family: monospace;
+  font-size: 0;
+  width: calc(17px * var(--osdS, 1));
+  height: calc(17px * var(--osdS, 1));
+  filter: drop-shadow(0 1px 1px black);
+}
+#hud[data-flight] #cross:before,
+#hud[data-flight] #cross:after {
+  content: '';
+  position: absolute;
+  background: white;
+  inset: 45% 0;
+}
+#hud[data-flight] #cross:after {
+  inset: 0 45%;
+}
+#hud[data-flight] #hudPause,
+#hud[data-flight] #hudFull {
+  font-family: system-ui, sans-serif !important;
+}
+#hud[data-flight] #hudPause {
+  font-size: 0;
+}
+#hud[data-flight] #hudPause:after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 7px;
+  height: 14px;
+  width: 4px;
+  border-inline: 3px solid currentColor;
+}
+#hud[data-flight] #hudFull {
+  font-size: 0;
+}
+#hud[data-flight] #hudFull:after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 2px solid currentColor;
+  clip-path: polygon(
+    0 0,
+    35% 0,
+    35% 20%,
+    65% 20%,
+    65% 0,
+    100% 0,
+    100% 35%,
+    80% 35%,
+    80% 65%,
+    100% 65%,
+    100% 100%,
+    65% 100%,
+    65% 80%,
+    35% 80%,
+    35% 100%,
+    0 100%,
+    0 65%,
+    20% 65%,
+    20% 35%,
+    0 35%
+  );
+}
+#hud[data-flight] #flightCall .heading {
+  max-width: 53vw;
+}
+#hud[data-flight] #flightCall .gain {
+  flex-shrink: 0;
+}
+#hud[data-flight] #flightCall .history {
+  font-size: 0.86em;
+}
+#hud[data-flight] #flightCall .ink .mark {
+  max-width: 48vw;
+}

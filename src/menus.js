@@ -333,6 +333,7 @@ function startFly(withSession) {
   else startFlyGo(withSession);
 }
 function startFlyGo(withSession, restarting = false) {
+  flightHUD.reset();
   if (!restarting) mtLogRun('free'); // the flight that ends here goes into My tricks' run log (a 2:00 Session already did at its end)
   cancelRetry();
   if (withSession) {
