@@ -11,6 +11,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['selective Cube and adaptive Split S timing', () => run('exit-timing.js').trim() === 'Exit timing passed' ? null : 'Unexpected timing output'],
   ['upload retention, retries, race records and test failures', () => run('reliability.js').trim() === 'Reliability checks passed' ? null : 'Unexpected reliability test output'],
   ['the page as a browser gets it (no Node globals; every script runs, every map builds, the game module compiles)', () => { const o = run('browser.js'); const m = o.match(/(\d+)\/(\d+) browser checks/); return m && m[1] === m[2] ? null : o.split('\n').filter(l => l.startsWith('✗')).join('\n') || o; }],
   ['single tricks', () => { const o = run('t3.js'); const want = ['Flip', 'Flip', 'Roll', 'Double Roll', "Cubik's Rube", 'Yaw Spin', 'Inverted Rewind', 'Inverted Yaw Spin', 'Flip', 'Juicy Flick', 'Flip', 'Powerloop', 'Power Roll', 'Split S', 'Segmented Flips/Rolls', 'Flip', 'Roll', 'Flip', 'Segmented Flips/Rolls', 'Flip', 'Flip', 'Roll', 'Double Flip', 'Double Roll', 'Yaw Spin', 'Inverted Rewind', 'Inverted Rewind', 'Vanny Roll', "Rubik's Cube", "Cubik's Rube", 'Juicy Flick', 'Inverted Yaw Spin'];
