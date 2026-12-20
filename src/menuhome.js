@@ -67,7 +67,7 @@ function homeSpark() {
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="#46d4f0" stroke-width="2" points="${line}"/><circle cx="${x(L).toFixed(1)}" cy="${y(pts[L]).toFixed(1)}" r="3" fill="#ffd34d"/></svg><div>last ${pts.length} sessions${trend}</div>`;
 }
 function homeHeroHtml() {
-  const V = MAP_ID,
+  const V = deskPreview ?? MAP_ID,
     me = homeMe(),
     title = lbMapTitle(V),
     b = homeBestOn(V),
@@ -108,7 +108,7 @@ function homeHeroHtml() {
   } else if (!me.name) rival = `<div class="hbRival"><span>Pick a pilot name (Settings → Options) to get on the boards.</span></div>`;
   const num = b
     ? `<div class="hbNum">${homeN(b.s)}<small>${esc(homeAgo(b.at))}</small></div>`
-    : `<div class="hbNum none">No session yet</div>`;
+    : `<div class="hbNum none">No runs here yet</div>`;
   return `${side}<div class="hbK">YOUR BEST · ${esc(title.toUpperCase())}</div>${num}${ranks ? `<div class="hbRank">${ranks}</div>` : ''}${rival}`;
 }
 function homeLeft(t) {
@@ -119,7 +119,7 @@ function homeLeft(t) {
   return d ? `${d}d ${h}h` : `${h}h ${m}m`;
 }
 function homeBoardHtml() {
-  const V = MAP_ID,
+  const V = deskPreview ?? MAP_ID,
     me = homeMe(),
     title = lbMapTitle(V),
     tab = HOME.tab,
@@ -172,7 +172,7 @@ function homeBoardHtml() {
   }
   // this week's event, one line, with your place in it
   let evLine = '';
-  if (ev) {
+  if (ev && tab !== 'event') {
     let place = '';
     if (BD.data && me.name) {
       const L = S.eventStandings(ev, bdCards()),
@@ -181,7 +181,7 @@ function homeBoardHtml() {
     }
     evLine = `<div class="ev">🏁 <b>${esc(ev.name)}</b>${ev.map ? ` on ${esc(lbMapTitle(ev.map))}` : ''}${place} · ${bdEventLeft(ev)}</div>`;
   } else evLine = '<div class="ev" style="visibility:hidden"></div>';
-  return `${head}${rows}<div class="hbdF">${evLine}<button data-act="board">All leaderboards ▸</button></div>`;
+  return `${head}${tab === 'event' && ev && BD.data ? bdSpotlight(ev) : ''}${rows}<div class="hbdF">${evLine}<button data-hometo="${tab}">All leaderboards</button></div>`;
 }
 function homeRender() {
   try {
@@ -253,25 +253,102 @@ const DESK_VIEWS = {
   'edge': { 'p': [46, 30, 58], 'l': [5, 6, -14] },
   'impossible': { 'p': [7, 8.6, 11], 'l': [-2, 13, -12] }
 };
+// null means the actual loaded world (including a local or community edit).
+// Browsing never persists a map, builds geometry, or touches the current flight.
+let deskPreview = null;
+function deskMaps() {
+  const maps = menuMaps();
+  if (MY_MAP || COMM_MAP) maps.unshift({ id: null, title: world.title });
+  return maps;
+}
+function deskStep(step) {
+  const maps = deskMaps(),
+    here = deskPreview ?? (MY_MAP || COMM_MAP ? null : MAP_ID);
+  const next = maps[(maps.findIndex(m => m.id === here) + step + maps.length) % maps.length].id;
+  deskPreview = next === MAP_ID && !MY_MAP && !COMM_MAP ? null : next;
+  pilotDeskRender();
+}
+function deskLaunch(map, action) {
+  if (!menuMaps().some(m => m.id === map)) return;
+  if (map === MAP_ID && !MY_MAP && !COMM_MAP) {
+    deskPreview = null;
+    startFly(action === 'session');
+    return;
+  }
+  // Reuse the normal map reload. Only this tab can consume this one-shot request.
+  try {
+    sessionStorage.setItem('pw.deskLaunch', JSON.stringify({ map, action, time: Date.now() }));
+  } catch {
+    /* storage blocked: the ordinary map loader still works */
+  }
+  loadOfficialMap(map);
+}
+function resumeDeskLaunch() {
+  let request;
+  try {
+    const raw = sessionStorage.getItem('pw.deskLaunch');
+    sessionStorage.removeItem('pw.deskLaunch');
+    request = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (
+    !request ||
+    request.map !== MAP_ID ||
+    MY_MAP ||
+    COMM_MAP ||
+    !['session', 'free'].includes(request.action) ||
+    !(Date.now() - request.time < 60000) ||
+    performance.getEntriesByType('navigation')[0]?.type !== 'reload'
+  )
+    return;
+  if (
+    mode !== 'menu' ||
+    $('#mainMenu').classList.contains('hide') ||
+    !$('#pilotModal').classList.contains('hide') ||
+    (!pilotName() && !anonOn())
+  )
+    return;
+  $('#desk [data-act="' + request.action + '"]').click();
+  // A reload can suspend Web Audio until the next real gesture.
+  if (actx?.state === 'suspended') {
+    const unlock = () => {
+      actx.resume().catch(() => {});
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+  }
+}
+
 function pilotDeskRender() {
-  const maps = menuMaps(),
-    i = maps.findIndex(m => m.id === MAP_ID),
-    custom = MY_MAP || COMM_MAP;
+  const maps = deskMaps();
+  if (deskPreview !== null && !maps.some(m => m.id === deskPreview)) deskPreview = null;
+  const V = deskPreview ?? MAP_ID,
+    custom = deskPreview === null && (MY_MAP || COMM_MAP),
+    title = deskPreview === null ? world.title : lbMapTitle(V),
+    i = maps.findIndex(m => m.id === (custom ? null : V));
+  const scene = $('#scene'),
+    pic = window.PW_MAPTHUMBS?.[V];
+  scene.style.backgroundImage = deskPreview !== null && pic ? 'url("' + pic + '")' : '';
+  scene.classList.toggle('preview', deskPreview !== null);
+  $('#desk .fly small').textContent = deskPreview === null ? 'Chase a new best' : 'Load & fly';
   const name = pilotName(),
-    best = homeBestOn(MAP_ID),
+    best = homeBestOn(V),
     ev = bdEventNow(),
     me = homeMe();
   const pad = n => String(n).padStart(2, '0');
   $('#serial').textContent = pad(i + 1) + ' / ' + pad(maps.length);
-  $('#type').textContent = MY_MAP ? 'My map' : COMM_MAP ? 'Community map' : MAP_ID === 'clappy' ? 'City playground' : 'Official map';
-  $('#menuMap').textContent = world.title;
-  $('#name').classList.toggle('long', world.title.length > 11);
-  $('#name').classList.toggle('extra', world.title.length > 22);
+  $('#type').textContent = custom ? (MY_MAP ? 'My map' : 'Community map') : V === 'clappy' ? 'City playground' : 'Official map';
+  $('#menuMap').textContent = title;
+  $('#name').classList.toggle('long', title.length > 11);
+  $('#name').classList.toggle('extra', title.length > 22);
   $('#tagline').textContent = best ? (custom ? 'Base map best ' : 'Map best ') + homeN(best.s) + ' pts' : 'Set your first score';
   $('#mtBtn .id b').textContent = name || 'Guest pilot';
   $('#build').textContent = (S.PARTS.frames[spec.frame]?.name || spec.frame).replace(/ frame$/i, '') + ' · ' + tune.camTilt + '°';
   for (const [id, key] of [
-    ['mascot', !custom && MAP_ID === 'clappy' ? 'clappy' : ''],
+    ['mascot', !custom && V === 'clappy' ? 'clappy' : ''],
     ['deskArt', name.toLowerCase() === 'heyheykoolaid' ? 'heyhey' : 'clappy']
   ]) {
     const img = $('#' + id);
@@ -286,7 +363,7 @@ function pilotDeskRender() {
     $('#desk .art span').textContent = title;
     $('#desk .art i').textContent = ev.map ? 'Map of the week' : 'All maps';
     poster.classList.toggle('long', title.length > 11);
-    const pic = window.PW_MAPTHUMBS?.[ev.map || MAP_ID];
+    const pic = window.PW_MAPTHUMBS?.[ev.map || V];
     if (pic) poster.style.setProperty('--poster', 'url("' + pic + '")');
   }
   const ranks = $('#deskRanks');
@@ -318,9 +395,9 @@ function pilotDeskRender() {
 $('#desk').addEventListener('click', e => {
   const step = e.target.closest('[data-step]');
   if (e.target.closest('button')) pilotDeskCue(step ? 215 : 315);
+  if (e.target.closest('#deskWarning')) $('#deskInfo').open = true;
   if (step) {
-    openMaps();
-    mapCarGo(mapCar.i + Number(step.dataset.step));
+    deskStep(Number(step.dataset.step));
   }
 });
 document.addEventListener('keydown', e => {
@@ -342,6 +419,11 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') $('#mainMenu .menuSub:not(.hide) [data-act="settingsBack"]')?.click();
     return;
   }
+  if (e.key === 'Escape' && deskPreview !== null) {
+    deskPreview = null;
+    pilotDeskRender();
+    return;
+  }
   const selector =
     e.key === 'ArrowLeft'
       ? '[data-step="-1"]'
@@ -349,7 +431,7 @@ document.addEventListener('keydown', e => {
         ? '[data-step="1"]'
         : e.code === 'KeyF'
           ? '[data-act="free"]'
-          : e.key === 'Enter' && e.target === document.body
+          : e.key === 'Enter' && (e.target === document.body || e.target.closest('[data-step]'))
             ? '[data-act="session"]'
             : null;
   if (selector) {
@@ -380,4 +462,28 @@ function pilotDeskCue(hz) {
     voice.start(t);
     voice.stop(t + 0.075);
   }
+}
+
+// A swipe browses the same maps as the arrows. Leave scrolling and taps to the browser.
+{
+  const zone = $('#location');
+  let start;
+  zone.addEventListener(
+    'touchstart',
+    e => {
+      start = e.touches.length === 1 && !e.target.closest('button') ? e.touches[0] : null;
+    },
+    { passive: true }
+  );
+  zone.addEventListener(
+    'touchend',
+    e => {
+      if (!start) return;
+      const dx = e.changedTouches[0].clientX - start.clientX,
+        dy = e.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) deskStep(dx < 0 ? 1 : -1);
+    },
+    { passive: true }
+  );
 }
