@@ -71,7 +71,7 @@ addEventListener('unhandledrejection', e => {
 });
 
 // ---- what leaves: one finished run. Called while the run's arrays are still in place; packs in the background.
-function telCapture(reason) {
+function telCapture(reason, onPacked) {
   if (!tel.on || !recap.id || recap.telDone === recap.id || race.on || recap.guest || noKeepRun()) return null; // owner, 2026-11-21: Training Room flights are not saved or sent
   let rows = recap.trace;
   if (rows.length < TEL.minSeconds * TRACE_HZ && !(recap.pieces && recap.pieces.length) && !recap.spill) return null;
@@ -159,6 +159,7 @@ function telCapture(reason) {
       if (MAP_EDITS) head.summary.layout = MAP_EDITS;
       if (S.officialEdits(MAP_ID)) head.summary.official = S.officialEdits(MAP_ID);
       /* flown on the pilot's own layout: re-flies must use it */ head.trace = await FlightLog.pack(rows, TRACE_COLS, TRACE_HZ);
+      if (onPacked) onPacked();
       await telQueue('flight', stamp, head);
       const it = (await telList()).find(x => x.id === 'flight/' + stamp);
       return it && it.sent ? 'sent' : 'queued';

@@ -13,6 +13,7 @@ addEventListener(
 ); // a button that had focus would 'click' on Space's keyup
 addEventListener('keyup', e => {
   keys[e.code] = false;
+  if (e.code === 'KeyR') releaseRetry();
 });
 // Separate profiles: keyboard, radio (EdgeTX/OpenTX/etc. in USB joystick mode), gamepad (Xbox/PS/etc.)
 const AX4 = ['thr', 'yaw', 'pitch', 'roll'];
@@ -286,6 +287,20 @@ function getRC(dt) {
 }
 function onKey(e) {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+  if (retry.busy || (proc.on && mode === 'paused')) return;
+  if (mode === 'paused' && !$('#resultsScreen').classList.contains('hide')) {
+    if (
+      e.code === 'Enter' &&
+      !e.repeat &&
+      !e.target.closest?.('button,a,summary,[contenteditable]') &&
+      !document.querySelector('dialog[open]')
+    ) {
+      e.preventDefault();
+      $('#results [data-act="session"]').click();
+    }
+    if (e.code === 'Escape' && !$('#finishSheet').hidden) $('#finishDetails').click();
+    return;
+  }
   if (e.code === 'Escape') {
     if (mode === 'fly') pause();
     else if (mode === 'paused') resume();
@@ -300,7 +315,10 @@ function onKey(e) {
     if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
     setArmed(!drone.armed);
   } // arm / disarm (the focused menu button must not get the press)
-  if (e.code === 'KeyR') respawn();
+  if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (canRetry()) beginRetry();
+    else respawn();
+  }
   if (e.code === 'KeyT') flipOver();
   if (e.code === 'KeyC') camMode = camMode === 'fpv' ? 'chase' : 'fpv';
   if (e.code === 'Tab') {

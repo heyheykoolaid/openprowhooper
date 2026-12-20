@@ -1,0 +1,288 @@
+#retryMeter {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  transform: translateX(-50%) skew(-6deg);
+  background: #151310ed;
+  padding: 15px 25px;
+  box-shadow: 0 5px var(--hot);
+  font:
+    20px Bungee,
+    Impact,
+    sans-serif;
+}
+#retryMeter i {
+  display: block;
+  height: 6px;
+  background: var(--acid);
+  transform-origin: left;
+  margin-top: 9px;
+}
+#resultsScreen {
+  background:
+    linear-gradient(98deg, #0e0c0bf7, #100f0cec 43%, #0b100ed0 75%, #0b0907b8),
+    radial-gradient(#0009 1px, transparent 1.6px) 0 0/4px 4px;
+  display: block;
+  padding: 0 18px;
+}
+#results {
+  max-width: 1050px;
+  margin: auto;
+  padding: clamp(24px, 6vh, 88px) 0 24px;
+  font: 16px var(--mono);
+  --display: Bungee, Impact, sans-serif;
+  --marker: 'Permanent Marker', cursive;
+  color: #fff3d9;
+}
+.finishTop,
+.finishActions,
+.finishLinks,
+.finishStats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.finishTop {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  letter-spacing: 2px;
+  font-size: 15px;
+  text-transform: uppercase;
+  border-bottom: 1px solid #fff3;
+  padding-bottom: 15px;
+  overflow-wrap: anywhere;
+}
+.finishTop strong {
+  font: 20px var(--display);
+  color: var(--hot);
+  transform: skew(-9deg);
+  letter-spacing: 0;
+}
+.finishTop strong span {
+  color: var(--ink);
+}
+.finishTop > span:before {
+  content: '';
+  width: 66px;
+  height: 12px;
+  display: inline-block;
+  background: repeating-linear-gradient(-60deg, var(--hot) 0 5px, transparent 6px 9px);
+  vertical-align: middle;
+  margin-right: 12px;
+}
+.finishHero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 5%;
+  padding: clamp(30px, 6vh, 64px) 2%;
+}
+.finishTilt {
+  transform: rotate(-3deg) skew(-7deg);
+}
+#finishStamp {
+  display: inline-block;
+  background: var(--acid);
+  color: #12130a;
+  font: clamp(21px, 3vw, 41px) / 1.2 var(--marker);
+  padding: 2px 18px 6px;
+  clip-path: polygon(0 6%, 99% 0, 97% 16%, 100% 25%, 97% 70%, 100% 86%, 91% 89%, 97% 96%, 0 100%, 3% 85%, 0 72%, 2% 40%);
+}
+#finishStamp.landed {
+  animation: finishSlam 0.24s cubic-bezier(0.17, 0.8, 0.3, 1.4);
+}
+@keyframes finishSlam {
+  from {
+    transform: scale(1.45) rotate(8deg);
+    opacity: 0;
+  }
+}
+#finishTotal {
+  font: clamp(62px, 10.2vw, 117px) / 1 var(--display);
+  letter-spacing: -0.055em;
+  text-shadow:
+    0 6px var(--hot),
+    0 10px #100e0a;
+  margin: 3px 0 22px;
+  white-space: nowrap;
+}
+#finishTotal.longScore {
+  font-size: min(8vw, 88px);
+}
+.finishGoal {
+  font-size: clamp(15px, 1.7vw, 22px);
+  color: var(--cyan);
+}
+.finishStats {
+  margin-top: 42px;
+  gap: 7%;
+  border-top: 1px solid #fff3;
+  padding-top: 17px;
+  color: #c5bfb4;
+  text-transform: uppercase;
+  font-size: 14px;
+}
+.finishStats b {
+  display: block;
+  color: var(--ink);
+  font: clamp(15px, 1.75vw, 23px) var(--display);
+  margin-top: 7px;
+}
+.finishStats div:last-child b {
+  color: var(--acid);
+  letter-spacing: 3px;
+}
+.finishPhoto {
+  margin: 0;
+  position: relative;
+  background: #fff3d9;
+  color: #151311;
+  padding: 10px 10px 13px;
+  transform: rotate(4deg);
+  box-shadow: 7px 10px #0007;
+}
+#finishPic {
+  display: grid;
+  place-content: center;
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font: 24px var(--marker);
+  aspect-ratio: 1.72;
+  background: #30392d center / cover;
+}
+.finishPhoto:before {
+  content: '';
+  position: absolute;
+  left: 31%;
+  width: 39%;
+  height: 29px;
+  background: #d6c29dd9;
+  top: -14px;
+  transform: rotate(-9deg);
+  clip-path: polygon(0 0, 100% 0, 98% 25%, 100% 55%, 97% 78%, 100% 100%, 0 100%, 2% 66%, 0 40%, 2% 15%);
+}
+.finishPhoto figcaption {
+  padding: 11px 6px 0;
+  font: clamp(19px, 2.3vw, 31px) / 1.1 var(--marker);
+}
+.finishPhoto small {
+  display: block;
+  font: 15px var(--mono);
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.finishPhoto b {
+  position: absolute;
+  top: 45%;
+  right: -14px;
+  transform: rotate(-9deg);
+  color: var(--acid);
+  background: #12110f;
+  font: clamp(17px, 2.2vw, 28px) var(--display);
+  padding: 3px 12px;
+  box-shadow: 4px 4px var(--hot);
+}
+.finishPhoto svg {
+  position: absolute;
+  left: -26px;
+  top: -25px;
+  width: 64px;
+  transform: rotate(-12deg);
+}
+.finishActions {
+  padding: 0 10px 3px;
+  align-items: stretch;
+}
+.finishActions button {
+  font: clamp(14px, 1.45vw, 20px) var(--display);
+  color: var(--ink);
+  background: #211e1be8;
+  border: 2px solid #6f675a;
+  flex: 1;
+  padding: 15px 10px;
+  box-shadow: 0 4px #000;
+  text-align: center;
+}
+.finishActions small {
+  display: block;
+  font: 14px var(--mono);
+  margin-top: 4px;
+}
+.finishActions .primary {
+  background: var(--hot);
+  color: #130e0a;
+  border-color: var(--hot);
+  flex: 1.4;
+  box-shadow: 0 5px #992f1d;
+}
+.finishActions button:is(:hover, :focus-visible) {
+  background: var(--acid);
+  border-color: var(--acid);
+  color: #111;
+}
+.finishLinks {
+  margin: 18px 10px;
+  justify-content: space-between;
+}
+#finishSheet {
+  font-family: system-ui, sans-serif;
+  max-width: none;
+  max-height: none;
+}
+#finishSheet .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 740px) {
+  .finishHero {
+    grid-template-columns: 100%;
+    padding: 24px 1% 30px;
+    gap: 24px;
+  }
+  .finishTilt {
+    text-align: center;
+  }
+  #finishTotal {
+    font-size: 16vw;
+  }
+  #finishTotal.longScore {
+    font-size: 12vw;
+  }
+  .finishStats {
+    justify-content: center;
+    margin-top: 24px;
+    font-size: 12px;
+  }
+  .finishPhoto {
+    width: min(76%, 330px);
+    margin: auto;
+    transform: rotate(2deg);
+  }
+  .finishActions {
+    flex-wrap: wrap;
+  }
+  .finishActions .primary {
+    flex-basis: 100%;
+  }
+  .finishTop {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .finishTop > span:before {
+    display: none;
+  }
+  .finishTop strong {
+    font-size: 16px;
+  }
+  .finishActions small {
+    font-size: 12px;
+  }
+  #results ol {
+    columns: 1;
+  }
+}
+
+/* The floating music controls otherwise cover the score actions on small screens. Playback continues. */
+body:has(#resultsScreen:not(.hide)) #music {
+  display: none;
+}
