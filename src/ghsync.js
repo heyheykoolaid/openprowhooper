@@ -321,7 +321,11 @@ function openOptions() {
           'arcade'
         )
       )}
-      ${optRow('Keep K.W.A.D. list open', 'Arcade shows the list before takeoff and when you earn a letter.', optChk('flightKeep', OSD.keepKwad, false), { chk: 1 })}
+      ${optRow(
+        'Arcade K.W.A.D. checklist',
+        'Dynamic shows objectives before takeoff and for three seconds after a pickup. Expanded keeps them visible. Compact shows letters only. Pause to see the list.',
+        optSel('flightKwadMode', [['dynamic', 'Dynamic'], ['expanded', 'Expanded'], ['compact', 'Compact']], OSD.kwadDisplay, 'dynamic')
+      )}
       ${osdPrevHtml()}
       ${optRow('Crosshair', '', optChk('osdCross', OSD.cross, true), { chk: 1 })}
       ${optRow(
@@ -450,7 +454,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'flightStyle') osdSet('presentation', e.target.value);
-  if (e.target.id === 'flightKeep') osdSet('keepKwad', e.target.checked);
+  if (e.target.id === 'flightKwadMode') osdSet('kwadDisplay', e.target.value);
   if (e.target.id === 'optMotorVoice') {
     store.set('motorVoice', e.target.value);
     setMotorVoice(e.target.value);
