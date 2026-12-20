@@ -23,23 +23,15 @@ function needPlayground(what) {
   flash(`<b>${what.toUpperCase()} RUNS ON THE PLAYGROUND</b><small>press Map on the main menu to switch</small>`, 'warn');
   return true;
 }
+// The bulletin and timed-session results share the same preview. Hosted pictures can arrive after boot.
 function menuMapLabels() {
-  // the main menu's map card: the map you will fly (your own map's name over its base), with its picture
-  const m = $('#menuMap'),
-    pic = $('#menuMapPic');
-  const own = typeof MY_MAP !== 'undefined' && MY_MAP,
-    comm = typeof COMM_MAP !== 'undefined' && COMM_MAP;
-  if (m)
-    m.innerHTML =
-      own || comm ? `${esc((own || comm).name || world.title)}<small style="margin:0">on ${esc(world.title)}</small>` : esc(world.title);
-  if (pic) {
-    const src = (own && own.thumb) || (window.PW_MAPTHUMBS || {})[MAP_ID] || '';
-    if (src) pic.style.backgroundImage = `url('${src}')`;
-    else if (!menuMapLabels.tries || menuMapLabels.tries < 20) {
-      menuMapLabels.tries = (menuMapLabels.tries || 0) + 1;
-      setTimeout(menuMapLabels, 500);
-    } // the pictures load in their own file after the page
-  }
+  const src = MY_MAP?.thumb || window.PW_MAPTHUMBS?.[MAP_ID];
+  if (src) $('#menuMapPic').style.backgroundImage = `url('${src}')`;
+  else if ((menuMapLabels.tries = (menuMapLabels.tries || 0) + 1) < 20) setTimeout(menuMapLabels, 500);
+}
+setTimeout(menuMapLabels, 0);
+function menuMaps() {
+  return Object.values(S.MAPS).filter(m => !m.hidden || m.id === MAP_ID || (m.owner && mapOk(m)));
 }
 function openMaps() {
   show('#mapScreen');
@@ -49,7 +41,7 @@ function openMaps() {
   // the official maps; each lists its community maps: the pilot's own (named copies, Map Editor) and the ones other pilots
   // shared (relay GET /maps?base=, by pilot name; other people's text: always esc)
   const thumbs = window.PW_MAPTHUMBS || {},
-    maps = Object.values(S.MAPS).filter(m => !m.hidden || m.id === MAP_ID || (m.owner && mapOk(m))),
+    maps = menuMaps(),
     onOfficial = !MY_MAP && !COMM_MAP;
   mapCar.n = maps.length;
   mapCar.i = Math.max(
@@ -261,8 +253,10 @@ document.addEventListener('click', e => {
     setTimeout(() => location.reload(), 350);
   });
 });
-setTimeout(menuMapLabels, 0);
+
+let menuView = null;
 function show(id) {
+  menuView = id === '#mainMenu' && !MY_MAP && !COMM_MAP ? DESK_VIEWS[MAP_ID] : null;
   cancelRetry();
   if (id === '#pause') $('#retrySession').classList.toggle('hide', !canRetry());
   for (const el of document.querySelectorAll('.screen')) el.classList.add('hide');
@@ -429,11 +423,15 @@ document.addEventListener('click', e => {
   } // the Training Room is only for Train: anything else goes home
   if (a === 'free') startFly(false);
   if (a === 'session') startFly(true);
-  if (a === 'settings' || a === 'training' || a === 'settingsBack' || a === 'menu') {
-    const sub = a === 'settings' ? '#menuSettings' : a === 'training' ? '#menuTraining' : null;
-    $('#mainMenu .menuBtns:not(.menuSub)').classList.toggle('hide', !!sub);
-    for (const id of ['#menuSettings', '#menuTraining']) $(id).classList.toggle('hide', id !== sub);
-    if (sub) ownerMenus();
+  if (a === 'bulletin' || a === 'settings' || a === 'training' || a === 'settingsBack' || a === 'menu') {
+    const sub = a === 'bulletin' ? '#menuBulletin' : a === 'settings' ? '#menuSettings' : a === 'training' ? '#menuTraining' : null;
+    $('#desk').classList.toggle('hide', !!sub);
+    for (const id of ['#menuSettings', '#menuTraining', '#menuBulletin']) $(id).classList.toggle('hide', id !== sub);
+    if (sub) {
+      ownerMenus();
+      $(sub).scrollTop = 0;
+      $(sub).querySelector('button').focus();
+    }
   }
   if (a === 'garage') openGarage();
   if (a === 'controls') openControls();

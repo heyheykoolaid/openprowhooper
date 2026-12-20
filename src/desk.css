@@ -1,0 +1,967 @@
+#desk * {
+  box-sizing: border-box;
+}
+#desk {
+  color: #fff4dc;
+  font:
+    16px var(--mono),
+    monospace;
+  --ink: #111012;
+  --cream: #fff4dc;
+  --hot: #ff4e2c;
+  --acid: #d8fc39;
+  --blue: #59e8ff;
+  --edge: polygon(
+    0 0,
+    99% 0,
+    99.2% 3%,
+    98% 5%,
+    99% 6%,
+    97% 12%,
+    98% 14%,
+    97% 18%,
+    97.5% 21%,
+    96% 23%,
+    96.5% 25%,
+    96% 27%,
+    97% 28%,
+    95% 30%,
+    96% 33%,
+    94% 35%,
+    94.5% 41%,
+    93% 44%,
+    94% 45%,
+    93% 46%,
+    91% 53%,
+    92% 55%,
+    90% 58%,
+    91% 61%,
+    89% 65%,
+    90% 66%,
+    88% 72%,
+    89% 74%,
+    87% 80%,
+    88% 81%,
+    86% 83%,
+    86.5% 90%,
+    85% 92%,
+    85.5% 95%,
+    84% 100%,
+    0 100%
+  );
+}
+#desk button {
+  box-shadow: none;
+  transform: none;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+}
+#desk button:focus-visible,
+#desk select:focus-visible,
+#desk input:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+#desk button {
+  transition:
+    transform 0.14s,
+    color 0.14s,
+    background 0.14s;
+}
+#desk button:active {
+  translate: 0 2px;
+}
+#desk svg {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+#desk b,
+#desk h1,
+#desk h2,
+#desk h3,
+#desk strong {
+  font-family: bungee, Impact, sans-serif;
+  font-weight: 400;
+  margin: 0;
+}
+#desk i {
+  font:
+    1em 'Permanent Marker',
+    cursive;
+}
+#desk small {
+  font: 14px var(--mono);
+}
+#desk main {
+  position: relative;
+  height: calc(100svh - 68px);
+  min-height: 620px;
+  overflow: hidden;
+  isolation: isolate;
+}
+#desk #scene {
+  position: absolute;
+  inset: 0 0 0 19%;
+  background: center/cover;
+  z-index: -5;
+}
+#desk #scene:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #090709fa, #0f0b11c9 16%, transparent 54%),
+    linear-gradient(90deg, #130d12a1, transparent 26%, transparent 70%, #130d123a);
+}
+#desk #scene:before,
+#desk .ink:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(#09070a99 1px, transparent 1.6px) 0 0/4px 4px;
+  mask-image: linear-gradient(25deg, #000, transparent 68%);
+}
+#desk main:after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.11;
+  mix-blend-mode: overlay;
+  z-index: 5;
+}
+#desk .ink,
+#desk .edge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 31%;
+  background: var(--cream);
+  clip-path: var(--edge);
+  z-index: -1;
+}
+#desk .ink {
+  left: -4px;
+  background: linear-gradient(125deg, #19191a, #0d0d0e 65%, #211d1a);
+}
+#desk .ink:after {
+  background: radial-gradient(#ffffff1f 0.8px, transparent 1.1px) 0 0/5px 5px;
+  mask-image: linear-gradient(35deg, #000, transparent 53%, #000);
+}
+#desk nav {
+  height: 100%;
+  width: 28%;
+  padding: 0 2vw 0 3.1vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: flex-start;
+}
+#desk .deskLogo {
+  position: relative;
+  transform: rotate(-6deg) skew(-9deg);
+  font:
+    clamp(32px, min(4.36vw, 8.2vh), 89px) / 0.94 Bungee,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.055em;
+  filter: drop-shadow(2px 4px 0 #000);
+  white-space: nowrap;
+}
+#desk .deskLogo span {
+  display: block;
+  font-size: 0.91em;
+  color: var(--hot);
+  text-shadow: 0 3px #8d281c;
+}
+#desk .deskLogo i {
+  color: var(--acid);
+  font-size: 0.31em;
+  display: block;
+  text-align: right;
+  letter-spacing: 0;
+  margin: 6px 3px 0 0;
+}
+#desk .fly {
+  width: 100%;
+  transform: rotate(-2deg) skew(-7deg);
+}
+#desk .fly button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 5%;
+  padding: 0 6%;
+  height: clamp(58px, 9vh, 99px);
+  font:
+    clamp(17px, 1.94vw, 44px) Bungee,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.04em;
+  background: var(--cream);
+  color: #100f0e;
+  box-shadow: 4px 5px #000;
+  text-align: left;
+}
+#desk .fly button:first-child {
+  background: var(--hot);
+  margin-bottom: 12px;
+  box-shadow:
+    0 5px #92241a,
+    4px 8px #000;
+}
+#desk .fly button:hover,
+#desk .fly button:focus-visible {
+  background: var(--acid);
+  transform: translateX(7px);
+}
+#desk .fly svg {
+  width: 1.05em;
+}
+#desk .fly small {
+  font-size: clamp(11px, 1.05vw, 17px);
+  letter-spacing: 0;
+  display: block;
+  margin-top: 1px;
+}
+#desk .links {
+  display: grid;
+  width: 93%;
+  gap: clamp(9px, 1.9vh, 24px);
+  transform: skew(-5deg);
+}
+#desk .links button,
+#desk .utils button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.75em;
+  font: clamp(15px, 1.43vw, 35px) bungee;
+}
+#desk .links svg {
+  color: var(--hot);
+}
+#desk .links button:hover,
+#desk .utils button:hover {
+  color: var(--acid);
+  transform: translateX(5px);
+}
+#desk .links em {
+  font: 14px var(--mono);
+  color: #101011;
+  background: var(--blue);
+  padding: 1px 6px;
+  transform: rotate(6deg);
+}
+#desk .utils {
+  width: 90%;
+  border-top: 1px solid #fff3;
+  display: flex;
+  gap: 1.65vw;
+  padding-top: 2.5vh;
+}
+#desk .utils button {
+  font: clamp(13px, 1.18vw, 21px) var(--mono);
+  gap: 0.45em;
+}
+#desk #mtBtn {
+  position: absolute;
+  top: 4.3%;
+  right: 3%;
+  width: clamp(265px, 23.2vw, 429px);
+  background: #fff2d5;
+  color: var(--ink);
+  transform: rotate(3deg);
+  box-shadow: 4px 6px #0009;
+  text-align: left;
+  padding: 0.7em 1em 0.65em;
+  font-size: clamp(13px, 1.12vw, 21px);
+}
+#desk #mtBtn:hover {
+  transform: rotate(1deg) scale(1.03);
+}
+#desk #mtBtn:before,
+#desk .poster:before {
+  content: '';
+  position: absolute;
+  background: #d1c099cf;
+  top: -11px;
+  left: 34%;
+  width: 33%;
+  height: 24px;
+  transform: rotate(-7deg);
+  clip-path: polygon(1% 2%, 100% 0, 98% 20%, 100% 51%, 98% 64%, 99% 100%, 0 99%, 2% 70%, 0 52%, 3% 40%);
+  z-index: 3;
+}
+#desk .passhead {
+  display: flex;
+  justify-content: space-between;
+  text-transform: uppercase;
+  border-bottom: 1px dashed #574f43;
+  padding-bottom: 0.35em;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+}
+#desk .barcode {
+  width: 27%;
+  background: repeating-linear-gradient(
+    90deg,
+    #111 0 3px,
+    transparent 3px 5px,
+    #111 5px 6px,
+    transparent 6px 7px,
+    #111 7px 9px,
+    transparent 9px 13px
+  );
+}
+#desk .id {
+  display: flex;
+  gap: 4%;
+  align-items: center;
+  margin-top: 0.45em;
+}
+#desk .id img {
+  width: 24%;
+  transform: rotate(-7deg);
+}
+#desk .id b {
+  font-size: 1.13em;
+  display: block;
+  margin-bottom: 0.3em;
+}
+#desk .id small {
+  font-size: 0.96em;
+}
+#desk #location {
+  position: absolute;
+  left: 32%;
+  bottom: 6.7%;
+  width: 44%;
+}
+#desk .pin {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: clamp(14px, 1.16vw, 23px);
+  letter-spacing: 0.13em;
+}
+#desk .pin span {
+  background: #110e0ec9;
+  padding: 4px 7px;
+}
+#desk .pin b {
+  background: var(--acid);
+  font: inherit;
+  color: #101010;
+  letter-spacing: 0.05em;
+  padding: 4px 9px;
+  transform: skew(-6deg);
+}
+#desk #name {
+  position: relative;
+  transform: rotate(-4deg) skew(-6deg);
+  font:
+    clamp(38px, 5.28vw, 115px) / 0.96 Bungee,
+    Impact,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.055em;
+  text-shadow:
+    0 0.065em #111,
+    0.04em 0.11em #111;
+  margin: 4% 0 6%;
+  width: fit-content;
+}
+#desk #name:after {
+  content: '';
+  position: absolute;
+  bottom: -0.26em;
+  height: 0.19em;
+  left: -2%;
+  width: 105%;
+  background: var(--hot);
+  clip-path: polygon(0 44%, 13% 34%, 10% 17%, 85% 5%, 100% 21%, 92% 46%, 99% 62%, 51% 64%, 15% 100%, 27% 72%, 1% 87%);
+}
+#desk #name.long {
+  font-size: 4.4vw;
+  max-width: 84%;
+}
+#desk #mascot {
+  position: absolute;
+  right: -1.14em;
+  width: 1.08em;
+  top: -0.86em;
+  filter: drop-shadow(3px 4px #141210);
+  transform: rotate(11deg);
+}
+#desk #tagline {
+  font-size: clamp(17px, 1.72vw, 34px);
+  color: var(--blue);
+  display: block;
+  transform: rotate(-2deg);
+  width: fit-content;
+  margin-bottom: 4%;
+}
+#desk .choose {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#desk .choose button {
+  background: #13111299;
+  border: 1px solid #fff8;
+  transform: skew(-7deg);
+  height: 42px;
+  min-width: 46px;
+  padding: 0 12px;
+  font: clamp(13px, 1vw, 22px) bungee;
+}
+#desk .choose button:hover {
+  color: #111;
+  background: var(--cream);
+}
+#desk .choose svg {
+  width: 22px;
+  height: 22px;
+}
+#desk aside {
+  position: absolute;
+  right: 3.1%;
+  bottom: 6%;
+  width: clamp(224px, 19.7vw, 410px);
+}
+#desk .poster {
+  position: relative;
+  width: 100%;
+  background: var(--acid);
+  color: var(--ink);
+  padding: 10px;
+  box-shadow: 5px 5px #0a090bd9;
+  transform: rotate(-4deg);
+  margin-bottom: clamp(17px, 3vh, 38px);
+  text-align: left;
+}
+#desk .poster:hover {
+  transform: rotate(-1.5deg) scale(1.03);
+}
+#desk .poster:before {
+  transform: rotate(7deg);
+  left: 23%;
+}
+#desk .poster div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: clamp(10px, 1vw, 21px) var(--mono);
+}
+#desk .poster .art {
+  background:
+    linear-gradient(90deg, #09071270, transparent),
+    var(--poster, linear-gradient(135deg, #211945, #284954)) center 60% / cover;
+  margin: 6px 0;
+  position: relative;
+  min-height: clamp(75px, 13.3vh, 180px);
+  justify-content: center;
+  flex-direction: column;
+  color: var(--cream);
+  font:
+    clamp(23px, 2.7vw, 52px) / 0.96 Bungee,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.04em;
+  text-shadow: 3px 3px #111;
+  overflow: hidden;
+}
+#desk .art:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#09071988 1px, transparent 1.1px) 0 0/3px 3px;
+}
+#desk .art i {
+  color: var(--hot);
+  font-size: 1.13em;
+  line-height: 1;
+  transform: rotate(-7deg);
+  z-index: 1;
+  -webkit-text-stroke: 0.7px #141210;
+}
+#desk .poster .art span {
+  transform: rotate(-5deg);
+  z-index: 1;
+}
+#desk .poster > div:last-child {
+  font-family: Bungee, Impact, sans-serif;
+  font-size: clamp(10px, 0.9vw, 19px);
+}
+#desk #deskBoard {
+  width: 100%;
+  background: #111013e8;
+  padding: 0.95em;
+  transform: skew(-3deg);
+  font-size: clamp(13px, 1.12vw, 21px);
+  border-top: 3px solid var(--cream);
+  text-align: left;
+}
+#desk #deskBoard:hover {
+  border-color: var(--blue);
+}
+#desk #deskBoard header {
+  color: var(--blue);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.58em;
+  font: 1em bungee;
+}
+#desk .rank {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 4px 0;
+}
+#desk .rank span:first-child {
+  color: #bab3a7;
+}
+#desk .rank span:last-child {
+  margin-left: auto;
+}
+#desk .you {
+  color: var(--acid);
+}
+#desk .rank + .rank {
+  border-top: 1px solid #fff2;
+}
+@media (max-width: 1100px) {
+  #desk aside {
+    right: 2.8%;
+  }
+  #desk #location {
+    left: 31%;
+    width: 43%;
+  }
+  #desk #mtBtn {
+    width: 248px;
+  }
+  #desk .deskLogo {
+    font-size: 4.3vw;
+  }
+  #desk .fly button {
+    font-size: 1.88vw;
+  }
+  #desk .id b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 940px) {
+  #desk main {
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 5% 30px;
+    background: linear-gradient(transparent, #111 450px);
+  }
+  #desk #scene {
+    inset: 0 0 auto;
+    height: 455px;
+    background-position: center;
+  }
+  #desk .ink,
+  #desk .edge {
+    display: none;
+  }
+  #desk nav {
+    display: contents;
+  }
+  #desk .deskLogo {
+    order: 0;
+    font-size: clamp(26px, 6.7vw, 44px);
+    margin-top: 8px;
+  }
+  #desk .deskLogo i {
+    display: none;
+  }
+  #desk #mtBtn {
+    top: 23px;
+    right: 5%;
+    font-size: 11px;
+    width: 45%;
+    max-width: 230px;
+    padding: 7px;
+  }
+  #desk .id img {
+    width: 20%;
+  }
+  #desk .id b {
+    font-size: clamp(10px, 2.6vw, 14px);
+  }
+  #desk .id small {
+    font-size: 10px;
+  }
+  #desk .passhead {
+    font-size: 10px;
+  }
+  #desk #location {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    order: 1;
+    width: 100%;
+    margin-top: 113px;
+  }
+  #desk #name,
+  #desk #name.long {
+    font-size: clamp(33px, 8.2vw, 56px);
+    margin: 10px 0 17px;
+  }
+  #desk #tagline {
+    font-size: 19px;
+  }
+  #desk .pin {
+    font-size: 13px;
+  }
+  #desk .fly {
+    order: 2;
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  #desk .fly button,
+  #desk .fly button:first-child {
+    font-size: clamp(14px, 3.55vw, 22px);
+    height: 61px;
+    margin: 0;
+    padding: 0 4%;
+    justify-content: center;
+  }
+  #desk .fly small {
+    display: none;
+  }
+  #desk .links {
+    order: 3;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 30px 0;
+    gap: 18px 12px;
+    width: 100%;
+  }
+  #desk .links button {
+    font-size: clamp(12px, 3.4vw, 18px);
+  }
+  #desk .links em {
+    display: none;
+  }
+  #desk .utils {
+    order: 4;
+    justify-content: space-around;
+    padding: 15px 0;
+    width: 100%;
+  }
+  #desk .utils button {
+    font-size: 16px;
+  }
+  #desk aside {
+    position: relative;
+    width: 100%;
+    order: 5;
+    bottom: auto;
+    right: auto;
+    margin-top: 22px;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+  }
+  #desk .poster {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+  }
+  #desk #deskBoard {
+    flex: 1;
+    min-width: 0;
+  }
+  #desk .poster .art {
+    font-size: 6vw;
+  }
+  #desk .rank {
+    gap: 4px;
+  }
+  #desk #deskBoard {
+    font-size: 12px;
+    padding: 7px;
+  }
+  #desk .poster {
+    padding: 6px;
+  }
+  #desk .poster .art {
+    min-height: 79px;
+  }
+  #desk .poster > div:last-child {
+    font-size: 9px;
+  }
+}
+@media (max-width: 520px) {
+  #desk aside {
+    flex-direction: column;
+    gap: 26px;
+  }
+  #desk .poster {
+    width: 95%;
+  }
+  #desk .poster .art {
+    font-size: 31px;
+    min-height: 112px;
+  }
+  #desk .poster div,
+  #desk .poster > div:last-child,
+  #desk #deskBoard {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #desk * {
+    transition: none !important;
+  }
+}
+#mainMenu:has(#desk:not(.hide)) {
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+#desk {
+  width: 100%;
+  text-align: left;
+}
+#desk #scene {
+  inset: 0;
+}
+#desk .id > div {
+  min-width: 0;
+}
+#desk .id b,
+#desk .id small,
+#desk .rank span:nth-child(2) {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#desk #name.extra {
+  font-size: clamp(26px, 3.25vw, 74px);
+}
+#desk #menuMap {
+  overflow-wrap: anywhere;
+}
+#desk .pin {
+  text-transform: uppercase;
+}
+#desk .poster .art {
+  text-align: center;
+  padding: 6px;
+  line-height: 1.1;
+  background-color: #181530;
+}
+#desk .poster.long .art {
+  font-size: clamp(17px, 1.65vw, 32px);
+}
+#desk .art i {
+  font-size: clamp(17px, 1.6vw, 32px);
+  color: #ff7351;
+  text-shadow: 1px 2px 2px black;
+}
+#desk .rank span:last-child {
+  white-space: nowrap;
+}
+#desk .utils {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+#desk footer {
+  background: #101011;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  height: 68px;
+  padding: 0 3% 0 345px;
+  border-top: 1px solid #ffffff29;
+}
+#desk footer button {
+  font: 16px var(--mono);
+  text-transform: uppercase;
+}
+#desk footer button:hover,
+#desk footer span {
+  color: var(--acid);
+}
+#mainMenu .menuSub {
+  max-width: 510px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#mainMenu .menuSub > button {
+  flex-shrink: 0;
+  white-space: normal;
+}
+#mainMenu #menuBulletin {
+  max-width: 880px;
+  display: block;
+}
+#menuBulletin > * {
+  margin-bottom: 15px !important;
+}
+#menuBulletin #menuNiche {
+  position: static;
+  padding: 10px;
+}
+#menuBulletin .homeHero {
+  min-height: 100px;
+}
+body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.open) {
+  left: 12px;
+  right: auto;
+  top: auto;
+  bottom: 4px;
+  box-shadow: none;
+  border: 0;
+  background: #101011;
+}
+@media (min-width: 941px) {
+  #desk main {
+    min-height: max(570px, 30vw);
+  }
+  #desk aside {
+    max-width: 23%;
+  }
+}
+@media (max-width: 940px) {
+  #desk main {
+    background: linear-gradient(transparent, #111 420px);
+  }
+  #desk footer {
+    height: auto;
+    padding: 18px 5% 90px;
+    flex-wrap: wrap;
+  }
+  #desk footer button {
+    font-size: 14px;
+  }
+  #desk #scene {
+    height: 430px;
+  }
+  #desk #tagline {
+    max-width: 94%;
+  }
+  #desk .utils {
+    flex-wrap: wrap;
+  }
+  #desk .poster .art,
+  #desk .poster.long .art {
+    font-size: 23px;
+  }
+  #desk .links em {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 2px;
+  }
+  #desk .links button {
+    gap: 0.45em;
+  }
+}
+@media (max-width: 370px) {
+  #desk .links {
+    grid-template-columns: 1fr;
+  }
+  #desk .choose button {
+    padding: 0 8px;
+    min-width: 38px;
+  }
+  #desk .fly button {
+    font-size: 12px;
+  }
+}
+#menuMapPic {
+  float: right;
+  width: 100px;
+  height: 50px;
+  background: center/cover;
+}
+body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.mini, .open) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: clamp(370px, 36vw, 560px);
+  gap: 14px;
+  padding: 5px;
+  height: 60px;
+}
+body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.mini, .open) .mBar {
+  flex: 1;
+  min-width: 0;
+}
+body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.open) .mSeek,
+body:has(#mainMenu:not(.hide) #desk:not(.hide)) #nowPlaying {
+  display: none;
+}
+body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.open) #mArt {
+  width: 32px;
+  height: 32px;
+}
+#desk footer {
+  padding-left: max(410px, 40vw);
+}
+#desk .id img {
+  max-height: 3.5em;
+  object-fit: contain;
+}
+@media (max-width: 940px) {
+  #desk footer {
+    padding: 14px 5% 86px;
+  }
+  body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.mini, .open) {
+    width: 100%;
+    left: 0;
+    bottom: 0;
+    padding: 6px 12px;
+  }
+}
+@media (max-width: 480px) {
+  body:has(#mainMenu:not(.hide)) #music:not(.open) #mArt {
+    display: none;
+  }
+}
+#desk #deskWarning {
+  color: #ffd34d;
+}
+#desk footer button {
+  font-size: clamp(12px, 1.15vw, 19px);
+}
+#desk #deskRanks {
+  overflow-wrap: anywhere;
+}
+#desk .art span {
+  overflow-wrap: anywhere;
+}
+#desk .id img[hidden],
+#desk [hidden] {
+  display: none;
+}
+#desk .pin span {
+  letter-spacing: 0.1em;
+}
+#desk .poster:focus-visible {
+  outline-color: var(--cream);
+}

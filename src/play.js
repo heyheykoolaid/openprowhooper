@@ -2173,7 +2173,7 @@ function frame(now) {
   let cam;
   if (mode === 'menu') {
     const t = (now / 1000) * 0.08,
-      V = window.__pwView; // __pwView {p, l}: a fixed camera for tools/map_thumbs.py
+      V = window.__pwView || menuView; // __pwView {p, l}: a fixed camera for tools/map_thumbs.py
     if (V) {
       chaseCam.position.set(V.p[0], V.p[1], V.p[2]);
       chaseCam.lookAt(V.l[0], V.l[1], V.l[2]);
