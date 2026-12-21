@@ -48,6 +48,11 @@ function mtInitials(n) {
 }
 function mtBadge(n, i, lvl, size) {
   const tip = i ? `${n}: ${S.badgeLabel(i, lvl)} badge` : `${n}: no badge yet`;
+  const enamel = i && typeof opwEnamel === 'function' && opwEnamel(i,n,true);
+  if (enamel) {
+    const px = ({s:32,m:48,l:72})[size] || 36;
+    return `<span role="img" aria-label="${esc(tip)}" title="${esc(tip)}" style="display:inline-block;position:relative;vertical-align:middle;flex:none;width:${px}px;height:${px}px">${enamel}${i===5 && lvl>1 ? '<b style="position:absolute;bottom:-2px;right:0;background:#10132e;color:white;border-radius:5px;padding:1px 3px;font: bold 10px sans-serif">'+Number(lvl)+'</b>':''}</span>`;
+  }
   return `<span class="mtB ${MT_TIER_CLS[i] || 'mtB0'}${size ? ' mtB' + size : ''}" title="${esc(tip)}">${esc(mtInitials(n))}${i === 5 && lvl > 1 ? `<i>${lvl}</i>` : ''}</span>`;
 }
 // three pinned badges, as posted and as drawn on the boards (other people's: cleaned again on the way in)
