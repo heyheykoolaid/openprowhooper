@@ -222,7 +222,7 @@
       },
       skrch: {
         name: '8BiT SKRCH Light', size: 81, squish: 0.690691, cells: 1, cap: [280, 550],
-        mass: 3.5, propMax: 40, openProp: true, plate: 2, thickness: 1.5, stockProp: 'p40_2b',
+        mass: 3.5, propMax: 45, propSizes: [40, 45], openProp: true, plate: 2, thickness: 1.5, stockProp: 'p40_2b',
         ductDrag: 0.85, ductThrust: 1, restitution: 0.34
       },
       fooFighter: {
