@@ -5,7 +5,7 @@ require('../src/sim.js');
 const src = fs.readFileSync(__dirname + '/../src/academy.js', 'utf8');
 const { syllabus, makeStudent, lessonStep, fsDemoPilot } = new Function(
   'S',
-  src.slice(src.indexOf('const firstSteps ='), src.indexOf('function fsGym()')) +
+  src.slice(src.indexOf('const firstSteps ='), src.indexOf('function fsGym(')) +
     'return { syllabus, makeStudent, lessonStep, fsDemoPilot };'
 )(globalThis.Sim);
 assert.equal(new Set(syllabus).size, 22);

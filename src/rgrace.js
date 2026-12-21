@@ -187,7 +187,7 @@ function rgrCountTick(dt) {
   el.style.display = 'block';
   if (P.phase === 'pad') {
     if (drone.armed && mode === 'fly') rgrGo();
-    el.innerHTML = `<small>${esc(race.laps + '-lap ' + (race.laps === 3 ? 'race' : 'time attack'))}</small><b class="pad">ARM TO START</b><small>or press Enter · R puts you back here</small>`;
+    el.innerHTML = `<small>${esc(race.laps + '-lap ' + (race.laps === 3 ? 'race' : 'time attack'))}</small><b class="pad">ARM TO START</b><small>Enter to start · R to reset</small>`;
     return;
   }
   if (mode !== 'fly') {
@@ -307,7 +307,11 @@ raceRespawn = function () {
 };
 const _rgrEvent = raceEvent;
 raceEvent = function (e) {
+  const clean = e.type === 'lap' && !e.invalid && !RG2.rewound && !RG2.practice;
+  const oldLap = race.best?.lap;
+  const sector = RG2.practice;
   _rgrEvent(e);
+  if (sector) return;
   if (e.type === 'start' && race.goT != null && race.holeshot == null) {
     race.holeshot = Math.max(0, race.t - race.goT);
     rgrFlash(`HOLESHOT ${race.holeshot.toFixed(2)}`, '', true);
@@ -315,14 +319,16 @@ raceEvent = function (e) {
   }
   if (e.type === 'lap' && race.mode !== 'test') {
     const B = race.best,
-      pb = B.lap === e.time,
+      medal = clean ? rgEarn(race.track,e.time) : '',
+      pb = clean && B.lap === e.time && (oldLap == null || e.time < oldLap),
       rk = rgrRank(e.time);
     let small = '';
     if (rk)
       small = `${rgrOrd(rk.rank)} of ${rk.of} on this track · ${rk.rank === 1 ? 'fastest on the board' : fmtDelta(e.time - rk.first) + ' to first'}`;
     else if (B.lap != null && !pb) small = `${fmtDelta(e.time - B.lap)} to your best`;
     if (pb) small = 'PERSONAL BEST' + (small ? ' · ' + small : '');
-    if (e.invalid) small = 'missed a gate: not counted';
+    if (medal) small = medal + ' medal · ' + small;
+    if (!clean) small = e.invalid ? 'Missed gate · invalid lap' : 'Rewound · practice only';
     rgrFlash(`LAP ${e.lap} · ${fmtLap(e.time)}`, small, pb && !e.invalid);
     race.msgT = 0;
   }
@@ -331,6 +337,8 @@ const _rgrVis = raceVisuals;
 raceVisuals = function (dt) {
   _rgrVis(dt);
   if (!race.R) return;
+  if (race.R.done && !$('#rgResults').classList.contains('hide')) rgRetryTick(dt);
+  else rgRetryHold = 0;
   rgrMarkerTick();
   rgrCountTick(dt || 0.016);
   if (RGR.flash > 0) {
@@ -346,6 +354,8 @@ raceVisuals = function (dt) {
 const _rgrHud = raceHud;
 raceHud = function () {
   _rgrHud();
+  if (race.R?.on && !race.R.done && race.R.next === 0)
+    $('#rgSub').textContent = $('#rgSub').textContent.replace(/GATE [0-9]+[/][0-9]+/, 'CROSS START / FINISH');
   if (race.pad) $('#rgSub').textContent = race.pad.phase === 'pad' ? 'ON THE PAD' : 'GET READY';
   else if (race.mode === 'timeattack' && race.R && !race.R.on && !race.R.done)
     $('#rgSub').textContent = (race.laps === 3 ? '3-LAP RACE' : race.laps + '-LAP TIME ATTACK') + ' · fly through the start';
@@ -379,11 +389,14 @@ raceResults = function (e, prev) {
   const reviewBtn = '<button data-rg="review">Lap review</button>';
   $('#rgResBody').innerHTML = `<h2>${esc(title)} · ${esc(race.track.name)}</h2>
     <div class="big">${fmtLap(total)}</div>
+    ${rgMedalInfo(race.track)}
     <table class="rgSheet"><tr><th></th><th>Time</th><th>Race time</th></tr><tr><td>Holeshot</td><td>${fmtLap(hs)}</td><td>${fmtLap(hs)}</td></tr>${rows}</table>
     <p>${!valid ? 'Invalid finish. Personal best unchanged.' : before ? (record ? `New personal best (was ${fmtLap(before.total)})` : `Personal best ${fmtLap(before.total)}`) : 'First finish on this track: that is the time to beat.'} · Best lap ever ${fmtLap(B.lap)}</p>
+    <small id="rgRetryHint">Enter to retry</small>
     <p class="rgRate">Rate this track ${rgrStars(race.track)} <span class="note" id="rgRateMsg"></span></p>
     <div class="row"><button class="primary" data-rg="again" title="Back on the pad (Enter)">Race again</button>${race.fromEditor ? '<button data-rg="toEditor">Back to editor</button>' : ''}${rel ? '<button data-rg="postLap">Post my best lap</button>' : ''}<button data-rg="practice">Practice this track</button>${reviewBtn}<button data-rg="tracks">Tracks</button></div><p class="note" id="rgPostMsg"></p>`;
   mode = 'paused';
+  rgRetryHold = 0;
   show('#rgResults');
 };
 document.addEventListener('click', e => {
@@ -420,3 +433,76 @@ window.__pw.rgr = {
   event: e => raceEvent(e),
   race: () => race
 };
+
+// Medals are local per pilot. Only explicitly selected award IDs travel with a posted session.
+function rgMedals() {
+  return 'rg.medals.' + (pilotName() || '').toLowerCase();
+}
+// Clean Air65 controller laps from test/raceflight.js, rounded up to tenths.
+const rgGold = {
+  "name:RaceGOW 5 - Track 8": 28,
+  "rgl-rg6-1": 18.8,
+  "rgl-rg6-2": 30.9,
+  "rgl-rg6-3": 21.5,
+  "rgl-rg6-4": 29.5,
+  "rgl-rg6-5": 45,
+  "rgl-rg1-1": 21.1,
+  "rgl-rg1-2": 14.3,
+  "rgl-rg1-3": 16.5,
+  "rgl-rg1-4": 25.2,
+  "rgl-rg1-5": 21.3,
+  "rgl-rg1-6": 22.9,
+  "rgl-rg1-7": 22.7,
+  "rgl-rg1-8": 14.9,
+  "rgl-rg1-9": 21.3,
+  "rgl-rg1-10": 39.1,
+  "rgl-rg2-1": 21.2,
+  "rgl-rg2-2": 23.6,
+  "rgl-rg2-3": 27.9,
+  "rgl-rg2-4": 20.1,
+  "rgl-rg2-6": 16,
+  "rgl-rg3-2": 21,
+  "rgl-rg3-3": 29.7,
+  "rgl-rg3-4": 29.8,
+  "rgl-rg3-5": 17.2,
+  "rgl-atrium": 109.4,
+  "rgl-rg3-1": 85
+};
+function rgTargets(t) {
+  const stock = rgStock(t);
+  if (!stock?.line) return null;
+  const key = RG.sampleKey(stock), gold = rgGold[key];
+  return gold ? {key, gold, silver: Math.ceil(gold * 13) / 10} : null;
+}
+function rgEarn(t, time) {
+  const goal = rgTargets(t);
+  if (!goal || !(time > 0 && Number.isFinite(time))) return '';
+  const tier = time <= goal.gold ? 3 : time <= goal.silver ? 2 : 1;
+  const medals = store.get(rgMedals(), {});
+  if ((medals[goal.key] || 0) >= tier) return '';
+  medals[goal.key] = tier;
+  store.set(rgMedals(), medals);
+  return ['','Bronze','Silver','Gold'][tier];
+}
+function rgMedalInfo(t) {
+  const goal = rgTargets(t);
+  if (!goal) return '';
+  const tier = store.get(rgMedals(), {})[goal.key] || 0;
+  return '<div class="rgTarget">' + ['Clean lap for bronze','🥉 Bronze','🥈 Silver','🥇 Gold'][tier] +
+    (tier < 2 ? ' · Silver ' + fmtLap(goal.silver) : '') +
+    (tier < 3 ? ' · Gold ' + fmtLap(goal.gold) : ' · Pilot Pass') + '</div>';
+}
+let rgRetryHold = 0;
+function rgRetryTick(dt) {
+  const rc = !document.hidden && fsDevice().m !== 'keyboard' && fsSticks();
+  if (!rc || rc.thr > .15) { rgRetryHold = 0; return; }
+  const m = STICK_MODES[stickMode()], left = rc[m[0]], right = rc[m[2]];
+  if (rgRetryHold >= .6) {
+    if (Math.abs(left) < .25 && Math.abs(right) < .25) {
+      rgRetryHold = 0;
+      $('#rgResBody [data-rg="again"]')?.click();
+    }
+  } else rgRetryHold = left < -.68 && right > .68 ? rgRetryHold + Math.min(.05,dt) : 0;
+  const hint = $('#rgRetryHint');
+  if (hint) hint.textContent = rgRetryHold >= .6 ? 'Center sticks to retry' : 'Low throttle · Hold sticks out to retry';
+}

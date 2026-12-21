@@ -9,11 +9,12 @@ t = t.replace('/*MAPS*/', '/*MAPS*//*MAPFILES*/', 1)   # src/maps.js (the kit, e
 t = t.replace('/*MAPFILES*/', '\n'.join(f.read_text().replace('</script', '<\\/script') for f in sorted((root / 'src' / 'maps').glob('*.js'))), 1)
 for key, f in [('TRICKS', 'tricks.js'), ('SIM', 'sim.js'), ('MAPS', 'maps.js'), ('RACE', 'racegow.js'), ('MANEUVERS', 'maneuvers.js'), ('VISION', 'vision.js'), ('GAME', 'game.js'), ('G_MESHES', 'meshes.js'), ('G_WORLDVIEW', 'worldview.js'), ('G_INPUT', 'input.js'), ('G_PLAY', 'play.js'), ('FLIGHT_HUD', 'flight-hud.js'), ('G_MENUS', 'menus.js'), ('G_SESSION', 'session.js'), ('G_JUDGE', 'judge.js'), ('G_VIDEOREVIEW', 'videoreview.js'), ('G_SHELL', 'shell.js'), ('G_TRAINING', 'training.js'), ('G_COACH', 'coach.js'), ('G_FSCHOOL', 'flightschool.js'), ('G_GHSYNC', 'ghsync.js'), ('G_GARAGE', 'garage.js'), ('G_BENCHMODELS', 'garage-models.js'), ('G_BENCH', 'garage-bench.js'), ('G_BBLAB', 'bblab.js'), ('G_PAUSEASK', 'pauseask.js'), ('EDITOR', 'raceedit.js'), ('MAPEDIT', 'mapedit.js'), ('BBREPLAY', 'bbreplay.js'), ('FEELLAB', 'feellab.js'), ('FEELFIT', 'feelfit.js'), ('RECAP', 'recap.js'), ('DROPOFF', 'dropoff.js'), ('G_BOARDS', 'boards.js'), ('G_HUB', 'hub.js'), ('G_HUBQ', 'hubq.js'), ('G_CHALLENGE', 'challenge.js'), ('G_MYTRICKS', 'mytricks.js'), ('G_HOME', 'menuhome.js'), ('G_VIEWER', 'viewer.js'), ('G_FPVLOOK', 'fpvlook.js'), ('G_RCAM', 'replaycam.js'), ('G_MEHELP', 'mehelpers.js'), ('G_MEIMPORT', 'meimport.js'), ('G_MESHELL', 'meshell.js'), ('G_MEDIAG', 'mediag.js'), ('G_MEBUILD', 'mebuild.js'), ('G_MESHAPE', 'meshape.js'), ('G_MAPSUI', 'mapsui.js'), ('G_RGGRID', 'rggrid.js'), ('G_RGGUIDE', 'rgguide.js'), ('G_RGRACE', 'rgrace.js'), ('G_RGNEXT', 'rgnext.js'), ('G_RGMENU', 'rgmenu.js'), ('BBL', 'bbl.js'), ('FLIGHTLOG', 'flightlog.js')]:
     t = t.replace('/*%s*/' % key, (root / 'src' / f).read_text().replace('</script', '<\\/script'))
+t = t.replace('/*ACADEMY_JS*/', (root/'src/rgroute.js').read_text() + '\n/*ACADEMY_JS*/')
 t = t.replace('/*ACADEMY_JS*/', (root / 'src/showcase.js').read_text() + '\n/*ACADEMY_JS*/')
 t = t.replace('/*ACADEMY_JS*/', (root / 'src/academy.js').read_text().replace('</script', '<\\/script'))
 t = t.replace('/*DESK_STYLE*/', '/*DESK_STYLE*//*ACADEMY_CSS*/', 1)
 t = t.replace('/*ACADEMY_CSS*/', (root / 'src/academy.css').read_text())
-t = t.replace('/*DESK_STYLE*/', (root / 'src/desk.css').read_text() + (root / 'src/showcase.css').read_text())
+t = t.replace('/*DESK_STYLE*/', (root / 'src/desk.css').read_text() + (root / 'src/showcase.css').read_text() + (root/'src/rgroute.css').read_text())
 t = t.replace('/*SESSION_STYLE*/', (root / 'src/session.css').read_text())
 t = t.replace('/*FLIGHT_STYLE*/', (root / 'src/flight-hud.css').read_text())
 # the community profile (tools/community.js, approved by the owner): every detector in the game starts from it
@@ -116,3 +117,9 @@ for x in emb:
     x['art'] = 'data:image/jpeg;base64,' + base64.b64encode((out / x['art']).read_bytes()).decode()
 (out / 'standalone.html').write_text(t.replace('<!--THREE-->', EMB).replace('<script>/*TRACKS*/</script>', '<script>window.PW_TRACKS=' + json.dumps(emb) + ';</script>'))
 print('built', (out / 'index.html').stat().st_size // 1024, 'KB (+ data/', sum(f.stat().st_size for f in (out / 'data').iterdir()) // 1024, 'KB) + standalone', (out / 'standalone.html').stat().st_size // 1024, 'KB')
+
+# Lightweight companion viewer, independent of the WebGL game and pilot storage.
+route_data = 'window.PW_RG_LAYOUTS=' + json.dumps(rgl) + ';window.PW_RG_LINES=' + (root/'tracks/racegow/lines.json').read_text() + ';'
+route_sources = [route_data] + [(root/'src'/f).read_text() for f in ('tricks.js','sim.js','racegow.js')]
+route_page = (root/'tools/routes.html').read_text().replace('/*CSS*/',(root/'src/rgroute.css').read_text()).replace('/*ROUTE*/',(root/'src/rgroute.js').read_text())
+(out/'routes.html').write_text(route_page.replace('<!--DATA-->', ''.join('<script>'+s.replace('</script','<\\/script')+'</script>' for s in route_sources)))

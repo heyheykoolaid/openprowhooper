@@ -1624,6 +1624,11 @@
           }
         })
     },
+    gym: {
+      label: 'Clappy Gym',
+      desc: 'Hardwood race court',
+      build: () => room('Clappy Gym',23.16,29.5,7.25,'hardwood','drywall',null)
+    },
     empty: {
       label: 'Empty volume',
       desc: 'Bare walls, floor and ceiling: set the size',

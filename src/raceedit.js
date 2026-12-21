@@ -697,6 +697,16 @@ function rgRoomKey(v) {
 function rgRoomGroup(venue) {
   const key = rgRoomKey(venue);
   if (rgRooms[key]) return rgRooms[key];
+  if (venue.room === 'gym') {
+    const g = lessonStudio.raceGym();
+    Object.assign(g.userData, {
+      E: RG.ROOMS.gym.build(), walls: [], lights: [],
+      hemi: g.children.find(o=>o.isHemisphereLight), sun: g.children.find(o=>o.isDirectionalLight)
+    });
+    g.visible = false;
+    scene.add(g);
+    return rgRooms[key] = g;
+  }
   rgRoomMats();
   if (venue.room === 'mall') rgMallMats();
   const E = RG.ROOMS[venue.room].build(venue.size),
@@ -1045,11 +1055,27 @@ function rgDelete(id) {
   delete all[id];
   store.set('rg.tracks', all);
 }
+let rgStockTracks;
+function rgStock(t) {
+  rgStockTracks ??= new Map(RG.SAMPLES.map(f=>{
+    const x = RG.cleanTrack(f());
+    return [RG.sampleKey(x),x];
+  }));
+  const x = rgStockTracks.get(RG.sampleKey(t));
+  if (!x || x.by !== t.by || x.name !== t.name || t.venue.kind !== 'room' ||
+      !['mall','gym'].includes(t.venue.room)) return null;
+  const key = q => RG.trackHash({...q,venue:x.venue,route:q.route.map(id=>q.elements.findIndex(e=>e.id===id))});
+  return key(t) === key(x) ? x : null;
+}
 function rgList() {
   return Object.values(rgTracks())
     .map(t => {
       try {
-        return RG.cleanTrack(t);
+        const track = RG.cleanTrack(t);
+        // Existing installs keep the old sample with random element IDs. Match geometry and route before refreshing its guide.
+        const stock = rgStock(track);
+        if (stock && track.line?.source !== 'painted') track.line = stock.line;
+        return track;
       } catch {
         return null;
       }
@@ -1171,7 +1197,7 @@ function rgGhostMesh(color) {
 }
 function raceStart(track, rmode, opts = {}) {
   if (!rgMapOk(track)) {
-    rgGoToMap(track, 'race', rmode);
+    rgGoToMap(track, 'race', rmode, opts.laps);
     return;
   }
   if (mode === 'editor') edClose(false);
@@ -1508,7 +1534,7 @@ pause = function () {
   $('#pauseMapEdit').classList.toggle('hide', !ME.testing);
 };
 // a map track on another map: reload into that map and carry on there
-function rgGoToMap(track, act, rmode) {
+function rgGoToMap(track, act, rmode, laps) {
   const m = track.venue.map;
   if (!S.MAPS[m]) {
     alert('This track is on a map this version does not have.');
@@ -1516,7 +1542,7 @@ function rgGoToMap(track, act, rmode) {
   }
   if (!confirm(`This track is built on ${S.MAPS[m].title}. Load that map now?`)) return;
   if (!rgTracks()[track.id]) rgSave(track);
-  store.set('rgPending', { id: track.id, act, rmode });
+  store.set('rgPending', { id: track.id, act, rmode, laps });
   store.set('map', m);
   $('#loading').textContent = 'Loading ' + S.MAPS[m].title + '…';
   show('#loading');
@@ -1529,7 +1555,7 @@ setTimeout(() => {
   const t = rgList().find(x => x.id === P.id);
   if (!t || !rgMapOk(t)) return;
   if (P.act === 'edit') edOpen(t);
-  else raceStart(t, P.rmode || race.opts.mode);
+  else raceStart(t, P.rmode || race.opts.mode, {laps:P.laps});
 }, 1200);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rg]');
@@ -1593,7 +1619,7 @@ function rgRenderMenu() {
   const o = race.opts,
     own = rgList(),
     venues =
-      Object.entries(RG.ROOMS)
+      Object.entries(RG.ROOMS).filter(([k])=>k!=='gym')
         .map(([k, R]) => `<option value="room:${k}">${esc(R.label)}</option>`)
         .join('') + `<option value="map:${MAP_ID}">This map: ${esc(S.MAPS[MAP_ID].title)}</option>`;
   const cards =

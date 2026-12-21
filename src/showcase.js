@@ -20,7 +20,7 @@ function passRuns(name) {
   return bdCards().filter(c => String(c.n).toLowerCase() === name.toLowerCase())
     .sort((a,b) => String(b.d).localeCompare(String(a.d)) || (+b.at || 0) - (+a.at || 0));
 }
-function passAwards(name, runs, pins) {
+function passAwards(name, runs, pins, publicPicks = null) {
   const k = name.toLowerCase(), out = [];
   const add = (id,icon,label,detail,how) => out.push({id,icon,label,detail,how});
   for (const x of bdTrophies()[k] || [])
@@ -32,6 +32,14 @@ function passAwards(name, runs, pins) {
   if (runs.some(c=>c.k>=4)) add('kw','✦','K.W.A.D.','Complete','Collect all four letters in a posted session.');
   if (runs.some(c=>bdVerified(c.id))) add('verified','✓','Verified','Session','Post a session that passes replay verification.');
   if (runs.length) add('debut','⚑','On the board','First session','Post a scored two-minute session.');
+  const best = publicPicks === null && typeof rgMedals === 'function'
+    ? Math.max(0,...Object.values(store.get(rgMedals(),{}))) : 0;
+  for (let tier = 3; tier >= 1; --tier) {
+    const id = 'race/'+tier;
+    if (publicPicks ? publicPicks.includes(id) : best >= tier)
+      add(id, ['','🥉','🥈','🥇'][tier], 'RaceGOW', ['', 'Bronze','Silver','Gold'][tier],
+        ['','Complete a clean lap.','Beat the silver lap target.','Beat the gold lap target.'][tier]);
+  }
   return out;
 }
 function passHero(name, runs, v, awards, edit) {
@@ -58,7 +66,7 @@ async function passPublic(name) {
   if (!box || !last) return;
   const render = (v,pins) => {
     if (BD.pilot!==name || $('#psPublic')!==box) return;
-    box.innerHTML = passHero(name,runs,passClean(v),passAwards(name,runs,pins),false);
+    box.innerHTML = passHero(name,runs,passClean(v),passAwards(name,runs,pins,passClean(v).picks||[]),false);
   };
   const cached = passCache.get(last.id);
   if (cached) return render(cached.showcase,cached.badges);
