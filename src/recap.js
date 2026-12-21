@@ -185,6 +185,7 @@ function closeRecap() {
   $('#recapUI').classList.remove('quick');
   recapRecStop(true);
   recapSave();
+  $('#recapUI').classList.remove('srPlayback');
   recap.play = null;
   $('#recapUI').classList.add('hide');
   $('#hud').classList.remove('hide');
@@ -588,6 +589,7 @@ function recapStep(dt) {
       if (p.t > C.b || p.t < C.a - 0.05) p.t = C.a;
     } else if (p.loop && p.looping && p.t > p.loop.b + 0.4) p.t = p.loop.a;
     else if (p.loop && !p.looping && p.t > p.loop.b + 0.4) p.loop = null;
+    if (p.t>=T1 && p.looping && p.loop && !R && !C && $('#recapUI').classList.contains('srPlayback')) p.t=p.loop.a;
     if (p.t >= T1) {
       p.t = T1;
       p.playing = false;
@@ -612,6 +614,7 @@ function recapStep(dt) {
     const m = $('#rcRecMsg');
     if (m) m.textContent = `● recording ${(p.t - R.a).toFixed(1)} / ${(R.b - R.a).toFixed(1)} s`;
   }
+  if ($('#recapUI').classList.contains('srPlayback') && !recap.review) finishHighlight();
   if (recapViewFollow()) renderRecapBar();
   const head = $('#rcHead');
   if (head) {
@@ -913,6 +916,11 @@ function renderRecap() {
   if (recap.quick) {
     el.classList.remove('hide');
     renderQuick();
+    return;
+  }
+  if (!recap.review && $('#recapUI').classList.contains('srPlayback')) {
+    finishSide(el);
+    renderRecapBar();
     return;
   }
   el.classList.toggle('hide', !recap.review);
@@ -1902,6 +1910,7 @@ addEventListener('pointerup', () => {
 document.addEventListener('change', e => {
   if (mode !== 'recap') return;
   if (e.target.id === 'rcReview') {
+    $('#recapUI').classList.remove('srPlayback');
     recap.review = e.target.checked;
     store.set('recapReview', recap.review);
     renderRecap();
@@ -2276,7 +2285,15 @@ function quickBump() {
 function quickPick() {
   const c = recap.events.map((e, i) => ({ kind: 'call', i, t: e.t, e })).filter(x => !x.e.hidden && !quickDecided(x.e));
   const pri = x => (x.e.flag ? -2 : x.e.maybe ? -1 : x.e.conf != null ? x.e.conf : 0.75);
-  return c.sort((a, b) => pri(a) - pri(b) || a.t - b.t).slice(0, QUICK_N);
+  // Keep explicit pilot flags first. Prefer distinct calls before repeating a name.
+  c.sort((a,b)=>pri(a)-pri(b)||a.t-b.t);
+  const seen=new Set(), first=[], rest=[];
+  for (const x of c) {
+    const name=S.canonTrick(x.e.name);
+    (x.e.flag || !seen.has(name) ? first : rest).push(x);
+    seen.add(name);
+  }
+  return first.concat(rest).slice(0,QUICK_N);
 }
 function quickCount() {
   return recap.guest ? 0 : Math.min(QUICK_N, recap.events.filter(e => !e.hidden && !quickDecided(e)).length);
@@ -2288,7 +2305,7 @@ function quickLabels() {
     goal = q.n >= QUICK_GOAL ? `today's ${QUICK_GOAL} done ✓` : `today ${q.n}/${QUICK_GOAL}`;
   for (const b of document.querySelectorAll('[data-act="quick"]')) {
     b.classList.toggle('hide', !n);
-    b.innerHTML = `Quick check<small>${n} call${n === 1 ? '' : 's'} · about 20 s · ${goal}</small>`;
+    b.innerHTML = `Quick check<small>${n} call${n === 1 ? '' : 's'} · optional · finish anytime</small>`;
   }
   const hq = $('#homeQuick'); // the main menu's Review Hub button carries today's quick checks
   if (hq) {
@@ -2367,7 +2384,7 @@ function renderQuick() {
     e = recap.events[i],
     q = quickToday(),
     names = recapNames();
-  const dots = Q.list.map((_, k) => `<i class="${k < Q.k ? 'done' : k === Q.k ? 'on' : ''}"></i>`).join('');
+  const dots = Q.list.map((idx, k) => `<i class="${k === Q.k ? 'on' : quickDecided(recap.events[idx]) ? 'done' : ''}"></i>`).join('');
   if (!e) {
     el.innerHTML = `<div class="qkHead"><b>QUICK CHECK</b><span class="qkDots">${dots}</span></div>
       <p class="qkQ">${Q.n ? `Thanks! ${Q.n} answer${Q.n === 1 ? '' : 's'}: Done saves ${Q.n === 1 ? 'it' : 'them'}, ← Back changes one.` : 'Nothing answered this time.'}</p>${quickReplicaLine()}
@@ -2375,7 +2392,6 @@ function renderQuick() {
       <div class="row"><button data-qk="back" class="ghost" title="B: change the last answer">← Back</button><button data-qk="full" class="ghost">Open SKITTLES mode</button><button data-qk="done" class="primary">Done</button></div>`;
     return;
   }
-  const sure = e.conf != null && !e.maybe ? ` · the game was ${Math.round(e.conf * 100)}% sure` : '';
   const ask = e.flag
     ? `You flagged <b>${esc(e.name)}</b>. What was it really?`
     : e.maybe
@@ -2384,8 +2400,9 @@ function renderQuick() {
   const picked = e.verdict === 'no' ? e.actual || 'not a trick' : ''; // the dropdown keeps showing what was picked (owner, 2026-11-23: it snapped back to "No, it was…" and looked as if the choice had not been kept)
   const was = e.verdict === 'yes' ? `✓ yes, a ${esc(e.name)}` : e.verdict === 'no' ? `✗ ${esc(e.actual || 'no')}` : '';
   el.innerHTML = `<div class="qkHead"><b>QUICK CHECK</b> <span class="note">${Q.k + 1} of ${Q.list.length}</span><span class="qkDots">${dots}</span></div>
-    <p class="qkQ">${ask}</p>${was ? `<p class="note">Your answer: <b>${was}</b> · change it, add a combo with ＋ then…, or Next to move on</p>` : ''}<p class="note">${e.obstacle ? esc(e.obstacle) : 'open air'}${sure} · it's looping above</p>${tellApart([e.name, e.actual], true)}
-    <div class="row">${e.flag ? '' : '<button data-qk="yes" class="primary" title="Y">✓ Yes</button>'}<select data-qkfix="${i}" title="N" class="${picked ? 'bad' : ''}"><option value="">${e.flag ? 'it was…' : '✗ No, it was…'}</option>${['not a trick', ...names.filter(n => n !== e.name), ...(picked && picked !== 'not a trick' && !names.includes(picked) ? [picked] : [])].map(n => `<option ${n === picked ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button data-qk="skip" class="${was ? 'primary' : 'ghost'}" title="K">${was ? 'Next →' : 'Skip'}</button>${Q.k > 0 ? '<button data-qk="back" class="ghost" title="B: go back and change the last answer">← Back</button>' : ''}</div>
+    <p class="qkQ">${ask}</p>${was ? `<p class="note">Your answer: <b>${was}</b> · change it, add a combo with ＋ then…, or Next to move on</p>` : ''}<p class="note">${e.obstacle ? esc(e.obstacle) : 'open air'} · looping · skip if unsure</p>${tellApart([e.name, e.actual], true)}
+    <div class="row">${e.flag ? '' : '<button data-qk="yes" class="primary" title="Y">✓ Yes</button>'}<button data-qk="none">Not a trick</button><select data-qkfix="${i}" title="N" class="${picked ? 'bad' : ''}"><option value="">${e.flag ? 'it was…' : '✗ No, it was…'}</option>${['not a trick', ...names.filter(n => n !== e.name), ...(picked && picked !== 'not a trick' && !names.includes(picked) ? [picked] : [])].map(n => `<option ${n === picked ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button data-qk="skip" class="${was ? 'primary' : 'ghost'}" title="K">${was ? 'Next →' : 'Not sure · skip'}</button>${Q.k > 0 ? '<button data-qk="back" class="ghost" title="B: go back and change the last answer">← Back</button>' : ''}</div>
+    <div class="row"><button data-qk="done" class="ghost">${Q.n?'Done · save '+Q.n:'Exit without answering'}</button><button data-qk="full" class="ghost">Skittles</button></div>
     <div class="row qkCombo"><span class="note">Combo?</span>${(e.extra || []).map((n, k) => `<span class="rcChip">→ ${esc(n)}<button data-qkdel="${k}" title="Take it out of the combo">✕</button></span>`).join('')}<select data-qkadd="${i}" title="It was more than one trick: add the next one (then answer what the first was)"><option value="">＋ then…</option>${names.map(n => `<option>${esc(n)}</option>`).join('')}</select></div>
     <p class="note"><kbd>Y</kbd> yes · <kbd>N</kbd> no, pick what it was · <kbd>K</kbd> skip / next · <kbd>B</kbd> back · <kbd>C</kbd> camera · <kbd>Esc</kbd> stop${(e.extra || []).length ? ' · the combo is saved with your answer' : ' · a combo: add the other tricks with ＋ then…, then answer the first'}</p>`;
 }
@@ -2394,6 +2411,7 @@ document.addEventListener('click', e => {
   if (b && mode === 'recap' && recap.quick) {
     const a = b.dataset.qk,
       i = recap.quick.list[recap.quick.k];
+    if (a === 'none') quickAnswer(i, 'not a trick');
     if (a === 'yes') quickAnswer(i, recap.events[i].name);
     if (a === 'skip') quickNext();
     if (a === 'back') quickBack();
