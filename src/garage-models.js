@@ -568,21 +568,120 @@ p.motors.forEach(({pos,spin},i)=>{
  })
  batch(b.motors);replace('motor')
 }
+// Additional bell families. Radii and shoulders are visual estimates in mm.
+// The rotor stack terminates at the fitted prop seat, even on custom builds.
+const bellFamily={
+ m0802_19k:['0802SE',5.25,0x242932,0x78bce0,6,9],
+ m0802_16k:['0802',5.35,0x22252b,0xc6302a,6,9],
+ m1002_19k:['1002',6.20,0x146276,0xdb4487,5,12],
+ m1102_13k:['1102',6.65,0x171a20,0x343741,6,12],
+ m1103_11k:['EX1103',6.85,0x191c21,0xb91f2f,6,12],
+ m1003_15k:['ROBO 1003',6.75,0x642b97,0xf1ab30,5,12]
+}
+const spindle=spec.motor.startsWith('m08')||!bellFamily[spec.motor] ? .5 : .75
+function largeMotor([name,R,color,anodized,windows,teeth]){
+ const g=new T.Group(),rim=M(anodized,.54,.27),shell=M(color,.46,.29)
+ const seat=(old.pgs[0].position.y-part.yM)*1000
+ const hub=S.PARTS.props[spec.prop].d>=51?4.5:S.PARTS.props[spec.prop].d>=40?3.7:2.8
+ const H=Math.min(name.includes('03')?9.2:8.2,seat-hub/2-.08),top=H-.96,low=.43*H
+ const face=new T.Shape(),bolt=R<6?3.3:4.25
+ for(let i=0;i<3;i++){
+  const a=i*tau/3,x=bolt*Math.cos(a),z=bolt*Math.sin(a)
+  face.absarc(x,z,1.36,a-Math.PI/3,a+Math.PI/3,false);hole(face,x,z,.78)
+  cyl(g,steel,x,-.22,-z,.64,1.92);screw(g,x,-1.25,-z,.98)
+ }
+ face.closePath();hole(face,0,0,1.5)
+ obj(g,machined(face,.8),shell)
+ turned(g,steel,0,0,0,[[.69,0],[1.36,0],[1.76,.55],[1.84,top],[.69,top]])
+ cyl(g,dark,0,1,0,R*.59,.47)
+ const mid=(1.36+top)/2
+ for(let j=0;j<teeth;j++){
+  const tooth=group(g);tooth.rotation.y=j*tau/teeth
+  box(tooth,dark,R*.54,mid,0,R*.49,top-1.88,1.03)
+  box(tooth,dark,R-.99,mid,0,.35,top-1.75,1.84)
+  // Rounded, tightly wound loops on each laminated pole.
+  for(let k=0;k<5;k++){
+   const loop=ring(tooth,wire,2.24+k*(R-3.75)/4,mid,0,.71,.132)
+   loop.rotation.set(0,Math.PI/2,0);loop.scale.y=(top-1.72)/1.42
+  }
+ }
+ for(let i=0;i<14;i++){
+  const magnet=group(g);magnet.rotation.y=tau*i/14
+  box(magnet,rubber,R-.48,(low+top)/2,0,.35,top-low-.12,(R-.6)*.39)
+ }
+ const c=document.createElement('canvas');c.width=1536;c.height=128
+ const ctx=c.getContext('2d')
+ ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.fillRect(0,0,1536,128)
+ for(let j=0;j<2;j++){
+  let x=768*j+30
+  ctx.fillStyle='#'+anodized.toString(16).padStart(6,'0')
+  for(let k=0;k<3;k++)ctx.fillRect(x+16*k,23,9,82)
+  ctx.fillStyle='#f8fafc';ctx.font='italic 900 76px sans-serif';ctx.fillText(name,x+69,91,340)
+  ctx.font='bold 51px sans-serif';ctx.fillText(S.PARTS.motors[spec.motor].kv+'KV',x+443,86,259)
+ }
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ obj(g,new T.CylinderGeometry(R,R,top-low,48,1,true),M(0xffffff,.31,.31,{map:tex}),0,(low+top)/2,0)
+ turned(g,shell,0,0,0,[[R-.33,top],[R-.33,low],[R-.17,low-.13],[R,low],[R,low+.04]],48)
+ ring(g,rim,0,low+.06,0,R-.05,.094)
+ const hood=new T.Shape();hood.absarc(0,0,R,0,tau,false);hole(hood,0,0,spindle+.04)
+ for(let i=0;i<windows;i++){
+  const a=tau*i/windows,path=new T.Path()
+  const pt=(r,d)=>[Math.cos(a+d)*r,Math.sin(a+d)*r]
+  const h=Math.PI/windows-.088
+  path.moveTo(...pt(2.04,-h+.18))
+  path.quadraticCurveTo(...pt(1.76,.11),...pt(2.23,h+.05))
+  path.lineTo(...pt(R-1,h))
+  path.quadraticCurveTo(...pt(R-.48,h),...pt(R-.53,h-.13))
+  path.absarc(0,0,R-.53,a+h-.13,a-h+.14,true)
+  path.quadraticCurveTo(...pt(R-.49,-h),...pt(R-1,-h))
+  path.closePath();hood.holes.push(path)
+ }
+ obj(g,machined(hood,.42),rim,0,top,0)
+ ring(g,metal,0,top+.39,0,R-.14,.074)
+ turned(g,shell,0,H,0,[[spindle,-.58],[1.74,-.58],[1.52,-.28],[1.02,0],[spindle,0]])
+ cyl(g,steel,0,(H+seat+hub/2+.26)/2,0,spindle,seat+hub/2+.26-H)
+ batch(g)
+ for(const {pos} of p.motors){
+  const mount=group(b.motors,pos.x*1000,part.yM*1000,pos.z*1000)
+  mount.rotation.y=Math.atan2(-pos.x,-pos.z)
+  mount.add(g.clone())
+  box(mount,rubber,0,1.46,R-.85,3.1,1.02,2.4)
+ }
+ replace('motor')
+}
+if(bellFamily[spec.motor])largeMotor(bellFamily[spec.motor])
 const types=[
  ['HQ Ultralight','HQ','31 mm · Broad paddle, softened shoulders and a short, rounded tip. Inspect the shallow pockets around the shaft.',[[1.87,2.85,0],[2.45,3.66,.16],[4,5.18,.49],[6.4,6.14,.67],[9,6.57,.61],[12.3,6.42,.25],[14.25,5.97,-.05],[14.95,5.3,-.18],[15.35,4.17,-.29],[15.49,2.22,-.36]],.64,.251,2.40,2.8],
  ['Gemfan 1207','1207','31 mm · Fine root, curved leading edge and low pitch. Look through the three windows in the hub.',[[1.94,2.46,0],[2.7,3.09,.32],[4.5,4.04,1.16],[6.8,4.8,1.85],[9.1,5.19,2.12],[11.3,5.04,1.81],[13.6,4.63,.99],[14.7,4.14,.29],[15.16,3.49,-.04],[15.49,2.32,-.25]],.49,.163,2.50,2.75],
  ['Gemfan 1219S','1219S','31 mm · The Racing reference. Steeper blade twist, swept tips and a recessed hub with three reinforcing ribs.',[[1.91,3.3,0],[2.6,3.94,.36],[4,5.22,.98],[6.4,6.28,1.27],[8.7,6.51,1.16],[11.5,5.92,.35],[14.7,4.83,-.74],[15.18,4.46,-.86],[15.41,3.69,-.92]],.77,.32,2.53,2.8]
 ]
+// Generic catalog entries use family profiles, not manufacturer markings.
+// Root and tip pitch (rad), peak chord and sweep (mm).
+const fitted=S.PARTS.props[spec.prop]
+const profile={
+ p40_2b:[.61,.21,8.4,1.2],p40_3b:[.56,.19,7.2,2.1],
+ p45_2b:[.62,.22,9.1,1.65],p45_3b:[.58,.23,8.1,2.45],
+ p51_3b:[.68,.28,9.7,2.6],p51_4b:[.59,.24,7.8,2.1],
+ p31_3d:[.51,.22,6.4,0],p40_3d:[.55,.23,7.6,0]
+}[spec.prop]
+if(profile){
+ const [start,end,width,sweep]=profile,r=fitted.d/2,hub=r>23?3.25:r>16?2.85:2.45
+ const base=hub-.6
+ const stations=[[0,.43,0],[.13,.68,.48],[.38,.94,1],[.59,1,.85],
+  [.81,.93,.34],[.94,.78,-.12],[.986,.53,-.26],[1,.12,-.32]]
+  .map(([t,w,s])=>[base+t*(r-base),w*width,s*sweep])
+ types.push([fitted.name,String(fitted.d)+(fitted.rev?'D':'×'+fitted.blades),'',stations,start,end,hub,r>23?4.5:r>16?3.7:2.8])
+}
 const plastics=[]
 function propShape(i,spin){
  const [title,code,note,stations,root,tip,R,H]=types[i],g=new T.Group(),h=H/2
  const resin=M(0xc3cedb,.04,.23,{side:T.DoubleSide,transparent:true,opacity:.82}),cap=resin.clone()
- const mark=stamp(code),logo=stamp(i?'GF':'HQ')
+ const mark=stamp(code),logo=stamp(profile?'OPW':i?'GF':'HQ')
  plastics.push(resin,cap,mark,logo)
  const open=i===1
- const rim=[[open?2.07:.5,-h],[R-.13,-h],[R,-h+.14],[R,h-.35],[R-.13,h-.07],[R-.24,h],[R-.46,h],[R-.53,h-.13]]
+ const rim=[[open?2.07:spindle,-h],[R-.13,-h],[R,-h+.14],[R,h-.35],[R-.13,h-.07],[R-.24,h],[R-.46,h],[R-.53,h-.13]]
  if(open)rim.push([2.07,h-.28],[2.07,-h])
- else rim.push([R-.53,h-(i?.55:.37)],[1.02,h-(i?.55:.37)],[.92,h],[.5,h],[.5,-h])
+ else rim.push([R-.53,h-(i?.55:.37)],[1.02,h-(i?.55:.37)],[.92,h],[spindle,h],[spindle,-h])
  turned(g,cap,0,0,0,rim,48)
  if(open)turned(g,cap,0,0,0,[[.5,-h],[.94,-h],[.94,h-.09],[.86,h],[.5,h],[.5,-h]],32)
  const curve=new T.CatmullRomCurve3(stations.map(q=>V(...q))),verts=[],idx=[],uv=[],N=36,K=20
@@ -590,10 +689,10 @@ function propShape(i,spin){
   const {x:r,y:w,z:s}=curve.getPoint(j/N),t=(r-stations[0][0])/(stations.at(-1)[0]-stations[0][0]),angle=tip+(root-tip)*Math.max(0,1-t)**1.55
   for(let k=0;k<K;k++){
    const a=tau*k/K,u=(1-Math.cos(a))/2,d=(u-.5)*w
-   const arch=Math.sin(Math.PI*u)*(.43-.235*t)*(i===1?.76:1)+Math.sin(a)*(.245-.145*t)*(1.25-.58*u)
+   const arch=fitted.rev?Math.sin(a)*(.245-.145*t):Math.sin(Math.PI*u)*(.43-.235*t)*(i===1?.76:1)+Math.sin(a)*(.245-.145*t)*(1.25-.58*u)
    const z=-spin*(s+Math.cos(angle)*d-Math.sin(angle)*arch)
-   const y=Math.sin(angle)*d+Math.cos(angle)*arch-.14+.17*t*t
-   verts.push(Math.min(r,Math.sqrt(15.5**2-z*z)),y,z);uv.push(t,spin>0?u:1-u)
+   const y=Math.sin(angle)*d+Math.cos(angle)*arch+(fitted.rev?0:-.14+.17*t*t)
+   verts.push(Math.min(r,Math.sqrt((fitted.d/2)**2-z*z)),y,z);uv.push(t,spin>0?u:1-u)
    const n=j*K+k,m=j*K+(k+1)%K
    if(j<N)idx.push(n,m,n+K,m,m+K,n+K)
   }
@@ -603,16 +702,16 @@ function propShape(i,spin){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  geo.setIndex(idx);geo.computeVertexNormals()
- for(let j=0;j<3;j++){
-  const arm=group(g);arm.rotation.y=tau*j/3
+ for(let j=0;j<fitted.blades;j++){
+  const arm=group(g);arm.rotation.y=tau*j/fitted.blades
   if(open)box(arm,cap,1.49,-.02,0,1.22,H-.16,.42)
   else box(arm,cap,1.4,h-.21,0,1.05,.37,i?.34:.48)
-  obj(arm,geo,[mark,logo,resin][j])
+  obj(arm,geo,[mark,logo,resin][j]||resin)
  }
  batch(g);return g
 }
 
-const propID=['hq31ul','gf1207','gf1219s'].indexOf(spec.prop)
+const propID=profile?3:['hq31ul','gf1207','gf1219s'].indexOf(spec.prop)
 if(propID>=0){
  const blades=[propShape(propID,-1),propShape(propID,1)]
  for(const m of plastics)m.color.setHex(part.propC)
@@ -622,9 +721,11 @@ if(propID>=0){
  })
  replace('prop')
 }
-if(airFrame&&spec.electronics==='air'){
-pcb.color.setHex(0x252730)
-const leads=group(b.root),board=group(b.board,0,4.5,0),cream=M(0xfff7e7),tan=M(0xb89666),silver=M(0xbcbec3,.29),black=M(0x111319)
+{
+const air=spec.electronics==='air',dual=spec.electronics==='aio2s'
+const boardY=air&&airFrame?4.5:part.board[0].position.y*1000
+pcb.color.setHex(air?0x252730:dual?0x24222c:0x173943)
+const leads=group(b.root),board=group(b.board,0,boardY,0),cream=M(0xfff7e7),tan=M(0xb89666),silver=M(0xbcbec3,.29),black=M(0x111319)
 const outline=new T.Shape()
 outline.moveTo(-2.19,19.2);outline.quadraticCurveTo(0,22.5,2.19,19.2)
 for(const q of [[6.8,11.6],[11.9,6.5],[19.4,2.15]])outline.lineTo(...q)
@@ -659,6 +760,33 @@ function plug(side,x,z,w,d,n,rot){
  box(q,cream,0,1.36,0,w,1.88,d);box(q,black,0,1.34,-d*.5,w-.55,1.22,.09)
  for(let i=0;i<n;i++){const u=i-(n-1)/2;box(q,gold,u,1.28,-d*.52,.29,.26,.56);box(q,silver,u,.57,d*.5,.4,.3,.96)}
 }
+if(!air){
+ const MTrace=M(dual?0x414049:0x285662)
+ // Four repeated ESC sectors, with the power stages on the underside.
+ for(let j=0;j<4;j++){
+  const face=group(topFace),back=group(bottomFace)
+  face.rotation.y=back.rotation.y=(j+.5)*tau/4
+  for(let i=-1;i<=1;i++){
+   const x=i*1.85
+   cyl(face,gold,x,.49,12.08,.76,.14)
+   box(face,MTrace,x,.426,9.86,.31,.02,3.55)
+   chip(back,x,10.46,1.62,dual?2.95:2.25,0,.62)
+   passive(face,x,7.86,1.21,.63)
+  }
+  if(!dual)plug(back,0,6.96,4.5,2.48,3,Math.PI)
+  else for(let i=-1;i<=1;i++)chip(back,i*1.85,7.28,1.62,2.75,0,.62)
+ }
+ chip(topFace,0,0,6,6,10)
+ chip(topFace,0,-8.6,4,4,6)
+ chip(bottomFace,0,0,5,5,9)
+ for(const sign of [-1,1]){
+  chip(topFace,sign*8,0,3.5,3.5,5)
+  for(let j=0;j<5;j++)passive(topFace,sign*11.6,j-2)
+  cyl(topFace,gold,sign*1.62, .51,13,1.18,.18)
+ }
+ plug(topFace,0,-13,5.6,2.55,4,0)
+ label(topFace,dual?'2S AIO':'1S AIO',0,1.198,0,5,1.36,'#131516','#c1c4bf').rotation.x=-Math.PI/2
+}else{
 chip(topFace,-1.05,-11.31,4.6,4.42,8)
 chip(topFace,.82,.27,6.23,6.3,11)
 chip(topFace,-6,1.5,3.25,3.63,6);chip(topFace,7.6,.38,3.99,4.18,8)
@@ -722,6 +850,7 @@ for(const [x,z,c] of [[-6.15,8.97,'+'],[-4.7,10.47,'−']])label(topFace,c,x,.55
 for(let i=0;i<4;i++){const n=group(bottomFace,0,0,0);const sign=i>1?1:-1;const t=label(n,String([2,1,4,3][i]),sign*16.3,.492,i%2?2.69:-2.69,1.41,1.47,'#212129','#fdf6ee');t.rotation.x=-Math.PI/2}
 
 
+}
  batch(b.board);replace('board')
 }
 if(!WHOOP_LOOK.frames[spec.frame].fractal && !part.printed){
@@ -758,6 +887,15 @@ for(const [i,m] of [M(0xff3733),rubber,M(0xf2ca32)].entries())tube(hood,m,.29,[[
 
  if(paint.canopy)smoke.color.setHex(part.canC)
  batch(b.camera);replace('canopy','lens','cameraWire')
+}else{
+ // Keep the pilot canopy and its original tilt pivot.
+ const collar=group(part.lens[0]);collar.scale.setScalar(.001)
+ for(let j=0;j<4;j++)ring(collar,dark,0,-2+j*.86,0,4.56,.17)
+ for(let j=0;j<32;j++){
+  const rib=group(collar);rib.rotation.y=j*tau/32
+  box(rib,rubber,4.53,1.94,0,.34,1.86,.32)
+ }
+ batch(collar)
 }
 if(['b300','lava280','lava320'].includes(spec.battery)){
 const sizes=[{m:280,len:54,weight:6.8,wh:'1.06'},{m:320,len:64,weight:8.2,wh:'1.22'}]
@@ -910,6 +1048,59 @@ function makeCell(parent,lava){
  if(spec.battery==='b300'){makeCell(b.pack,false);batch(b.pack);b.pack.position.y=part.by*1000+6.07}
  else{b.pack.add(newPack(sizes[spec.battery==='lava280'?0:1]));b.pack.position.y=part.by*1000+6.3}
  replace('battery')
+}
+if(!removed.has('battery')){
+ const BL=WHOOP_LOOK.batteries[spec.battery],cell=S.PARTS.batteries[spec.battery]
+ const [L,W,H]=BL.d,bt=BL.plug==='bt2',cells=bt?1:2,len=L-(bt?5.5:0),end=len/2
+ const pack=group(b.pack,0,part.by*1000,3-(bt?2.75:0))
+ const wrap=M(BL.c,.17,.32),stripe=M(BL.s),cream=M(0xf7f6ed),foil=M(0x989899,.65)
+ function mould(w,h,d,z,m){
+  const sh=new T.Shape(),x=w/2-.18,y=h/2-.18,r=Math.min(.95,y*.65)
+  sh.moveTo(x-r,y);sh.quadraticCurveTo(x,y,x,y-r);sh.lineTo(x,-y+r)
+  sh.quadraticCurveTo(x,-y,x-r,-y);sh.lineTo(-x+r,-y);sh.quadraticCurveTo(-x,-y,-x,-y+r)
+  sh.lineTo(-x,y-r);sh.quadraticCurveTo(-x,y,-x+r,y);sh.closePath()
+  return obj(pack,new T.ExtrudeGeometry(sh,{depth:d-.36,bevelThickness:.18,bevelSize:.18,bevelSegments:2,curveSegments:4}),m,0,0,z-d/2+.18)
+ }
+ for(let i=0;i<cells;i++){
+  const y=(i-(cells-1)/2)*H/cells
+  mould(W,H/cells,len,0,wrap).position.y=y
+  box(pack,foil,0,y,-end,W-1,.36,.29)
+  for(const s of [-1,1])box(pack,stripe,s*W/2,y,0,.07,.52,len-2)
+ }
+ const ink='#'+BL.c.toString(16).padStart(6,'0')
+ for(const s of [-1,1]){
+  const side=group(pack,0,s*H/2,0);side.rotation.x=-s*Math.PI/2
+  side.rotateZ(Math.PI/2)
+  for(let j=0;j<3;j++)box(side,stripe,-end+4+j*1.65,0,.04,.98,W-2,.08).rotation.z=-.31
+  label(side,cell.cap+' mAh',3,W*.13,.09,len-17,W*.39,ink,'#ffffff')
+  label(side,cells+'S  '+(cell.hv?'LiHV':'LiPo')+'  '+(cells*(cell.hv?3.8:3.7)).toFixed(1)+' V',3,-W*.21,.09,len-18,W*.2,ink,'#f3f3ef')
+ }
+ function socket(g,x,z,r){
+  const pin=group(g,x,0,z);pin.rotation.x=Math.PI/2
+  cyl(pin,rubber,0,0,0,r,.08)
+  ring(pin,gold,0,.06,0,r*.69,r*.15)
+ }
+ if(bt){
+  mould(W+.15,H+.1,4,end-2,cream)
+  mould(5.2,3.36,5.6,end+2.7,M(0x64c8ea))
+  for(const s of [-1,1])socket(pack,s*1.2,end+5.5,.91)
+ }else{
+  const red=M(0xc62625),yellow=M(0xf8ae22)
+  const power=group(pack,4,0,end+16),balance=group(pack,-5,0,end+10)
+  box(power,yellow,0,0,0,9.7,5.2,8)
+  box(power,yellow,0,0,-3,10.3,5.8,1.3)
+  for(const s of [-1,1]){
+   tube(pack,s>0?red:rubber,.87,[[3+2*s,0,end-.5],[3+2*s,1,end+5],[4+2.2*s,0,end+12.5]])
+   socket(power,s*2.2,4,1.71)
+  }
+  box(balance,cream,0,0,0,6.6,3.8,5)
+  box(balance,cream,0,2,0,4.8,.6,2)
+  for(const s of [-1,0,1]){
+   tube(pack,s===1?red:s?rubber:cream,.44,[[-4+2*s,0,end-.5],[-5+2*s,1,end+4],[-5+2*s,0,end+8]])
+   box(balance,dark,2*s,0,2.5,1.25,1.55,.07)
+  }
+ }
+ batch(b.pack);replace('battery')
 }
 for(const k of removed)for(const m of part[k]||[])m.visible=false
 old.g.add(b.root)
