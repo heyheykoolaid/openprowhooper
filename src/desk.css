@@ -1574,3 +1574,63 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
     gap: 6px;
   }
 }
+
+/* Freestyle standings and Pilot Pass. Keep menus outside the clipped banner. */
+#lbScreen #lbPanel {max-width:1140px!important;background:#10111c;border:1px solid #343549;border-radius:17px;scrollbar-color:#62567c #161722}
+#lbPanel .cbTop {position:relative;isolation:isolate;padding:19px;min-height:158px;align-content:center;justify-content:flex-start;gap:10px}
+#lbPanel .bdSkyBox {position:absolute;inset:0;overflow:hidden;border-radius:15px;z-index:-1;background:#211b37}
+#lbPanel .bdSkyBox:after {content:'';position:absolute;inset:0;background:linear-gradient(100deg,#19192c 24%,transparent 68%)}
+#lbPanel .bdSun {position:absolute;right:0;bottom:0;height:100%;width:min(76%,680px)}
+#lbPanel .bdMark {width:100%;color:#dafe48;font:bold 14px monospace;letter-spacing:2px}
+#lbPanel .cbTop h2 {color:#fff9ee;margin:4px 0 0;font:italic 1000 clamp(25px,4vw,56px)/1 system-ui;letter-spacing:-.055em}
+#lbPanel .cbTop .bdBack,#lbPanel .cbTop .cbRef,#lbPanel .cbTop .cbMap {background:#171829;color:white;border:1px solid #505066;border-radius:9px;box-shadow:none;transform:none}
+#lbPanel .cbTabs button.on,#lbPanel .cbYou .cbGo,#lbPanel .bdAim {background:#dafe48;color:#141523;border:0;box-shadow:none;border-radius:7px}
+#lbPanel .cbYou {background:linear-gradient(110deg,#303825,#202332);gap:10px;flex-wrap:wrap}
+#lbPanel .cbYou button,#lbPanel .bdBeat button {font:700 13px system-ui;padding:7px 12px;min-width:0}
+#lbPanel .bdStand {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr);gap:15px;align-items:start}
+#lbPanel .bdStand.single {display:block}
+#lbPanel .bdStand .cbList,#lbPanel .bdPass,#lbPanel .bdPodium {border:1px solid #323447;border-radius:14px;background:#181926;min-width:0}
+#lbPanel .bdStand .cbR {min-height:54px;border-radius:9px;gap:6px}
+#lbPanel .cbR.bdFocus,#lbPanel .cbR:hover {background:#30294b;box-shadow:inset 4px 0 #b599ff}
+#lbPanel .cbR.me .sc,#lbPanel .cbR.me .nm {color:#dafe48}
+#lbPanel .bdAvatar {display:grid;place-items:center;background:hsl(var(--tone) 85% 74%);color:#12121f;flex:none;width:32px;height:32px;border-radius:11px 4px;font:italic 950 14px system-ui;transform:skew(-7deg)}
+#lbPanel .bdPass {position:sticky;top:0;background:linear-gradient(145deg,#382d5f,#1a1b2b 52%);padding:16px;overflow-wrap:anywhere;max-height:74vh;overflow:auto}
+#lbPanel .bdPass>small,#lbPanel .bdPodium>small,#lbPanel .bdLive {font:700 12px monospace;letter-spacing:1px;color:#dafe48}
+#lbPanel .bdPass h3 {margin:10px 0 3px;font:italic 950 27px/1.1 system-ui;color:#fff}
+#lbPanel .bdShelf,#lbPanel .bdPodium>div {display:flex;gap:6px;justify-content:space-evenly;align-items:center}
+#lbPanel .bdShelf {margin:12px 0;background:#151523;border-bottom:3px solid #625386;padding:9px;border-radius:9px}
+#lbPanel .bdShelf span {width:30%}
+#lbPanel .bdShelf svg {width:100%;height:auto}
+#lbPanel .bdPass .cbDet {padding:12px 0;background:none}
+#lbPanel .bdPass .cbDet .w {flex-wrap:wrap}
+#lbPanel .bdPass button {font:bold 13px system-ui;padding:8px 9px;min-width:0}
+#lbPanel .bdAim {width:100%;margin-top:10px}
+#lbPanel .bdPodium {padding:12px;margin:12px 0}
+#lbPanel .bdPodium span {display:grid;justify-items:center;text-align:center;font:13px system-ui;min-width:0;overflow-wrap:anywhere}
+#lbPanel .bdPodium svg {width:56px;height:56px;margin:6px}
+#lbPanel .bdLive {margin:18px 0 8px}
+@media(max-width:800px) {
+ #lbPanel .bdStand {display:block}
+ #lbPanel .bdPass {position:static;max-height:none}
+ #lbPanel .bdShelf svg {max-height:85px}
+ #lbPanel .bdShelf span {text-align:center}
+ #lbPanel .cbTop {padding:10px;min-height:165px;align-content:flex-start}
+ #lbPanel .cbTop .cbMapW {width:auto;order:0}
+ #lbPanel .cbTop .cbMap {max-width:160px;overflow:hidden}
+ #lbPanel .bdSun {width:100%;height:auto;max-height:100%}
+ #lbPanel .bdSkyBox:after {background:linear-gradient(#19192c 25%,transparent 77%)}
+ #lbPanel .bdStand .cbR {padding:0 4px;grid-template-columns:25px minmax(0,1fr) auto 29px}
+ #lbPanel .bdAvatar {display:none}
+}
+#lbPanel .bdSun {mask-image:linear-gradient(90deg,transparent,#000 31%);width:76%}
+#lbPanel .cbTop .bdBack,#lbPanel .cbTop .cbRef {align-self:flex-start}
+#lbPanel .cbTop .sp {flex:0}
+#lbPanel .cbTop .cbMapW {order:0}
+#lbPanel .cbTop {justify-content:flex-start}
+#lbPanel .cbTop .bdBack {order:0}
+@media(max-width:800px){#lbPanel .bdSun {width:100%;mask-image:none}#lbPanel .cbTop .cbMapW {width:auto}}
+#lbPanel .bdShelf span {text-align:center;align-self:start}
+#lbPanel .bdShelf small {display:block;font:11px/1.35 system-ui;color:#e0dbef}
+#lbPanel .bdPass .cbDet .f,#lbPanel .bdPass .cbDet .f i,#lbPanel .bdPass .cbDet .vs {color:#d4d0e3;opacity:1}
+#lbPanel .cbTop .cbMapMenu {max-height:min(36vh,320px);overflow:auto}
+#lbPanel .cbR:focus-visible {outline:2px solid #dafe48;outline-offset:-2px}
