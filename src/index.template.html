@@ -306,6 +306,38 @@ label.chk.big { font-size: 16px; font-family: 'Bungee'; color: #fff; margin: 10p
 @media (max-width: 960px) { #rgBody .rgmGrid { grid-template-columns: 1fr; } }
 #rgBody .rgBoard table { width: 100%; font-family: var(--mono); font-size: 13px; margin-top: 6px; } #rgBody .rgBoard td { padding: 2px 4px; } #rgBody .rgBoard button { padding: 1px 6px; font-size: 11px; }
 #hud.racing #scoreBox, #hud.racing #kwad, #hud.racing #combo, #hud.racing #comboBank, #hud.racing #sessionT { display: none; }
+/* RaceGOW timing strip. Keep the flight line clear. */
+#rgTiming {position:absolute;left:clamp(8px,2vw,26px);top:clamp(8px,2vh,22px);width:min(292px,calc(100vw - 24px));box-sizing:border-box;background:linear-gradient(110deg,#09101df5,#101827da);border-left:4px solid #adff43;border-radius:2px 12px 5px 2px;padding:10px 14px 12px;box-shadow:0 4px 16px #0004;text-shadow:none;font-variant-numeric:tabular-nums}
+#rgTiming :is(#rgTime,#rgDelta,#rgSub,#rgSectors) {position:static;transform:none;opacity:1}
+#rgTiming .rgRow {display:flex;align-items:center;justify-content:space-between;gap:5px}
+#rgLapLabel,#rgTarget,#rgTiming #rgSub {font:bold 12px/1.35 var(--mono);letter-spacing:.04em}
+#rgLapLabel {color:#b1ff59}
+#rgTarget {color:#50eaff}
+#rgTiming #rgTime {font:bold clamp(23px,4vw,32px)/1.2 var(--mono);letter-spacing:-.04em}
+#rgTiming #rgDelta {font-size:16px}
+#rgTiming #rgDelta:not(:empty)::before {content:"SPLIT";display:block;font-size:9px;letter-spacing:.14em;text-align:right;color:#c9d5e1}
+#rgTiming #rgSub {white-space:normal;color:#d6e2ee;font-size:11px}
+#rgTiming #rgSectors {margin-top:5px;flex-wrap:wrap;font-size:11px;gap:4px}
+#rgTiming #rgSectors span {padding:2px 5px}
+#rgProgress {position:absolute;bottom:0;left:0;width:100%;height:4px;background:#314251}
+#rgProgress i {display:block;background:#00deff;height:100%;transform-origin:left;transition:transform .14s}
+#rgHud #rgGatePop {top:auto;bottom:15%;font-size:15px}
+#rgHud #rgMsg {top:16px;max-width:42vw;white-space:normal;text-align:center;font-size:15px}
+#rgHud #rgLapFlash {top:64px}
+@media(max-width:1050px) {
+ #rgTiming {width:min(248px,65vw);padding:6px 9px 9px}
+ #rgTiming #rgSectors {display:none}
+ #rgHud.more #rgSectors {display:flex}
+ #rgHud #rgMsg {top:auto;bottom:8%;max-width:85vw;font-size:13px}
+ #rgHud #rgLapFlash {top:120px}
+ #rgHud #rgBox {top:auto;bottom:12%;right:6px;font-size:11px}
+}
+@media(max-height:500px) {
+ #rgHud #rgLapFlash {top:8px;right:8px;left:auto;transform:none;max-width:38vw}
+ #rgLapFlash b {font-size:14px}
+ #rgHud #rgMsg {bottom:4%}
+ #rgHud.more #rgMsg {bottom:15%}
+}
 #rgHud { position: absolute; inset: 0; pointer-events: none; font-family: var(--mono); color: #fff; text-shadow: 0 0 3px #000, 1px 1px 0 #000; }
 #rgTime { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: 42px; font-weight: 700; letter-spacing: 1px; }
 #rgSub { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); font-size: 15px; opacity: .92; white-space: nowrap; }
@@ -1205,7 +1237,12 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <div id="sessionT">FREE FLY</div>
   <div id="kwad"><span id="kwK">K</span><span id="kwW">W</span><span id="kwA">A</span><span id="kwD">D</span></div><div id="hudQuest"><div id="kwadList" class="hide"></div><div id="mtOsd" class="hide"></div></div>
   <div id="hudStack"><div id="popups"></div><div id="combo" class="hide"></div></div><div id="comboBank"></div>
-  <div id="rgHud" class="hide"><div id="rgTime"></div><div id="rgDelta"></div><div id="rgSub"></div><div id="rgSectors"></div><div id="rgMsg"></div><div id="rgBox"></div><div id="rgBat"></div><div id="rgArrow"></div><div id="rgLineMeter" class="hide" title="On the line"><div></div></div></div>
+  <div id="rgHud" class="hide"><div id="rgTiming">
+    <div class="rgRow"><span id="rgLapLabel"></span><span id="rgTarget"></span></div>
+    <div class="rgRow"><div id="rgTime"></div><div id="rgDelta"></div></div>
+    <div id="rgSub"></div><div id="rgSectors"></div>
+    <div id="rgProgress"><i id="rgFill"></i></div>
+  </div><div id="rgMsg"></div><div id="rgBox"></div><div id="rgBat"></div><div id="rgArrow"></div><div id="rgLineMeter" class="hide" title="On the line"><div></div></div></div>
   <canvas id="stickView" width="260" height="120" title="Stick overlay (V)"></canvas>
   <div id="osd"><span class="o" id="cross">─ ┼ ─</span><span class="o" id="osdMode" title="Flight mode: 1 acro · 2 angle · 3 3D"></span><span class="o" id="osdV"></span><span class="o" id="osdA"></span><span class="o" id="osdMah"></span>
     <span class="o" id="osdThr"></span><span class="o oOff" id="osdPitch"></span><span class="o oOff" id="osdRoll"></span><span class="o" id="osdSpd"></span><span class="o" id="osdAlt"></span><span class="o" id="osdTimer"></span><span class="o" id="osdState"></span><span class="o" id="washMeter">≋ PROPWASH ≋</span></div>
