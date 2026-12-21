@@ -887,6 +887,7 @@ function comboEnd(bailed) {
   el.className = bailed ? 'bail show' : 'show';
   void el.offsetWidth;
   if (score && (!score.comboBest || combo.pts > score.comboBest.pts)) score.comboBest = { pts: combo.pts, n, names: combo.names.slice() }; // the board's "biggest combo" record
+  if (score?.comboBest && !finishGroups.has(score.comboBest)) finishGroups.set(score.comboBest,combo.names);
   combo.names = [];
   combo.pts = 0;
   combo.active = false;
@@ -1262,6 +1263,7 @@ function kwadMarkSync(t) {
 }
 function onTrick(ev) {
   trainOnEvent(ev);
+  const callIndex = recap.events.length;
   recapEvent(ev);
   coachEvent(ev);
   if (bumpWait && ev.name !== 'near' && !buzzOn()) {
@@ -1275,6 +1277,10 @@ function onTrick(ev) {
   if (buzzLate(ev)) return; // begun after the 2:00 buzzer: in the replay, not the score
   const h0 = score.lapHeld;
   const r = score.add(ev);
+  if (session && recap.events.length>callIndex && score.log.length) {
+    const row = r || (ev.exec==='CRASH' && score.log[score.log.length-1]);
+    if (row) finishCalls.set(row,{event:recap.events[callIndex],group:combo.names});
+  }
   const held = h0 && !score.lapHeld ? h0.net : 0; // the laps this call settles were already in the score and the combo
   if (held) lapSettle(r, held);
   if (r && ev.inv3d) r.inv3d = true;
