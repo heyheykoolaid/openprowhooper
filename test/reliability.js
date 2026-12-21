@@ -77,7 +77,7 @@ function raceRecords() {
   const el = {}, best = {};
   const c = {
     race: { best, mode: 'timeattack', track: {}, laps: 3, holeshot: 1 },
-    drone: {}, lbBase: () => false, fmtLap: String, esc: String, rgrStars: () => '',
+    drone: {}, lbBase: () => false, fmtLap: String, esc: String, rgrStars: () => '', rgMedalInfo: () => '', rgRetryHold: 0.5,
     show() {}, $: () => el, store: { set() { saves++; } }, rgBestKey: () => 'test'
   };
   vm.runInNewContext(section('src/rgrace.js', 'raceResults = function', 'document.addEventListener'), c);
@@ -91,6 +91,7 @@ function raceRecords() {
   assert.equal(best.rt[3].total, 13);
   c.raceResults({ laps: [3, 3, 3], invalid: [false, false, false] });
   assert.equal(best.rt[3].total, 10);
+  assert.equal(c.rgRetryHold, 0);
   assert.equal(saves, 2);
 }
 
