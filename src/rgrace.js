@@ -453,9 +453,9 @@ function rgTrophyShelf() {
   return `<section class="mtBox"><div class="heading"><h2>RaceGOW</h2>${mtLink('showcase','SHOWCASE')}</div>
     <div class="eyebrow">${earned} / ${total} TRACKS</div>
     <p>🥇 ${counts[3]} Gold · 🥈 ${counts[2]} Silver · 🥉 ${counts[1]} Bronze</p>
-    ${cups.map(c => `<div style="margin-top:14px"><b>${c.won ? '🏆 ' : ''}${c.label}</b> · ${c.value}/${c.goal}
+    ${cups.map(c => `<div class="mtCup ${c.won ? '' : 'locked'}">${psCup(c.id)}<div><b>${c.label}</b> · ${c.value}/${c.goal}
       <div class="mtProgress"><i style="width:${100*c.value/c.goal}%"></i></div>
-      <small class="muted">${c.won ? 'Unlocked · Pin in Showcase' : c.how}</small></div>`).join('')}
+      <small class="muted">${c.won ? 'Unlocked · Pin in Showcase' : c.how}</small></div></div>`).join('')}
   </section>`;
 }
 function rgTargets(t) {
