@@ -322,9 +322,8 @@ function ownerMenus() {
     if (b) b.classList.toggle('hide', !own);
     const r = $('#mainMenu [data-act="race"]');
     if (r) r.classList.toggle('hide', !raceOk());
-    /* Flight School: under Training, the owner's only for now (owner, 2026-12-08) */
-    const f = $('#fsTrainBtn');
-    if (f) f.classList.toggle('hide', !own);
+    // Flight School is available to all pilots.
+    document.getElementById('fsTrainBtn')?.classList.remove('hide');
   }
 }
 // a shared flight is packed and sent BEFORE the next one starts (no stutter in the air)
@@ -385,6 +384,7 @@ function startFlyGo(withSession, restarting = false) {
   );
 }
 function pause() {
+  if (lessonStudio.trick()) return lessonStudio.pause();
   mode = 'paused';
   show('#pause');
 }
@@ -462,7 +462,7 @@ document.addEventListener('click', e => {
   if (a === 'controls') openControls();
   if (a === 'tricks') openTricks();
   if (a === 'rules') show('#rulesScreen');
-  if (a === 'school' && ghMenus()) fsOpen();
+  if (a === 'school') lessonStudio.open();
   if (a === 'retrySession') restartSession();
   if (a === 'resume') resume();
   if (a === 'menu') {
@@ -494,6 +494,7 @@ document.addEventListener('click', e => {
     $('#hud').classList.add('hide');
     show('#mainMenu');
   }
+  if (a === 'back' && b.closest('#controls') && lessonStudio.controlsBack()) return;
   if (a === 'back') {
     show(mode === 'menu' ? '#mainMenu' : '#pause');
   }

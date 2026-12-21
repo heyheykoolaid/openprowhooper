@@ -490,6 +490,7 @@ function flipOver() {
   drone.fc.reset();
 }
 function respawn() {
+  if (lessonStudio.trick()) return lessonStudio.retry();
   if (race.on) {
     raceRespawn();
     return;
