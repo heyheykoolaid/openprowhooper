@@ -1392,20 +1392,33 @@ function rgDarkSet(f) {
   race.darkF = f;
   renderer.toneMappingExposure = 1.05 * f;
 }
+function rgTimingStrip(R, n) {
+  const timed = race.mode === 'timeattack';
+  const lap = R.done ? 'FINISH' : !R.on ? 'READY' : 'LAP ' + R.lap + (timed ? '/' + race.laps : '');
+  const target = R.done ? 'TOTAL' : !R.on ? 'START' : R.next === 0 ? 'START / FINISH' : 'GATE ' + R.next + '/' + n;
+  const completed = R.done ? n : !R.on ? 0 : (R.next || n) - 1;
+  const fill = 'scaleX(' + Math.max(0, Math.min(1, completed / Math.max(1, n))) + ')';
+  const label = $('#rgLapLabel'), gate = $('#rgTarget'), bar = $('#rgFill');
+  if (label.textContent !== lap) label.textContent = lap;
+  if (gate.textContent !== target) gate.textContent = target;
+  if (bar.style.transform !== fill) bar.style.transform = fill;
+}
+
 function raceHud() {
   const R = race.R;
   if (!R) return;
   const lt = R.on ? race.t - R.lapT0 : 0,
     n = R.n - (race.B.loop ? 0 : 1),
     B = race.best;
+  rgTimingStrip(R, n);
   $('#rgTime').textContent = R.done ? fmtLap(R.total) : fmtLap(lt);
-  $('#rgSub').textContent = !R.on
+  $('#rgSub').textContent = R.done ? '' : !R.on
     ? race.mode === 'timeattack'
       ? `TIME ATTACK · ${race.laps} LAPS · fly through the start`
       : race.mode === 'test'
         ? 'TEST FLY · B: back to the editor'
         : 'HOT LAPS · fly through the start'
-    : `LAP ${R.lap}${race.mode === 'timeattack' ? '/' + race.laps : ''} · GATE ${Math.max(1, R.next || n)}/${n}${race.mode === 'timeattack' ? ' · TOTAL ' + fmtLap(race.t - R.t0) : ''}`;
+    : race.mode === 'timeattack' ? 'TOTAL ' + fmtLap(race.t - R.t0) : '';
   const d = $('#rgDelta');
   if (race.lastDelta != null && race.lastDeltaT > 0) {
     d.textContent = fmtDelta(race.lastDelta);
@@ -1432,7 +1445,11 @@ function raceHud() {
     .join('');
   const theo =
     B.sectors && B.sectors.length === R.sectors.length && B.sectors.every(x => x != null) ? B.sectors.reduce((a, b) => a + b, 0) : null;
-  $('#rgSectors').innerHTML = secs;
+  const sectors = $('#rgSectors');
+  if (sectors._rgHtml !== secs) {
+    sectors.innerHTML = secs;
+    sectors._rgHtml = secs;
+  }
   $('#rgBox').innerHTML =
     `<div>BEST LAP <b>${fmtLap(B.lap)}</b></div>${theo ? `<div class="dim">THEORETICAL ${fmtLap(theo)}</div>` : ''}${race.mode === 'timeattack' && B.ta && B.ta[race.laps] ? `<div>PB ${race.laps} LAPS ${fmtLap(B.ta[race.laps].total)}</div>` : ''}` +
     R.lapTimes
