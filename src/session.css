@@ -286,3 +286,47 @@
 body:has(#resultsScreen:not(.hide)) #music {
   display: none;
 }
+
+#resultsScreen {background:radial-gradient(ellipse at top right,#30204d,transparent 60%),#0e0f19}
+#resultsScreen #results {padding:20px 0}
+#results .finishHero {position:relative;isolation:isolate;overflow:hidden;border-radius:16px;margin:12px 0;background:#28203b;padding:24px 5%;grid-template-columns:minmax(0,2fr) 1fr}
+#results #finishPic {position:absolute;inset:0;width:100%;height:100%;background-size:cover;background-position:center;opacity:.32;z-index:-2}
+#results .finishHero:after {position:absolute;content:'';inset:0;background:linear-gradient(105deg,#201831e8,#64278055,#ff546977);z-index:-1}
+#results .srClappy {position:absolute;right:6%;height:109%;top:3%;transform:rotate(10deg);z-index:-1}
+#results .finishStats {margin-top:18px;padding-top:8px}
+#results #finishTotal {font-size:clamp(42px,8vw,94px)}
+#results #finishTotal.longScore {font-size:clamp(28px,6vw,67px)}
+#results #finishStamp {font-size:clamp(15px,2vw,26px)}
+#results .finishTilt {transform:skew(-6deg)}
+.srGrid {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+.srGrid>div,#recapUI.srPlayback #recapSide,#recapUI.srPlayback #recapBar {border-radius:14px;background:#191a29f5;border:1px solid #39394d;color:#fff6de;padding:15px}
+.srGrid>div:last-child,#recapUI.srPlayback #recapSide {background:linear-gradient(145deg,#35295cf7,#171825f5)}
+.srGrid h3,#recapUI.srPlayback h3 {font:italic 18px Bungee,system-ui;color:#fff6de;margin:6px 0}
+.srGrid .srList {max-height:142px;overflow:auto}
+.srList button,#finishSheet [data-sr] {display:flex;gap:8px;width:100%;align-items:center;text-align:left;background:none;color:#eee;border:0;border-bottom:1px solid #ffffff22;transform:none;box-shadow:none;font:600 14px system-ui;padding:10px 5px}
+.srList b {margin-left:auto;color:#dafe48}
+.srList time {color:#c5bbd9;font:13px monospace}
+.srList button:hover,.srList button.srActive,#finishSheet [data-sr]:hover {background:#514477}
+.srGrid small {color:#dafe48}
+.srPin,.srTools {display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.srPin b {display:block;font:16px Bungee,system-ui}
+#results .finishActions {margin-top:12px;flex-wrap:wrap}
+#results .finishActions button {flex:1 1 155px;min-width:0;border-radius:9px}
+#results .finishActions .primary,.srTools button,.srGrid>div>button {background:#dafe48;color:#141523;box-shadow:none;transform:none;border:0;font:14px Bungee,system-ui;padding:9px;border-radius:8px}
+.srGrid>div>button {display:block;width:100%;margin-top:10px}
+#recapUI.srPlayback #recapSide {width:290px;max-height:100%;box-sizing:border-box}
+#recapUI.srPlayback #recapBar {right:300px;max-height:43vh;overflow:auto;padding:8px}
+#recapUI.srPlayback #rcPlay {background:#dafe48;color:#121323}
+@media(max-width:780px){
+ .srGrid {grid-template-columns:1fr}
+ #results .finishHero {display:block}
+ #results .srClappy {height:62%;right:-3%;opacity:.7}
+ #results .finishStats {gap:12px}
+ #recapUI.srPlayback #recapSide {width:100%;top:0;bottom:auto;height:92px;padding:6px}
+ #recapUI.srPlayback #recapSide h3 {display:none}
+ #recapUI.srPlayback .srList {display:flex;overflow:auto}
+ #recapUI.srPlayback .srList button {white-space:nowrap;width:auto;flex:none}
+ #recapUI.srPlayback .srTools {margin:0}
+ #recapUI.srPlayback .srTools button {padding:4px}
+ #recapUI.srPlayback #recapBar {right:8px;left:8px;max-height:32vh}
+}

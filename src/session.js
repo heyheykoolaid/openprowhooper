@@ -159,12 +159,12 @@ function sessionCard(r, previous) {
  <div class="finishGoal">${line}</div></div>
  <div class="finishStats"><div>${isCombo ? 'Best combo' : 'Best play'}<b>${homeN(value)}</b></div><div>Max streak<b>×${r.maxStreak.toFixed(2)}</b></div>
  <div>Letters<b>${[...'KWAD'].map(l => (r.kwad[l] ? l : '–')).join('')}</b></div></div></div>
- <figure class="finishPhoto"><div id="finishPic"></div>
- <svg aria-hidden="true" viewBox="0 0 80 80"><path fill="var(--acid)" stroke="#12100f" stroke-width="4" d="M36 3L44 23 67 8 58 31 78 34 57 45 72 70 46 57 39 78 30 55 5 68 19 42 2 33 23 28 16 6 32 21Z"/><path stroke="#181614" stroke-width="5" fill="none" d="M24 32L32 44 53 25"/></svg>
- ${value ? '<b>+ ' + homeN(value) + '</b>' : ''}<figcaption>${value ? (isCombo ? 'Best combo' : 'Best play') : 'Next attempt'}<small>${esc(caption)}</small></figcaption></figure></div>
- <div class="finishActions"><button class="primary" data-act="session">Run it back<small>Enter · same map &amp; setup</small></button>
+ <div id="finishPic"></div><img class="srClappy" src="${esc(ART.clappy.src)}" alt=""></div>
+ ${finishPrepare(r,cb)}
+  <div class="finishActions"><button class="primary" data-act="session">Run it back<small>Enter · same map &amp; setup</small></button>
  <button data-act="quick" class="hide">Quick check</button>
- <button id="finishDetails" aria-expanded="false" aria-controls="finishSheet">Run details<small>Score &amp; leaderboard</small></button></div>
+ ${finishRun.ready?'<button data-sr="all">▶ Replay<small>Chase cam</small></button>':''}
+ <button id="finishDetails" aria-expanded="false" aria-controls="finishSheet">Run details<small>Score &amp; post</small></button></div>
  <div class="finishLinks"><button class="ghost" data-act="recap">SKITTLES mode · review</button><button class="ghost" data-act="menu">Menu</button></div>`;
 }
 function setupSessionCard() {
@@ -183,3 +183,86 @@ function setupSessionCard() {
   $('#resultsScreen').scrollTop = 0;
   document.activeElement?.blur();
 }
+
+// Connect local score records to the actual detector call without changing posted data.
+const finishCalls = new WeakMap(), finishGroups = new WeakMap();
+let finishRun = null;
+function finishPrepare(r, cb) {
+  const [a,b] = recapSpan();
+  const group = cb === combo ? combo.names : cb && finishGroups.get(cb);
+  const records = new Map();
+  for (const row of r.log) {
+    const call = finishCalls.get(row);
+    if (call) records.set(call.event,{...call,row});
+  }
+  const calls = recap.events.flatMap((event,i)=>{
+    const call = records.get(event);
+    if (!call || event.hidden || event.t<a || event.t>b+.25) return [];
+    return [{...call,i,at:Math.max(a,event.t0??event.t-1.5),end:Math.min(b,event.t)}];
+  }).sort((x,y)=>x.at-y.at);
+  const best = calls.filter(c=>c.group===group && c.row.net>0);
+  const pin = Object.entries(r._mt?.tr||{}).map(([n,[clean]])=>{
+    const count=mtRec(n).n||0, now=S.badgeTier(count), before=S.badgeTier(count-clean);
+    if (!now.i || !clean || !mtOn(n) || (now.i===before.i && now.lvl===before.lvl)) return '';
+    return `<div class="srPin">${mtBadge(n,now.i,now.lvl,'l')}<div><small>PIN UPGRADED · ${esc(now.name)}</small><b>${esc(n)}</b>${count} clean · ${now.next-count} to ${esc(now.nextName)}</div></div>`;
+  }).join('');
+  finishRun={id:recap.id,calls,best,a,b,ready:recap.trace.length>=TRACE_HZ};
+  return `<div class="srGrid"><div><h3>${best.length?'Combo highlights':'Flight highlights'}</h3>
+    <div class="srList">${finishRows(best.length?best:calls.slice(-4)) || 'No scored tricks to replay yet.'}</div></div>
+    <div>${pin || `<small>BEST TRICK</small><h3>${esc(r.biggest?.name||'No trick yet')}</h3>${r.biggest?'+'+homeN(r.biggest.net)+' pts':''}`}
+    ${best.length && finishRun.ready?'<button data-sr="best">▶ Watch highlight</button>':''}</div></div>`;
+}
+function finishRows(calls) {
+  return calls.map(c=>`<button data-sr="${c.i}" ${finishRun.ready?'':'disabled'}><time>${fmtT(c.end-finishRun.a)}</time> ${esc(c.row.name)} <b>+${homeN(c.row.net)} ▸</b></button>`).join('');
+}
+function finishSheetRow(row) {
+  const call = finishRun?.calls.find(c=>c.row===row);
+  const text = `${esc(row.name)} <span class="${esc(row.exec)}">${esc(row.exec)}</span> +${row.net}`;
+  return `<li>${call && finishRun.ready?`<button data-sr="${call.i}">▶ ${text}</button>`:text}</li>`;
+}
+function finishJump(key) {
+  const f=finishRun;
+  if (!f?.ready || recap.id!==f.id || recap.guest || recap.rec) return;
+  const calls=key==='best'?f.best:f.calls.filter(c=>c.i===Number(key));
+  if (key!=='all' && !calls.length) return;
+  if (mode!=='recap') {
+    openRecap('results');
+    if(mode!=='recap') return;
+    recap.cam='chase';
+    recap.review=false;
+    $('#recapUI').classList.add('srPlayback');
+  }
+  const a=calls.length?Math.max(f.a,calls[0].at-1.6):f.a;
+  const b=calls.length?Math.min(f.b,Math.max(...calls.map(c=>c.end))+1):f.b;
+  recap.clip=null;
+  recap.play={t:a,speed:recap.play?.speed||1,playing:true,looping:!!calls.length,
+    loop:calls.length?{a,b}:null,key:calls.length?'call'+calls[0].i:null};
+  rcamReset();
+  recapViewFollow(true);
+  renderRecap();
+}
+function finishSide(el) {
+  el.classList.remove('hide');
+  el.innerHTML=`<h3>Session replay</h3><div class="srTools"><button data-sr="all">Full run</button>${finishRun.best.length?'<button data-sr="best">Best combo</button>':''}</div>
+    <div class="srList">${finishRows(finishRun.calls)}</div>`;
+  finishHighlight();
+}
+function finishHighlight() {
+  const side=$('#recapSide');
+  const i=finishRun.calls.findLastIndex(c=>recap.play.t>=c.at-.2);
+  const row=side.querySelector('[data-sr="'+finishRun.calls[i]?.i+'"]');
+  const prev=side.querySelector('.srActive');
+  if (prev===row) return;
+  prev?.classList.remove('srActive');
+  if(row) {
+    row.classList.add('srActive');
+    if(row.offsetTop<side.scrollTop || row.offsetTop+row.offsetHeight>side.scrollTop+side.clientHeight)
+      side.scrollTop=Math.max(0,row.offsetTop-side.clientHeight/3);
+  } else side.scrollTop=0;
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-sr]');
+  if (!btn) return;
+  e.stopPropagation();
+  finishJump(btn.dataset.sr);
+},true);
