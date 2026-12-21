@@ -1935,6 +1935,12 @@
       blurb: 'A sunny city park: slides and climbing bars, cherry trees, rooftops and alleys to rip.',
       build: () => closeIn(S.surveyObstacles(edited('clappy', S.buildClappy())))
     },
+    tcwarehouseb: {
+      id: 'tcwarehouseb',
+      title: 'TC Warehouse B',
+      blurb: 'A close-scale millwork shop. Dive the recessed shelf, thread the Barani Door and fly the office loop.',
+      build: () => closeIn(S.surveyObstacles(edited('tcwarehouseb', S.buildTCWarehouseB())))
+    },
     tcwarehouse: {
       // in the rotation in More Warehouse's place (owner, 2026-12-07: "make the new warehouse map the live warehouse map instead of the
       // old one"); owner-only earlier that day
