@@ -11,6 +11,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['Flight School gym, demo flights and missed objectives', () => run('academy.js').includes('12 demos, 12 idle controls') ? null : 'Unexpected Flight School result'],
   ['timed session retry, sharing handoff and score card', () => run('session-flow.js').trim() === 'Session flow passed' ? null : 'Unexpected session flow output'],
   ['selective Cube and adaptive Split S timing', () => run('exit-timing.js').trim() === 'Exit timing passed' ? null : 'Unexpected timing output'],
   ['upload retention, retries, race records and test failures', () => run('reliability.js').trim() === 'Reliability checks passed' ? null : 'Unexpected reliability test output'],

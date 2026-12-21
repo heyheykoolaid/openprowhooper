@@ -2073,6 +2073,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
+  if (lessonStudio.basics()) return lessonStudio.tick(dt);
   lightsAuto(dt);
   gfxOffer();
   resAutoTick();
@@ -2097,6 +2098,7 @@ function frame(now) {
         tPh += performance.now() - a;
       } else drone.step(rc, DT);
       if (!race.on) {
+        if (lessonStudio.trick()) lessonStudio.sample(rc);
         detQ.push(detSnap(drone, rc));
         recordTrace(rc);
       } // judged after the frame is drawn (detFlush)
@@ -2117,6 +2119,7 @@ function frame(now) {
     }
     if (pf) PERF.acc.steps += n;
     if (coach.on) coachLive(n * DT); // Train: pause as a step's rotation comes round
+    if (lessonStudio.trick()) lessonStudio.fly(dt);
     coachGhost(dt, n * DT); // Train's drill: the ghost to follow
     renderCombo();
     // Forgiving crashes: the pilot does not have to cycle the arm switch. After a crash, drop the throttle to zero and
@@ -2246,6 +2249,7 @@ function frame(now) {
     reviewTick();
     return;
   }
+  if (lessonStudio.trick() && mode === 'lesson') cam = lessonStudio.watch(dt);
   const rT0 = pf ? performance.now() : 0;
   if (world.theme === 'vice') viceTick(Math.min(0.1, dt || 0.016), drone.pos);
   if (world.theme === 'dusk') duskTick(Math.min(0.1, dt || 0.016));

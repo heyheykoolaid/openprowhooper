@@ -385,6 +385,7 @@ function startFlyGo(withSession, restarting = false) {
   );
 }
 function pause() {
+  if (lessonStudio.trick()) return lessonStudio.pause();
   mode = 'paused';
   show('#pause');
 }
@@ -462,7 +463,7 @@ document.addEventListener('click', e => {
   if (a === 'controls') openControls();
   if (a === 'tricks') openTricks();
   if (a === 'rules') show('#rulesScreen');
-  if (a === 'school' && ghMenus()) fsOpen();
+  if (a === 'school' && ghMenus()) lessonStudio.open();
   if (a === 'retrySession') restartSession();
   if (a === 'resume') resume();
   if (a === 'menu') {
@@ -494,6 +495,7 @@ document.addEventListener('click', e => {
     $('#hud').classList.add('hide');
     show('#mainMenu');
   }
+  if (a === 'back' && b.closest('#controls') && lessonStudio.controlsBack()) return;
   if (a === 'back') {
     show(mode === 'menu' ? '#mainMenu' : '#pause');
   }

@@ -582,6 +582,7 @@ function orbTick() {
     return;
   }
   if (t > ORBIT_IDLE && !L && !coach.other) {
+    if (lessonStudio.trick()) return lessonStudio.result('miss', 'time');
     coach.msg = 'Back at the start.';
     coachRetry(true);
   }
@@ -718,7 +719,8 @@ setTimeout(() => {
   const P = store.get('coachPending', null);
   if (P && world.id === (P.room || ROOM)) {
     store.set('coachPending', null);
-    coachStart(P.name);
+    if (P.studio && fsIndex(P.name) >= 0) lessonStudio.arrive(P.name);
+    else coachStart(P.name);
     return;
   }
   if (store.get('tricksPending', false)) {
@@ -872,7 +874,7 @@ setInterval(() => {
   // the card while the quad is held at a start or a checkpoint
   const H = coach.hold,
     el = $('#coachFreeze');
-  if (!H || !coach.on || mode !== 'fly' || coach.freeze) return;
+  if (lessonStudio.trick() || !H || !coach.on || mode !== 'fly' || coach.freeze) return;
   const E = H.roll,
     n = H.ck ? H.ck.bank.n : 0,
     st = H.ck ? coach.steps[n] : null,
@@ -982,7 +984,7 @@ function coachStart(name) {
         ? `<b>TRAIN: ORBITS</b><small>one lap each way, then two laps each way · every lap counts the moment you finish it</small>`
         : `<b>TRAIN: ${esc(name).toUpperCase()}</b><small>fly it · ${DRILL_STREAK} landed in a row and it is learned</small>`
     );
-  if (store.get('coachIntro', true) && coach.fly && coachIntroSeen !== name) {
+  if (!lessonStudio.starting() && store.get('coachIntro', true) && coach.fly && coachIntroSeen !== name) {
     coachIntroSeen = name;
     coachDemo('short');
   } // the payoff first: the trick once at full speed (Space skips it); the slow pass and the examples are on Show me
@@ -1070,6 +1072,7 @@ function coachAgain() {
 // of help away again; one in slow motion does not count toward the streak. DRILL_STREAK landed in a row = learned.
 // Rungs (this browser only, as before): 1 close, 2 landed, 3 learned.
 function coachVerdict(v, how) {
+  if (lessonStudio.trick()) return lessonStudio.result(v, how);
   if (coach.result || !coach.d) return;
   const N = coachNeed(),
     orb = coachOrbit(),
@@ -1224,6 +1227,7 @@ function coachDrillTick() {
     coachVerdict('miss', coachWhy(j));
     return;
   }
+  if (lessonStudio.trick() && t > DRILL_IDLE) return lessonStudio.result('miss', 'time');
   if (t > DRILL_IDLE && !coach.other) {
     coach.msg = 'Back at the start.';
     coachRetry(true);
@@ -1600,6 +1604,7 @@ function coachCaption(c, text) {
   el.classList.remove('hide');
 }
 function renderCoach() {
+  if (lessonStudio.trick()) return;
   const box = $('#coachBox');
   if (!coach.on || mode !== 'fly') {
     box.classList.add('hide');
@@ -2954,6 +2959,7 @@ function coachFrozen() {
 // to rest about where the step ends (~95 % of it); the judge still decides the step from the measured rotation afterwards.
 coach.scale = 1;
 function coachTimeScale(dt) {
+  if (lessonStudio.trick() && mode === 'fly') return lessonStudio.scale();
   if (!coach.on || mode !== 'fly') return (coach.scale = 1);
   const slow = coach.drill && coach.d && coach.d.help >= 2 && !coach.hold && !coach.result, // the drill's slow motion
     want = coach.freeze ? 0 : slow ? DRILL_SLOW_X : 1;
