@@ -142,6 +142,7 @@ const canopyNames={bridge:'Air canopy',beastbrain:'Beast Brain'}
 function candidate(k,id){
  if(k==='canopy')return {...spec,canopy:id}
  let s=S.fitParts({...spec,[k]:id})
+ if(k==='frame' && P.frames[id].openProp && P.props[s.prop].d>P.frames[id].propMax)s.prop=P.frames[id].stockProp
 
  return s
 }
@@ -158,6 +159,7 @@ function show(){
  $('mobile').textContent=is?v.w.toFixed(1)+' g · '+v.r.toFixed(1)+':1 · '+Math.round(v.t)+'% hover · '+v.m.toFixed(1)+' min':''
  $('choice').textContent=category==='look'?'Custom colours':cap?canopyNames[fittedCanopy(s)]:category==='electronics'?part(s,category).name.split(' + ').slice(0,2).join(' + '):part(s,category).name
  $('message').textContent=category==='look'?'Colours apply immediately.':cap?'Canopy only · Flight settings stay the same.':extra.length?'Also fits '+extra.map(k=>part(s,k).name).join(' + '):is?'Compare against the fitted build.':'Hover for stats · Select for 3D'
+ if(f.openProp)$('message').textContent+=' · 8BiT open prop · Estimated flight data'
  $('message').classList.toggle('warning',!!v.warnings.length)
  if(v.warnings.length)$('message').textContent=v.warnings.join(' ')+' '+$('message').textContent
  $('fit').disabled=!chosen||!is;$('fit').textContent=category==='look'?'Stock colours':cap?'Fit canopy →':is?'Fit '+(changed.length>1?changed.length+' parts':'part')+' →':'Fitted ✓'
@@ -186,7 +188,9 @@ function renderCards(){
    const [name,cam]=p.name.split(' + ')
    if(match(name+' '+cam+' '+p.cells+'S')) boards+=card(id,spec.electronics===id,name,cam+' · '+p.cells+'S · '+p.mass+' g',thumbs[id],false)
   }
-  if(WHOOP_LOOK.frames[spec.frame].fractal){
+  if(P.frames[spec.frame].openProp){
+   if(match('8bit canopy strap'))caps='<div class="fixed">8BiT · TPU camera strap</div>'
+  }else if(WHOOP_LOOK.frames[spec.frame].fractal){
    if(match('canopy fractal low camera mount'))caps='<div class="fixed">Fractal · Integrated low camera mount</div>'
   }else for(const [id,name] of Object.entries(canopyNames)){
    const desc=id==='bridge'?'Open frame':'Printed hood'

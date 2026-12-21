@@ -207,6 +207,38 @@
         ductDrag: 1.1,
         ductThrust: 1.08,
         restitution: 0.28
+      },
+      // Open-prop designs by 8BiT. One representative voltage per frame.
+      // Estimated drag, spacing and mounts, 8Bytes and Foo Fighter masses and Foo plate thickness.
+      eight65: {
+        name: '8BiT 8Bytes 65', size: 65, squish: 0.998261, cells: 1, cap: [250, 380],
+        mass: 2.8, propMax: 31, openProp: true, plate: 0, thickness: 1.5, stockProp: 'gf1219s',
+        ductDrag: 0.85, ductThrust: 1, restitution: 0.34
+      },
+      eight75: {
+        name: '8BiT 8Bytes 75', size: 75, squish: 0.905036, cells: 1, cap: [280, 550],
+        mass: 3.4, propMax: 40, openProp: true, plate: 1, thickness: 1.5, stockProp: 'p40_2b',
+        ductDrag: 0.85, ductThrust: 1, restitution: 0.34
+      },
+      skrch: {
+        name: '8BiT SKRCH Light', size: 81, squish: 0.690691, cells: 1, cap: [280, 550],
+        mass: 3.5, propMax: 40, openProp: true, plate: 2, thickness: 1.5, stockProp: 'p40_2b',
+        ductDrag: 0.85, ductThrust: 1, restitution: 0.34
+      },
+      fooFighter: {
+        name: '8BiT Foo Fighter', size: 74, squish: 0.72, cells: 1, cap: [250, 450],
+        mass: 3.6, propMax: 35, openProp: true, plate: 3, thickness: 1.5, stockProp: 'p35_3b',
+        ductDrag: 0.85, ductThrust: 1, restitution: 0.34
+      },
+      slippyToad: {
+        name: '8BiT Slippy Toad', size: 83, squish: 1.0, cells: 2, cap: [300, 550],
+        mass: 5.2, propMax: 51, openProp: true, plate: 4, thickness: 2, stockProp: 'p51_3b',
+        ductDrag: 0.85, ductThrust: 1, restitution: 0.34
+      },
+      byteMe: {
+        name: '8BiT ByteMe', size: 79, squish: 0.866667, cells: 1, cap: [280, 550],
+        mass: 4, propMax: 40, openProp: true, plate: 5, thickness: 1.5, stockProp: 'p40_2b',
+        ductDrag: 0.85, ductThrust: 1, restitution: 0.34
       }
     },
     // Weights are the makers' published ones since 2026-12-07 (owner: "adjust part weights to real life counterparts"): frames, motors
@@ -248,7 +280,9 @@
       p51_4b: { name: '2 inch (51mm) 4-blade', d: 51, blades: 4, ct: 0.118, cq: 0.0122, jmax: 0.88, mass: 0.75 },
       // 3D props: symmetrical blades push the same both ways (rev = share of normal thrust when spun backward; ordinary props ~0.55)
       p31_3d: { name: '31mm 3D (symmetrical) 3-blade', d: 31, blades: 3, ct: 0.092, cq: 0.0118, jmax: 0.8, mass: 0.22, rev: 0.95 },
-      p40_3d: { name: '40mm 3D (symmetrical) 3-blade', d: 40, blades: 3, ct: 0.094, cq: 0.0112, jmax: 0.8, mass: 0.4, rev: 0.95 }
+      p40_3d: { name: '40mm 3D (symmetrical) 3-blade', d: 40, blades: 3, ct: 0.094, cq: 0.0112, jmax: 0.8, mass: 0.4, rev: 0.95 },
+      // Interpolated between the 31 and 40 mm three-blades.
+      p35_3b: { name: '35mm 3-blade', d: 35, blades: 3, ct: 0.109, cq: 0.0109, jmax: 0.88, mass: 0.29 }
     },
     batteries: {
       // r: internal resistance incl. connector (ohm) when fresh
@@ -288,7 +322,13 @@
     'Fractal 75 Pro': { frame: 'fractal75pro', motor: 'm1002_19k', prop: 'p45_3b', battery: 'b380', electronics: 'air' },
     '85mm 2S (Mobula8 style)': { frame: 'whoop85_2s', motor: 'm1103_11k', prop: 'p51_4b', battery: 'b2s450', electronics: 'aio2s' },
     'Air65 3D': { frame: 'air65', motor: 'm0702ii_30k', prop: 'p31_3d', battery: 'b300', electronics: 'air' },
-    '75mm 2S 3D': { frame: 'whoop75_2s', motor: 'm1102_13k', prop: 'p40_3d', battery: 'b2s300', electronics: 'aio2s' }
+    '75mm 2S 3D': { frame: 'whoop75_2s', motor: 'm1102_13k', prop: 'p40_3d', battery: 'b2s300', electronics: 'aio2s' },
+    '8BiT 8Bytes 65': { frame: 'eight65', motor: 'm0702ii_30k', prop: 'gf1219s', battery: 'b300', electronics: 'air' },
+    '8BiT 8Bytes 75': { frame: 'eight75', motor: 'm0802_19k', prop: 'p40_2b', battery: 'b450', electronics: 'air' },
+    '8BiT SKRCH Light': { frame: 'skrch', motor: 'm0802_19k', prop: 'p40_2b', battery: 'b450', electronics: 'air' },
+    '8BiT Foo Fighter': { frame: 'fooFighter', motor: 'm0702ii_30k', prop: 'p35_3b', battery: 'b300', electronics: 'air' },
+    '8BiT Slippy Toad': { frame: 'slippyToad', motor: 'm1102_13k', prop: 'p51_3b', battery: 'b2s450', electronics: 'aio2s' },
+    '8BiT ByteMe': { frame: 'byteMe', motor: 'm0802_19k', prop: 'p40_2b', battery: 'b450', electronics: 'air' }
   };
 
   // Betaflight-like default tune (whoop-ish). User can paste their own `diff`.
@@ -339,7 +379,7 @@
       mEl = el.mass / 1000,
       mBat = ba.mass / 1000;
     const mass = 4 * mMotor + mFrame + mEl + mBat;
-    const rDuct = pr.d / 2000 + 0.0025;
+    const rDuct = pr.d / 2000 + (fr.openProp ? 0 : 0.0025);
     // inertia (diagonal) from point / simple shapes
     let Ixx = 0,
       Iyy = 0,

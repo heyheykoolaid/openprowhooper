@@ -8081,6 +8081,12 @@ const WHOOP_LOOK = {
     air75: { c: 0xe6e8ea, lip: 0.0009, ring: true, clear: 0.6, braces: 6, tall: 0.0156, ringH: 0.0047, flange: 0.0015, ladder: true },
     meteor75: { c: 0xd62828, lip: 0.0015 },
     whoop75_2s: { c: 0x2b2f36, lip: 0.0016 },
+    eight65: { c: 0x424851, carbon: true, openProp: true, strap: 0xe34ede, lip: 0 },
+    eight75: { c: 0x424851, carbon: true, openProp: true, strap: 0xde52eb, lip: 0 },
+    skrch: { c: 0x424851, carbon: true, openProp: true, strap: 0x38c4ff, lip: 0 },
+    fooFighter: { c: 0x424851, carbon: true, openProp: true, strap: 0xff7644, lip: 0 },
+    slippyToad: { c: 0x424851, carbon: true, openProp: true, strap: 0xaffb43, lip: 0 },
+    byteMe: { c: 0x424851, carbon: true, openProp: true, strap: 0xfdb938, lip: 0 },
     fractal65: { c: 0x1c1d20, duct: 0x9aa1ab, ductA: 0.55, fractal: true, lip: 0.0012, carbon: true },
     fractal75: { c: 0x1c1d20, duct: 0x9aa1ab, ductA: 0.55, fractal: true, lip: 0.0014, carbon: true },
     fractal75pro: { c: 0x1c1d20, duct: 0x9aa1ab, ductA: 0.55, fractal: true, lip: 0.0015, carbon: true },
@@ -8159,6 +8165,67 @@ const lookHex = (v, d) => {
   return m ? parseInt(v.slice(1), 16) : d;
 };
 // Keep explicit canopy choices, including saved custom builds.
+// Hand-drawn 8BiT profiles, in mm. Drive both the thumbnails and the flight mesh from the same shape.
+function eightBitShape(frame){
+ const T=THREE,tau=Math.PI*2,signs=[-1,1],id=frame.plate
+ const x=frame.size/2/Math.hypot(1,frame.squish),z=x*frame.squish
+ function hole(s,x,y,r){const p=new T.Path();p.absarc(x,y,r,0,tau,true);s.holes.push(p)}
+function reflect(a,axis){return a.slice().reverse().map(([x,y])=>axis? [x,-y]:[-x,y])}
+function whole(q){let a=q.concat(reflect(q,1).slice(1));return a.concat(reflect(a,0).slice(1,-1))}
+function curve(q,outer=false){
+ const p=outer?new T.Shape():new T.Path(),mid=([x,y],[u,v])=>[(x+u)/2,(y+v)/2]
+ p.moveTo(...mid(q.at(-1),q[0]))
+ q.forEach((v,i)=>p.quadraticCurveTo(...v,...mid(v,q[(i+1)%q.length])))
+ p.closePath();return p
+}
+const sl=id===4,foo=id===3,sk=id===2,byte=id===5
+ const pad=[[x-5,z+3],[x-3,z+5],[x+5,z+5.7],[x+5.8,z+4],[x+5,z-4.9],[x+2,z-5.4]]
+ let q=sl?[[0,21],[9,26],[17,26],[21,26],[21,33],[25,38.5],[34,38.5],[38.5,34],[38.5,25],[33,21],[26,21],[26,17],[26,9],[21,0]]:
+ foo?[[0,19.9],[9,20.4],[10,23.9],[12,26],[16,22],[21,23],[32,27.5],[36,27],[35,21],[30,5],[34,3],[35,0]]:
+ sk?[[0,21],[3,20],[6,22],[9,18],[15,21],[26,26],[33,28.6],[38,28.2],[39,19],[36,17.5],[30,17.3],[24,12],[17.8,10],[21.6,5],[21.6,0]]:
+ [[0,21.7],[4,22],[10,25],[11,24],[12,17],[15,16],[x-5,z-2],...pad,[x-2,z-6],[15,10],[15,6],[byte?17:22,3],[byte?22:24,1.8],[byte?22:24,0]]
+ const s=curve(whole(q),true)
+ function cut(a,u=1,v=1){s.holes.push(curve(a.map(([i,j])=>[u*i,v*j])))}
+ for(let a of signs){
+ hole(s,a*18.38,0,1);hole(s,0,a*18.38,1)
+ if(!sl)cut(sk||foo?[[1.35,0],[1.35,5.4],[4,5],[5.1,1.1],[5.1,-1.1],[4,-5],[1.35,-5.4]]:[[1.4,0],[1.4,11],[4,10],[10,5],[10,-5],[4,-10],[1.4,-11]],a)
+ if(sk||foo){
+ cut(whole([[0,2.1],[7.2,2.1],[7.6,0]]).map(([i,j])=>[i,j+13.9]),1,a)
+ if(sk)cut(whole([[0,.65],[2.4,.65],[2.4,0]]).map(([i,j])=>[i,j+8.8]),1,a)
+ let h=sk?[[6.4,0],[6,4],[4,6.9],[10,6.5],[13,9.1],[17.8,8],[18,3],[15,2],[15,0]]:[[8.2,0],[7,4],[5.8,6],[6,9.8],[18,10.2],[20,4],[16,3],[15,0]]
+ cut(h.concat(reflect(h,1).slice(1,-1)),a)
+ }else if(byte)cut(whole([[0,6.4],[.8,6.4],[.8,0]]).map(([i,j])=>[i+12.4,j]),a)
+ for(let b of signs){
+ if(sl){
+ hole(s,a*x,b*z,2.1)
+ for(let i=0;i<4;i++)hole(s,a*x+4.5*Math.SQRT2*Math.cos(i*tau/4+.785398),b*z+4.5*Math.SQRT2*Math.sin(i*tau/4+.785398),1.03)
+ for(let i=0;i<3;i++)hole(s,a*x+3.3*Math.cos(i*tau/3+.45),b*z+3.3*Math.sin(i*tau/3+.45),.74)
+ cut([[4,19],[11,16],[16,11],[19,4],[24,12],[23.3,20],[20,23.3],[12,24]],a,b)
+ }else{
+ let p=[]
+ for(let j=0;j<3;j++){
+ const angle=.45+tau*j/3
+ for(let [r,t] of [[2,-.91],[2,-.43],[4.65,-.2],[4.65,.2],[2,.43]])p.push([x*a+r*Math.cos(angle+t),z*b+r*Math.sin(angle+t)])
+ }
+ cut(p)
+ if(sk){
+ cut([[11,15],[15,12],[18,13],[23,20],[28,24.8],[20,22.5]],a,b)
+ cut([[18.5,13.6],[22,13],[29,18],[28,21],[23,19]],a,b)
+ }else if(foo){
+ cut([[12,20],[13,22.8],[16,19]],a,b)
+ cut([[10,12],[21,12],[23,4],[29,2],[27,13],[24,13],[22,19],[19,20],[15,17],[10,17]],a,b)
+ cut([[23,21.6],[25,16],[28,16]],a,b)
+ cut([[29,9],[30.2,14],[29,13]],a,b)
+ }else{
+ cut([[1.4,12],[3,11.3],[7,16],[9.3,22.6],[6,19],[2,16]],a,b)
+ cut([[5.1,11],[9,11.8],[10.4,17.6],[7.5,15.6]],a,b)
+ }
+ }
+ }}
+ if(sl)s.holes.push(curve(whole([[0,15.7],[2,16.4],[13,7],[16.4,2],[15.7,0]])))
+ return s
+}
+
 function fittedCanopy(sp) {
   return sp.canopy || (sp.frame === 'killa65' ? 'beastbrain' : 'bridge');
 }
@@ -8243,7 +8310,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       return o;
     };
     if (preview) preview.begin(g);
-    if (FM) {
+    if (FM || FL.openProp) {
       /* rings, braces and hub are in the frame model */
     } else if (ring) {
       // Air style: a slim ring round the prop; braces sweep down from it and curve in to the motor mount below
@@ -8334,7 +8401,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
         sc.position.set(m.pos.x + Math.sin(a) * hr * 0.55, yM - 0.0008 - hubT - 0.0001, m.pos.z + Math.cos(a) * hr * 0.55);
         g.add(sc);
       }
-    } else if (!FM) {
+    } else if (!FM && !FL.openProp) {
       const hr = bellR + (FL.thin ? 0.0006 : 0.0012);
       at(new THREE.Mesh(new THREE.CylinderGeometry(hr, hr, hubT, 16), frameMat), yM - 0.0008 - hubT / 2); // motor mount
     }
@@ -8389,7 +8456,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
         sc.position.x += Math.sin(a) * (bellR + 0.0004);
         sc.position.z += Math.cos(a) * (bellR + 0.0004);
       }
-    } else if (!ring) {
+    } else if (!ring && !FL.openProp) {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.0042, 0.0026, Math.hypot(m.pos.x, m.pos.z) * 2 - p.rDuct * 1.7), frameMat);
       arm.position.set(m.pos.x / 2, -0.0012, m.pos.z / 2);
       arm.rotation.y = Math.atan2(m.pos.x, m.pos.z);
@@ -8429,7 +8496,53 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       0
     );
   if (preview) preview.end(g, 'frame');
-  if (ring) {
+  if (FL.openProp) {
+    const frame = S.PARTS.frames[sp.frame];
+    if (preview) preview.begin(g);
+    const geo = new THREE.ExtrudeGeometry(eightBitShape(frame), {
+      bevelEnabled: false, depth: frame.thickness, curveSegments: preview ? 6 : 3
+    });
+    geo.rotateX(-Math.PI/2).scale(.001,.001,.001);
+    if (preview && !L.clear) {
+      // Small, mipmapped twill in the Garage. Flight uses the plain carbon material.
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=64;
+      const ctx=tile.getContext('2d');
+      for (let i=0;i<64;i++) for (let j=0;j<64;j++) {
+        const u=(i+j)%16,v=(i-j+64)%16,warp=(u<8)===(v<8);
+        const n=Math.round((warp?206:164)+36*Math.sin(((warp?u:v)%8)*.42));
+        ctx.fillStyle='rgb('+[n,n,n]+')';
+        ctx.fillRect(i,j,1,1);
+      }
+      const weave=new THREE.CanvasTexture(tile);
+      weave.colorSpace=THREE.SRGBColorSpace;
+      weave.wrapS=weave.wrapT=THREE.RepeatWrapping;
+      weave.repeat.set(.105,.105);
+      weave.anisotropy=4;
+      frameMat.map=weave;
+      frameMat.metalness=.15;
+      frameMat.roughness=.54;
+    }
+    add(new THREE.Mesh(geo,frameMat),0,-frame.thickness/1000,0);
+    for (const [x,z] of [[post,0],[-post,0],[0,post],[0,-post]]) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.0017,.0017,.004,10),pcb),x,.002,z);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.0014,.0014,.002,10),steel),x,.0056,z);
+    }
+    if (preview) preview.end(g,'frame');
+    if (preview) preview.begin(g);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.026,.0009,.026),pcb),0,.0045,0).rotation.y=Math.PI/4;
+    chip(0,0,.006,.006);
+    if (preview) preview.end(g,'board');
+    if (preview) preview.begin(g);
+    for (const {pos} of p.motors) {
+      const a=Math.sign(pos.x), b=Math.sign(pos.z);
+      const path=new THREE.CatmullRomCurve3([new THREE.Vector3(pos.x,.0015,pos.z),
+        new THREE.Vector3(pos.x*.69,.001,pos.z*.69),new THREE.Vector3(.013*a,.0018,.012*b),
+        new THREE.Vector3(.0086*a,.005,.0086*b)]);
+      add(new THREE.Mesh(new THREE.TubeGeometry(path,9,.00062,5),pcb),0,0,0);
+    }
+    if (preview) preview.end(g,'wire');
+  } else if (ring) {
     if (preview) preview.begin(g);
     // where neighbouring rings meet they are one piece; four posts between the rings carry the board, corner-forward
     if (!FM)
@@ -8610,7 +8723,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.0012, d), std(c, { metalness: 0.4 })), x, 0.0042, z);
     if (preview) preview.end(g, 'board');
   }
-  const canC = lookHex(L.canopy, CL.c),
+  const canC = lookHex(L.canopy, FL.strap || CL.c),
     canMat = std(canC, {
       roughness: 0.3,
       emissive: canC,
@@ -8621,7 +8734,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     });
   // the optional printed "Beast Brain" by _tcmore (from the STL the pilot sent): three tabs that sit on
   // the side and front posts, and a hood the camera looks out of. Air builds default to the stock canopy.
-  const printed = !FL.fractal && fittedCanopy(sp) === 'beastbrain' ? meshGeometry('beastbrain') : null,
+  const printed = !FL.openProp && !FL.fractal && fittedCanopy(sp) === 'beastbrain' ? meshGeometry('beastbrain') : null,
     baseY = FM ? FT + 0.001 : 0.0062;
   let tiltR = (tn.camTilt * Math.PI) / 180,
     camY = (ring && CL.bridge ? 0.0066 : 0.0045) + CL.h * 0.62,
@@ -8638,7 +8751,23 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     camZ = (-0.0112 * post) / 0.0178;
   } // the hood holds the camera level, its lens 14 mm above the tabs
   if (preview) preview.begin(g);
-  if (printed) {
+  if (FL.openProp) {
+    camY=.0164;
+    camZ=-.00885;
+    const strap=std(canC,{roughness:.48});
+    for (const a of [-1,1]) {
+      const rail=(points,r=.88)=>{
+        const path=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(a*x,y,z)));
+        const mesh=add(new THREE.Mesh(new THREE.TubeGeometry(path,preview?18:10,r,6),strap),0,0,0);
+        mesh.scale.setScalar(.001);
+      };
+      rail([[0,7,-18.38],[4,8,-16.1],[5.8,13,-12.3],[5.8,19,-10.7],[4,22,-9.6],[0,22.6,-9.4]],1.05);
+      rail([[0,22.6,-9.4],[4.7,22.7,-6.4],[6.1,19,-4],[6.1,14,-2],[4.4,10,4],[2,8,12],[0,7,18.38]],1);
+      rail([[5.8,14,-12],[6.2,13,-6],[5.6,13,-1]],.71);
+      rail([[5.6,18,-11],[6.2,17,-7],[6.1,17,-3]],.71);
+      if (a===1) rail([[0,22.6,-9.4],[0,22.9,-5],[0,18,0],[0,10,10],[0,7,18.4]],1);
+    }
+  } else if (printed) {
     const pm = std(canC, { roughness: 0.55, side: THREE.DoubleSide });
     add(new THREE.Mesh(printed, pm), 0, baseY, 0).scale.setScalar(post / 0.0178);
     for (const [x, z] of [
@@ -8741,7 +8870,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     bh = BL.d[2] / 1000;
   // under the middle of the frame, plug to the back (a 300 mAh pack is about as long as a 65 mm frame, so it shows a little at both ends);
   // on the drawn Air frames it lies in the slot between the motors, its underside just above their mounts
-  const by = FM
+  const by = FL.openProp ? -S.PARTS.frames[sp.frame].thickness/1000 - bh/2 - .0007 : FM
       ? FT - (FL.meshPack || 0.0133) + bh / 2
       : FL.ladder
         ? ringY + ringH / 2 - FL.tall + 0.0017 + bh / 2
@@ -8832,6 +8961,14 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
           (by - bh / 2 - 0.0022) / 2 - 0.0005,
           z
         );
+    }
+  } else if (FL.openProp) {
+    const strap=std(canC);
+    for (const z of [-.006,.006]) {
+      const x=bw/2+.0007, bottom=by-bh/2-.0007;
+      const path=new THREE.CatmullRomCurve3([[-post,by+bh/2,0],[-x,by+bh/2,z],[-x,bottom,z],
+        [0,bottom,z],[x,bottom,z],[x,by+bh/2,z],[post,by+bh/2,0]].map(v=>new THREE.Vector3(...v)));
+      add(new THREE.Mesh(new THREE.TubeGeometry(path,24,.0007,6),strap),0,0,0);
     }
   } else if (!FM && !ring)
     for (const sx of [-1, 1])
