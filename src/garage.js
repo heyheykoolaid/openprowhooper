@@ -128,6 +128,11 @@ function garSideHtml() {
 function garIcon(cat, p) {
   const s = (b, extra = '') =>
     `<svg viewBox="0 0 64 44" width="64" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"${extra}>${b}</svg>`;
+  if (cat === 'frame' && p.openProp) {
+    const plate = eightBitShape(p);
+    const path = [plate,...plate.holes].map(k=>'M'+k.getPoints(3).map(v=>v.x.toFixed(1)+','+v.y.toFixed(1)).join('L')+'Z').join('');
+    return '<svg viewBox="-43 -40 86 80" width="90" height="66" fill="currentColor"><path fill-rule="evenodd" d="'+path+'"/></svg>';
+  }
   if (cat === 'frame') {
     const k = (p.size || 65) / 65,
       r = 7.5 * Math.min(1.25, k),
@@ -168,6 +173,7 @@ function garIcon(cat, p) {
 }
 function garFacts(cat, p) {
   const g = x => (Math.round(x * 100) / 100).toString() + ' g';
+  if (cat === 'frame' && p.openProp) return p.propMax+' mm props · '+p.cells+'S · '+(p.plate<2 || p.plate===3?'~':'')+g(p.mass);
   if (cat === 'frame') return `${p.size} mm · ${p.cells || 1}S · ${g(p.mass)}`;
   if (cat === 'motor') return `${p.kv.toLocaleString('en-US')} KV · ${g(p.mass)} each`;
   if (cat === 'prop') return `${p.d} mm · ${p.blades} blades · ${g(p.mass)} each`;
@@ -225,7 +231,7 @@ function garWhoopHtml() {
     },
     hex = n => '#' + n.toString(16).padStart(6, '0');
   const canopy =
-    !WHOOP_LOOK.frames[spec.frame]?.fractal
+    !WHOOP_LOOK.frames[spec.frame]?.openProp && !WHOOP_LOOK.frames[spec.frame]?.fractal
       ? optRow(
           'Canopy',
           'What covers the camera and the board',

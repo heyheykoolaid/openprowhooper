@@ -659,7 +659,7 @@ const types=[
 // Root and tip pitch (rad), peak chord and sweep (mm).
 const fitted=S.PARTS.props[spec.prop]
 const profile={
- p40_2b:[.61,.21,8.4,1.2],p40_3b:[.56,.19,7.2,2.1],
+ p35_3b:[.56,.21,6.7,1.7],p40_2b:[.61,.21,8.4,1.2],p40_3b:[.56,.19,7.2,2.1],
  p45_2b:[.62,.22,9.1,1.65],p45_3b:[.58,.23,8.1,2.45],
  p51_3b:[.68,.28,9.7,2.6],p51_4b:[.59,.24,7.8,2.1],
  p31_3d:[.51,.22,6.4,0],p40_3d:[.55,.23,7.6,0]
@@ -853,7 +853,7 @@ for(let i=0;i<4;i++){const n=group(bottomFace,0,0,0);const sign=i>1?1:-1;const t
 }
  batch(b.board);replace('board')
 }
-if(!WHOOP_LOOK.frames[spec.frame].fractal && !part.printed){
+if(!WHOOP_LOOK.frames[spec.frame].openProp && !WHOOP_LOOK.frames[spec.frame].fractal && !part.printed){
 const hood=b.camera,eye=group(hood,0,16.4,-8.85)
 eye.rotation.x=tn.camTilt*Math.PI/180
 smoke.color.setHex(0xf4f6ff);smoke.opacity=.86
