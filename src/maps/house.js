@@ -981,6 +981,35 @@
       Ball(t, [-7.96, DT + 0.045, 1.27], 0.03, 'hBlack');
       for (let i = 0; i < 3; i++)
         Bc(t, -8.28, DT + 0.045 + i * 0.03, 2.79, 0.12, 0.014, 0.09, ['hBookRed', 'hBookBlue', 'hBookCream'][i], i * 0.2 - 0.2);
+      // A half-finished drawing of the little glider on the books. Stay on the
+      // south end of the desk, beyond the headphones. Only append visuals.
+      {
+        const flat = { noCollide: true };
+        const top = DT + 0.03;
+        const detail = (x, y, z, w, h, d, mat, yaw = 0) =>
+          Bc(t, x, top + y, z, w / 2, h / 2, d / 2, mat, yaw, 0, 0, flat);
+        detail(-7.948, 0.0004, 2.797, 0.131, 0.0008, 0.147, 'hBookCream', -0.17);
+        detail(-7.919, 0.0012, 2.794, 0.146, 0.0008, 0.122, 'hPaper', 0.09);
+        // Graphite outline, with one wing still missing.
+        const sketch = [[-42, 0], [-17, -5], [4, -49], [12, -48], [7, -5],
+          [40, -3], [49, -15], [51, 0], [47, 14], [39, 3], [8, 5], [11, 17]];
+        const point = ([x, z]) => [-7.92 + x / 1000, top + 0.002, 2.795 + z / 1000];
+        for (let i = 1; i < sketch.length; i++)
+          P(t, point(sketch[i - 1]), point(sketch[i]), 0.00075, 'hDark', flat);
+        // Pencil with exposed wood, graphite, ferrule and eraser.
+        const pen = u => [-7.845 + u * 0.19, top + 0.0045, 2.701 + u];
+        for (const [a, b, r, mat] of [
+          [0, 0.003, 0.001, 'hDark'], [0.003, 0.013, 0.0027, 'hOakLight'],
+          [0.013, 0.146, 0.004, 'hToyYellow'], [0.146, 0.156, 0.0045, 'hSteel'],
+          [0.156, 0.165, 0.004, 'hToyRed']
+        ]) P(t, pen(a), pen(b), r, mat, flat);
+        // The book stack ends 89 mm above the desktop.
+        detail(-8.28, 0.095, 2.79, 0.143, 0.012, 0.012, 'hToyRed');
+        detail(-8.299, 0.103, 2.79, 0.029, 0.004, 0.142, 'hToyBlue');
+        detail(-8.222, 0.103, 2.79, 0.017, 0.004, 0.055, 'hToyBlue');
+        detail(-8.219, 0.115, 2.79, 0.016, 0.02, 0.004, 'hToyRed');
+        for (const z of [2.725, 2.855]) detail(-8.299, 0.1055, z, 0.029, 0.001, 0.009, 'hToyYellow');
+      }
       // the headphones lying open on the desk: an arch to fly under
       const hp = O('Headphones', 'overunder'),
         hz = 2.52,
