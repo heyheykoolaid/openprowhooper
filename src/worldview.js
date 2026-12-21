@@ -363,7 +363,7 @@ function stencil(g, x, y, size, text) {
   g.fillText(text, x, y);
   g.restore();
 }
-// ---- the pilot's own pieces (assets/graffiti/, drawn by heyheykoolaid): HeyHey KoolAid, Clappy, RWDC
+// ---- graffiti by heyheykoolaid and friends, including Atlas the Goose (assets/graffiti/)
 const ART = {};
 async function loadArt() {
   await Promise.all(
@@ -405,6 +405,7 @@ function sprayArt(g, im, cx, cy, hPx, rot) {
   }
   g.restore();
 }
+const graffitiRotation = ['heyhey', 'mopenguinz', 'clappy', 'atlas', 'fpvyourworld', 'byteme', 'ridgeripper', 'rwdc', 'toasty'];
 let artTurn = 0;
 function graffitiTexture(wM, hM, density = 1, opts = {}) {
   const ppm = opts.ppm || 64;
@@ -7919,7 +7920,7 @@ function addGraffiti(v) {
   if (hh > 10) opts = { heaven: true, stencil: 'NO WHOOPS', ppm: 64 };
   if (w < 3) opts.big = (opts.big || 1) * 0.5;
   // the pilot's pieces: a big wall of all three on the building, one per graffiti-wall section, small ones on props
-  const turn = () => ['heyhey', 'mopenguinz', 'clappy', 'fpvyourworld', 'byteme', 'ridgeripper', 'rwdc', 'toasty'][artTurn++ % 8]; // the pilot's pieces, and friends of the project (MoPenguinz FPV, ByTe_Me, FPV Your World, RidgeRipper FPV, toasty.fpv)
+  const turn = () => graffitiRotation[artTurn++ % graffitiRotation.length];
   const AH = { ridgeripper: 0.55, toasty: 0.9 }; // the wide logos painted a little smaller, so they fit the wall like the rest
   const piece = (x, y, h, rot) => {
     const name = turn();

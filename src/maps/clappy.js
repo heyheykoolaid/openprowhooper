@@ -312,6 +312,7 @@
                 graffiti: 'south',
                 art: [
                   { name: 'clappy', x: 0.3, y: 3.6, h: 5.6, rot: -0.03 },
+                  { name: 'atlas', x: 0.515, y: 5.66, h: 2.7, w: 2.16, rot: -0.035 },
                   { name: 'heyhey', x: 0.74, y: 3.8, h: 4.2, rot: 0.03 }
                 ]
               }
