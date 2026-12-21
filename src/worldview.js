@@ -4997,6 +4997,9 @@ function houseMats() {
       g.globalAlpha = 1;
     });
   // wood: long grain along u, planks across v
+  // Separate stream so surface wear never reshuffles the other house textures.
+  let wearSeed = 173;
+  const wear = () => (wearSeed = (wearSeed * 16807) % 2147483647) / 2147483647;
   const wood = (base, dark, light, planks, joints) =>
     T(512, 512, (g, w, h) => {
       const ph = h / planks;
@@ -5017,7 +5020,12 @@ function houseMats() {
           g.globalAlpha = 0.15 + R() * 0.25;
           g.lineWidth = 0.6 + R() * 1.6;
           g.beginPath();
-          for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x * f + ph0) * amp);
+          // Adjacent grain follows the same broad curves. Both ends tile.
+          for (let x = 0; x <= w; x += 8) {
+            const t = (2 * Math.PI * x) / w;
+            const bend = Math.sin(t + p * 2) * 9 + Math.sin(2 * t + y / 42) * 5;
+            g.lineTo(x, y + bend + Math.sin(t * (f < 0.009 ? 2 : 3) + ph0) * amp * 0.45);
+          }
           g.stroke();
         }
         g.globalAlpha = 1;
@@ -5034,6 +5042,23 @@ function houseMats() {
           }
           g.globalAlpha = 1;
         }
+        // Small groups of paired score marks in the finish, baked into the albedo.
+        g.save();
+        for (let i = 0; i < 5; i++) {
+          g.save();
+          g.translate(48 + wear() * (w - 96), p * ph + ph * (0.25 + wear() * 0.5));
+          g.rotate(wear() * 1.6 - 0.8);
+          for (let j = 0; j < 3; j++) {
+            const x = wear() * 8, y = wear() * 7, len = 6 + wear() * 30;
+            g.globalAlpha = 0.14 + wear() * 0.18;
+            g.fillStyle = dark;
+            g.fillRect(x, y, len, 1);
+            g.fillStyle = '#fff1cd';
+            g.fillRect(x, y + 1, len * 0.85, 1);
+          }
+          g.restore();
+        }
+        g.restore();
         g.fillStyle = 'rgba(30,18,8,0.55)';
         g.fillRect(0, p * ph, w, 2);
         if (joints) g.fillRect(((p * 0.37 + R() * 0.3) % 1) * w, p * ph, 2, ph);
@@ -5095,7 +5120,28 @@ function houseMats() {
     }),
     roughness: 0.35
   });
-  const pile = (base, cols) => M({ map: noisy(base, cols, 16000, 1, 3, 0.45), roughness: 1 });
+  const pile = (base, cols) => {
+    const map = noisy(base, cols, 16000, 1, 3, 0.45);
+    const g = map.image.getContext('2d');
+    // Short tufts lean in patches. Batch the strokes once at texture creation.
+    g.save();
+    g.lineCap = 'round';
+    for (let layer = 0; layer < 3; layer++) {
+      g.beginPath();
+      for (let i = 0; i < 1800; i++) {
+        const x = wear() * 256, y = wear() * 256;
+        const lean = 2.6 * Math.sin((x + y) * Math.PI / 32) + wear() * 3 - 1.5;
+        g.moveTo(x, y);
+        g.quadraticCurveTo(x + lean * 0.3, y - 2, x + lean, y - 2 - wear() * 3);
+      }
+      g.strokeStyle = cols[[0, 2, 1][layer]];
+      g.lineWidth = 1.7 - layer * 0.35;
+      g.globalAlpha = 0.65;
+      g.stroke();
+    }
+    g.restore();
+    return M({ map, roughness: 1 });
+  };
   MAT.hCarpet = pile('#b8a68c', ['#8f7f68', '#d1c2a8', '#a39279']);
   MAT.hCarpetToy = pile('#6f9ab8', ['#557f9c', '#88b2cf', '#5d88a6']);
   MAT.hGrass = M({ map: noisy('#5f7f3a', ['#4a6a2c', '#7a9a4a', '#3c5a24'], 14000, 1, 4, 0.5), roughness: 1 });
@@ -6749,7 +6795,7 @@ function houseShafts() {
   const room = [];
   const B = world.bounds || { x: [-60, 60], z: [-40, 40] };
   for (let k = 0; k < 900; k++) room.push([B.x[0] + rr() * (B.x[1] - B.x[0]), 0.5 + rr() * 16.5, B.z[0] + rr() * (B.z[1] - B.z[0])]);
-  HSE.motes = [make(inShaft, 0.045, 0xffd8a8, 0.85), make(room, 0.03, 0xffd0a0, 0.25)];
+  HSE.motes = [make(inShaft, 0.045, 0xffe3b8, 0.88), make(room, 0.03, 0xffd0a0, 0.13)];
 }
 function houseTick(dt) {
   if (!HSE.motes) return;
@@ -7629,8 +7675,8 @@ function buildScene() {
       gr.addColorStop(1, '#c9cdd0');
     } else if (HOUSE) {
       gr.addColorStop(0, '#2e3566');
-      gr.addColorStop(0.38, '#7a6a9e');
-      gr.addColorStop(0.52, '#e88a6a');
+      gr.addColorStop(0.38, '#898ab4');
+      gr.addColorStop(0.52, '#f19e73');
       gr.addColorStop(0.6, '#ffc27a');
       gr.addColorStop(1, '#4a4a3a');
     } else if (NYC_) {
@@ -7691,7 +7737,7 @@ function buildScene() {
     else if (FAC) playRoot.add(new THREE.HemisphereLight(0xd6dde4, 0x6a625a, 2.3));
     else if (EDGE) playRoot.add(new THREE.HemisphereLight(0xc8d4de, 0x6e6252, 1.75));
     else if (HOUSE)
-      playRoot.add(new THREE.HemisphereLight(0xb8a2c8, 0x7a5640, 1.25)); // softer and warmer: the lamps and the sun do the rest
+      playRoot.add(new THREE.HemisphereLight(0xb4c2dc, 0x94664a, 1.22)); // softer and warmer: the lamps and the sun do the rest
     else
       playRoot.add(
         new THREE.HemisphereLight(
@@ -7719,8 +7765,8 @@ function buildScene() {
       sun.position.set(-14, 60, 22); // the lid's light panels, nearly overhead
     } else if (HOUSE) {
       sun.position.set(...HOUSE_SUN); // a low golden afternoon from the south-west: long beams across the floors through the south windows
-      sun.intensity = 3.9;
-      sun.color.set(0xff9450);
+      sun.intensity = 3.65;
+      sun.color.set(0xffaf67);
     } else if (LOFI) {
       if (AFTER_HOURS) {
         const fill = playRoot.children.find(o => o.isHemisphereLight);
