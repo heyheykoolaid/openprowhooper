@@ -111,10 +111,13 @@
   text-align: center;
 }
 #hud[data-flight='arcade'] #flightCall .ink {
-  font-size: 90%;
+  font-size: 58.5%;
+}
+#hud[data-flight='arcade'] #flightCall .ink .mark {
+  font-size: max(10px, 1.12em);
 }
 #hud[data-flight='arcade'] #flightCall .sum {
-  font-size: 1.215em;
+  font-size: max(11px, 0.79em);
 }
 #flightCall .ink {
   display: inline-flex;
@@ -538,6 +541,9 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
 }
 #hud[data-flight] #flightCall .history {
   font-size: 0.86em;
+}
+#hud[data-flight='arcade'] #flightCall .history {
+  font-size: clamp(0.56em, 12px, 0.86em);
 }
 #hud[data-flight] #flightCall .ink .mark {
   max-width: 48vw;
