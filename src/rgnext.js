@@ -1,5 +1,5 @@
-// RaceGOW: a steady rim on the judged opening. The course ribbon lives in rgguide.js.
-const NX = { g: new THREE.Group(), cur: -2, tick: 0 };
+// RaceGOW: a cyan rim on the judged opening. The course ribbon lives in rgguide.js.
+const NX = { g: new THREE.Group(), cur: -2, tick: 0, phase: 0 };
 scene.add(NX.g);
 
 const nxV = p => new THREE.Vector3(p.x, p.y, p.z);
@@ -73,14 +73,16 @@ function nxTick(dt) {
       NX.track = race.B;
       NX.cur = i;
       NX.mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
-      NX.g.add(nxGate(st, NX.mat, 0.017));
+      NX.g.add(nxGate(st, NX.mat, 0.024));
       NX.c = RG.stepCentre(st);
       NX.d = nxDir(st);
     }
     const rel = S.sub(drone.pos, NX.c), dist = Math.hypot(rel.x, rel.y, rel.z);
     const wrong = NX.d && S.dot(rel, NX.d) > 0.12 && dist < 2;
-    NX.mat.color.setHex(wrong ? 0xff9860 : 0x65ffcd);
-    NX.mat.opacity = Math.min(0.65, 0.54 * ov.dim) * Math.min(1, dist / 0.55);
+    NX.mat.color.setHex(wrong ? 0xff9860 : 0x00deff);
+    NX.phase = (NX.phase + dt * 2 * Math.PI / 1.6) % (2 * Math.PI);
+    const pulse = wrong ? 1 : 0.95 + 0.05 * Math.cos(NX.phase);
+    NX.mat.opacity = Math.min(1, ov.dim) * pulse * Math.min(1, dist / 0.55);
   }
   if (NX.tick > 0) {
     NX.tick -= dt;
