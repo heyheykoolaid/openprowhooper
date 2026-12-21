@@ -16,7 +16,7 @@
 .psFields{padding:10px 0}.psFields label{display:grid;gap:7px;font:bold 13px system-ui;color:#ddd}.psFields select{width:100%;min-width:0;font:15px system-ui;padding:10px;border-radius:6px;color:#fff;background:#25252e;border:1px solid #54545c}
 .psChoices{justify-content:flex-start}.psEdit{text-align:left}
 #pilotPanel .pfTop{flex-wrap:wrap;margin-bottom:12px}#pilotPanel .pfTop h2{overflow-wrap:anywhere;font-size:18px}
-#pilotPanel .pfTop>div{min-width:0}#pilotPanel .pfTop .pfSpark{max-width:100px}
+#pilotPanel .pfTop>div{min-width:0}
 #pilotPanel .psMore>summary{cursor:pointer;color:#dcff36;font:bold 16px system-ui;padding:14px 0;border-top:1px solid #484852}
-@media(max-width:620px){.psBand{gap:12px}.psFeature{grid-template-columns:1fr auto;align-items:center;width:100%}.psFeature button{grid-column:2;grid-row:1/4}.psFeature b{font-size:22px}.psSlots{grid-template-columns:1fr}.psSlots summary{grid-template-columns:50px 1fr;justify-items:start;text-align:left}.psSlots summary>span{grid-row:1/3}.pfTop .pfSpark{display:none}}
+@media(max-width:620px){.psBand{gap:12px}.psFeature{grid-template-columns:1fr auto;align-items:center;width:100%}.psFeature button{grid-column:2;grid-row:1/4}.psFeature b{font-size:22px}.psSlots{grid-template-columns:1fr}.psSlots summary{grid-template-columns:50px 1fr;justify-items:start;text-align:left}.psSlots summary>span{grid-row:1/3}}
 #pilotPanel .psProfile .pfAv{display:none}#pilotPanel .psProfile .pfTop .pfSub{opacity:.85}

@@ -640,22 +640,8 @@ function bdPilotHtml(name) {
     bt = all.reduce((a, c) => (c.bt && c.bt[1] > ((a && a.bt && a.bt[1]) || 0) ? c : a), null),
     ver = all.filter(c => bdVerified(c.id)).length,
     Th = window.PW_MAPTHUMBS || {};
-  // a small line of the last 20 posted scores, the best marked
-  let spark = '';
-  if (all.length > 1) {
-    const P = all.slice(-20),
-      hi = Math.max(...P.map(c => c.s)),
-      lo = Math.min(...P.map(c => c.s)),
-      x = i => (150 * i) / (P.length - 1),
-      y = s => 36 - (32 * (s - lo)) / Math.max(1, hi - lo),
-      bi = P.findIndex(c => c.s === hi);
-    spark = `<svg class="pfSpark" viewBox="-4 0 158 40" title="Posted scores"><polyline fill="none" stroke="#46d4f0" stroke-width="2" points="${P.map((c, i) => `${x(i).toFixed(1)},${y(c.s).toFixed(1)}`).join(' ')}"/><circle cx="${x(bi).toFixed(1)}" cy="${y(hi).toFixed(1)}" r="3" fill="#ff4d2e"/></svg>`;
-  }
   const sub = `${all.length} run${all.length === 1 ? '' : 's'} · ${maps.length} map${maps.length === 1 ? '' : 's'} · last flew ${esc(bdAgo(last.d))}`;
-  const top = head(sub, pins ? `<div class="pfPins mtPinRow" title="Pinned badges">${mtPinsHtml(pins.bg, 's')}</div>` : '').replace(
-    '<span class="sp"></span>',
-    `<span class="sp"></span>${spark}`
-  );
+  const top = head(sub, pins ? `<div class="pfPins mtPinRow" title="Pinned badges">${mtPinsHtml(pins.bg, 's')}</div>` : '');
   const stat = (k, v, n, cls) =>
     `<div class="pfS"><div class="k">${k}</div><div class="v${cls ? ' ' + cls : ''}">${v}</div><div class="d">${n}</div></div>`;
   const stats = `<div class="pfStats">${stat('Best session', bdNum(best.s), `${esc(lbMapTitle(best.m))} · ${esc(bdShort(best.d))}`)}${stat('Biggest combo', cb ? bdNum(cb.cb) : '—', cb ? `${cb.cn || '?'} tricks in a row` : 'runs from Dec 2 on')}${stat('Best trick', bt ? `${esc(bt.bt[0])} +${bdNum(bt.bt[1])}` : '—', bt ? esc(lbMapTitle(bt.m)) : '', 't')}</div>`;
