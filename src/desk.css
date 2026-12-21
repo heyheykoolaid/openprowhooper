@@ -1644,3 +1644,19 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
 
 }
 #lbPanel .cbWrap:has(.cbMapMenu) { min-height:calc(215px + min(30vh,245px)) }
+
+/* Weekly competition uses the same standings and pass as map boards. */
+#lbPanel .bdWeekly {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(118deg,#392c61,#191a2b 67%);border:1px solid #514572;border-radius:14px;padding:16px 20px;color:#fff9ee;font:14px/1.4 system-ui}
+#lbPanel .bdWeekly small {color:#dafe48;font:700 12px monospace;text-transform:uppercase;letter-spacing:1px}
+#lbPanel .bdWeekly h3 {color:white;font:italic 950 clamp(22px,3vw,33px)/1.15 system-ui;margin:6px 0;letter-spacing:-.035em}
+#lbPanel .bdWeekly .bdDates,#lbPanel .bdCourse {display:block;font:12px system-ui;color:#d0c9e5;margin-top:4px}
+#lbPanel .bdWeekly .bdAim {width:auto;padding:12px 19px;margin:0}
+#lbPanel .bdWeekly + .cbYou {margin:8px 0 10px}
+#lbPanel .bdStand .bdCourse {max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lbPanel .bdPodium {margin-top:18px}
+@media(max-width:650px){
+ #lbPanel .bdWeekly {padding:13px}
+ #lbPanel .bdWeekly .bdAim {width:100%}
+ #lbPanel .bdStand .bdCourse {max-width:90px;font-size:10px}
+ #lbPanel .bdStand .sc {font-size:13px}
+}
