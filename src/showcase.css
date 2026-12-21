@@ -20,3 +20,18 @@
 #pilotPanel .psMore>summary{cursor:pointer;color:#dcff36;font:bold 16px system-ui;padding:14px 0;border-top:1px solid #484852}
 @media(max-width:620px){.psBand{gap:12px}.psFeature{grid-template-columns:1fr auto;align-items:center;width:100%}.psFeature button{grid-column:2;grid-row:1/4}.psFeature b{font-size:22px}.psSlots{grid-template-columns:1fr}.psSlots summary{grid-template-columns:50px 1fr;justify-items:start;text-align:left}.psSlots summary>span{grid-row:1/3}}
 #pilotPanel .psProfile .pfAv{display:none}#pilotPanel .psProfile .pfTop .pfSub{opacity:.85}
+
+.psHero .psSlots{background:linear-gradient(100deg,#ffffff08,transparent 40%),#0a0e16;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:0;padding:6px 12px 16px;align-items:start}
+.psHero .psSlots details{background:radial-gradient(ellipse at 50% 0,#f4ead532,transparent 72%);border:none;border-radius:0;min-width:0}
+.psHero .psSlots summary{display:grid;grid-template-columns:1fr;justify-items:center;text-align:center;padding:0 0 12px;gap:0}
+.psHero .psSlots summary>span{grid-row:auto;width:100%;height:clamp(150px,23vw,216px);font-size:60px;background:linear-gradient(transparent 95%,#928777 95%,#292838 97%,#12131a);margin-bottom:12px;position:relative}
+.psHero .psSlots summary>span:before{content:"";position:absolute;top:0;width:36%;height:2px;background:#fff5d5;box-shadow:0 4px 14px #ffe3a1}
+.psCup{display:block;max-width:100%;height:94%;width:auto;filter:drop-shadow(0 6px 5px #0009)}
+.psHero .psSlots summary>b{color:#fff3cc;font:bold 16px/1.3 system-ui;letter-spacing:.02em}
+.psHero .psSlots summary>small{color:#a9b8ca;font:11px monospace;text-transform:uppercase;letter-spacing:.14em;margin-top:5px}
+.psHero .psSlots summary:is(:hover,:focus-visible)>span,.psHero .psSlots details[open] summary>span{background-color:#ffffff0a}
+.psHero .psSlots summary>span .mtBadge{transform:scale(1.5)}
+#mtPanel .mtCup{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:10px;margin-top:14px}
+#mtPanel .mtCup .psCup{width:90px;height:90px}
+#mtPanel .mtCup.locked .psCup{filter:grayscale(1);opacity:.36}
+@media(max-width:620px){.psHero .psSlots{grid-template-columns:1fr}.psHero .psSlots summary>span{height:172px}}

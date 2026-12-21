@@ -48,6 +48,11 @@ function mtInitials(n) {
 }
 function mtBadge(n, i, lvl, size) {
   const tip = i ? `${n}: ${S.badgeLabel(i, lvl)} badge` : `${n}: no badge yet`;
+  const enamel = i && typeof opwEnamel === 'function' && opwEnamel(i,n,true);
+  if (enamel) {
+    const px = ({s:32,m:48,l:72})[size] || 36;
+    return `<span role="img" aria-label="${esc(tip)}" title="${esc(tip)}" style="display:inline-block;position:relative;vertical-align:middle;flex:none;width:${px}px;height:${px}px">${enamel}${i===5 && lvl>1 ? '<b style="position:absolute;bottom:-2px;right:0;background:#10132e;color:white;border-radius:5px;padding:1px 3px;font: bold 10px sans-serif">'+Number(lvl)+'</b>':''}</span>`;
+  }
   return `<span class="mtB ${MT_TIER_CLS[i] || 'mtB0'}${size ? ' mtB' + size : ''}" title="${esc(tip)}">${esc(mtInitials(n))}${i === 5 && lvl > 1 ? `<i>${lvl}</i>` : ''}</span>`;
 }
 // three pinned badges, as posted and as drawn on the boards (other people's: cleaned again on the way in)
@@ -360,7 +365,7 @@ function mtOverview(D) {
     <div class="mtGrid"><div class="stack">
     <div class="mtBox"><div class="heading"><h2>Pinned tricks</h2>${mtLink('tricks', 'MANAGE PINS')}</div>
     ${pins || '<p class="muted">Earn Bronze with 10 clean landings of one trick. Pin up to three badges to show on the boards.</p>'}</div>
-    <div class="mtBox"><div class="heading"><h2>Recent flights</h2>${mtLink('flights', 'VIEW ALL')}</div>${mtFlights(D.R.slice(-3))}</div></div>
+    <div class="mtBox"><div class="heading"><h2>Recent flights</h2>${mtLink('flights', 'VIEW ALL')}</div>${mtFlights(D.R.slice(-3))}</div>${rgTrophyShelf()}</div>
     <div class="stack"><div class="mtBox"><div class="eyebrow">PERSONAL BEST</div><div class="number">${scoreText}</div>
     ${best ? `<h3>${esc(mtMapName(best.map))}</h3><p class="muted">2:00 Session · ${mtDate(best.at)}</p>` : '<p class="muted">Finish a scored 2:00 Session to set your first record.</p>'}
     ${mtLink('records', 'ALL RECORDS')}</div>${mtSchool(true)}</div></div>`;

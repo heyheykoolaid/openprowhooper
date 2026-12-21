@@ -222,6 +222,7 @@ const rgrStars = (track, cls = '') => {
 // ------------------------------------------------------------------ wrapping the race
 const _rgrStart = raceStart;
 raceStart = function (track, rmode, opts = {}) {
+  race.newCups = [];
   _rgrStart(track, rmode, opts);
   if (!race.on) return;
   rgrPadSet();
@@ -262,6 +263,7 @@ raceEvent = function (e) {
     race.msgT = 0;
   }
   if (e.type === 'lap' && race.mode !== 'test') {
+    const cupStart = race.newCups?.length || 0;
     const B = race.best,
       medal = clean ? rgEarn(race.track,e.time) : '',
       pb = clean && B.lap === e.time && (oldLap == null || e.time < oldLap),
@@ -271,7 +273,7 @@ raceEvent = function (e) {
       small = `${rgrOrd(rk.rank)} of ${rk.of} on this track · ${rk.rank === 1 ? 'fastest on the board' : fmtDelta(e.time - rk.first) + ' to first'}`;
     else if (B.lap != null && !pb) small = `${fmtDelta(e.time - B.lap)} to your best`;
     if (pb) small = 'PERSONAL BEST' + (small ? ' · ' + small : '');
-    if (medal) small = medal + ' medal · ' + small;
+    if (medal) small = [medal + ' medal', race.newCups?.length > cupStart ? '🏆 ' + race.newCups.slice(cupStart).join(' · ') : '', small].filter(Boolean).join(' · ');
     if (!clean) small = e.invalid ? 'Missed gate · invalid lap' : 'Rewound · practice only';
     rgrFlash(`LAP ${e.lap} · ${fmtLap(e.time)}`, small, pb && !e.invalid);
     race.msgT = 0;
@@ -347,6 +349,7 @@ raceResults = function (e, prev) {
     <small id="rgRetryHint">Enter to retry</small>
     <table class="rgSheet"><thead><tr><th>Section</th><th>Time</th><th>vs PB</th><th>Elapsed</th></tr></thead><tbody>${rows}</tbody></table>
     <small>★ Fastest valid lap${comparable ? ' · Splits compare each section to your previous race PB' : ''}</small>
+    ${race.newCups?.length ? '<p class="rgGain">🏆 ' + race.newCups.join(' · ') + ' · Unlocked in Pilot Pass</p>' : ''}
     ${rgMedalInfo(race.track)}
     <p class="rgRate">Rate this track ${rgrStars(race.track)} <span class="note" id="rgRateMsg"></span></p>
     <div class="row">${race.fromEditor ? '<button data-rg="toEditor">Back to editor</button>' : ''}${rel ? '<button data-rg="postLap">Post my best lap</button>' : ''}<button data-rg="practice">Practice this track</button><button data-rg="tracks">Tracks</button></div><p class="note" id="rgPostMsg"></p>`;
@@ -428,6 +431,36 @@ const rgGold = {
   "rgl-atrium": 109.4,
   "rgl-rg3-1": 85
 };
+// Count only target layouts. One highest medal per layout, scoped to the current pilot.
+function rgCollection(medals) {
+  const keys = Object.keys(rgGold);
+  const counts = [0, 0, 0, 0];
+  for (const key of keys) {
+    const tier = medals[key];
+    if ([1, 2, 3].includes(tier)) counts[tier]++;
+  }
+  const total = keys.length, earned = counts[1] + counts[2] + counts[3];
+  const cups = [
+    ['race/five', 'Touring Pilot', earned, 5, 'Earn a medal on five different tracks.'],
+    ['race/gold5', 'Golden Five', counts[3], 5, 'Earn gold on five different tracks.'],
+    ['race/tour', 'Full Circuit', earned, total, 'Earn a medal on every target track.']
+  ].map(([id, label, value, goal, how]) => ({id, label, value: Math.min(value, goal), goal, how, won: value >= goal}));
+  return {counts, earned, total, cups};
+}
+function rgGateIcon(tier) {
+  return '<span style="display:inline-block;width:30px;height:30px;vertical-align:middle">'+opwEnamel(tier,null,true)+'</span>';
+}
+function rgTrophyShelf() {
+  if (!raceOk()) return '';
+  const {counts, earned, total, cups} = rgCollection(store.get(rgMedals(), {}));
+  return `<section class="mtBox"><div class="heading"><h2>RaceGOW</h2>${mtLink('showcase','SHOWCASE')}</div>
+    <div class="eyebrow">${earned} / ${total} TRACKS</div>
+    <p>${rgGateIcon(3)} ${counts[3]} Gold · ${rgGateIcon(2)} ${counts[2]} Silver · ${rgGateIcon(1)} ${counts[1]} Bronze</p>
+    ${cups.map(c => `<div class="mtCup ${c.won ? '' : 'locked'}">${psCup(c.id)}<div><b>${c.label}</b> · ${c.value}/${c.goal}
+      <div class="mtProgress"><i style="width:${100*c.value/c.goal}%"></i></div>
+      <small class="muted">${c.won ? 'Unlocked · Pin in Showcase' : c.how}</small></div></div>`).join('')}
+  </section>`;
+}
 function rgTargets(t) {
   const stock = rgStock(t);
   if (!stock?.line) return null;
@@ -440,15 +473,18 @@ function rgEarn(t, time) {
   const tier = time <= goal.gold ? 3 : time <= goal.silver ? 2 : 1;
   const medals = store.get(rgMedals(), {});
   if ((medals[goal.key] || 0) >= tier) return '';
+  const prior = rgCollection(medals).cups;
   medals[goal.key] = tier;
   store.set(rgMedals(), medals);
+  const unlocked = rgCollection(medals).cups.filter((c,i) => c.won && !prior[i].won);
+  if (unlocked.length) race.newCups = [...(race.newCups || []), ...unlocked.map(c => c.label)];
   return ['','Bronze','Silver','Gold'][tier];
 }
 function rgMedalInfo(t) {
   const goal = rgTargets(t);
   if (!goal) return '';
   const tier = store.get(rgMedals(), {})[goal.key] || 0;
-  return '<div class="rgTarget">' + ['Clean lap for bronze','🥉 Bronze','🥈 Silver','🥇 Gold'][tier] +
+  return '<div class="rgTarget">' + (tier ? rgGateIcon(tier) + ['',' Bronze',' Silver',' Gold'][tier] : 'Clean lap for bronze') +
     (tier < 2 ? ' · Silver ' + fmtLap(goal.silver) : '') +
     (tier < 3 ? ' · Gold ' + fmtLap(goal.gold) : ' · Pilot Pass') + '</div>';
 }
