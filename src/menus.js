@@ -411,7 +411,7 @@ function endSession() {
     <p>Overall personal best: <b>${Math.max(best, r.total).toLocaleString()}</b></p>
     <ol>${r.log
       .filter(x => x.net || x.exec === 'CRASH')
-      .map(x => `<li>${x.name} <span class="${x.exec}">${x.exec}</span> +${x.net}</li>`)
+      .map(finishSheetRow)
       .join('')}</ol>
     <div id="lbBox"></div></div>`;
   $('#hud').classList.add('hide');
