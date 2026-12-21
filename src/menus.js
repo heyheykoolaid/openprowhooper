@@ -274,6 +274,7 @@ function loadOfficialMap(next) {
 
 let menuView = null;
 function show(id) {
+  if (id !== '#garage' && activeBench && !$('#garage').classList.contains('hide')) activeBench.release();
   menuView = id === '#mainMenu' && !MY_MAP && !COMM_MAP ? DESK_VIEWS[MAP_ID] : null;
   cancelRetry();
   if (id === '#pause') $('#retrySession').classList.toggle('hide', !canRetry());
@@ -515,10 +516,7 @@ function opt(obj, sel) {
     .map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v.name}</option>`)
     .join('');
 }
-function openGarage() {
-  show('#garage');
-  renderGarage();
-}
+
 function applyParts() {
   Object.assign(spec, S.fitParts(spec));
   garCompare(); // the Garage's "what that changed" line (garage.js), from the stats before the rebuild
@@ -595,7 +593,7 @@ document.addEventListener('click', e => {
 const gPrev = { r: null, scene: null, cam: null, model: null, yaw: 0.6, pitch: 0.5, drag: null, raf: 0 };
 function garagePreviewRefresh() {
   const box = $('#gPreviewBox');
-  if (!box || $('#garage').classList.contains('hide')) return;
+  if (!box || $('#garage').classList.contains('bench') || $('#garage').classList.contains('hide')) return;
   if (!gPrev.cv) {
     gPrev.cv = document.createElement('canvas');
     gPrev.cv.id = 'gPreview';
@@ -627,7 +625,7 @@ function garagePreviewRefresh() {
     gPrev.scene.add(gPrev.model);
     cancelAnimationFrame(gPrev.raf);
     const tick = () => {
-      if (!gPrev.r || $('#garage').classList.contains('hide') || !document.body.contains(cv)) return;
+      if (!gPrev.r || $('#garage').classList.contains('bench') || $('#garage').classList.contains('hide') || !document.body.contains(cv)) return;
       if (!gPrev.drag) gPrev.yaw += 0.006;
       const R = (params.arm + params.rDuct) * 4.6 * (gPrev.zoom || 1),
         cp = Math.cos(gPrev.pitch);

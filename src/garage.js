@@ -182,12 +182,13 @@ function garCards(cat) {
   const cards = Object.entries(grp)
     .filter(([k]) => fits(k))
     .map(([k, p]) => {
-      const on = k === spec[cat],
+      const name = cat === 'electronics' ? p.name.split(' + ').slice(0, 2).join(' + ') : p.name,
+        on = k === spec[cat],
         dm = (p.mass - (cur.mass || 0)) * n;
       const tag = on
         ? '<em>fitted</em>'
         : `<em class="${dm > 0.005 ? 'up' : dm < -0.005 ? 'dn' : ''}">${dm >= 0 ? '+' : '−'}${Math.abs(dm).toFixed(1)} g</em>`;
-      return `<button class="gCard${on ? ' on' : ''}" data-partpick="${cat}:${k}" title="${esc(p.name)}">${garIcon(cat, p)}<b>${esc(p.name)}</b><small>${garFacts(cat, p)}</small>${tag}</button>`;
+      return `<button class="gCard${on ? ' on' : ''}" data-partpick="${cat}:${k}" title="${esc(name)}">${garIcon(cat, p)}<b>${esc(name)}</b><small>${garFacts(cat, p)}</small>${tag}</button>`;
     })
     .join('');
   const q = (
@@ -203,7 +204,7 @@ function garCards(cat) {
     cat === 'battery'
       ? 'Only packs that fit this frame: its cell count and size'
       : cat === 'electronics'
-        ? 'Flight controller, camera and canopy, for this frame’s cell count'
+        ? 'Flight controller and camera, for this frame’s cell count'
         : cat === 'motor'
           ? 'Higher KV spins faster and pulls more current'
           : cat === 'prop'
@@ -212,23 +213,23 @@ function garCards(cat) {
   return `<div class="gPartSec" data-q="${q}"><h3>${GAR_CAT[cat]} <small>${why}</small></h3><div class="gCards">${cards}</div></div>`;
 }
 function garWhoopHtml() {
-  const sameParts = (a, b) => GAR_PARTK.every(k => a[k] === b[k]);
+  const sameParts = (a, b) => GAR_PARTK.every(k => a[k] === b[k]) && fittedCanopy(a) === fittedCanopy(b);
   const presetName = Object.keys(S.PRESETS).find(k => sameParts(S.PRESETS[k], spec)) || '';
   const builds = myBuilds(),
     look = spec.look || {},
     buildName = (builds.find(b => sameParts(b.spec, spec) && JSON.stringify(b.spec.look || {}) === JSON.stringify(look)) || {}).name || '';
   const dflt = {
       frame: (WHOOP_LOOK.frames[spec.frame] || {}).c ?? 0x18181c,
-      canopy: (WHOOP_LOOK.canopies[spec.electronics] || WHOOP_LOOK.canopies.air).c,
+      canopy: WHOOP_LOOK.canopies.air.c,
       props: WHOOP_LOOK.props[spec.prop] ?? 0xe0f040
     },
     hex = n => '#' + n.toString(16).padStart(6, '0');
   const canopy =
-    (WHOOP_LOOK.frames[spec.frame] || {}).ring && (WHOOP_LOOK.canopies[spec.electronics] || {}).bridge
+    !WHOOP_LOOK.frames[spec.frame]?.fractal
       ? optRow(
           'Canopy',
           'What covers the camera and the board',
-          `<select id="gCanopy"><option value="beastbrain" ${(spec.canopy || 'beastbrain') === 'beastbrain' ? 'selected' : ''}>Beast Brain (printed)</option><option value="bridge" ${spec.canopy === 'bridge' ? 'selected' : ''}>Air bridge</option></select>`
+          `<select id="gCanopy"><option value="beastbrain" ${fittedCanopy(spec) === 'beastbrain' ? 'selected' : ''}>Beast Brain (printed)</option><option value="bridge" ${fittedCanopy(spec) === 'bridge' ? 'selected' : ''}>Air canopy</option></select>`
         )
       : '';
   return `${optRow(
@@ -460,7 +461,7 @@ addEventListener('pointerup', () => {
 // the live dot: redraw only when a stick has moved
 function garTick() {
   cancelAnimationFrame(GAR.raf);
-  if ($('#garage').classList.contains('hide') || !$('#rateCurve')) return;
+  if ($('#garage').classList.contains('bench') || $('#garage').classList.contains('hide') || !$('#rateCurve')) return;
   const st = garSticks(),
     key = st ? AX3.map(a => st[a].toFixed(2)).join() : '';
   if (key !== GAR.dot && !GAR.drag) {

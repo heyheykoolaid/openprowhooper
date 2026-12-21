@@ -823,6 +823,10 @@ input.oSw:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 @media (max-width: 760px) { .opt { grid-template-columns: 1fr; } .optNav { position: static; flex-direction: row; flex-wrap: wrap; } .optNav input[type=search] { flex-basis: 100%; } .oRow { flex-wrap: wrap; } }
 
 /* the Garage (owner, 2026-12-07): the whoop always in view on the left, tabs of plain rows on the right */
+#garage.bench {padding:0;overflow:hidden;}
+body:has(#garage.bench:not(.hide)) :is(#music,#fbTab){display:none!important}
+#garage.bench .gPanel,#garage:not(.bench) #benchHost {display:none}
+#garage.bench #benchHost {width:100%;height:100%;overflow:auto;}
 .panel.gPanel { max-width: 1280px; width: 96vw; }
 .gPanel .topbar { gap: 14px; } #gSearch { flex: 1; max-width: 340px; margin-left: auto; padding: 8px 10px; font: 14px system-ui, sans-serif; background: #0e0d0c; color: #eee; border: 1px solid #3a3630; }
 .gLay { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 24px; align-items: start; }
@@ -1330,7 +1334,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 <div id="rgEd" class="hide"><div id="edTopBar"></div><div id="edLeftP"></div><div id="edRightP"></div><div id="edHint2"></div></div>
 
 <div id="garage" class="screen hide"><div class="panel gPanel">
-  <div class="topbar"><h2>Garage</h2><input type="search" id="gSearch" placeholder="Search every setting…" onkeydown="event.stopPropagation()"><button data-act="back">Back</button></div>
+  <div class="topbar"><h2>Garage</h2><input type="search" id="gSearch" placeholder="Search every setting…" onkeydown="event.stopPropagation()"><button data-act="garage">Parts</button><button data-act="back">Back</button></div>
   <div class="gLay"><aside id="gSide"></aside><div class="gMain"><div class="gTabs" id="gTabs"></div><div id="gBody"></div></div></div>
 </div></div>
 
