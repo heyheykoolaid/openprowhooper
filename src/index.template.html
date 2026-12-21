@@ -364,6 +364,23 @@ label.chk.big { font-size: 16px; font-family: 'Bungee'; color: #fff; margin: 10p
 #rgLapFlash b { display: block; font-family: 'Bungee', sans-serif; font-size: 24px; color: #fff; }
 #rgLapFlash small { display: block; font-size: 14px; color: #cfe3ef; margin-top: 2px; }
 #rgLapFlash.good b { color: #a6ff3a; }
+#rgResults .panel {max-width:660px;background:#0b1320f7;border:1px solid #364558;border-top:4px solid #00deff;color:#f4f8ff;border-radius:12px;text-align:center;font-family:var(--mono)}
+#rgResBody .rgFinish {color:#bbccdf;font-size:14px;overflow-wrap:anywhere}
+#rgResBody .rgFinish strong {display:block;margin-top:10px;color:#b1ff59;font:bold 17px sans-serif;text-transform:uppercase;letter-spacing:.08em}
+#rgResBody .rgClock {color:white;font:bold clamp(34px,6vw,54px)/1.15 var(--mono);margin:4px 0}
+#rgResBody .rgClock small {font-size:20px}
+#rgResBody .rgGain {color:#5dff8a}
+#rgResBody .rgFinish .rgLoss,#rgResBody .rgLoss {color:#ff897c}
+#rgResBody .row {display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:12px 0 5px}
+#rgResBody .row button {font-size:14px;padding:8px 12px}
+#rgResBody .row button:not(.primary) {font:bold 14px sans-serif;background:#243348;color:#fff;border:1px solid #475771;border-radius:6px;box-shadow:none}
+#rgResBody .row button:not(.primary):is(:hover,:focus-visible) {border-color:#54e6ff;background:#304761}
+#rgResBody .rgActions .primary {background:#b1ff59;color:#08131a}
+#rgResBody .rgSheet {width:100%;margin:14px auto 6px;font-variant-numeric:tabular-nums}
+#rgResBody .rgSheet :is(td,th) {border-bottom:1px solid #ffffff1c;padding:6px 4px}
+#rgResBody .rgSheet th {color:#54e6ff}
+#rgResBody small {color:#bccadc}
+@media(max-width:520px) {#rgResults .panel {padding:12px} #rgResBody .rgSheet {font-size:12px} #rgResBody .rgSheet th {font-size:11px}}
 .rgSheet { border-collapse: collapse; margin: 8px auto; font-size: 15px; } .rgSheet td, .rgSheet th { padding: 3px 14px; text-align: right; } .rgSheet td:first-child, .rgSheet th:first-child { text-align: left; } .rgSheet tr.best td { color: #a6ff3a; } .rgSheet th { font-weight: 400; opacity: .7; font-size: 12px; }
 .rgStars button { background: none; border: 0; padding: 0 2px; font-size: 22px; color: #6a6a6a; cursor: pointer; box-shadow: none; transform: none; } .rgStars button.on { color: #ffd34d; } .rgStars.small button { font-size: 14px; cursor: default; }
 #rgOv { position: absolute; left: 34px; top: 160px; pointer-events: auto; font-family: system-ui, sans-serif; font-size: 12px; text-shadow: none; max-width: 340px; }
@@ -1365,7 +1382,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 </div></div>
 
 <div id="rgRev" class="hide"></div>
-<div id="rgResults" class="screen hide"><div class="panel" style="max-width:560px"><div id="rgResBody"></div></div></div>
+<div id="rgResults" class="screen hide"><div class="panel"><div id="rgResBody"></div></div></div>
 
 <div id="rgEd" class="hide"><div id="edTopBar"></div><div id="edLeftP"></div><div id="edRightP"></div><div id="edHint2"></div></div>
 
