@@ -4754,7 +4754,7 @@ function edgeMats() {
     blot(g, w, h, 10, '90,80,60', 10, 40, 0.2);
   });
   TX.egSea = T(512, 512, (g, w, h) => {
-    base(g, w, h, '#2f4f58');
+    base(g, w, h, '#205663');
     blot(g, w, h, 30, '60,96,104', 30, 120, 0.35);
     blot(g, w, h, 20, '20,40,48', 30, 120, 0.35);
     for (let i = 0; i < 900; i++) {
@@ -4865,7 +4865,7 @@ function edgeMats() {
     blot(g, w, h, 12, '40,36,30', 20, 70, 0.3);
   });
   const S = { side: THREE.DoubleSide };
-  MAT.egSea = M({ map: TX.egSea, roughness: 0.32, metalness: 0.15, color: 0xc8d4d4 });
+  MAT.egSea = M({ map: TX.egSea, bumpMap: TX.egSea, bumpScale: 0.045, roughness: 0.25, metalness: 0.15, color: 0xc8d4d4 });
   MAT.egRock = M({ map: TX.egRock, roughness: 0.95, color: 0xd4d4d0 });
   MAT.egRockDark = M({ map: TX.egRockDark, roughness: 0.85, color: 0xd8dcdc });
   MAT.egRockTop = M({ map: TX.egRockTop });
@@ -4923,30 +4923,31 @@ function edgeBackdrop() {
     let s = 8123;
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
   })();
-  const mat = col => new THREE.MeshBasicMaterial({ color: col, fog: false, depthTest: false, depthWrite: false });
-  const peaks = [];
-  // the mountains behind, north (z < 0): angle measured with x = cos, z = sin
-  for (let i = 0; i < 26; i++) {
-    const a = Math.PI + 0.15 + (i / 25) * (Math.PI - 0.3) + (R() - 0.5) * 0.08,
-      Rr = 230 + R() * 60;
-    peaks.push({ a, R: Rr, h: 50 + R() * 70, r: 45 + R() * 35, col: [0x7d8a8e, 0x8a969a, 0x748286][i % 3] });
-  }
-  // nearer coastal ridges either side, darker and greener
-  for (let i = 0; i < 12; i++) {
-    const side = i % 2 ? 1 : -1,
-      a = (side > 0 ? 0 : Math.PI) + side * (-0.55 + R() * 0.5),
-      Rr = 160 + R() * 40;
-    peaks.push({ a, R: Rr, h: 26 + R() * 30, r: 34 + R() * 20, col: [0x5f6e64, 0x66756a, 0x58665c][i % 3] });
-  }
-  peaks.sort((p, q) => q.R - p.R);
-  let order = -3000;
-  for (const p of peaks) {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(p.r, p.h, 7, 1), mat(p.col));
-    m.position.set(Math.cos(p.a) * p.R, p.h / 2 - 4, Math.sin(p.a) * p.R);
-    m.rotation.y = p.a * 3;
-    m.scale.z = 0.6;
-    m.renderOrder = order++;
-    playRoot.add(m);
+  // Continuous silhouettes, with sea haze strongest at the base.
+  for (let layer = 0; layer < 3; layer++) {
+    const xyz = [], rgb = [], indices = [];
+    const tint = new THREE.Color([0x9996a0, 0x697c86, 0x425f63][layer]);
+    const haze = new THREE.Color([0xeac6b0, 0xc8b5ac, 0x869594][layer]);
+    for (let i = 0; i <= 240; i++) {
+      const t = i / 240, angle = -0.67 + t * (Math.PI + 1.34);
+      const d = 268 - layer * 48 + 9 * Math.sin(angle * 7 + layer);
+      const height = Math.pow(Math.sin(Math.PI * t), 0.65) * (85 - layer * 26) *
+        (0.78 + 0.2 * Math.sin(angle * 9 + layer * 4) + 0.09 * Math.cos(angle * 23) + R() * 0.09);
+      const x = Math.cos(angle) * d, z = -Math.sin(angle) * d;
+      xyz.push(x, -8, z, x, height, z);
+      rgb.push(haze.r, haze.g, haze.b, tint.r, tint.g, tint.b);
+      const j = i * 2;
+      if (i) indices.push(j-2, j-1, j, j, j-1, j+1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+    geo.setIndex(indices);
+    const ridge = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      vertexColors: true, side: THREE.DoubleSide, fog: false, depthTest: false, depthWrite: false
+    }));
+    ridge.renderOrder = -3000 + layer;
+    playRoot.add(ridge);
   }
 }
 function houseMats() {
@@ -7656,9 +7657,9 @@ function buildScene() {
       gr.addColorStop(0.56, '#f5baba');
       gr.addColorStop(1, '#74647b');
     } else if (EDGE) {
-      gr.addColorStop(0, '#5f7c9a');
-      gr.addColorStop(0.36, '#9fb2c0');
-      gr.addColorStop(0.5, '#d9d2c0');
+      gr.addColorStop(0, '#385d80');
+      gr.addColorStop(0.36, '#93b7cc');
+      gr.addColorStop(0.5, '#ffd4ad');
       gr.addColorStop(0.56, '#e8cfa6');
       gr.addColorStop(0.62, '#c9bfae');
       gr.addColorStop(1, '#3e5258');
@@ -7724,6 +7725,26 @@ function buildScene() {
       new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })
     );
     sky.renderOrder = -4000;
+    if (EDGE) {
+      // Bake the halo into a camera-relative billboard aligned with the key light.
+      const disc = document.createElement('canvas');
+      disc.width = disc.height = 256;
+      const ctx = disc.getContext('2d');
+      const glow = ctx.createRadialGradient(128,128,0,128,128,128);
+      glow.addColorStop(0, '#fffce4');
+      glow.addColorStop(0.046, '#fff9d8');
+      glow.addColorStop(0.055, 'rgba(255,219,150,.74)');
+      glow.addColorStop(0.28, 'rgba(255,181,103,.34)');
+      glow.addColorStop(1, 'rgba(255,175,101,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0,0,256,256);
+      const tex = new THREE.CanvasTexture(disc);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, fog: false }));
+      halo.position.set(-62,30,70).normalize().multiplyScalar(285);
+      halo.scale.set(168,168,1);
+      sky.add(halo);
+    }
     if (FAC || EDGE)
       // the Impossible Playground runs 190 m from the middle: the sky goes with the camera, so its far side is never cut off
       sky.onBeforeRender = (r, s, c) => {
@@ -7735,7 +7756,7 @@ function buildScene() {
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
     else if (MACH_) playRoot.add(new THREE.HemisphereLight(0x9aa8e0, 0x4a2a5a, 2.7));
     else if (FAC) playRoot.add(new THREE.HemisphereLight(0xd6dde4, 0x6a625a, 2.3));
-    else if (EDGE) playRoot.add(new THREE.HemisphereLight(0xc8d4de, 0x6e6252, 1.75));
+    else if (EDGE) playRoot.add(new THREE.HemisphereLight(0xb5d4ee, 0x84604e, 1.55));
     else if (HOUSE)
       playRoot.add(new THREE.HemisphereLight(0xb4c2dc, 0x94664a, 1.22)); // softer and warmer: the lamps and the sun do the rest
     else
@@ -7752,7 +7773,7 @@ function buildScene() {
       (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
     if (EDGE) {
-      sun.color.setHex(0xffd6a6);
+      sun.color.setHex(0xffc48b);
       sun.intensity = 3.1;
       sun.position.set(-62, 30, 70); // low in the south-west, over the sea: warm light on the cliffs and the tower's sea face
     } else if (FAC) {
