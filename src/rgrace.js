@@ -1,14 +1,13 @@
 // RaceGOW race day (owner, 2026-12-03: "1, 2, 3, 4", after his Velocidrone run of RaceGOW 6 Track 5; docs/DESIGN-LOG.md).
 // Loaded after rgguide.js; wraps its functions the same way. What it adds while racing:
-//   1. glowing PVC (the pipes themselves light up, so the structure reads against anything) and a small marker in the middle of
-//      the next opening (a quad's four prop rings), with an arrow at the screen edge when the next gate is off screen;
+//   1. glowing PVC, with next-gate guidance handled by rgnext.js;
 //   2. race timing: the holeshot (from GO to the start line), and after every lap a short flash with the lap, your place on the
 //      track's board and the gap to first (offline: against your own best);
 //   3. a start pad and a 3-2-1 for races and time attacks (practice has none), a results sheet with the holeshot and every lap,
 //      Race again straight back onto the pad, and Rate this track.
 // Practice is the old hot laps (laps forever, no clock until the start line); a race is a time attack of 3 laps.
 
-const RGR = { mk: null, flash: null, board: null, boardH: null, ratings: null, ratingsAt: 0 };
+const RGR = { flash: null, board: null, boardH: null, ratings: null, ratingsAt: 0 };
 const RGR_NEON = 0xa6ff3a;
 
 // ------------------------------------------------------------------ 1. glowing PVC
@@ -38,60 +37,6 @@ function rgrGlow(on) {
         }
       });
   RGR.glowOn = !!on;
-}
-
-// the next-gate marker: four prop rings, a quad seen from behind (drawn once on a canvas)
-function rgrMarker() {
-  if (RGR.mk) return RGR.mk;
-  const [c, g] = cnv(128, 128);
-  for (const [x, y] of [
-    [38, 38],
-    [90, 38],
-    [38, 90],
-    [90, 90]
-  ]) {
-    g.lineCap = 'round';
-    for (const [w, col] of [
-      [13, 'rgba(3,40,44,0.85)'],
-      [6, '#38f0f0']
-    ]) {
-      g.strokeStyle = col;
-      g.lineWidth = w;
-      g.beginPath();
-      g.arc(x, y, 20, 0, Math.PI * 2);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(x + (64 - x) * 0.18, y + (64 - y) * 0.18);
-      g.lineTo(x + (64 - x) * 0.55, y + (64 - y) * 0.55);
-      g.stroke();
-    }
-  }
-  const m = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: tex(c), transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false })
-  );
-  m.renderOrder = 999;
-  m.scale.set(0.07, 0.07, 1);
-  m.visible = false;
-  scene.add(m);
-  return (RGR.mk = m);
-}
-function rgrMarkerTick() {
-  const mk = rgrMarker(),
-    R = race.R;
-  if (!race.on || !R || R.done || rg2Ov().gates !== 'marker' || race.opts.panel === false || RG2.preview) {
-    mk.visible = false;
-    return;
-  }
-  const want = race.B.seq[R.on ? R.next : 0];
-  if (!want) {
-    mk.visible = false;
-    return;
-  }
-  const c = RG.stepCentre(want),
-    d = Math.hypot(c.x - drone.pos.x, c.y - drone.pos.y, c.z - drone.pos.z);
-  mk.position.set(c.x, c.y, c.z);
-  mk.visible = d > 0.35;
-  mk.material.opacity = Math.min(1, (d - 0.35) / 0.5);
 }
 
 // ------------------------------------------------------------------ 2. the track's board, for the after-lap flash
@@ -290,7 +235,6 @@ raceOff = function () {
   rgrGlow(false);
   _rgrOff();
   race.pad = null;
-  if (RGR.mk) RGR.mk.visible = false;
   for (const id of ['#rgCount', '#rgLapFlash']) {
     const el = $(id);
     if (el) el.style.display = 'none';
@@ -339,7 +283,6 @@ raceVisuals = function (dt) {
   if (!race.R) return;
   if (race.R.done && !$('#rgResults').classList.contains('hide')) rgRetryTick(dt);
   else rgRetryHold = 0;
-  rgrMarkerTick();
   rgrCountTick(dt || 0.016);
   if (RGR.flash > 0) {
     RGR.flash -= dt || 0.016;
@@ -348,8 +291,6 @@ raceVisuals = function (dt) {
       if (el) el.style.display = 'none';
     }
   }
-  // the edge arrow belongs to the marker too, with guidance off
-  if (rg2Ov().gates === 'none') $('#rgArrow').style.display = 'none';
 };
 const _rgrHud = raceHud;
 raceHud = function () {

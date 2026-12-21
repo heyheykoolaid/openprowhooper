@@ -5,7 +5,7 @@
 //   3 laps, the rating), with Build a track and Import under it. Right: the picked track (a picture of it, where and how long,
 //   the track record and your place, the board's top laps with their ghosts), the format (Practice / 3-lap race / Time attack of
 //   1, 2, 5 or 10 laps), one Race button, and Share / Delete on your own tracks or Save a copy on others'.
-// Racing settings live in the Overlays panel while racing (O); none are on this screen any more.
+// Quick guidance selection here, detailed overlays in flight (O).
 // Actions reuse raceedit.js's data-rgt handlers (race, share, del, keep, get, ghost, new, paste, import); this screen's own are data-rgm.
 
 const RGMU = { tab: store.get('rg.tab', 'events'), q: '', sel: store.get('rg.sel', null), open: null, est: new Map(), boards: new Map() };
@@ -394,7 +394,8 @@ function rgRouteEntry(){
     <button data-rr="practice">Practice · Hot laps</button>
     <button data-rr="ta">Time attack · 1 lap</button>
     ${best.lapGhost?'<button data-rr="ghost" aria-pressed="'+!!race.opts.ghostPB+'">My ghost · '+(race.opts.ghostPB?'On':'Off')+'</button>':''}</div>
-    <p>R to restart · O for overlays</p></aside></div></div>`;
+    <button data-rr="flow">Guidance · ${RG_FLOW[rg2Ov().flow]}</button>
+    <p>R to restart · J for guidance · O for overlays</p></aside></div></div>`;
   function select(i){
     RGMU.sel=tracks[(i+tracks.length)%tracks.length].id;
     store.set('rg.sel',RGMU.sel);rgRenderMenu();
@@ -408,6 +409,7 @@ function rgRouteEntry(){
     if(k==='library'){
       RGMU.route=false;RGMU.tab=rgmIsEvent(t)?'events':'mine';RGMU.q='';rgUI.tab='mine';rgRenderMenu();return;
     }
+    if(k==='flow'){btn.textContent='Guidance · '+rgCycleFlow();return;}
     if(k==='ghost'){
       race.opts.ghostPB=!race.opts.ghostPB;rgSaveOpts();
       btn.setAttribute('aria-pressed',String(race.opts.ghostPB));btn.textContent='My ghost · '+(race.opts.ghostPB?'On':'Off');return;
