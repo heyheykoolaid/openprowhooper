@@ -20,7 +20,7 @@ function rgrGlow(on) {
     if (on) {
       m.color.setHex(col);
       if (m.emissive) m.emissive.setHex(col);
-      m.emissiveIntensity = 0.75;
+      m.emissiveIntensity = 0.24;
     } else {
       m.color.setHex(m.userData.c0);
       if (m.emissive) m.emissive.setHex(0);
