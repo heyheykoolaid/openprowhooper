@@ -20,6 +20,36 @@ function passRuns(name) {
   return bdCards().filter(c => String(c.n).toLowerCase() === name.toLowerCase())
     .sort((a,b) => String(b.d).localeCompare(String(a.d)) || (+b.at || 0) - (+a.at || 0));
 }
+// Trophy shapes are fixed artwork, never supplied by a pilot.
+let psCupSerial = 0;
+function psCup(id) {
+  const i = ['race/five','race/gold5','race/tour'].indexOf(id);
+  if (i < 0) return '';
+  const uid = 'opwCup' + ++psCupSerial, metal = 'url(#' + uid + ')';
+  const [dark,mid,light,accent] = [
+    ['#613221','#e88b51','#fff0c9','#ff9956'],
+    ['#865010','#ffc32b','#ffffd5','#ffda4e'],
+    ['#304765','#a9cbea','#ffffff','#43f9fc']
+  ][i];
+  const mirror = shape => shape + '<g transform="translate(200 0) scale(-1 1)">' + shape + '</g>';
+  const wing = mirror(`<path d="M92 76L8 29 18 56 74 87 22 65 34 85 78 102 40 94 54 110 90 119Z" stroke="${light}" stroke-width="1.4"/>
+    <path d="M12 34L81 73 20 53Z" fill="${light}" opacity=".52"/>`);
+  const handles = mirror(`<path d="M65 47H25Q25 102 81 103" fill="none" stroke="${metal}" stroke-width="10"/>
+    <path d="M60 44H22Q24 85 55 96" stroke="${light}" fill="none" stroke-width="2"/>`);
+  const crown = `<path d="M54 34L67 7 84 29 100 3 116 29 133 7 146 34Z"/>`;
+  const star = '<path d="M100 48L108 67 129 69 113 83 118 104 100 92 82 104 87 83 71 69 92 67Z"/>';
+  const rotor = mirror(`<g fill="#101c2a" stroke="${metal}" stroke-width="5"><circle cx="81" cy="57" r="17"/><circle cx="81" cy="95" r="17"/></g>
+    <path d="M72 48L90 66M72 104L90 86" stroke="${accent}" stroke-width="4"/>`);
+  return `<svg class="psCup" aria-hidden="true" viewBox="0 0 200 200" width="180" height="180" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="${uid}"><stop stop-color="${dark}"/><stop offset=".14" stop-color="${mid}"/><stop offset=".28" stop-color="${light}"/><stop offset=".46" stop-color="${mid}"/><stop offset=".67" stop-color="${dark}"/><stop offset=".88" stop-color="${mid}"/><stop offset="1" stop-color="${light}"/></linearGradient></defs>
+    <g fill="${metal}"><path d="M85 108H115Q100 145 131 151H69Q100 145 85 108Z"/><rect x="75" y="121" width="50" height="7" rx="3"/>
+    ${i===0 ? wing + '<path d="M100 16L140 36V88L100 125 60 88V36Z"/><path fill="#231c22" d="M100 24L133 41V85L100 115 67 85V41Z"/><path d="M76 43H124V87H76ZM84 51V79H116V51Z" fill-rule="evenodd"/><path d="M100 55L113 74 100 69 87 74Z"/>' :
+    i===1 ? handles + crown + '<path d="M49 35H151Q149 107 100 123Q51 107 49 35"/><rect x="45" y="30" width="110" height="9" rx="4"/><circle cx="100" cy="77" r="31" fill="#49260a" stroke="#ffea93" stroke-width="2"/>'+star :
+    `<path d="M100 5L162 41V110L100 146 38 110V41Z" fill="#152b40" stroke="${metal}" stroke-width="9"/><circle cx="100" cy="76" r="52" stroke="${accent}" fill="none" stroke-width="3" stroke-dasharray="10 3"/>${rotor}<path d="M100 59L112 76 100 93 88 76Z" fill="${accent}"/>`}
+    <rect x="59" y="147" width="82" height="7" rx="3"/><path fill="#131923" stroke="${metal}" stroke-width="3" d="M55 155H145L155 184H45Z"/>
+    <rect x="38" y="183" width="124" height="6" rx="2"/><rect x="62" y="160" width="76" height="18" rx="2"/>
+    <text x="100" y="173" text-anchor="middle" fill="#191321" font-family="sans-serif" font-weight="900" font-size="12" letter-spacing="2">OPW</text></g></svg>`;
+}
 function passAwards(name, runs, pins, publicPicks = null) {
   const k = name.toLowerCase(), out = [];
   const add = (id,icon,label,detail,how) => out.push({id,icon,label,detail,how});
@@ -44,7 +74,7 @@ function passAwards(name, runs, pins, publicPicks = null) {
     const medals = publicPicks === null ? store.get(rgMedals(), {}) : {};
     for (const cup of rgCollection(medals).cups)
       if (publicPicks === null ? cup.won : publicPicks.includes(cup.id))
-        add(cup.id, '🏆', cup.label, 'RaceGOW', cup.how);
+        add(cup.id, psCup(cup.id), cup.label, 'RaceGOW', cup.how);
   }
   return out;
 }
