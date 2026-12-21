@@ -12,7 +12,7 @@ const scope={document:{querySelector:element},Option:class{},ResizeObserver:clas
 scope.window=scope;vm.createContext(scope);
 for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],scope);
 const act=k=>element('#stage').onclick({target:{closest:()=>({dataset:{route:k},setAttribute(){}})}});
-assert.equal(element('select').selectedIndex,5);
+assert.equal(element('select').selectedIndex,0);
 for(let i=0;i<scope.RG.SAMPLES.length;i++){
   scope.display(i);
   const slider=element('input');

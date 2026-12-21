@@ -3,7 +3,7 @@
 .rrShell .rrBar{margin:0 0 14px}
 .rrShell .rrBar select{min-width:0;max-width:100%;flex:1;padding:10px;background:#22242b;color:#fff5df;border:1px solid #505460;font:700 16px system-ui}
 .rrGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,28%);gap:18px}
-.rrView{min-width:0;background:radial-gradient(ellipse at center,#22344a,#11151f 77%);padding:14px;border:1px solid #3c4656;border-radius:14px}
+.rrView{min-width:0;background:radial-gradient(ellipse at center,#303035,#090a0d 77%);padding:14px;border:1px solid #3c4656;border-radius:14px}
 .rrShell canvas{position:static;display:block;touch-action:none;cursor:grab;width:100%;height:clamp(195px,39vh,470px);background:transparent}
 .rrHead,.rrKey{justify-content:space-between;font:600 13px monospace;color:#b6becb}
 .rrHead output{color:#fff;font:italic 900 20px system-ui}
@@ -21,3 +21,5 @@
 #rgBody .rrShell .rrLaunch button{width:100%}
 #rgBody button.rrReturn{margin-bottom:10px}
 @media(max-width:760px){.rrGrid{grid-template-columns:1fr}.rrShell .rrBar select{flex-basis:70%}.rrShell aside{padding:12px}.rrKey{font-size:11px}}
+
+.rrKey b:first-child{color:#ff897e}.rrKey b:nth-child(2){color:#80ef75}

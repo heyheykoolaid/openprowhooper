@@ -18,14 +18,14 @@ function rgRouteData(B,line) {
     const t=(d-L.s[lo])/Math.max(.000001,(L.s[hi]??L.total)-L.s[lo]);
     return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};
   }
-  return {L,stops,pipes,point};
+  return {L,stops,pipes,point,seq:B.seq};
 }
 function rgRouteMount(root,data) {
   const {L,stops,pipes,point}=data, find=q=>root.querySelector(q);
   const cv=find('canvas'),ctx=cv.getContext('2d'),slider=find('input'),play=find('[data-route="play"]');
-  let u=0, angle=-.54, tilt=.46, speed=1, moving=false, last=0, frame=0, drag=null, solo=false;
+  let u=0, angle=-.62, tilt=.68, speed=1, moving=false, last=0, frame=0, drag=null, solo=false;
   const count=stops.length-1;
-  // One unit per crossing so a short stacked gate gets as much screen time as a long straight.
+  // Gate stepping uses anchor indices. Playback advances by distance.
   const dist=x=>{const i=Math.max(0,Math.min(count-1,Math.floor(x)));return stops[i]+(stops[i+1]-stops[i])*(x-i)};
   const pts=L.pos, extent=axis=>pts.reduce((a,p)=>[Math.min(a[0],p[axis]),Math.max(a[1],p[axis])],[Infinity,-Infinity]);
   const mid=k=>{const [a,b]=extent(k);return (a+b)/2};
@@ -50,22 +50,41 @@ function rgRouteMount(root,data) {
     ctx.lineCap='round';ctx.lineJoin='round';
     ctx.beginPath();
     for(const p of pipes){ctx.moveTo(...project(p.a));ctx.lineTo(...project(p.b))}
-    ctx.strokeStyle='#9ebaca80';ctx.lineWidth=Math.min(5,Math.max(1.3,scale*.021));ctx.stroke();
+    const width=Math.max(2,Math.min(8,scale*.03));
+    ctx.strokeStyle='#7d838a';ctx.lineWidth=width+1;ctx.stroke();
+    ctx.strokeStyle='#e1e4e8';ctx.lineWidth=width*.72;ctx.stroke();
     const i=Math.min(count-1,Math.floor(u)),d=dist(u);
-    if(!solo)stroke(L.loop?[...pts,pts[0]]:pts,'#90a8c05c',1.6);
-    function segment(a,b,col,size){
-      const path=[point(a)];
-      for(let k=0;k<pts.length;k++)if(L.s[k]>a&&L.s[k]<b)path.push(pts[k]);
-      path.push(point(b));stroke(path,'#0a101b',size+3);stroke(path,col,size);
+    const target=data.seq[(i+1)%data.seq.length];
+    for(const cp of target.cps){
+      const polys=cp.polys || (cp.poly?[cp.poly]:[]);
+      for(const poly of polys){
+        ctx.beginPath();
+        poly.forEach(([a,b],k)=>{
+          const v={};
+          for(const axis of ['x','y','z'])v[axis]=cp.o[axis]+cp.s*(cp.right[axis]*a+cp.up[axis]*b);
+          if(k)ctx.lineTo(...project(v));else ctx.moveTo(...project(v));
+        });
+        ctx.closePath();ctx.fillStyle='#55ed5266';ctx.fill();
+      }
+      if(!polys.length){
+        const [gx,gy]=project(point(stops[i+1]));
+        ctx.fillStyle='#55ed5299';ctx.beginPath();ctx.arc(gx,gy,10,0,7);ctx.fill();
+      }
     }
-    const exit=i+2<=count?i+2:L.loop?1:null;
-    if(exit!==null)segment(stops[exit-1],stops[exit],'#52dce7',2.6);
-    segment(stops[i],stops[i+1],'#daff3c',3.5);
-    const p=point(d),[x,y]=project(p),[xx,yy]=project(point(Math.min(L.total,d+.04)));
-    const [gx,gy]=project(point(stops[i+1]));
-    ctx.strokeStyle='#dbff3c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(gx,gy,10,0,7);ctx.stroke();
-    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(yy-y,xx-x));ctx.fillStyle='#fff';ctx.strokeStyle='#10131b';ctx.beginPath();
-    ctx.moveTo(11,0);ctx.lineTo(-7,7);ctx.lineTo(-4,0);ctx.lineTo(-7,-7);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+    if(solo)stroke(L.loop?[...pts,pts[0]]:pts,'#c2c7d15a',1.5);
+    const wrap=q=>point(L.loop?(q+L.total)%L.total:q);
+    const tail=Math.min(L.total*.14,Math.max(1.2,2*radius*.8));
+    ctx.save();ctx.shadowColor='#ff3020';ctx.shadowBlur=9;
+    let prev=wrap(d-tail);
+    for(let j=1;j<=48;j++){
+      const tip=wrap(d-tail*(1-j/48));
+      ctx.globalAlpha=.15+.85*j/48;
+      stroke([prev,tip],'#ff6557',1+j/12);
+      prev=tip;
+    }
+    const [x,y]=project(point(d)),[xx,yy]=project(wrap(d+.035));
+    ctx.translate(x,y);ctx.rotate(Math.atan2(yy-y,xx-x));ctx.fillStyle='#ff8672';ctx.beginPath();
+    ctx.moveTo(11,0);ctx.lineTo(-6,7);ctx.lineTo(-4,0);ctx.lineTo(-6,-7);ctx.closePath();ctx.fill();ctx.restore();
     const label=k=>k===0?'Start':k===count?'Finish':'Gate '+k;
     find('output').textContent=label(i)+' → '+label(i+1);
     find('.rrAlt').textContent=point(stops[i+1]).y.toFixed(2)+' m high';
@@ -74,7 +93,11 @@ function rgRouteMount(root,data) {
   function tick(t){
     frame=0;
     if(!root.isConnected||!cv.clientWidth){moving=false;return}
-    if(last)u+=Math.min(80,t-last)*speed/1550;
+    if(last){
+      const d=dist(u)+Math.min(80,t-last)*speed*L.total/(Math.max(12,count*1.15)*1000);
+      const j=stops.findIndex(x=>x>d);
+      u=j<1?0:j-1+(d-stops[j-1])/(stops[j]-stops[j-1]);
+    }
     last=t;if(u>=count)u=0;draw();if(moving)frame=requestAnimationFrame(tick);
   }
   function setPlay(on){
@@ -103,9 +126,9 @@ function rgRouteMount(root,data) {
 function rgRouteHtml(){
   return `<section class="rrView"><div class="rrHead"><output></output><span class="rrAlt"></span></div>
   <canvas aria-label="Track layout. Drag to rotate and tilt."></canvas>
-  <div class="rrKey"><b>● Approach</b><b>● Exit</b><span>Drag to rotate</span></div>
+  <div class="rrKey"><b>● Flight path</b><b>● Next gate</b><span>Drag to rotate</span></div>
   <input type="range" min="0" value="0" aria-label="Scrub lap">
-  <div class="rrKeys"><button data-route="prev" aria-label="Previous gate">◀</button><button data-route="play">▶ Play</button><button data-route="next" aria-label="Next gate">▶</button><button data-route="speed">1×</button><button data-route="view">Top</button><button data-route="solo" aria-pressed="false">Isolate</button></div></section>`;
+  <div class="rrKeys"><button data-route="prev" aria-label="Previous gate">◀</button><button data-route="play">▶ Play</button><button data-route="next" aria-label="Next gate">▶</button><button data-route="speed">1×</button><button data-route="view">Top</button><button data-route="solo" aria-pressed="false">Full line</button></div></section>`;
 }
 function rgRoutePrepare(B,line){
   const d=rgRouteData(B,line);

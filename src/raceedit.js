@@ -1049,7 +1049,14 @@ function rgList() {
   return Object.values(rgTracks())
     .map(t => {
       try {
-        return RG.cleanTrack(t);
+        const track = RG.cleanTrack(t);
+        // Existing installs keep the old sample with random element IDs. Match geometry and route before refreshing its guide.
+        if (track.by === 'sample' && track.name === 'RaceGOW 5 - Track 8' && track.line?.source === 'generated') {
+          const stock = RG.cleanTrack(RG.SAMPLES[0]());
+          const key = t => RG.trackHash({ ...t, route: t.route.map(id => t.elements.findIndex(e => e.id === id)) });
+          if (key(track) === key(stock)) track.line = stock.line;
+        }
+        return track;
       } catch {
         return null;
       }
