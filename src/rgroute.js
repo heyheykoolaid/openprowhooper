@@ -18,7 +18,42 @@ function rgRouteData(B,line) {
     const t=(d-L.s[lo])/Math.max(.000001,(L.s[hi]??L.total)-L.s[lo]);
     return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};
   }
-  return {L,stops,pipes,point,seq:B.seq};
+  // Heading is yaw on the horizontal plane. Bridge vertical portions with the
+  // incoming and outgoing yaw, independent of playback rate or scrub direction.
+  const n=Math.max(16,Math.min(8192,Math.ceil(L.total/.04)));
+  const at=i=>point((L.loop?(i%n+n)%n:Math.min(n,Math.max(0,i)))*L.total/n);
+  const delta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+  const yaw=[];
+  let start=-1;
+  for(let i=0;i<=n;i++){
+    const a=at(i-2),b=at(i+2),dx=b.x-a.x,dz=b.z-a.z;
+    if(Math.hypot(dx,dz)<.18*Math.abs(b.y-a.y)+1e-6)continue;
+    yaw[i]=Math.atan2(dz,dx);
+    if(start<0)start=i;
+  }
+  if(start<0)yaw[0]=start=0;
+  let prev=start;
+  for(let j=start+1;j<= (L.loop?start+n:n);j++){
+    const i=L.loop?j%n:j;
+    if(yaw[i]==null)continue;
+    const a=yaw[prev%n],turn=delta(a,yaw[i]);
+    for(let k=prev+1;k<j;k++)yaw[k%n]=a+turn*(k-prev)/(j-prev);
+    prev=j;
+  }
+  if(!L.loop){
+    yaw.fill(yaw[start],0,start);yaw.fill(yaw[prev],prev+1);
+  }
+  const sample=i=>yaw[L.loop?(i%n+n)%n:Math.max(0,Math.min(n,i))];
+  const smooth=Array.from({length:n+1},(_,i)=>{
+    let value=sample(i);
+    for(let k=1;k<=6;k++)value+=(7-k)*(delta(sample(i+k-1),sample(i+k))-delta(sample(i-k),sample(i-k+1)))/13;
+    return value;
+  });
+  function heading(d){
+    const f=Math.min(n,Math.max(0,d*n/L.total)),i=Math.min(n-1,Math.floor(f));
+    return smooth[i]+delta(smooth[i],smooth[i+1])*(f-i);
+  }
+  return {L,stops,pipes,point,seq:B.seq,heading};
 }
 function rgRouteMount(root,data) {
   const {L,stops,pipes,point}=data, find=q=>root.querySelector(q);
@@ -82,9 +117,14 @@ function rgRouteMount(root,data) {
       stroke([prev,tip],'#ff6557',1+j/12);
       prev=tip;
     }
-    const [x,y]=project(point(d)),[xx,yy]=project(wrap(d+.035));
-    ctx.translate(x,y);ctx.rotate(Math.atan2(yy-y,xx-x));ctx.fillStyle='#ff8672';ctx.beginPath();
-    ctx.moveTo(11,0);ctx.lineTo(-6,7);ctx.lineTo(-4,0);ctx.lineTo(-6,-7);ctx.closePath();ctx.fill();ctx.restore();
+    // A level marker follows the drone's altitude without pointing at the floor.
+    const [x,y]=project(point(d)),yaw=data.heading(d)+angle;
+    ctx.translate(x,y);
+    ctx.scale(1,Math.max(.42,st));
+    ctx.rotate(yaw);
+    ctx.fillStyle='#fff0d7';ctx.strokeStyle='#f43e2a';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,9);ctx.lineTo(-4,0);ctx.lineTo(-8,-9);ctx.closePath();
+    ctx.stroke();ctx.fill();ctx.restore();
     const label=k=>k===0?'Start':k===count?'Finish':'Gate '+k;
     find('output').textContent=label(i)+' → '+label(i+1);
     find('.rrAlt').textContent=point(stops[i+1]).y.toFixed(2)+' m high';
