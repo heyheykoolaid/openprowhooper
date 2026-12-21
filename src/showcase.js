@@ -23,14 +23,15 @@ function passRuns(name) {
 // Trophy shapes are fixed artwork, never supplied by a pilot.
 let psCupSerial = 0;
 function psCup(id) {
-  const i = ['race/five','race/gold5','race/tour'].indexOf(id);
+  const place = ['weekly/gold','weekly/silver','weekly/bronze'].indexOf(id)+1;
+  const i = place ? 1 : ['race/five','race/gold5','race/tour'].indexOf(id);
   if (i < 0) return '';
   const uid = 'opwCup' + ++psCupSerial, metal = 'url(#' + uid + ')';
   const [dark,mid,light,accent] = [
     ['#613221','#e88b51','#fff0c9','#ff9956'],
     ['#865010','#ffc32b','#ffffd5','#ffda4e'],
     ['#304765','#a9cbea','#ffffff','#43f9fc']
-  ][i];
+  ][place ? [0,1,2,0][place] : i];
   const mirror = shape => shape + '<g transform="translate(200 0) scale(-1 1)">' + shape + '</g>';
   const wing = mirror(`<path d="M92 76L8 29 18 56 74 87 22 65 34 85 78 102 40 94 54 110 90 119Z" stroke="${light}" stroke-width="1.4"/>
     <path d="M12 34L81 73 20 53Z" fill="${light}" opacity=".52"/>`);
@@ -44,7 +45,7 @@ function psCup(id) {
     <defs><linearGradient id="${uid}"><stop stop-color="${dark}"/><stop offset=".14" stop-color="${mid}"/><stop offset=".28" stop-color="${light}"/><stop offset=".46" stop-color="${mid}"/><stop offset=".67" stop-color="${dark}"/><stop offset=".88" stop-color="${mid}"/><stop offset="1" stop-color="${light}"/></linearGradient></defs>
     <g fill="${metal}"><path d="M85 108H115Q100 145 131 151H69Q100 145 85 108Z"/><rect x="75" y="121" width="50" height="7" rx="3"/>
     ${i===0 ? wing + '<path d="M100 16L140 36V88L100 125 60 88V36Z"/><path fill="#231c22" d="M100 24L133 41V85L100 115 67 85V41Z"/><path d="M76 43H124V87H76ZM84 51V79H116V51Z" fill-rule="evenodd"/><path d="M100 55L113 74 100 69 87 74Z"/>' :
-    i===1 ? handles + crown + '<path d="M49 35H151Q149 107 100 123Q51 107 49 35"/><rect x="45" y="30" width="110" height="9" rx="4"/><circle cx="100" cy="77" r="31" fill="#49260a" stroke="#ffea93" stroke-width="2"/>'+star :
+    i===1 ? handles + (place ? wing : crown) + '<path d="M49 35H151Q149 107 100 123Q51 107 49 35"/><rect x="45" y="30" width="110" height="9" rx="4"/><circle cx="100" cy="77" r="31" fill="#49260a" stroke="#ffea93" stroke-width="2"/>'+(place ? `<text x="100" y="91" text-anchor="middle" font-family="sans-serif" font-size="42" font-weight="900">${place}</text>` : star) :
     `<path d="M100 5L162 41V110L100 146 38 110V41Z" fill="#152b40" stroke="${metal}" stroke-width="9"/><circle cx="100" cy="76" r="52" stroke="${accent}" fill="none" stroke-width="3" stroke-dasharray="10 3"/>${rotor}<path d="M100 59L112 76 100 93 88 76Z" fill="${accent}"/>`}
     <rect x="59" y="147" width="82" height="7" rx="3"/><path fill="#131923" stroke="${metal}" stroke-width="3" d="M55 155H145L155 184H45Z"/>
     <rect x="38" y="183" width="124" height="6" rx="2"/><rect x="62" y="160" width="76" height="18" rx="2"/>
@@ -135,7 +136,7 @@ function passAwards(name, runs, pins, publicPicks = null) {
   for (const x of bdTrophies()[k] || [])
     add('s/'+x.mo+'/'+x.map,psMedal(4-x.place),lbMapTitle(x.map),'#'+x.place+' · '+x.mo,'Finish in the top three on this map for the month.');
   for (const x of bdEventMedals()[k] || [])
-    add('e/'+x.week,psMedal(4-x.place),x.name,'#'+x.place+' · '+x.week,'Finish in the top three in this weekly event.');
+    add('e/'+x.week,psCup(['','weekly/gold','weekly/silver','weekly/bronze'][x.place]),x.name,'#'+x.place+' · '+x.week,'Finish in the top three in this weekly event.');
   for (const [n,i,l] of S.badgeClean(pins))
     add('b/'+n,psMedal(i,'trick',n),n,S.badgeLabel(i,l),([0,10,30,60,110,160][i]+Math.max(0,l-1)*50)+' clean landings on official maps in Free Fly or Sessions.');
   if (runs.some(c=>c.k>=4)) add('kw','✦','K.W.A.D.','Complete','Collect all four letters in a posted session.');
@@ -244,3 +245,4 @@ document.addEventListener('click',e=>{
   store.set(passKey(),v); mtRender();
   [...document.querySelectorAll('#mtPanel [data-pspick],#mtPanel [data-psauto]')].find(x=>x.dataset.pspick===id)?.focus({preventScroll:true});
 });
+

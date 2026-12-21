@@ -11,7 +11,7 @@ const BD = {
   at: 0,
   msg: '',
   busy: null,
-  tab: 'event', // this week's event first on every load (bob, 2026-12-13)
+  tab: 'week',
   beat: null,
   info: false,
   pilot: null,
@@ -232,7 +232,7 @@ function bdMe(T) {
     em = bdEventMedals()[String(me.name).toLowerCase()] || [];
   return `<table class="lbT bdRec"><tr><th>Map</th><th>Personal best</th><th></th><th></th></tr>${rows}</table>
     <h3>Trophies</h3>${tr.length ? `<div class="bdFirsts">${tr.map(x => `<span>${BD_MEDAL[x.place - 1]} <b>${esc(lbMapTitle(x.map))}</b> ${esc(x.mo)}</span>`).join('')}</div>` : '<p class="note">None yet. The top three on each map when a month (a season) ends keep a trophy.</p>'}
-    <h3>Event medals</h3>${em.length ? `<div class="bdFirsts">${em.map(x => `<span>${BD_MEDAL[x.place - 1]} <b>${esc(x.name)}</b>${x.map ? ' ' + esc(lbMapTitle(x.map)) : ''} ${esc(x.week)}</span>`).join('')}</div>` : '<p class="note">None yet. The top three of each weekly event keep a 🎖.</p>'}`;
+    <h3>Event trophies</h3>${em.length ? `<div class="bdFirsts">${em.map(x => `<span>${BD_MEDAL[x.place - 1]} <b>${esc(x.name)}</b>${x.map ? ' ' + esc(lbMapTitle(x.map)) : ''} ${esc(x.week)}</span>`).join('')}</div>` : '<p class="note">None yet. The top three of each weekly event keep a 🎖.</p>'}`;
 }
 // ============================================================ Weekly events (bob, 2026-12-10; S.weeklyEvent / eventStandings in sim.js)
 // One event a week (Monday 00:00 UTC to Sunday), judged from the same cards as the boards: posted 2:00 Sessions only. The Event tab
@@ -309,7 +309,7 @@ function bdEventHead(ev) {
   return (
     bdSpotlight(ev) +
     `<div class="bdRules">${esc(S.eventWhat(ev, ev.map ? lbMapTitle(ev.map) : ''))} ${ev.id === 'totw' ? ev.totw.map(esc).join(' · ') : ''}
- <small>Post a 2:00 session from results. Top three earn medals · ${esc(ev.week.slice(5))} – ${esc(ev.end.slice(5))} UTC</small></div>`
+ <small>Post a 2:00 session from results. Top three earn trophies · ${esc(ev.week.slice(5))} – ${esc(ev.end.slice(5))} UTC</small></div>`
   );
 }
 function bdEventHtml() {
@@ -326,17 +326,19 @@ function bdEventHtml() {
       return `<tr ${open ? 'data-bdclose' : `data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}"`} class="${c.p === me.id || (me.name && c.n === me.name) ? 'me' : ''}${podium}" title="Click for the scoring sheet and the replay"><td>${i + 1}</td><td>${badgeHtml(c.n)}${bdName(c.n)}${bdTrophyHtml(c.n, T)}${bdEventMedalHtml(c.n, E)}<small class="bdWhen">${ev.map ? '' : esc(lbMapTitle(c.m)) + ' · '}${esc(c.d.slice(5))}</small></td><td>${bdEventVal(ev, v)}${ev.id !== 'map' && ev.id !== 'clean' ? `<small class="bdWhen">${Number(c.s).toLocaleString()} pts</small>` : ''}</td><td class="lbPlayC"><button class="lbPlay" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></td></tr>${open ? `<tr><td colspan="4">${bdDetail(c, c.m)}</td></tr>` : ''}`;
     })
     .join('');
+  let lastPodium = '';
   const past = [];
   for (let j = 1; j <= 4 && ev.k - j >= 0; j++) {
     const p = bdEventNow(new Date(Date.parse(ev.week + 'T00:00:00Z') - j * 6048e5));
     if (!p) continue;
     const top = S.eventStandings(p, bdCards()).slice(0, 3);
+    if (j===1 && top.length) lastPodium = `<div class="bdPodium"><small>LAST WEEK · ${esc(p.name)}</small><div>${top.map(({c,v},i)=>`<span>${psCup(['weekly/gold','weekly/silver','weekly/bronze'][i])}<b>#${i+1} ${bdName(c.n)}</b> ${bdEventVal(p,v)}</span>`).join('')}</div></div>`;
     past.push(
       `<p><small>${esc(p.week.slice(5))}</small> <b>${esc(p.name)}</b>${p.map ? ` on ${esc(lbMapTitle(p.map))}` : ''}: ${top.length ? top.map((x, i) => `${BD_MEDAL[i]} ${bdName(x.c.n)} ${bdEventVal(p, x.v)}`).join(' · ') : 'nobody posted'}</p>`
     );
   }
   return (
-    bdEventHead(ev) +
+    bdEventHead(ev) + lastPodium + '<div class="bdLive">THIS WEEK · PROVISIONAL STANDINGS</div>' +
     (L.length
       ? `<table class="lbT"><tr><th>#</th><th>Pilot</th><th>${ev.id === 'totw' ? 'Tricks' : ev.id === 'kwad' ? 'Letters' : ev.id === 'combo' ? 'Combo' : 'Score'}</th><th></th></tr>${rows}</table>`
       : `<p class="note">Nobody has entered yet. Fly a 2:00 Session${ev.map ? ` on ${esc(lbMapTitle(ev.map))}` : ''} and post it from the results screen.</p>`) +
@@ -380,7 +382,7 @@ function bdTabMeta() {
 }
 // ---- calmer layout (bob, 2026-12-13: "the leaderboards might be slightly overwhelming"): one ranked list, a map menu instead of the
 // strip, four tabs with the rest under More, one line for you, a row opens in place, the extras as links under the list.
-const BD_MAIN_TABS = ['event', 'today', 'week', 'all'];
+const BD_MAIN_TABS = ['today', 'week', 'month', 'all', 'event'];
 const bdShort = d => {
   const t = Date.parse(d + 'T12:00:00Z');
   return isFinite(t) ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : String(d || '');
@@ -433,7 +435,7 @@ function bdYouHtml(V) {
       : mode === 'menu' && menuMaps().some(m => m.id === V)
         ? `<button class="cbGo" data-eventfly="${esc(V)}">Fly here ▸</button>`
         : `<span class="dim cbElse">pick it in Maps to fly it</span>`;
-  return `<div class="cbYou"><span class="dim">You</span>${mine ? `<b class="s">${bdNum(mine.s)}</b><span class="r">#${i + 1} of ${L.length}</span>` : '<span class="dim">not on it yet</span>'}<span class="dim">${txt}</span>${go}</div>`;
+  return `<div class="cbYou"><span class="dim">You</span>${mine ? `<b class="s">${bdNum(mine.s)}</b><span class="r">#${i + 1} of ${L.length}</span>` : '<span class="dim">not on it yet</span>'}<span class="dim">${txt}</span>${i>0?`<button data-lbrun="${esc(L[i-1].id)}" data-lbday="${esc(L[i-1].d)}">Compare ↗</button>`:''}${go}</div>`;
 }
 // what opens under a row: the run's card, how you compare, watch / profile / beat link, the scoring sheet
 function bdDetail(c, V) {
@@ -455,7 +457,7 @@ function bdDetail(c, V) {
       const d = c.s - my.s,
         mt = new Set((my.tr || []).map(t => S.canonTrick(t))),
         miss = tr.filter(t => !mt.has(t)).slice(0, 3);
-      vs = `${d > 0 ? `Your best here is <b>${bdNum(d)}</b> behind` : d < 0 ? `Your best here is <b>${bdNum(-d)}</b> ahead` : 'Your best here is level'}.${miss.length ? ` They landed ${miss.map(t => esc(t)).join(', ')}; you haven't on a posted run.` : ''}`;
+      vs = `${d > 0 ? `Your best here is <b>${bdNum(d)}</b> behind` : d < 0 ? `Your best here is <b>${bdNum(-d)}</b> ahead` : 'Your best here is level'}.${miss.length ? ` Unique to their run in this comparison: ${miss.map(t => esc(t)).join(', ')}.` : ''}`;
     }
   }
   let sheet = '';
@@ -476,7 +478,7 @@ function bdBoardHtml(V) {
   const me = { id: telPilot(), name: pilotName() };
   const beat =
     BD.beat && BD.beat.map === V
-      ? `<p class="bdBeat">🎯 ${esc(BD.beat.name)} challenged you: beat <b>${bdNum(BD.beat.score)}</b> on ${esc(lbMapTitle(V))}. Fly a 2:00 Session here.</p>`
+      ? `<p class="bdBeat">🎯 Target · ${esc(BD.beat.name)} · beat <b>${bdNum(BD.beat.score)}</b> on ${esc(lbMapTitle(V))}. Fly a 2:00 Session here. <button data-aim="">Clear</button></p>`
       : '';
   if (BD.tab !== 'today' && !BD.data) return beat + `<p class="note">${esc(BD.msg || 'Loading…')}</p>`;
   if (BD.tab === 'today' && !LB.runs && !BD.data) return beat + `<p class="note">${esc(LB.msg || 'Loading…')}</p>`;
@@ -504,13 +506,17 @@ function bdBoardHtml(V) {
       lone +
       `<p class="note bdEmpty">No runs posted on ${esc(lbMapTitle(V))} ${bdWhenWord(BD.tab)}.${BD.tab === 'today' ? ' Fly a 2:00 Session there and post it from the results screen.' : ''}</p>`
     );
+  const selected = L.findIndex(c=>c.id===open);
+  const focus = selected<0 ? 0 : selected;
+  const mobile = bdNarrow.matches;
+  const card = lone || (mobile && selected<0) ? '' : bdPassCard(L[focus],V,focus+1,L.length);
   const rows = L.slice(0, 100)
     .map((c, i) => {
       const o = c.id === open;
-      return `<div class="cbR t${i + 1}${o ? ' open' : ''}${bdMeIs(c, me) ? ' me' : ''}" ${o ? 'data-bdclose' : `data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}"`} title="${o ? 'Close' : 'Open this run'}"><span class="n">${i + 1}</span><span class="nm">${badgeHtml(c.n)}${bdName(c.n)}${bdOk(c)}${bdMeIs(c, me) ? '<small>you</small>' : ''}</span><span class="sc">${bdNum(c.s)}</span><button class="cbPl" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></div>${o ? bdDetail(c, V) : ''}`;
+      return `<div tabindex="0" class="cbR t${i + 1}${!mobile && focus===i && !lone ? ' bdFocus':''}${o ? ' open' : ''}${bdMeIs(c, me) ? ' me' : ''}" ${o ? 'data-bdclose' : `data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}"`} title="${o ? 'Close' : 'Open this run'}"><span class="n">${i + 1}</span><span class="nm"><span class="bdAvatar" style="--tone:${(String(c.n).charCodeAt(0)*47||0)%360}">${esc(Array.from(String(c.n)).slice(0,2).join('').toUpperCase())}</span>${badgeHtml(c.n)}${bdName(c.n)}${bdOk(c)}${mtPinsHtml(S.badgeClean(c.bg).slice(0,1),'s')}${bdMeIs(c, me) ? '<small>you</small>' : ''}</span><span class="sc">${bdNum(c.s)}</span><button class="cbPl" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></div>${o && mobile ? card : ''}`;
     })
     .join('');
-  return beat + lone + `<div class="cbList">${rows}</div>`;
+  return beat + lone + `<div class="bdStand${mobile || lone?' single':''}"><div class="cbList">${rows}</div>${mobile?(selected>=100?card:''):card}</div>`;
 }
 // the links under the list: this week's event, today's K.W.A.D., the Tricks of the Week, how scores work (each opens below)
 function bdFootHtml(V) {
@@ -540,18 +546,86 @@ function bdFootHtml(V) {
 function bdSideHtml(V) {
   return bdFootHtml(V);
 }
+// Keep one skater clock across leaderboard refreshes. Stop work when off screen.
+const bdNarrow = matchMedia('(max-width: 800px)');
+bdNarrow.addEventListener('change',()=>{ if ($('#lbScreen') && !$('#lbScreen').classList.contains('hide')) lbRender(); });
+let bdSkateObserver, bdSkateFrame;
+function bdSkate(el) {
+  bdSkateObserver?.disconnect();
+  cancelAnimationFrame(bdSkateFrame);
+  const track = el.querySelector('#bdRamp'), rider = el.querySelector('#bdRider'), body = el.querySelector('#bdPump');
+  if (!track || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const limit = track.getTotalLength();
+  function paint(ms) {
+    const phase = ms * Math.PI / 3100, travel = .5 + .5 * Math.sin(phase), s = 56 + (limit - 80) * travel;
+    const p = track.getPointAtLength(s), a = track.getPointAtLength(s-6), b = track.getPointAtLength(s+6);
+    const angle = Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+    rider.setAttribute('transform', 'translate('+p.x+' '+p.y+') rotate('+angle+')');
+    body.setAttribute('transform', 'translate(0 '+(3*Math.cos(phase)**2)+') rotate('+(-angle*.32)+' 0 -17)');
+    bdSkateFrame = requestAnimationFrame(paint);
+  }
+  bdSkateObserver = new IntersectionObserver(([entry],observer)=>{
+    if (observer !== bdSkateObserver) return;
+    cancelAnimationFrame(bdSkateFrame);
+    if (entry.isIntersecting) bdSkateFrame = requestAnimationFrame(paint);
+  });
+  bdSkateObserver.observe(track.ownerSVGElement);
+}
+
+function bdPassCard(c,V,rank,total) {
+  const run = LB.open?.id===c.id ? LB.open.run : null;
+  const pins = S.badgeClean(run?.totals?.badges ?? c.bg);
+  const picks = passClean(run?.totals?.showcase).picks;
+  const awards = passAwards(c.n,passRuns(c.n),pins,picks||[]);
+  const featured = (picks ? picks.map(id=>awards.find(a=>a.id===id)) :
+    [...awards.filter(a=>a.id.startsWith('b/')),...awards.filter(a=>!a.id.startsWith('b/'))])
+    .filter(a=>a && a.icon.startsWith('<svg')).slice(0,3);
+  const target = BD.beat?.id===c.id;
+  return `<aside class="bdPass"><small>PILOT PASS &nbsp; / &nbsp; #${rank} OF ${total}</small>
+    <h3>${esc(c.n)}</h3>
+    <b>${bdNum(c.s)} pts</b>
+    ${featured.length ? '<div class="bdShelf">'+featured.map(a=>`<span title="${esc(a.label+' · '+a.detail)}">${a.icon}<small>${esc(a.label)}<br>${esc(a.detail)}</small></span>`).join('')+'</div>' : ''}
+    ${bdDetail(c,V)}
+    <button class="bdAim" data-aim="${esc(c.id)}">${target?'Clear target':BD.beat?'Replace target':'Set as target'}</button>
+  </aside>`;
+}
+
 function bdPage() {
   const el = $('#lbPanel');
   if (!el) return;
   const V = S.MAPS[LB.view] ? LB.view : MAP_ID;
-  el.innerHTML = `<div class="cbWrap"><div class="cbTop"><h2>LEADERBOARDS</h2>${BD_TIME.includes(BD.tab) || BD.tab === 'records' ? bdMapsHtml(V) : ''}<span class="sp"></span><button class="cbRef" data-lb="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/></svg></button><button class="bdBack" data-lb="close">Back</button></div>
+  el.innerHTML = `<div class="cbWrap"><div class="cbTop"><div class="bdSkyBox"><svg class="bdSun" aria-hidden="true" viewBox="0 0 800 200" preserveAspectRatio="xMaxYMid slice"><defs><linearGradient id=bdSky x2="0" y2="1"><stop stop-color="#6732ba"/><stop offset=".55" stop-color="#ff526e"/><stop offset="1" stop-color="#ffbd58"/></linearGradient><pattern id=bdDots width="6" height="6" patternUnits="userSpaceOnUse"><circle r="1.4" fill="#250840" opacity=".35"/></pattern></defs><path fill="url(#bdSky)" d="M0 0H800V200H0Z"/><path fill="url(#bdDots)" d="M0 0H800V200H0Z"/><circle cx="610" cy="103" r="81" fill="#ffdf80"/><path fill="#a64165" transform="translate(0 21)" d="M300 200V82h42v39h62V70h32v89h49v-31h22v12h45v15h65v-40h16v-15h24v42h45V80h20v65h80v55"/><path fill="#18152d" d="M290 200V97Q375 101 394 143T530 178L657 168Q720 168 735 77H800V200"/><path id="bdRamp" d="M290 97Q375 101 394 143T530 178L657 168Q720 168 735 77" fill="none"/>
+<g id="bdRider" fill="#000" transform="translate(612 171.6) rotate(-4.5)" aria-hidden="true">
+<path d="M-29-10Q-25-6-18-6H19Q25-6 29-10L30-7Q26-3 19-3H-19Q-26-3-30-7Z"/>
+<circle cx="-16" cy="-2.5" r="2.6"/><circle cx="16" cy="-2.5" r="2.6"/>
+<path d="M-15-21L-14-13Q-18-8-17-6H-6L-7-12L-5-20ZM5-19L7-6H21Q21-10 14-11L13-22Z"/>
+<g id="bdPump">
+<path d="M-12-17C-29-20-26-42-9-45Q-4-52 7-51Q13-51 16-45L21-48L20-44Q26-36 19-36L12-37L19-32L21-34Q23-20 10-17Q1-14-12-17Z"/>
+<rect x="-5" y="-56" width="15" height="7" rx="2" transform="rotate(-11 2 -52)"/>
+<path d="M-3-53Q-10-53-12-42M15-26L28-30" stroke="#000" stroke-width="4" fill="none"/>
+<path d="M24-29L25-34Q26-39 28-37L29-33Q36-34 34-31L33-27Q30-24 25-26Z"/>
+</g></g>
+</svg></div><div class="bdMark"><small>OPW &nbsp; / &nbsp; FREESTYLE</small><h2>LEADERBOARDS</h2></div>${BD_TIME.includes(BD.tab) || BD.tab === 'records' ? bdMapsHtml(V) : ''}<span class="sp"></span><button class="cbRef" data-lb="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/></svg></button><button class="bdBack" data-lb="close">Back</button></div>
     ${bdTabsHtml()}${bdYouHtml(V)}${bdBoardHtml(V)}${bdFootHtml(V)}</div>`;
+  bdSkate(el);
 }
 document.addEventListener(
   'click',
   e => {
     if ($('#lbScreen').classList.contains('hide')) return;
     const t = e.target;
+    const aim = t.closest('[data-aim]');
+    if (aim) {
+      const id = aim.dataset.aim;
+      const c = id && bdCards().find(x=>x.id===id);
+      if (!id || BD.beat?.id===id) BD.beat = null;
+      else if (c) BD.beat = {day:c.d,id:c.id,name:c.n,score:c.s,map:c.m};
+      store.set('lbBeat',BD.beat);
+      lbRender();
+      e.stopPropagation();
+      return;
+    }
+    if (t.closest('.cbYou [data-lbrun]')) BD.sheet = false;
     if (t.closest('[data-bdmaps]')) {
       BD.mapOpen = !BD.mapOpen;
       BD.more = false;
@@ -819,4 +893,12 @@ document.addEventListener('click', e => {
   }
   const b = e.target.closest('[data-bdbeat]');
   if (b) bdCopyBeat(b.dataset.bdday, b.dataset.bdbeat, b);
+});
+
+
+document.addEventListener('keydown',e=>{
+  if (e.target?.matches?.('#lbPanel .bdStand .cbR') && (e.key==='Enter'||e.key===' ')) {
+    e.preventDefault();
+    e.target.click();
+  }
 });
