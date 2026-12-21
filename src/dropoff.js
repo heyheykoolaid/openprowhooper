@@ -1087,6 +1087,7 @@ async function lbLoad(day) {
           .filter(e => e && typeof e.name === 'string' && Number.isFinite(e.score))
           .slice(0, 100)
           .map(lbNorm)
+          .filter((e,i,rows) => rows.findIndex(r => r.map===e.map && r.name.toLowerCase()===e.name.toLowerCase())===i)
       : [];
     LB.msg = '';
   } catch {
@@ -1099,7 +1100,7 @@ const lbRows = (runs, max, me) =>
     .slice(0, max)
     .map(
       (e, i) =>
-        `<tr data-lbrun="${esc(e.id || '')}" class="${me && e.name === me ? 'me' : ''}" title="Click for the scoring sheet and the replay"><td>${i + 1}</td><td>${badgeHtml(e.name)}${esc(e.name)}</td><td>${Number(e.score).toLocaleString()}</td><td class="lbPlayC">${e.id ? `<button class="lbPlay" data-lbplay="${esc(e.id)}" data-lbmap="${esc(e.map || '')}" title="Watch this run">▶</button>` : ''}</td></tr>`
+        `<tr data-lbrun="${esc(e.id || '')}" class="${me && e.name === me ? 'me' : ''}" title="Click for the scoring sheet and the replay"><td>${i + 1}</td><td>${badgeHtml(e.name)}${esc(e.name)}${bdModeChip(e)}</td><td>${Number(e.score).toLocaleString()}</td><td class="lbPlayC">${e.id ? `<button class="lbPlay" data-lbplay="${esc(e.id)}" data-lbmap="${esc(e.map || '')}" title="Watch this run">▶</button>` : ''}</td></tr>`
     )
     .join('');
 function lbResultsBox() {
@@ -1145,7 +1146,9 @@ async function lbPost() {
       name,
       pilot: telPilot(),
       score: L.total,
-      map: L.map,
+      // The daily relay lists filenames only. Both boards decode this marker
+      // before comparing scores. Keep the full replay flag in totals as well.
+      map: L.m3d ? L.map + S.BOARD_3D : L.map,
       mode: 'session',
       flight: L.id,
       totals: { ...L.totals, ...(L.m3d ? { m3d: 1 } : {}), showcase: passPost(), badges: mtPinsPosted() }, // flown in 3D mode: the tools re-fly it so, and keep it out of the learners
@@ -1237,6 +1240,7 @@ async function lbPick(id, day) {
     if (!r.ok) throw 0;
     const run = lbNorm(await r.json());
     if (!run || typeof run.name !== 'string') throw 0;
+    if (run.m3d) bdKnown3D.add(id);
     if (LB.open && LB.open.id === id) LB.open = { id, run, day };
   } catch {
     if (LB.open && LB.open.id === id)

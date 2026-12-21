@@ -150,9 +150,16 @@ function bdTrophyHtml(name, T) {
   const tip = L.map(x => `${BD_MEDAL[x.place - 1]} ${x.mo} ${lbMapTitle(x.map)}`).join('\n');
   return `<span class="bdTrophy" title="${esc(tip)}">🏆${L.length > 1 ? '×' + L.length : ''}</span>`;
 }
+// A mode belongs to the displayed run, never to the pilot.
+const bdKnown3D = new Set();
+function bdModeChip(c) {
+  return c && (c.x===1 || c.m3d || bdKnown3D.has(c.id))
+    ? '<i class="bdChip bd3D" title="Flown in 3D mode">3D</i>' : '';
+}
 function bdChips(c) {
   if (!c) return '';
   const out = [];
+  if (bdModeChip(c)) out.push(bdModeChip(c));
   if (bdVerified(c.id))
     out.push('<i class="bdChip ok" title="The weekly check re-flew this run\'s replay and got the same tricks out of it">✓ verified</i>');
   if (c.k >= 4) out.push('<i class="bdChip kw" title="All four K.W.A.D. letters">K.W.A.D.</i>');
@@ -168,7 +175,7 @@ function bdRecords(V, T) {
   const top = (f, ok) => all.filter(c => ok(c)).sort((a, b) => f(b) - f(a) || a.at - b.at)[0];
   const rec = (title, c, val) =>
     c
-      ? `<tr data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}"><td>${title}</td><td>${badgeHtml(c.n)}${bdName(c.n)}${bdTrophyHtml(c.n, T)}</td><td>${val}</td><td><small>${esc(c.d)}</small></td></tr>`
+      ? `<tr data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}"><td>${title}</td><td>${badgeHtml(c.n)}${bdName(c.n)}${bdModeChip(c)}${bdTrophyHtml(c.n, T)}</td><td>${val}</td><td><small>${esc(c.d)}</small></td></tr>`
       : '';
   const hi = top(
       c => c.s,
@@ -213,7 +220,7 @@ function bdRecords(V, T) {
     ${rec('First K.W.A.D. complete', kw, kw ? 'all four' : '')}</table>
     <p class="bdNoteSm">Biggest combo and INVERTED records count runs posted from 2026-12-02 on (older runs did not send them).</p>
     <h3>First to land today <small>${esc(lbMapTitle(V))}</small></h3>
-    ${firsts.size ? `<div class="bdFirsts">${[...firsts].map(([t, c]) => `<span><b>${esc(t)}</b> ${bdName(c.n)}</span>`).join('')}</div>` : '<p class="note">Nothing landed here yet today. The first trick of each kind gets its name here.</p>'}`;
+    ${firsts.size ? `<div class="bdFirsts">${[...firsts].map(([t, c]) => `<span><b>${esc(t)}</b> ${bdName(c.n)}${bdModeChip(c)}</span>`).join('')}</div>` : '<p class="note">Nothing landed here yet today. The first trick of each kind gets its name here.</p>'}`;
 }
 function bdMe(T) {
   const me = { id: telPilot(), name: pilotName() },
@@ -331,9 +338,9 @@ function bdEventHtml() {
     const p = bdEventNow(new Date(Date.parse(ev.week + 'T00:00:00Z') - j * 6048e5));
     if (!p) continue;
     const top = S.eventStandings(p, cards).slice(0, 3);
-    if (j===1 && top.length) lastPodium = `<div class="bdPodium"><small>LAST WEEK · ${esc(p.name)}</small><div>${top.map(({c,v},i)=>`<span>${psCup(['weekly/gold','weekly/silver','weekly/bronze'][i])}<b>#${i+1} ${bdName(c.n)}</b> ${bdEventVal(p,v)}</span>`).join('')}</div></div>`;
+    if (j===1 && top.length) lastPodium = `<div class="bdPodium"><small>LAST WEEK · ${esc(p.name)}</small><div>${top.map(({c,v},i)=>`<span>${psCup(['weekly/gold','weekly/silver','weekly/bronze'][i])}<b>#${i+1} ${bdName(c.n)}${bdModeChip(c)}</b> ${bdEventVal(p,v)}</span>`).join('')}</div></div>`;
     past.push(
-      `<p><small>${esc(p.week.slice(5))}</small> <b>${esc(p.name)}</b>${p.map ? ` on ${esc(lbMapTitle(p.map))}` : ''}: ${top.length ? top.map((x, i) => `${BD_MEDAL[i]} ${bdName(x.c.n)} ${bdEventVal(p, x.v)}`).join(' · ') : 'nobody posted'}</p>`
+      `<p><small>${esc(p.week.slice(5))}</small> <b>${esc(p.name)}</b>${p.map ? ` on ${esc(lbMapTitle(p.map))}` : ''}: ${top.length ? top.map((x, i) => `${BD_MEDAL[i]} ${bdName(x.c.n)}${bdModeChip(x.c)} ${bdEventVal(p, x.v)}`).join(' · ') : 'nobody posted'}</p>`
     );
   }
   return (
@@ -493,10 +500,10 @@ function bdBoardHtml(V) {
     let c = bdCards().find(x => x.id === open);
     if (!c && LB.open.run) {
       const p = LB.open.run;
-      c = { id: open, d: LB.open.day || lbToday(), n: p.name, s: p.score, m: p.map, tr: [] };
+      c = { id: open, x: p.m3d ? 1 : 0, d: LB.open.day || lbToday(), n: p.name, s: p.score, m: p.map, tr: [] };
     }
     if (c)
-      lone = `<div class="cbList cbLone"><div class="cbR open" data-bdclose title="Close"><span class="n">·</span><span class="nm">${badgeHtml(c.n)}${bdName(c.n)}${bdOk(c)}</span><span class="sc">${bdNum(c.s)}</span><span></span></div>${bdDetail(c, V)}</div>`;
+      lone = `<div class="cbList cbLone"><div class="cbR open" data-bdclose title="Close"><span class="n">·</span><span class="nm">${badgeHtml(c.n)}${bdName(c.n)}${bdModeChip(c)}${bdOk(c)}</span><span class="sc">${bdNum(c.s)}</span><span></span></div>${bdDetail(c, V)}</div>`;
     else if (LB.open.loading) lone = '<p class="note">Loading the run…</p>';
   }
   if (!L.length)
@@ -517,7 +524,7 @@ function bdStandings(L,V,me,lone,ev=null,entries=null,podium='') {
   const rows = L.slice(0, limit)
     .map((c, i) => {
       const o = c.id === open;
-      return `<div tabindex="0" class="cbR t${i + 1}${!mobile && focus===i && !lone ? ' bdFocus':''}${o ? ' open' : ''}${bdMeIs(c, me) ? ' me' : ''}" ${o ? 'data-bdclose' : `data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}"`} title="${o ? 'Close' : 'Open this run'}"><span class="n">${i + 1}</span><span class="nm"><span class="bdAvatar" style="--tone:${(String(c.n).charCodeAt(0)*47||0)%360}">${esc(Array.from(String(c.n)).slice(0,2).join('').toUpperCase())}</span>${badgeHtml(c.n)}${bdName(c.n)}${bdOk(c)}${mtPinsHtml(S.badgeClean(c.bg).slice(0,1),'s')}${bdMeIs(c, me) ? '<small>you</small>' : ''}</span><span class="sc">${ev?bdEventVal(ev,entries[i].v):bdNum(c.s)}${ev?`<small class="bdCourse">${esc(lbMapTitle(c.m))}</small>`:''}</span><button class="cbPl" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></div>${o && mobile ? card : ''}`;
+      return `<div tabindex="0" class="cbR t${i + 1}${!mobile && focus===i && !lone ? ' bdFocus':''}${o ? ' open' : ''}${bdMeIs(c, me) ? ' me' : ''}" ${o ? 'data-bdclose' : `data-lbrun="${esc(c.id)}" data-lbday="${esc(c.d)}"`} title="${o ? 'Close' : 'Open this run'}"><span class="n">${i + 1}</span><span class="nm"><span class="bdAvatar" style="--tone:${(String(c.n).charCodeAt(0)*47||0)%360}">${esc(Array.from(String(c.n)).slice(0,2).join('').toUpperCase())}</span>${badgeHtml(c.n)}${bdName(c.n)}${bdModeChip(c)}${bdOk(c)}${mtPinsHtml(S.badgeClean(c.bg).slice(0,1),'s')}${bdMeIs(c, me) ? '<small>you</small>' : ''}</span><span class="sc">${ev?bdEventVal(ev,entries[i].v):bdNum(c.s)}${ev?`<small class="bdCourse">${esc(lbMapTitle(c.m))}</small>`:''}</span><button class="cbPl" data-lbplay="${esc(c.id)}" data-lbmap="${esc(c.m)}" data-lbday="${esc(c.d)}" title="Watch this run">▶</button></div>${o && mobile ? card : ''}`;
     })
     .join('');
   const list = `<div class="cbList">${rows}</div>`;
@@ -587,7 +594,7 @@ function bdPassCard(c,V,rank,total,ev,value) {
     .filter(a=>a && a.icon.startsWith('<svg')).slice(0,3);
   const target = BD.beat?.id===c.id;
   return `<aside class="bdPass"><small>PILOT PASS &nbsp; / &nbsp; #${rank} OF ${total}</small>
-    <h3>${esc(c.n)}</h3>
+    <h3>${esc(c.n)} ${bdModeChip(c)}</h3>
     <b>${ev ? bdEventVal(ev,value)+' · '+esc(lbMapTitle(c.m)) : bdNum(c.s)+' pts'}</b>
     ${ev && !['map','clean'].includes(ev.id)?`<div>Session score · ${bdNum(c.s)} pts</div>`:''}
     ${featured.length ? '<div class="bdShelf">'+featured.map(a=>`<span title="${esc(a.label+' · '+a.detail)}">${a.icon}<small>${esc(a.label)}<br>${esc(a.detail)}</small></span>`).join('')+'</div>' : ''}

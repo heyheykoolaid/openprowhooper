@@ -1660,3 +1660,4 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
  #lbPanel .bdStand .bdCourse {max-width:90px;font-size:10px}
  #lbPanel .bdStand .sc {font-size:13px}
 }
+.bdChip.bd3D {display:inline-block;flex:none;vertical-align:middle;background:#132f41;color:#87f6ff;border:1px solid #48c8ed;border-radius:5px;padding:2px 5px;margin:0 2px;font:italic 900 11px/1.1 system-ui;letter-spacing:.03em;white-space:nowrap}
