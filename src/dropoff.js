@@ -1124,7 +1124,7 @@ function lbResultsBox() {
   el.innerHTML = `<h3>TODAY'S LEADERBOARD <small>${esc(lbMapTitle(L.map))} · resets 00:00 UTC</small></h3>
     ${bdBeatNote(L)}${typeof bdEventNote === 'function' ? bdEventNote(L) : ''}${runs.length ? `<table class="lbT">${lbRows(runs, 5, name)}</table>` : `<p class="note">${esc(LB.msg || 'No runs posted on this map yet today. Yours could be first.')}</p>`}
     <div class="row">${done ? `<span class="note">✓ ${esc(done)}</span>` : can && !why ? `<button data-lb="post" class="primary">Post this run as ${esc(name)}</button>` : ''}<button data-lb="open">Full leaderboard</button></div>
-    <p class="note">${done ? '' : why || 'Posting puts your pilot name, score, scoring sheet and the replay of this run on the public board for the day.'}</p>`;
+    <p class="note">${done ? '' : why || 'Posting shares your callsign, score, scoring sheet, replay and Pilot Pass showcase publicly.'}</p>`;
 }
 async function lbPost() {
   const L = LB.last,
@@ -1148,7 +1148,7 @@ async function lbPost() {
       map: L.map,
       mode: 'session',
       flight: L.id,
-      totals: L.m3d ? { ...L.totals, m3d: 1 } : L.totals, // flown in 3D mode: the tools re-fly it so, and keep it out of the learners
+      totals: { ...L.totals, ...(L.m3d ? { m3d: 1 } : {}), showcase: passPost(), badges: mtPinsPosted() }, // flown in 3D mode: the tools re-fly it so, and keep it out of the learners
       sheet: L.sheet,
       events: L.events,
       camTilt: tune.camTilt,

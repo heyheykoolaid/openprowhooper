@@ -295,6 +295,7 @@ function mtSorted() {
 }
 const mtTabs = {
   overview: 'Overview',
+  showcase: 'Showcase',
   tricks: 'My tricks',
   records: 'Personal records',
   flights: 'Flight history',
@@ -372,6 +373,7 @@ function mtRender() {
   const D = mtStats();
   const pages = {
     overview: () => mtOverview(D),
+    showcase: passEditor,
     tricks: mtPractice,
     records: () => mtRecords(D),
     flights: () => `<div class="mtBox"><h2>Flight history</h2>${mtFlights(D.R)}</div>`,
@@ -380,7 +382,7 @@ function mtRender() {
   box.innerHTML = `<header><b><span class="orange">OPEN PRO</span> WHOOPER</b><button data-act="menu">◂ MENU</button></header>
     <article><div class="eyebrow">PILOT / PERSONAL LOGBOOK</div>
     <div class="mtHero"><div class="avatar" aria-hidden="true">${esc(Array.from(name).slice(0, 2).join('').toUpperCase())}</div>
-    <div><div class="eyebrow">CALLSIGN</div><h1>${esc(name)}</h1><p class="muted">Your flights. Your tricks. Your progression.</p></div>
+    <div><div class="eyebrow">CALLSIGN</div><h1>${esc(name)}</h1><p class="muted">Choose what other pilots see in Showcase.</p></div>
     <button class="mtPrimary" data-mtedit>EDIT PROFILE</button></div>
     <nav aria-label="Pilot logbook">${Object.entries(mtTabs)
       .map(([k, label]) => `<button data-mttab="${k}" class="${k === tab ? 'active' : ''}" aria-pressed="${k === tab}">${label}</button>`)
@@ -453,6 +455,7 @@ document.addEventListener('click', e => {
   const tab = e.target.closest('#mtPanel [data-mttab]');
   if (tab) {
     MT.tab = tab.dataset.mttab;
+    if (MT.tab === 'showcase') passRefresh();
     mtRender();
     $('#mtPanel nav .active').focus({ preventScroll: true });
     $('#mtPanel nav').scrollIntoView({ block: 'nearest' });
