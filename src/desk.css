@@ -1634,3 +1634,13 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
 #lbPanel .bdPass .cbDet .f,#lbPanel .bdPass .cbDet .f i,#lbPanel .bdPass .cbDet .vs {color:#d4d0e3;opacity:1}
 #lbPanel .cbTop .cbMapMenu {max-height:min(36vh,320px);overflow:auto}
 #lbPanel .cbR:focus-visible {outline:2px solid #dafe48;outline-offset:-2px}
+
+/* Lift the banner stacking context with its map menu, above the tab strip. */
+#lbPanel .cbTop { z-index:40 }
+#lbPanel .cbTop .bdMark h2 { line-height:1.12; margin-bottom:10px }
+#lbPanel .cbTop .cbMapMenu { max-height:min(30vh, 245px); overscroll-behavior:contain }
+@media(max-width:800px) {
+  #lbPanel .cbTop .cbMapMenu { width:min(80vw,340px); max-width:none }
+
+}
+#lbPanel .cbWrap:has(.cbMapMenu) { min-height:calc(215px + min(30vh,245px)) }
