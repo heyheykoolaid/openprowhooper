@@ -40,6 +40,12 @@ function passAwards(name, runs, pins, publicPicks = null) {
       add(id, ['','🥉','🥈','🥇'][tier], 'RaceGOW', ['', 'Bronze','Silver','Gold'][tier],
         ['','Complete a clean lap.','Beat the silver lap target.','Beat the gold lap target.'][tier]);
   }
+  if (typeof rgCollection === 'function' && (publicPicks !== null || raceOk())) {
+    const medals = publicPicks === null ? store.get(rgMedals(), {}) : {};
+    for (const cup of rgCollection(medals).cups)
+      if (publicPicks === null ? cup.won : publicPicks.includes(cup.id))
+        add(cup.id, '🏆', cup.label, 'RaceGOW', cup.how);
+  }
   return out;
 }
 function passHero(name, runs, v, awards, edit) {
