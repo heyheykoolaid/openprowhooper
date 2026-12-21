@@ -50,15 +50,28 @@ function psCup(id) {
     <rect x="38" y="183" width="124" height="6" rx="2"/><rect x="62" y="160" width="76" height="18" rx="2"/>
     <text x="100" y="173" text-anchor="middle" fill="#191321" font-family="sans-serif" font-weight="900" font-size="12" letter-spacing="2">OPW</text></g></svg>`;
 }
+
+// Profile-only collectible artwork; compact flight badges remain unchanged.
+function psMedal(tier, kind='race', name='') {
+  const uid='opwMedal'+ ++psCupSerial;
+  const [dark,mid,light]=[['#363943','#747985','#c6cbd3'],['#613221','#c98049','#ffe2ad'],['#35465a','#a9bfd2','#ffffff'],['#765016','#eab936','#fff6bc'],['#44266b','#a17cde','#e9d8ff'],['#164e68','#59d5d9','#fff3ad']][Math.max(0,Math.min(5,tier))];
+  const metal='url(#'+uid+')';
+  const n=name.toLowerCase();
+  const path= /powerloop|loop/.test(n) ? 'M50 99C14 74 28 30 60 38S100 83 68 94L78 79' : /roll/.test(n) ? 'M27 77C27 42 93 42 93 77S27 112 27 77L39 65' : /spin|orbit|trippy/.test(n) ? 'M28 88C6 55 95 40 98 70S42 110 31 79L48 83' : /flip|split|matty/.test(n) ? 'M32 99Q20 40 60 40T88 99L76 86' : 'M29 94V51H91V94M29 60H91M60 88V65L49 76M60 65L71 76';
+  return `<svg class="psCup" viewBox="0 0 120 150" width="120" height="150" aria-hidden="true"><defs><linearGradient id="${uid}" x2="1" y2=".8"><stop stop-color="${dark}"/><stop offset=".3" stop-color="${light}"/><stop offset=".48" stop-color="${mid}"/><stop offset=".72" stop-color="${dark}"/><stop offset="1" stop-color="${light}"/></linearGradient></defs>
+  ${kind==='race'?'<path d="M25 4H54L76 47 60 60Z" fill="#22506e"/><path d="M66 4H95L60 60 44 47Z" fill="#b33c38"/><path d="M40 4L65 49M80 4L55 49" stroke="#e9e4cf" stroke-width="5"/>':''}
+  <g stroke="${light}" stroke-width="1.5" fill="${metal}">${kind==='race'?'<circle cx="60" cy="88" r="48"/>':'<path d="M60 17L108 43V110L60 139 12 110V43Z"/>'}<circle cx="60" cy="85" r="35" fill="#19212b" stroke="${mid}" stroke-width="3"/><path d="${path}" fill="none" stroke="${metal}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${tier>=4?'<path d="M16 58L5 42 21 46M104 58L115 42 99 46" stroke-width="4"/>':''}</g><text x="60" y="127" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">${['','BRONZE','SILVER','GOLD','HALL OF FAME','LEGEND'][tier]||''}</text></svg>`;
+}
+
 function passAwards(name, runs, pins, publicPicks = null) {
   const k = name.toLowerCase(), out = [];
   const add = (id,icon,label,detail,how) => out.push({id,icon,label,detail,how});
   for (const x of bdTrophies()[k] || [])
-    add('s/'+x.mo+'/'+x.map,BD_MEDAL[x.place-1],lbMapTitle(x.map),'#'+x.place+' · '+x.mo,'Finish in the top three on this map for the month.');
+    add('s/'+x.mo+'/'+x.map,psMedal(4-x.place),lbMapTitle(x.map),'#'+x.place+' · '+x.mo,'Finish in the top three on this map for the month.');
   for (const x of bdEventMedals()[k] || [])
-    add('e/'+x.week,BD_MEDAL[x.place-1],x.name,'#'+x.place+' · '+x.week,'Finish in the top three in this weekly event.');
+    add('e/'+x.week,psMedal(4-x.place),x.name,'#'+x.place+' · '+x.week,'Finish in the top three in this weekly event.');
   for (const [n,i,l] of S.badgeClean(pins))
-    add('b/'+n,mtBadge(n,i,l,'m'),n,S.badgeLabel(i,l),([0,10,30,60,110,160][i]+Math.max(0,l-1)*50)+' clean landings on official maps in Free Fly or Sessions.');
+    add('b/'+n,psMedal(i,'trick',n),n,S.badgeLabel(i,l),([0,10,30,60,110,160][i]+Math.max(0,l-1)*50)+' clean landings on official maps in Free Fly or Sessions.');
   if (runs.some(c=>c.k>=4)) add('kw','✦','K.W.A.D.','Complete','Collect all four letters in a posted session.');
   if (runs.some(c=>bdVerified(c.id))) add('verified','✓','Verified','Session','Post a session that passes replay verification.');
   if (runs.length) add('debut','⚑','On the board','First session','Post a scored two-minute session.');
@@ -67,7 +80,7 @@ function passAwards(name, runs, pins, publicPicks = null) {
   for (let tier = 3; tier >= 1; --tier) {
     const id = 'race/'+tier;
     if (publicPicks ? publicPicks.includes(id) : best >= tier)
-      add(id, ['','🥉','🥈','🥇'][tier], 'RaceGOW', ['', 'Bronze','Silver','Gold'][tier],
+      add(id, psMedal(tier), 'RaceGOW', ['', 'Bronze','Silver','Gold'][tier],
         ['','Complete a clean lap.','Beat the silver lap target.','Beat the gold lap target.'][tier]);
   }
   if (typeof rgCollection === 'function' && (publicPicks !== null || raceOk())) {
