@@ -318,24 +318,38 @@ raceResults = function (e, prev) {
     rt[k] = { total, holeshot: hs, laps: e.laps, at: new Date().toISOString() };
     store.set(rgBestKey(race.track), B);
   }
-  let cum = hs;
-  const best = Math.min(...e.laps.filter((_, i) => !e.invalid?.[i])),
-    rows = e.laps
-      .map((l, i) => {
-        cum += l;
-        return `<tr class="${!e.invalid?.[i] && l === best ? 'best' : ''}"><td>Lap ${i + 1}${e.invalid?.[i] ? ' (invalid)' : ''}</td><td>${fmtLap(l)}</td><td>${fmtLap(cum)}</td></tr>`;
-      })
-      .join('');
+  const best = Math.min(...e.laps.filter((_, i) => !e.invalid?.[i]));
+  const comparable = valid && Number.isFinite(before?.total);
+  const delta = (time, ref) => {
+    if (!comparable || !Number.isFinite(ref)) return '—';
+    const diff = time - ref;
+    if (Math.abs(diff) < 0.005) return '0.00';
+    return `<span class="${diff < 0 ? 'rgGain' : 'rgLoss'}">${fmtDelta(diff)}</span>`;
+  };
+  const status = !valid ? 'Invalid finish' : !before ? 'First finish' : record ? 'New personal best' : 'Race complete';
   const title = race.mode === 'timeattack' ? (race.laps === 3 ? '3-lap race' : race.laps + '-lap time attack') : 'Finished';
-  const reviewBtn = '<button data-rg="review">Lap review</button>';
-  $('#rgResBody').innerHTML = `<h2>${esc(title)} · ${esc(race.track.name)}</h2>
-    <div class="big">${fmtLap(total)}</div>
-    ${rgMedalInfo(race.track)}
-    <table class="rgSheet"><tr><th></th><th>Time</th><th>Race time</th></tr><tr><td>Holeshot</td><td>${fmtLap(hs)}</td><td>${fmtLap(hs)}</td></tr>${rows}</table>
-    <p>${!valid ? 'Invalid finish. Personal best unchanged.' : before ? (record ? `New personal best (was ${fmtLap(before.total)})` : `Personal best ${fmtLap(before.total)}`) : 'First finish on this track: that is the time to beat.'} · Best lap ever ${fmtLap(B.lap)}</p>
+  let cum = 0;
+  const row = (label, time, ref, fastest = false) => {
+    cum += time;
+    return `<tr class="${fastest ? 'best' : ''}"><td>${label}${fastest ? ' ★' : ''}</td><td>${fmtLap(time)}</td><td>${delta(time, ref)}</td><td>${fmtLap(cum)}</td></tr>`;
+  };
+  const rows = row('Holeshot', hs, before?.holeshot) + e.laps.map((time, i) =>
+    row('Lap ' + (i + 1) + (e.invalid?.[i] ? ' · invalid' : ''), time, before?.laps?.[i], !e.invalid?.[i] && time === best)
+  ).join('');
+  const ghost = B.lapGhost ? '<button data-rg="raceGhost">Race best lap ghost</button>' : '';
+  $('#rgResBody').innerHTML = `<header class="rgFinish">
+    <div>${esc(title)} · ${esc(race.track.name)}</div>
+    <strong class="${valid ? '' : 'rgLoss'}">${status}</strong>
+    <div class="rgClock">${fmtLap(total)} <small>${comparable ? delta(total, before.total) : ''}</small></div>
+    <div>${!valid ? 'Personal best unchanged' : comparable ? 'Previous race PB ' + fmtLap(before.total) : 'Your first benchmark'} · Best lap ever ${fmtLap(B.lap)}</div>
+    </header>
+    <div class="row rgActions"><button class="primary" data-rg="again">Race again</button>${ghost}<button data-rg="review">Lap review</button></div>
     <small id="rgRetryHint">Enter to retry</small>
+    <table class="rgSheet"><thead><tr><th>Section</th><th>Time</th><th>vs PB</th><th>Elapsed</th></tr></thead><tbody>${rows}</tbody></table>
+    <small>★ Fastest valid lap${comparable ? ' · Splits compare each section to your previous race PB' : ''}</small>
+    ${rgMedalInfo(race.track)}
     <p class="rgRate">Rate this track ${rgrStars(race.track)} <span class="note" id="rgRateMsg"></span></p>
-    <div class="row"><button class="primary" data-rg="again" title="Back on the pad (Enter)">Race again</button>${race.fromEditor ? '<button data-rg="toEditor">Back to editor</button>' : ''}${rel ? '<button data-rg="postLap">Post my best lap</button>' : ''}<button data-rg="practice">Practice this track</button>${reviewBtn}<button data-rg="tracks">Tracks</button></div><p class="note" id="rgPostMsg"></p>`;
+    <div class="row">${race.fromEditor ? '<button data-rg="toEditor">Back to editor</button>' : ''}${rel ? '<button data-rg="postLap">Post my best lap</button>' : ''}<button data-rg="practice">Practice this track</button><button data-rg="tracks">Tracks</button></div><p class="note" id="rgPostMsg"></p>`;
   mode = 'paused';
   rgRetryHold = 0;
   show('#rgResults');
@@ -348,6 +362,11 @@ document.addEventListener('click', e => {
     rgrRate(race.track, n);
     return;
   }
+  if (e.target.closest('[data-rg="raceGhost"]') && race.best?.lapGhost) {
+    $('#rgResBody [data-rg="again"]').click();
+    if (race.ghosts) race.ghosts.forcePB = true;
+    return;
+  }
   const b = e.target.closest('[data-rg="practice"]');
   if (b && race.track) {
     const t = race.track;
@@ -356,7 +375,7 @@ document.addEventListener('click', e => {
   }
 });
 addEventListener('keydown', e => {
-  if (e.code !== 'Enter' || $('#rgResults').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.code !== 'Enter' || e.target.closest?.('button') || $('#rgResults').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   const b = $('#rgResBody [data-rg="again"]');
   if (b) {
     e.preventDefault();

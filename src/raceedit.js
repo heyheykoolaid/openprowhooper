@@ -1533,7 +1533,7 @@ function raceVisuals(dt) {
     }
     a.needsUpdate = true;
   };
-  place('pb', race.ghosts.pb, race.opts.ghostPB);
+  place('pb', race.ghosts.pb, race.opts.ghostPB || race.ghosts.forcePB);
   place('prev', race.ghosts.prev, race.opts.ghostPrev);
   place('online', race.ghosts.online, true);
 }
