@@ -7,7 +7,7 @@
 .rrShell canvas{position:static;display:block;touch-action:none;cursor:grab;width:100%;height:clamp(195px,39vh,470px);background:transparent}
 .rrHead,.rrKey{justify-content:space-between;font:600 13px monospace;color:#b6becb}
 .rrHead output{color:#fff;font:italic 900 20px system-ui}
-.rrKey b:first-child,.rrTag{color:#daff3c}.rrKey b:nth-child(2){color:#52dce7;margin-right:auto}
+.rrKey b:first-child{color:#ff8876}.rrTag{color:#daff3c}.rrKey b:nth-child(2){color:#72e959;margin-right:auto}
 .rrShell .rrView input{width:100%;margin:12px 0;accent-color:#daff3c;cursor:pointer}
 .rrTag{letter-spacing:2px;text-transform:uppercase;font:bold 12px monospace}
 .rrShell aside{padding:16px;background:#21232a;border-top:4px solid #52dce7;border-radius:0 0 12px 12px}

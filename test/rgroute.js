@@ -26,3 +26,43 @@ for(let i=0;i<scope.RG.SAMPLES.length;i++){
   act('play');frame(200);frame(250);
 }
 console.log('Passed playback, controls and finish on '+scope.RG.SAMPLES.length+' tracks');
+
+// Run the same mounts with the shipped Three.js math and scene graph.
+// Substitute just GPU submission so this also runs in CI without a display.
+const THREE=require('../vendor/three-r160.min.js');
+let renders=0,releases=0;
+class PreviewRenderer {
+  constructor(){this.shadowMap={}}
+  setSize(){}
+  setPixelRatio(){}
+  render(scene,camera){
+    camera.updateMatrixWorld();
+    scene.updateMatrixWorld();
+    const targets=scene.children.filter(o=>o.isGroup&&o.visible);
+    assert.equal(targets.length,1);
+    assert(targets[0].children.length);
+    const strip=scene.children.find(o=>o.material?.isShaderMaterial);
+    assert(strip.geometry.attributes.position.array.every(Number.isFinite));
+    const line=scene.children.find(o=>o.isLine);
+    const attr=line.geometry.attributes.position;
+    for(let i=0;i<attr.count;i++){
+      const p=new THREE.Vector3().fromBufferAttribute(attr,i).project(camera);
+      assert(Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=1,'route outside viewport');
+    }
+    renders++;
+  }
+  dispose(){releases++}
+  forceContextLoss(){}
+}
+scope.THREE={...THREE,WebGLRenderer:PreviewRenderer};
+for(let i=0;i<scope.RG.SAMPLES.length;i++){
+  element('canvas').clientWidth=i%2?320:720;
+  scope.display(i);frame(100);frame(150);
+  act('next');act('view');act('solo');
+  const slider=element('input');
+  slider.value=slider.max;slider.oninput();
+}
+vm.runInContext('dispose()',scope);
+assert.equal(releases,scope.RG.SAMPLES.length);
+assert(renders>=releases*7);
+console.log('Passed 3D course framing and cleanup on '+releases+' tracks');
