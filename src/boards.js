@@ -612,7 +612,10 @@ function bdPilotOpen(name) {
 }
 function bdPilotRender() {
   const el = $('#pilotPanel');
-  if (el && BD.pilot) el.innerHTML = bdPilotHtml(BD.pilot);
+  if (el && BD.pilot) {
+    el.innerHTML = bdPilotHtml(BD.pilot);
+    passPublic(BD.pilot);
+  }
 }
 function bdPilotHtml(name) {
   const key = name.toLowerCase(),
@@ -623,13 +626,13 @@ function bdPilotHtml(name) {
     .filter(c => String(c.n).toLowerCase() === key)
     .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.at || 0) - (b.at || 0)));
   const head = (sub, extra) =>
-    `<div class="pfTop"><span class="pfAv">${esc((name.match(/[A-Za-z0-9]/) || [name[0] || '?'])[0].toUpperCase())}</span><div><h2>${esc(name)} ${badgeHtml(name, true)}</h2><div class="pfSub">${sub}</div>${extra || ''}</div><span class="sp"></span>${isMe ? '<button class="pfMy" data-bdmy title="Your practice list, badges and dashboard">My profile ▸</button>' : ''}${back}</div>`;
+    `<div class="pfTop"><span class="pfAv">${esc((name.match(/[A-Za-z0-9]/) || [name[0] || '?'])[0].toUpperCase())}</span><div><h2>${all.length ? "" : esc(name)} ${badgeHtml(name, true)}</h2><div class="pfSub">${sub}</div>${extra || ''}</div><span class="sp"></span>${isMe ? '<button class="pfMy" data-bdmy title="Customize your public profile in Pilot Pass">Edit showcase ▸</button>' : ''}${back}</div>`;
   if (!all.length)
     return `<div class="pfWrap">${head(!BD.data && !LB.runs ? esc(BD.msg || LB.msg || 'Loading…') : 'No posted 2:00 Sessions yet.')}<p class="note">${isMe ? 'Fly a 2:00 Session and post it from the results screen: it shows up here and on the boards.' : 'Only runs posted to the leaderboards show here.'}</p></div>`;
   const T = bdTrophies()[key] || [],
     E = bdEventMedals()[key] || [],
     last = all[all.length - 1],
-    pins = [...all].reverse().find(c => c.bg && c.bg.length),
+    pins = last.bg?.length ? last : null,
     maps = [...new Set(all.map(c => c.m))].filter(m => S.MAPS[m]),
     best = all.reduce((a, c) => (c.s > a.s ? c : a)),
     kw = all.filter(c => c.k >= 4).length,
@@ -690,10 +693,10 @@ function bdPilotHtml(name) {
     kw ? `<div class="dim">K.W.A.D. complete ×${kw}</div>` : '',
     ver ? `<div class="dim">${ver} verified run${ver === 1 ? '' : 's'}</div>` : ''
   ].filter(Boolean);
-  return `<div class="pfWrap">${top}${stats}<div class="pfH">Best on each map</div><div class="pfMaps2">${cards}</div>
+  return `<div class="pfWrap psProfile">${top}<div id="psPublic"></div><details class="psMore" ${BD.pfAll ? "open" : ""}><summary>Flight stats, records &amp; recent runs</summary>${stats}<div class="pfH">Best on each map</div><div class="pfMaps2">${cards}</div>
     ${tricks.length ? `<div class="pfH">Signature tricks</div><div class="pfTr">${tricks.map(([t, n], i) => `<span data-kwt="${esc(t)}" title="What is a ${esc(t)}?">${esc(t)}<em>${n}${i ? '' : ' runs'}</em></span>`).join('')}</div>` : ''}
     <div class="pfTwo"><div><div class="pfH">Recent runs</div>${recent}${more}</div>${trophies.length ? `<div class="pfTro"><div class="pfH">Trophies</div>${trophies.join('')}</div>` : '<div></div>'}</div>
-    <p class="bdNoteSm">Made from ${esc(name)}'s posted 2:00 Sessions on the leaderboards. Practice lists and unposted runs stay in each pilot's own game.</p></div>`;
+    </details><p class="bdNoteSm">Made from ${esc(name)}'s posted 2:00 Sessions on the leaderboards. Practice lists and unposted runs stay in each pilot's own game.</p></div>`;
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-pfall]')) {
@@ -719,7 +722,11 @@ document.addEventListener('click', e => {
     return;
   }
   if (e.target.closest('[data-bdmy]')) {
+    BD.pilot = null;
     openMyTricks();
+    MT.tab = 'showcase';
+    mtRender();
+    passRefresh();
     return;
   }
   if (e.target.closest('[data-bdpback]')) {
