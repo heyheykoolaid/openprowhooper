@@ -447,12 +447,15 @@ function rgCollection(medals) {
   ].map(([id, label, value, goal, how]) => ({id, label, value: Math.min(value, goal), goal, how, won: value >= goal}));
   return {counts, earned, total, cups};
 }
+function rgGateIcon(tier) {
+  return '<span style="display:inline-block;width:30px;height:30px;vertical-align:middle">'+opwEnamel(tier,null,true)+'</span>';
+}
 function rgTrophyShelf() {
   if (!raceOk()) return '';
   const {counts, earned, total, cups} = rgCollection(store.get(rgMedals(), {}));
   return `<section class="mtBox"><div class="heading"><h2>RaceGOW</h2>${mtLink('showcase','SHOWCASE')}</div>
     <div class="eyebrow">${earned} / ${total} TRACKS</div>
-    <p>🥇 ${counts[3]} Gold · 🥈 ${counts[2]} Silver · 🥉 ${counts[1]} Bronze</p>
+    <p>${rgGateIcon(3)} ${counts[3]} Gold · ${rgGateIcon(2)} ${counts[2]} Silver · ${rgGateIcon(1)} ${counts[1]} Bronze</p>
     ${cups.map(c => `<div class="mtCup ${c.won ? '' : 'locked'}">${psCup(c.id)}<div><b>${c.label}</b> · ${c.value}/${c.goal}
       <div class="mtProgress"><i style="width:${100*c.value/c.goal}%"></i></div>
       <small class="muted">${c.won ? 'Unlocked · Pin in Showcase' : c.how}</small></div></div>`).join('')}
@@ -481,7 +484,7 @@ function rgMedalInfo(t) {
   const goal = rgTargets(t);
   if (!goal) return '';
   const tier = store.get(rgMedals(), {})[goal.key] || 0;
-  return '<div class="rgTarget">' + ['Clean lap for bronze','🥉 Bronze','🥈 Silver','🥇 Gold'][tier] +
+  return '<div class="rgTarget">' + (tier ? rgGateIcon(tier) + ['',' Bronze',' Silver',' Gold'][tier] : 'Clean lap for bronze') +
     (tier < 2 ? ' · Silver ' + fmtLap(goal.silver) : '') +
     (tier < 3 ? ' · Gold ' + fmtLap(goal.gold) : ' · Pilot Pass') + '</div>';
 }
