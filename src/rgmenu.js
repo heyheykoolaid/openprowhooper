@@ -10,7 +10,8 @@
 
 const RGMU = { tab: store.get('rg.tab', 'events'), q: '', sel: store.get('rg.sel', null), open: null, est: new Map(), boards: new Map() };
 const RG_EVENT_RE = /^RaceGOW (\d+) - Track (\d+)$/;
-const rgmSampleNames = () => new Set(RG.SAMPLES.map(f => (typeof f === 'function' ? f() : f).name));
+let rgmNames;
+const rgmSampleNames = () => rgmNames ??= new Set(RG.SAMPLES.map(f => (typeof f === 'function' ? f() : f).name));
 function rgmIsEvent(t) {
   return /^rgl-/.test(t.id) || rgmSampleNames().has(t.name);
 }
@@ -368,10 +369,13 @@ window.__pw.rgm = { RGMU, render: () => rgRenderMenu(), shoot: t => rgmShoot(t),
 let rgRouteDispose=null;
 function rgRouteEntry(){
   const tracks=rgList().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-  const t=tracks.find(x=>x.id===RGMU.sel)||tracks.find(x=>x.id==='rgl-rg6-5')||tracks[0];
-  if(!t)return false;
+  const source=tracks.find(x=>x.id===RGMU.sel)||tracks.find(x=>x.id==='rgl-rg6-5')||tracks[0];
+  if(!source)return false;
+  const choice=rgStock(source)&&RG_EVENT_RE.test(source.name);
+  const gym=choice&&store.get('rg.gym',true);
+  const t=gym?{...source,venue:{kind:'room',room:'gym'}}:source;
   RGMU.sel=t.id;
-  const b=rgmEst(t).B,best=rgBest(t),index=tracks.indexOf(t);
+  const b=rgmEst(t).B,best=rgBest(t),index=tracks.indexOf(source);
   let data=null;
   try{if(b)data=rgRoutePrepare(b,rg2LineOf(t,b))}catch{/* Some venues require a map reload. */}
   const root=$('#rgBody');
@@ -383,7 +387,9 @@ function rgRouteEntry(){
     <div class="rrGrid">${data?rgRouteHtml():'<p>Route unavailable here. Open the track library for venue details.</p>'}
     <aside><div class="rrTag">${data?.schematic?'Gate order · schematic':'Course preview'}</div>
     <h3>${esc(t.name)}</h3><p>${b?Math.max(0,b.seq.length-1)+' gates · ':''}${esc(t.venue.kind==='room'?RG.ROOMS[t.venue.room].label:lbMapTitle(t.venue.map))}</p>
+    ${choice?'<button data-rr="venue">Switch to '+(gym?'Mall':'Clappy Gym')+'</button>':''}
     <small>PERSONAL BEST</small><strong class="rrTime">${best.lap!=null?fmtLap(best.lap):'—'}</strong>
+    ${rgMedalInfo(t)}
     <div class="rrLaunch"><button class="rrRace" data-rr="race">Race · 3 laps</button>
     <button data-rr="practice">Practice · Hot laps</button>
     <button data-rr="ta">Time attack · 1 lap</button>
@@ -398,6 +404,7 @@ function rgRouteEntry(){
     const btn=e.target.closest('[data-rr]');if(!btn)return;
     const k=btn.dataset.rr;
     if(k==='prev'||k==='next')return select(index+(k==='prev'?-1:1));
+    if(k==='venue'){store.set('rg.gym',!gym);rgRenderMenu();return;}
     if(k==='library'){
       RGMU.route=false;RGMU.tab=rgmIsEvent(t)?'events':'mine';RGMU.q='';rgUI.tab='mine';rgRenderMenu();return;
     }

@@ -23,3 +23,8 @@
 @media(max-width:760px){.rrGrid{grid-template-columns:1fr}.rrShell .rrBar select{flex-basis:70%}.rrShell aside{padding:12px}.rrKey{font-size:11px}}
 
 .rrKey b:first-child{color:#ff897e}.rrKey b:nth-child(2){color:#80ef75}
+#rgBody .rrShell [data-rr=venue]{display:block;margin:0 0 12px;font-size:12px;padding:6px 10px}
+.rgTarget{color:#dcff62;background:#191f27;border-left:3px solid #dcff62;padding:8px 12px;font:bold 13px/1.5 system-ui;margin:10px 0;font-variant-numeric:tabular-nums}
+#rgTime,#rgDelta,#rgResBody .big,#rgCount b{font-variant-numeric:tabular-nums}
+#rgCount b:not(.pad){text-shadow:0 4px 0 #17202e,0 8px 26px #0009;color:#daff3c}
+#rgRetryHint{color:#daff3c;font:700 14px system-ui}

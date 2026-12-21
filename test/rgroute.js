@@ -15,6 +15,7 @@ const act=k=>element('#stage').onclick({target:{closest:()=>({dataset:{route:k},
 assert.equal(element('select').selectedIndex,0);
 for(let i=0;i<scope.RG.SAMPLES.length;i++){
   scope.display(i);
+  assert.match(element("#info").textContent,/Course line/);
   const slider=element('input');
   assert.equal(slider.max,100*scope.RG.buildTrack(scope.RG.SAMPLES[i]()).seq.length);
   frame(100);frame(150);

@@ -619,9 +619,9 @@ const lessonStudio = (() => {
     return rc;
   }
 
-  function fsGym() {
+  function fsGym(racing = false) {
     const T = THREE,
-      scene = new T.Scene(),
+      scene = racing ? new T.Group() : new T.Scene(),
       cam = new T.PerspectiveCamera(76, 1, 0.012, 100);
     scene.background = new T.Color(0xeee4d5);
     scene.fog = new T.FogExp2(0xd8d1cb, 0.012);
@@ -741,11 +741,11 @@ const lessonStudio = (() => {
           c.fillRect(20, 208, 870, 20);
           c.font = '164px Bungee';
           c.fillStyle = '#ffefd1';
-          c.fillText('FLIGHT', 15, 178);
+          c.fillText(racing ? 'CLAPPY' : 'FLIGHT', 15, 178);
           c.fillStyle = '#dbff35';
-          c.fillText('SCHOOL', 15, 402);
+          c.fillText(racing ? 'GYM' : 'SCHOOL', 15, 402);
           c.setTransform(1, 0, 0, 1, 0, 0);
-          c.drawImage(ART.clappy, 1010, 5, 415, 448);
+          if (ART.clappy.naturalWidth) c.drawImage(ART.clappy, 1010, 5, 415, 448);
         },
         0,
         4.75,
@@ -767,6 +767,7 @@ const lessonStudio = (() => {
       mats.forEach((m, i) => obj.setMatrixAt(i, m));
       scene.add(obj);
     }
+    if (racing) return scene;
     const star = poster(
       256,
       256,
@@ -1665,6 +1666,7 @@ const lessonStudio = (() => {
       else plUI();
       return true;
     },
+    raceGym: () => fsGym(true),
     basics: () => academy.on,
     starting: () => launching,
     trick: () => pl.active,

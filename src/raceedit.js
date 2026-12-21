@@ -697,6 +697,16 @@ function rgRoomKey(v) {
 function rgRoomGroup(venue) {
   const key = rgRoomKey(venue);
   if (rgRooms[key]) return rgRooms[key];
+  if (venue.room === 'gym') {
+    const g = lessonStudio.raceGym();
+    Object.assign(g.userData, {
+      E: RG.ROOMS.gym.build(), walls: [], lights: [],
+      hemi: g.children.find(o=>o.isHemisphereLight), sun: g.children.find(o=>o.isDirectionalLight)
+    });
+    g.visible = false;
+    scene.add(g);
+    return rgRooms[key] = g;
+  }
   rgRoomMats();
   if (venue.room === 'mall') rgMallMats();
   const E = RG.ROOMS[venue.room].build(venue.size),
@@ -1045,17 +1055,26 @@ function rgDelete(id) {
   delete all[id];
   store.set('rg.tracks', all);
 }
+let rgStockTracks;
+function rgStock(t) {
+  rgStockTracks ??= new Map(RG.SAMPLES.map(f=>{
+    const x = RG.cleanTrack(f());
+    return [RG.sampleKey(x),x];
+  }));
+  const x = rgStockTracks.get(RG.sampleKey(t));
+  if (!x || x.by !== t.by || x.name !== t.name || t.venue.kind !== 'room' ||
+      !['mall','gym'].includes(t.venue.room)) return null;
+  const key = q => RG.trackHash({...q,venue:x.venue,route:q.route.map(id=>q.elements.findIndex(e=>e.id===id))});
+  return key(t) === key(x) ? x : null;
+}
 function rgList() {
   return Object.values(rgTracks())
     .map(t => {
       try {
         const track = RG.cleanTrack(t);
         // Existing installs keep the old sample with random element IDs. Match geometry and route before refreshing its guide.
-        if (track.by === 'sample' && track.name === 'RaceGOW 5 - Track 8' && track.line?.source === 'generated') {
-          const stock = RG.cleanTrack(RG.SAMPLES[0]());
-          const key = t => RG.trackHash({ ...t, route: t.route.map(id => t.elements.findIndex(e => e.id === id)) });
-          if (key(track) === key(stock)) track.line = stock.line;
-        }
+        const stock = rgStock(track);
+        if (stock && track.line?.source !== 'painted') track.line = stock.line;
         return track;
       } catch {
         return null;
@@ -1600,7 +1619,7 @@ function rgRenderMenu() {
   const o = race.opts,
     own = rgList(),
     venues =
-      Object.entries(RG.ROOMS)
+      Object.entries(RG.ROOMS).filter(([k])=>k!=='gym')
         .map(([k, R]) => `<option value="room:${k}">${esc(R.label)}</option>`)
         .join('') + `<option value="map:${MAP_ID}">This map: ${esc(S.MAPS[MAP_ID].title)}</option>`;
   const cards =
