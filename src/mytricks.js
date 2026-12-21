@@ -360,7 +360,7 @@ function mtOverview(D) {
     <div class="mtGrid"><div class="stack">
     <div class="mtBox"><div class="heading"><h2>Pinned tricks</h2>${mtLink('tricks', 'MANAGE PINS')}</div>
     ${pins || '<p class="muted">Earn Bronze with 10 clean landings of one trick. Pin up to three badges to show on the boards.</p>'}</div>
-    <div class="mtBox"><div class="heading"><h2>Recent flights</h2>${mtLink('flights', 'VIEW ALL')}</div>${mtFlights(D.R.slice(-3))}</div></div>
+    <div class="mtBox"><div class="heading"><h2>Recent flights</h2>${mtLink('flights', 'VIEW ALL')}</div>${mtFlights(D.R.slice(-3))}</div>${rgTrophyShelf()}</div>
     <div class="stack"><div class="mtBox"><div class="eyebrow">PERSONAL BEST</div><div class="number">${scoreText}</div>
     ${best ? `<h3>${esc(mtMapName(best.map))}</h3><p class="muted">2:00 Session · ${mtDate(best.at)}</p>` : '<p class="muted">Finish a scored 2:00 Session to set your first record.</p>'}
     ${mtLink('records', 'ALL RECORDS')}</div>${mtSchool(true)}</div></div>`;
