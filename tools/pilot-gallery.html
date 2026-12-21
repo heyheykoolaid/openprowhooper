@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OPW · Pilot showcase playground</title>
+<style>
+/*STYLE*/
+*{box-sizing:border-box}body{--mono:monospace;background:#101015;color:#fff9ed;font:15px system-ui;margin:auto;max-width:960px;padding:clamp(14px,3vw,30px)}header,nav,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;color:#dcff36;font:700 13px monospace;letter-spacing:1px}h1{font:italic 1000 clamp(25px,5vw,40px)/1 system-ui;letter-spacing:-.045em;margin:24px 0 14px}button{cursor:pointer;border-radius:7px;background:#26262f;border:1px solid #43434e;color:#fff;padding:10px 14px;font:700 14px system-ui}button:hover,button:focus-visible{border-color:#dcff36}button.active{background:#dcff36;color:#141317}button:disabled{cursor:default;opacity:.68}nav{padding-bottom:18px;border-bottom:1px solid #414149;margin-bottom:18px}nav span{flex:1}.pfTop .sp{flex:1}.pfTop h2:empty,.pfTop .bdBack,.pfTop .pfMy,.bdNoteSm{display:none}.pfTop .pfSub{margin:0}.pfTop .pfPins{display:flex;gap:5px}.psFeature button:disabled{opacity:.9}footer,p{color:#bdbdc9;line-height:1.5}footer{font-size:13px;margin:24px 0}summary{cursor:pointer}.pfM,.pfTr span{cursor:default}.pfRun{grid-template-columns:70px 1fr auto}.pfRun button{display:none}.pfStats{margin-top:15px}.pfH{margin-top:16px}.psFields label{min-width:0}
+</style>
+<header><b>OPEN PRO WHOOPER</b><span>DEMO / FICTIONAL PILOTS</span></header>
+<h1>Pilot showcase</h1>
+<nav id="switcher" aria-label="Demo pilots"></nav><main></main>
+<footer>Sample sessions only · Replay playback is disabled. Edits stay in this tab until you refresh. No account, radio or game save required.</footer>
+<script>
+window.PW_MAPTHUMBS=/*MAPS*/;
+const $=s=>document.querySelector(s),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const names=['OrbitKid','GapCat','TinyTumble'],store=new Map(),BD={},LB={},spec={frame:'air'},BD_MEDAL=['🥇','🥈','🥉'];
+let ix=0,editing=false;
+const maps={clappy:'Clappy Park',haunt:'Haunt',moose:'Moose Knuckle Park'},lbMapTitle=m=>maps[m],bdNum=n=>n.toLocaleString(),bdShort=d=>d.slice(5),bdAgo=d=>'Dec '+Number(d.slice(-2)),bdOk=()=>'',badgeHtml=()=>'',bdPeriod=()=>true,bdMeIs=()=>false,telPilot=()=>'',pilotName=()=>editing?names[ix]:'',mtLink=()=>'';
+const S={MAPS:maps,PARTS:{frames:{air:{name:'Air65 frame'},race:{name:'Air75 frame'}}},badgeLabel:i=>['','Bronze','Silver','Gold','Hall of Fame','Legend'][i],badgeClean:b=>b||[],canonTrick:t=>t};
+const pins=[[['Powerloop',5,2],['Matty Flip',3,0],['Split-S',4,0]],[['Barani',4,0],['Roll',3,0]],[]],mtPinsPosted=()=>pins[ix],mtPinsHtml=b=>b.map(x=>mtBadge(...x,'s')).join('');
+const FS_LESSONS=['Powerloop','Split-S','Matty Flip'].map(name=>({name})),fsProg=()=>({passed:ix===2?{}:{Powerloop:true,'Split-S':true,'Matty Flip':true}});
+const bdTrophies=()=>({orbitkid:[{place:1,map:'clappy',mo:'2026-11'},{place:2,map:'moose',mo:'2026-10'}]}),bdEventMedals=()=>({gapcat:[{place:2,name:'Midnight gaps',week:'2026-12-07',map:'haunt'}]}),bdVerified=id=>id==='sample-0-3';
+const rows=[[34500,47210,63405,58640,70420],[18200,39120,42700,40210],[1240]].flatMap((scores,i)=>scores.map((s,j)=>{
+const tr=[['Powerloop','Split-S','Matty Flip'],['Barani','Roll'],['Flip']][i];
+return {n:names[i],id:'sample-'+i+'-'+j,d:'2026-12-'+(11+j),m:['clappy','haunt','moose'][(i+j)%3],s,k:i===0?4:0,bg:pins[i],tr,cb:Math.round(s*.4),cn:2+j,bt:[tr[0],Math.round(s*.15)]}}));
+const bdCards=()=>rows,bdBest=m=>[...new Set(rows.filter(c=>c.m===m).sort((a,b)=>b.s-a.s).map(c=>c.n))].map(n=>({n})),lbBase=()=>'';
+const defaults=[{color:0,run:'sample-0-3',frame:'air',title:'Powerloop',favorite:'Matty Flip',picks:['s/2026-11/clappy','b/Powerloop','kw']},{color:2,run:'sample-1-3',frame:'race',title:'Split-S',favorite:'Barani',picks:['e/2026-12-07','b/Barani','b/Roll']},{color:1,frame:'air',favorite:'Flip',picks:['debut']}];
+/*CODE*/
+const key=i=>'showcase:'+names[i].toLowerCase();
+names.forEach((n,i)=>store.set(key(i),passClean(defaults[i])));
+function mtRender(){
+const name=names[ix],root=$('main');
+$('#switcher').innerHTML=names.map((n,i)=>'<button data-pilot="'+i+'" class="'+(i===ix?'active':'')+'">'+n+'</button>').join('')+'<span></span><button data-mode>'+ (editing?'Public view':'Edit sample pass')+'</button><button data-reset>Reset</button>';
+if(editing){root.id='mtPanel';root.innerHTML=passEditor();$('.psEdit [role=status]').textContent='Try a different banner or unpin a highlight and choose another. Switch to public view to see your edits.'}
+else{root.id='pilotPanel';BD.pilot=name;root.innerHTML=bdPilotHtml(name);const runs=passRuns(name);$('#psPublic').innerHTML=passHero(name,runs,store.get(key(ix)),passAwards(name,runs,pins[ix]),false);
+root.querySelectorAll('[data-lbplay]').forEach(b=>{b.disabled=true;b.textContent='Sample replay'});root.querySelectorAll('[data-bdgo]').forEach(c=>c.removeAttribute('title'))}
+}
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;
+if(b.hasAttribute('data-pilot')){ix=Number(b.dataset.pilot);editing=false;BD.pfAll=false}
+else if(b.hasAttribute('data-mode')||b.hasAttribute('data-pfname'))editing=!editing;
+else if(b.hasAttribute('data-reset'))store.set(key(ix),passClean(defaults[ix]));
+else if(b.hasAttribute('data-pfall'))BD.pfAll=!BD.pfAll;
+else return;
+mtRender()
+});
+mtRender();
+</script></html>

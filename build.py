@@ -116,3 +116,13 @@ for x in emb:
     x['art'] = 'data:image/jpeg;base64,' + base64.b64encode((out / x['art']).read_bytes()).decode()
 (out / 'standalone.html').write_text(t.replace('<!--THREE-->', EMB).replace('<script>/*TRACKS*/</script>', '<script>window.PW_TRACKS=' + json.dumps(emb) + ';</script>'))
 print('built', (out / 'index.html').stat().st_size // 1024, 'KB (+ data/', sum(f.stat().st_size for f in (out / 'data').iterdir()) // 1024, 'KB) + standalone', (out / 'standalone.html').stat().st_size // 1024, 'KB')
+
+# Isolated sample gallery, built only on the demo branch.
+def fragment(file, start, stop):
+    s=(root/'src'/file).read_text()
+    i=s.index(start)
+    return s[i:s.index(stop,i)]
+shell=(root/'tools/pilot-gallery.html').read_text()
+css=fragment('index.template.html','.pfTop { display: flex; align-items: center; gap: 16px;', '.hbdRow {')+fragment('index.template.html','.mtB { display:', '.mtBar {')+(root/'src/showcase.css').read_text()
+js=fragment('mytricks.js','const MT_TIER_CLS','// three pinned badges')+fragment('boards.js','function bdPilotHtml(name)',"document.addEventListener('click'")+(root/'src/showcase.js').read_text()
+(out/'pilots.html').write_text(shell.replace('/*STYLE*/',css).replace('/*CODE*/',js).replace('/*MAPS*/',json.dumps({k:thumbs[k] for k in ['clappy','moose','haunt']})))
