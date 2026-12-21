@@ -1,0 +1,23 @@
+.rrShell{color:#fff5df;text-align:left;font:15px system-ui,sans-serif}
+.rrShell .rrBar,.rrShell .rrKeys,.rrHead,.rrKey,.rrLaunch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rrShell .rrBar{margin:0 0 14px}
+.rrShell .rrBar select{min-width:0;max-width:100%;flex:1;padding:10px;background:#22242b;color:#fff5df;border:1px solid #505460;font:700 16px system-ui}
+.rrGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,28%);gap:18px}
+.rrView{min-width:0;background:radial-gradient(ellipse at center,#22344a,#11151f 77%);padding:14px;border:1px solid #3c4656;border-radius:14px}
+.rrShell canvas{position:static;display:block;touch-action:none;cursor:grab;width:100%;height:clamp(195px,39vh,470px);background:transparent}
+.rrHead,.rrKey{justify-content:space-between;font:600 13px monospace;color:#b6becb}
+.rrHead output{color:#fff;font:italic 900 20px system-ui}
+.rrKey b:first-child,.rrTag{color:#daff3c}.rrKey b:nth-child(2){color:#52dce7;margin-right:auto}
+.rrShell .rrView input{width:100%;margin:12px 0;accent-color:#daff3c;cursor:pointer}
+.rrTag{letter-spacing:2px;text-transform:uppercase;font:bold 12px monospace}
+.rrShell aside{padding:16px;background:#21232a;border-top:4px solid #52dce7;border-radius:0 0 12px 12px}
+.rrShell aside h3{font:italic 1000 25px/1.08 system-ui;margin:10px 0;overflow-wrap:anywhere}
+.rrShell aside p{color:#c5c9d3;line-height:1.5}
+.rrTime{font:bold 26px monospace;display:block;margin:4px 0 14px}
+.rrShell button,#rgBody .rrShell button,#rgBody button.rrReturn{background:#303541;color:#fff;border:1px solid #505766;box-shadow:none;transform:none;min-width:0;padding:10px 12px;font:700 14px system-ui;border-radius:7px;cursor:pointer}
+.rrShell button:hover,#rgBody .rrShell button:hover{border-color:#daff3c}
+.rrShell button[aria-pressed=true],#rgBody .rrShell button[aria-pressed=true],#rgBody .rrShell button.rrRace{background:#daff3c;color:#14161c}
+.rrShell .rrKeys button{flex:auto}
+#rgBody .rrShell .rrLaunch button{width:100%}
+#rgBody button.rrReturn{margin-bottom:10px}
+@media(max-width:760px){.rrGrid{grid-template-columns:1fr}.rrShell .rrBar select{flex-basis:70%}.rrShell aside{padding:12px}.rrKey{font-size:11px}}

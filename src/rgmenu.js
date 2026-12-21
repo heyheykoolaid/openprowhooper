@@ -107,7 +107,7 @@ function rgmShotHtml(t) {
       RGMU.shotQ = true;
       requestAnimationFrame(() => {
         RGMU.shotQ = false;
-        if (race.on || $('#rgScreen').classList.contains('hide')) return;
+        if (RGMU.route || race.on || $('#rgScreen').classList.contains('hide')) return;
         if (rgmShoot(t)) rgRenderMenu();
       });
     }
@@ -228,7 +228,7 @@ async function rgmBoardLoad(t) {
   } catch {
     RGMU.boards.set(h, { err: true });
   }
-  if (!$('#rgScreen').classList.contains('hide') && RGMU.sel === t.id) rgRenderMenu();
+  if (!RGMU.route && !$('#rgScreen').classList.contains('hide') && RGMU.sel === t.id) rgRenderMenu();
 }
 function rgmBoardHtml(t) {
   if (!lbBase()) return '<p class="hint">The track board needs the online version.</p>';
@@ -270,6 +270,8 @@ function rgmSide() {
     <div class="row">${own ? `<button data-rgt="share:${esc(t.id)}">Share</button><button data-rgt="del:${esc(t.id)}">Delete</button>` : `<button data-rgt="keep:${esc(t.id)}" title="A copy in Your tracks, to change">Save a copy</button>`}</div>`;
 }
 rgRenderMenu = function () {
+  rgRouteDispose?.();rgRouteDispose=null;
+  if(RGMU.route && rgRouteEntry())return;
   const venues =
       Object.entries(RG.ROOMS)
         .map(([k, R]) => `<option value="room:${k}">${esc(R.label)}</option>`)
@@ -278,7 +280,7 @@ rgRenderMenu = function () {
   // keep the search box's focus and caret through a redraw
   const qa = document.activeElement && document.activeElement.id === 'rgmQ' ? document.activeElement.selectionStart : null;
   $('#rgBody').innerHTML =
-    `<div class="rgmTop">${tab('events', 'Events')}${tab('mine', 'Your tracks')}${tab('comm', 'Community')}${tab('fav', 'Favourites')}<span class="sp"></span><input id="rgmQ" type="search" placeholder="Search tracks or designers" value="${esc(RGMU.q)}"></div>
+    `<button class="rrReturn" data-rgm="route">◂ Course preview</button><div class="rgmTop">${tab('events', 'Events')}${tab('mine', 'Your tracks')}${tab('comm', 'Community')}${tab('fav', 'Favourites')}<span class="sp"></span><input id="rgmQ" type="search" placeholder="Search tracks or designers" value="${esc(RGMU.q)}"></div>
     ${rgUI.msg ? `<p class="hint" style="color:#ffd34d">${esc(rgUI.msg)}</p>` : ''}
     <div class="rgmGrid"><div class="rgmLeft"><div class="rgmScroll">${rgmList()}</div>
       <div class="rgmTools"><button data-rgm="open:build" class="${RGMU.open === 'build' ? 'on' : ''}">＋ Build a track</button><button data-rgm="open:imp" class="${RGMU.open === 'imp' ? 'on' : ''}">⤓ Import code or file</button></div>
@@ -295,6 +297,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-rgm]');
   if (!b || !b.closest('#rgBody')) return;
   const [a, id] = b.dataset.rgm.split(/:(.*)/s);
+  if(a==='route'){RGMU.route=true;rgRenderMenu();return;}
   if (a === 'fav') {
     e.stopPropagation();
     const F = rgmFavs(),
@@ -353,10 +356,59 @@ document.addEventListener('input', e => {
 {
   const _open = openRaceMenu;
   openRaceMenu = function () {
+    RGMU.route=true;
     _open();
     rgrRatingsLoad().then(() => {
-      if (!$('#rgScreen').classList.contains('hide')) rgRenderMenu();
+      if (!RGMU.route && !$('#rgScreen').classList.contains('hide')) rgRenderMenu();
     });
   };
 }
 window.__pw.rgm = { RGMU, render: () => rgRenderMenu(), shoot: t => rgmShoot(t), shots: RG_SHOTS };
+
+let rgRouteDispose=null;
+function rgRouteEntry(){
+  const tracks=rgList().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const t=tracks.find(x=>x.id===RGMU.sel)||tracks.find(x=>x.id==='rgl-rg6-5')||tracks[0];
+  if(!t)return false;
+  RGMU.sel=t.id;
+  const b=rgmEst(t).B,best=rgBest(t),index=tracks.indexOf(t);
+  let data=null;
+  try{if(b)data=rgRoutePrepare(b,rg2LineOf(t,b))}catch{/* Some venues require a map reload. */}
+  const root=$('#rgBody');
+  root.innerHTML=`<div class="rrShell"><div class="rrBar">
+    <button data-rr="prev" aria-label="Previous track">◀</button>
+    <select aria-label="Selected track">${tracks.map((x,i)=>`<option value="${i}" ${i===index?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <button data-rr="next" aria-label="Next track">▶</button>
+    <button data-rr="library">Track library & editor ↗</button></div>
+    <div class="rrGrid">${data?rgRouteHtml():'<p>Route unavailable here. Open the track library for venue details.</p>'}
+    <aside><div class="rrTag">${data?.schematic?'Gate order · schematic':'Course preview'}</div>
+    <h3>${esc(t.name)}</h3><p>${b?Math.max(0,b.seq.length-1)+' gates · ':''}${esc(t.venue.kind==='room'?RG.ROOMS[t.venue.room].label:lbMapTitle(t.venue.map))}</p>
+    <small>PERSONAL BEST</small><strong class="rrTime">${best.lap!=null?fmtLap(best.lap):'—'}</strong>
+    <div class="rrLaunch"><button class="rrRace" data-rr="race">Race · 3 laps</button>
+    <button data-rr="practice">Practice · Hot laps</button>
+    <button data-rr="ta">Time attack · 1 lap</button>
+    ${best.lapGhost?'<button data-rr="ghost" aria-pressed="'+!!race.opts.ghostPB+'">My ghost · '+(race.opts.ghostPB?'On':'Off')+'</button>':''}</div>
+    <p>R to restart · O for overlays</p></aside></div></div>`;
+  function select(i){
+    RGMU.sel=tracks[(i+tracks.length)%tracks.length].id;
+    store.set('rg.sel',RGMU.sel);rgRenderMenu();
+  }
+  root.querySelector('select').onchange=e=>select(+e.target.value);
+  root.querySelector('.rrShell').onclick=e=>{
+    const btn=e.target.closest('[data-rr]');if(!btn)return;
+    const k=btn.dataset.rr;
+    if(k==='prev'||k==='next')return select(index+(k==='prev'?-1:1));
+    if(k==='library'){
+      RGMU.route=false;RGMU.tab=rgmIsEvent(t)?'events':'mine';RGMU.q='';rgUI.tab='mine';rgRenderMenu();return;
+    }
+    if(k==='ghost'){
+      race.opts.ghostPB=!race.opts.ghostPB;rgSaveOpts();
+      btn.setAttribute('aria-pressed',String(race.opts.ghostPB));btn.textContent='My ghost · '+(race.opts.ghostPB?'On':'Off');return;
+    }
+    store.set('rg.sel',t.id);
+    if(rgMapOk(t)){rgRouteDispose?.();rgRouteDispose=null;}
+    raceStart(t,k==='practice'?'hotlaps':'timeattack',{laps:k==='ta'?1:3});
+  };
+  if(data)rgRouteDispose=rgRouteMount(root.querySelector('.rrView'),data);
+  return true;
+}

@@ -1171,7 +1171,7 @@ function rgGhostMesh(color) {
 }
 function raceStart(track, rmode, opts = {}) {
   if (!rgMapOk(track)) {
-    rgGoToMap(track, 'race', rmode);
+    rgGoToMap(track, 'race', rmode, opts.laps);
     return;
   }
   if (mode === 'editor') edClose(false);
@@ -1508,7 +1508,7 @@ pause = function () {
   $('#pauseMapEdit').classList.toggle('hide', !ME.testing);
 };
 // a map track on another map: reload into that map and carry on there
-function rgGoToMap(track, act, rmode) {
+function rgGoToMap(track, act, rmode, laps) {
   const m = track.venue.map;
   if (!S.MAPS[m]) {
     alert('This track is on a map this version does not have.');
@@ -1516,7 +1516,7 @@ function rgGoToMap(track, act, rmode) {
   }
   if (!confirm(`This track is built on ${S.MAPS[m].title}. Load that map now?`)) return;
   if (!rgTracks()[track.id]) rgSave(track);
-  store.set('rgPending', { id: track.id, act, rmode });
+  store.set('rgPending', { id: track.id, act, rmode, laps });
   store.set('map', m);
   $('#loading').textContent = 'Loading ' + S.MAPS[m].title + '…';
   show('#loading');
@@ -1529,7 +1529,7 @@ setTimeout(() => {
   const t = rgList().find(x => x.id === P.id);
   if (!t || !rgMapOk(t)) return;
   if (P.act === 'edit') edOpen(t);
-  else raceStart(t, P.rmode || race.opts.mode);
+  else raceStart(t, P.rmode || race.opts.mode, {laps:P.laps});
 }, 1200);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rg]');

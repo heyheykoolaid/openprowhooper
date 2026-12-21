@@ -5,7 +5,7 @@ const RACEGOW_ON = true; // RaceGOW racing (src/racegow.js + src/raceedit.js), r
 const RACEGOW_PILOTS = ['mopenguinz'];
 // an owner-only map also shows for the pilots named in its `pilots` (bob, 2026-12-14: tcmore on TC Warehouse (real size))
 const mapOk = m => ghMenus() || (m.pilots || []).includes((pilotName() || '').replace(/[\s._-]/g, '').toLowerCase());
-const raceOk = () => ghMenus() || RACEGOW_PILOTS.includes((pilotName() || '').trim().toLowerCase());
+const raceOk = () => location.hostname === 'racegow-flow.openprowhoopergame.pages.dev' || ghMenus() || RACEGOW_PILOTS.includes((pilotName() || '').trim().toLowerCase());
 // physics feel sliders (Garage → Advanced): [tune key, name, what it does]
 const FEEL = [
   ['weightFeel', 'Weight', 'Lighter accelerates and stops quicker and floats more; heavier carries more momentum and drops harder'],
