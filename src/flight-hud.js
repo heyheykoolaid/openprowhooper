@@ -49,7 +49,7 @@ const flightHUD = (() => {
     pickup.textContent = '';
     panel.classList.remove('sticks');
     for (const tile of tiles) tile.className = '';
-    root.classList.remove('flightArmed', 'flightKwad');
+    root.classList.remove('flightArmed', 'flightKwad', 'flightRemaining');
     delete root.dataset.flight;
     style = '';
   }
@@ -212,7 +212,8 @@ const flightHUD = (() => {
       won = now < letterTime;
     root.classList.toggle('flightArmed', drone.armed);
     const display = OSD.kwadDisplay;
-    root.classList.toggle('flightKwad', display === 'expanded' || (display === 'dynamic' && (!drone.armed || won)));
+    // Keep the map's existing objective rows visible, without rebuilding them per frame.
+    root.classList.toggle('flightRemaining', display === 'dynamic' && drone.armed && !won);
     let collected = 0;
     panel.classList.toggle('sticks', stickUI.on);
     text(clock, $('#sessionT').textContent);
@@ -230,6 +231,8 @@ const flightHUD = (() => {
       if (score.kwad[L]) collected++;
       if (tile.className !== c) tile.className = c;
     }
+    const showList = display === 'expanded' || (display === 'dynamic' && (!drone.armed || won || collected < 4));
+    root.classList.toggle('flightKwad', showList);
     const count = display === 'compact' ? '' : collected + '/4';
     if (tileBar.dataset.count !== count) tileBar.dataset.count = count;
     text(pickup, won ? letter + ' collected!' : '');

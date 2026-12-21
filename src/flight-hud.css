@@ -550,6 +550,8 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
 }
 
 /* Keep the pause menu and Classic list independent of the Arcade display choice. */
+#hud[data-flight='arcade'] #flightLetters { font-size: .88em; }
+#hud[data-flight='arcade'].flightRemaining #kwadList .kwRow.got { display: none; }
 #hud[data-flight='arcade'] #flightTiles::before {
   content: attr(data-count);
   align-self: center;
@@ -561,8 +563,8 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
 }
 #hud[data-flight='arcade'] #flightTiles .lit { background: var(--lime); }
 #hud[data-flight='arcade'] #hudQuest {
-  font-size: clamp(11px, min(1.31vw, 2.5vh), 24px);
-  top: calc(5% + 3em);
+  font-size: clamp(11px, min(1.17vw, 2.23vh), 21px);
+  top: calc(5% + 2.9em);
   max-width: 43vw;
 }
 #hud[data-flight='arcade'] #flightPickup {
@@ -589,11 +591,11 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
   color: var(--ivory);
   border-left: .2em solid #fffa;
   transform: skewX(-5deg);
-  padding: .36em .55em;
+  padding: .23em .48em;
   margin-bottom: .19em;
-  gap: .64em;
+  gap: .5em;
   align-items: center;
-  font: .98em/1.22 var(--fat);
+  font: .98em/1.18 var(--fat);
   overflow-wrap: anywhere;
 }
 #hud[data-flight='arcade'] #kwadList .kwRow b {
@@ -603,6 +605,7 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
   background: var(--ivory);
   color: #131217;
 }
+#hud[data-flight='arcade'] #kwadList .kwRow span { min-width: 0; }
 #hud[data-flight='arcade'] #kwadList .kwRow:not(.got) small {
   display: block;
   color: #59eaff;
@@ -628,6 +631,6 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
   #hud[data-flight='arcade'].flightArmed.flightKwad #kwadList { animation: kwadSlide .16s ease-out; }
 }
 @media (max-width: 690px) {
-  #hud[data-flight='arcade'] #hudQuest { top: calc(5% + min(7.2vw, 8vh)); }
+  #hud[data-flight='arcade'] #hudQuest { top: calc(5% + min(6.5vw, 7.4vh)); transform: none; }
   #hud[data-flight='arcade'] #flightPickup { display: none; }
 }
