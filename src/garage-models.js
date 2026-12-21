@@ -853,7 +853,7 @@ for(let i=0;i<4;i++){const n=group(bottomFace,0,0,0);const sign=i>1?1:-1;const t
 }
  batch(b.board);replace('board')
 }
-if(!WHOOP_LOOK.frames[spec.frame].openProp && !WHOOP_LOOK.frames[spec.frame].fractal && !part.printed){
+if(fittedCanopy(spec)!=='strap' && !WHOOP_LOOK.frames[spec.frame].fractal && !part.printed){
 const hood=b.camera,eye=group(hood,0,16.4,-8.85)
 eye.rotation.x=tn.camTilt*Math.PI/180
 smoke.color.setHex(0xf4f6ff);smoke.opacity=.86

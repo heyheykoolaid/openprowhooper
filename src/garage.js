@@ -226,16 +226,16 @@ function garWhoopHtml() {
     buildName = (builds.find(b => sameParts(b.spec, spec) && JSON.stringify(b.spec.look || {}) === JSON.stringify(look)) || {}).name || '';
   const dflt = {
       frame: (WHOOP_LOOK.frames[spec.frame] || {}).c ?? 0x18181c,
-      canopy: WHOOP_LOOK.canopies.air.c,
+      canopy: fittedCanopy(spec)==='strap' ? WHOOP_LOOK.frames[spec.frame].strap : WHOOP_LOOK.canopies.air.c,
       props: WHOOP_LOOK.props[spec.prop] ?? 0xe0f040
     },
     hex = n => '#' + n.toString(16).padStart(6, '0');
   const canopy =
-    !WHOOP_LOOK.frames[spec.frame]?.openProp && !WHOOP_LOOK.frames[spec.frame]?.fractal
+    !WHOOP_LOOK.frames[spec.frame]?.fractal
       ? optRow(
           'Canopy',
           'What covers the camera and the board',
-          `<select id="gCanopy"><option value="beastbrain" ${fittedCanopy(spec) === 'beastbrain' ? 'selected' : ''}>Beast Brain (printed)</option><option value="bridge" ${fittedCanopy(spec) === 'bridge' ? 'selected' : ''}>Air canopy</option></select>`
+          `<select id="gCanopy">${S.PARTS.frames[spec.frame].openProp ? '<option value="">8BiT TPU strap</option>' : ''}<option value="beastbrain" ${fittedCanopy(spec) === 'beastbrain' ? 'selected' : ''}>Beast Brain (printed)</option><option value="bridge" ${fittedCanopy(spec) === 'bridge' ? 'selected' : ''}>Air canopy</option></select>`
         )
       : '';
   return `${optRow(
