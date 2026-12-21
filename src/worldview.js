@@ -8227,7 +8227,7 @@ const sl=id===4,foo=id===3,sk=id===2,byte=id===5
 }
 
 function fittedCanopy(sp) {
-  return sp.canopy || (sp.frame === 'killa65' ? 'beastbrain' : 'bridge');
+  return sp.canopy || (WHOOP_LOOK.frames[sp.frame]?.openProp ? 'strap' : null) || (sp.frame === 'killa65' ? 'beastbrain' : 'bridge');
 }
 function makeWhoopMesh(p, sp, tn, preview = null) {
   const g = new THREE.Group(),
@@ -8723,7 +8723,8 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.0012, d), std(c, { metalness: 0.4 })), x, 0.0042, z);
     if (preview) preview.end(g, 'board');
   }
-  const canC = lookHex(L.canopy, FL.strap || CL.c),
+  const useStrap = FL.openProp && fittedCanopy(sp) === 'strap';
+  const canC = lookHex(L.canopy, useStrap ? FL.strap : CL.c),
     canMat = std(canC, {
       roughness: 0.3,
       emissive: canC,
@@ -8734,11 +8735,11 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     });
   // the optional printed "Beast Brain" by _tcmore (from the STL the pilot sent): three tabs that sit on
   // the side and front posts, and a hood the camera looks out of. Air builds default to the stock canopy.
-  const printed = !FL.openProp && !FL.fractal && fittedCanopy(sp) === 'beastbrain' ? meshGeometry('beastbrain') : null,
+  const printed = !FL.fractal && fittedCanopy(sp) === 'beastbrain' ? meshGeometry('beastbrain') : null,
     baseY = FM ? FT + 0.001 : 0.0062;
   let tiltR = (tn.camTilt * Math.PI) / 180,
-    camY = (ring && CL.bridge ? 0.0066 : 0.0045) + CL.h * 0.62,
-    camZ = ring && CL.bridge ? -0.0128 : -CL.w * 0.82;
+    camY = ((ring || FL.openProp) && CL.bridge ? 0.0066 : 0.0045) + CL.h * 0.62,
+    camZ = (ring || FL.openProp) && CL.bridge ? -0.0128 : -CL.w * 0.82;
   const fr = !!FL.fractal,
     frontZ = fr ? Math.min(...p.motors.map(m => m.pos.z)) : 0;
   if (fr) {
@@ -8751,7 +8752,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     camZ = (-0.0112 * post) / 0.0178;
   } // the hood holds the camera level, its lens 14 mm above the tabs
   if (preview) preview.begin(g);
-  if (FL.openProp) {
+  if (useStrap) {
     camY=.0164;
     camZ=-.00885;
     const strap=std(canC,{roughness:.48});
@@ -8786,8 +8787,8 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     }
   } else if (CL.bridge) {
     // the Air canopy: a see-through hoop from side post to side post, a spine from the tail post over the top to the camera cradle
-    const pr0 = ring ? post : CL.w * 0.95,
-      base = ring ? 0.0066 : 0.0042,
+    const pr0 = ring || FL.openProp ? post : CL.w * 0.95,
+      base = ring || FL.openProp ? 0.0066 : 0.0042,
       top = base + CL.h;
     const arch = add(new THREE.Mesh(new THREE.TorusGeometry(pr0, 0.0012, 8, 24, Math.PI), canMat), 0, base, 0);
     arch.scale.y = CL.h / pr0;
@@ -8831,7 +8832,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   cb.position.y = -0.004;
   if (!printed) cam.add(cb); // (the printed canopy has its own camera plate)
   // antenna: a thick black base rising at the back with a thin whip
-  const az = fr ? 0.017 : ring && CL.bridge ? post * 0.8 : CL.w * 0.55,
+  const az = fr ? 0.017 : (ring || FL.openProp) && CL.bridge ? post * 0.8 : CL.w * 0.55,
     a0 = { x: 0, y: fr ? 0.004 : 0.0045 + CL.h * 0.5, z: az },
     a1 = { x: 0, y: 0.0045 + CL.h * 1.3, z: az + 0.011 },
     a2 = { x: 0, y: 0.0045 + CL.h * 1.95, z: az + 0.021 };
