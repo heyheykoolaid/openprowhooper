@@ -53,7 +53,7 @@ async function verify(p, day) {
   if (of && found / of < VERIFY_FOUND) return { ok: false, why: `re-flown, ${found} of ${of} calls came out the same`, found, of };
   const T = p.totals || {}, kw = +T.kwad || 0, letters = kw >= 3000 ? 4 : Math.round(kw / 250);
   if (letters) {
-    const got = d => { const K = S.dailyKwad(p.map, d); if (!K) return 0; let n = 0;
+    const got = d => { const K = S.dailyKwad(S.boardMap(p.map).map, d); if (!K) return 0; let n = 0;
       for (const L of ['K', 'W', 'A', 'D']) if (now.some(e => e.name === K[L].trick && (!K[L].obj || (e.obstacle && (e.obstacle === K[L].obj || e.obstacle.startsWith(K[L].obj + ' ')))))) n++;
       return n; };
     const best = Math.max(got(day), got(prevDay(day)));
