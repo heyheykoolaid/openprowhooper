@@ -88,9 +88,18 @@ const STEPS = [
 ];
 const clone = c => JSON.parse(JSON.stringify(c));
 function bench(profile) {
-  const tmp = path.join(require('os').tmpdir(), 'pw-community-' + process.pid + '.json'); fs.writeFileSync(tmp, JSON.stringify(profile));
-  try { const o = cp.execFileSync(process.execPath, [path.join(ROOT, 'test', 'benchmark.js')], { env: { ...process.env, PW_COMMUNITY: tmp }, encoding: 'utf8', maxBuffer: 1 << 26 }); const m = /weighted score ([\d.]+)%/.exec(o); return m ? +m[1] : null; }
-  catch { return null; } finally { try { fs.unlinkSync(tmp); } catch { /* gone */ } }
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'pw-community-'));
+  try {
+    const tmp = path.join(dir, 'profile.json');
+    fs.writeFileSync(tmp, JSON.stringify(profile));
+    const stdout = cp.execFileSync(process.execPath, [path.join(ROOT, 'test', 'benchmark.js'), '--json=result.json'],
+      { cwd: dir, env: { ...process.env, PW_COMMUNITY: tmp }, encoding: 'utf8', maxBuffer: 1 << 26 });
+    const { score, rows } = JSON.parse(fs.readFileSync(path.join(dir, 'result.json'), 'utf8'));
+    if (/^\s*! could not replay/m.test(stdout)) throw new Error('incomplete benchmark replay');
+    if (!Number.isFinite(score) || score < 0 || score > 1 || !Array.isArray(rows) || !rows.some(r => r.weight > 0))
+      throw new Error('invalid score or no weighted examples');
+    return score * 100;
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
 // ---------- 2b. speed (owner, 2026-11-30): flights are re-flown on worker threads (--jobs, default every core), every labelled
@@ -130,12 +139,12 @@ function workerMain() {
     parentPort.on('message', m => {
       const res = {};
       for (const r of runs) {
-        // one flight the detector throws on is left out of this pass (and said so), never the end of a two-hour run (2026-12-13)
+        // Report individual failures so a missing call cannot be counted as a successful correction.
         try {
           if (m.cmd === 'full') { const f = fly(r, m.profile, null); r.wins = windowsOf(r, f); res[r.id] = f; }
           else if (m.cmd === 'fly') res[r.id] = fly(r, m.profile, r.wins);
           else if (m.cmd === 'custom') res[r.id] = r.ev.filter(e => e.kind === 'custom').map(x => ({ name: x.name, label: x.label, author: x.author, toks: customToks(r, x) }));
-        } catch (e) { console.error(`  flight ${r.id}: the detector threw (${e && e.message}); left out of this pass`); res[r.id] = m.cmd === 'custom' ? [] : { events: [], loose: [] }; }
+        } catch (e) { console.error(`  flight ${r.id}: the detector threw (${e && e.message}); left out of this pass`); res[r.id] = m.cmd === 'custom' ? [] : { events: [], loose: [], failed: true }; }
         parentPort.postMessage({ type: 'prog' });
       }
       parentPort.postMessage({ type: 'done', seq: m.seq, res });
@@ -153,19 +162,29 @@ if (isMainThread) (async () => {
   const t0 = Date.now(), log = (...a) => process.stderr.write(a.join(' ') + '\n');
   progress({ step: 'community', pass: 'loading the flights', done: 0, total: 0 }, true);
   const pre = prescan(files), pick = choose(pre), { runs, nFlights, call, stop } = await startFleet(files, pick, pre, log);
+  const abort = reason => {
+    stop();
+    log('Community validation failed — no output written. ' + reason);
+    process.exitCode = 1;
+  };
+  if (!runs.length) return abort('No usable flights. Check the data folder.');
   if (pick.plainAll > pick.plain.length) log(`  unlabelled flights: ${pick.plain.length} of ${pick.plainAll} (from ${pick.pilots} pilots, after ${pick.from}, maps flown now; --plain=all for every one)`);
   const before = { ...NEUTRAL, ...(readProfile() || {}) }, cur0 = S.setCommunity(before) || S.setCommunity(NEUTRAL);
   const evAll = runs.flatMap(r => r.ev), pilotsFlying = new Set(runs.map(r => r.pilot)), authors = new Set(evAll.filter(e => e.kind === 'want' || e.kind === 'not').flatMap(e => e.authors || [e.author]));
   log(`community: ${runs.length} flights (${nFlights} found), ${pilotsFlying.size} pilots flying, ${authors.size} labelling; ${evAll.length} pieces of evidence`);
   // full re-fly with the current profile: the baseline, and where else a rule change could matter
-  await call('full', cur0, 'full re-fly');   // each worker keeps its runs' windows (windowsOf) from this pass
+  const incomplete = results => results.some(r => !r || r.failed);
+  if (incomplete(await call('full', cur0, 'full re-fly'))) return abort('Incomplete full replay.');   // each worker keeps its runs' windows (windowsOf) from this pass
   const flyAll = (c, what) => call('fly', c, what), base = await flyAll(cur0, 'baseline');   // windowed like every candidate, so the comparison is fair
+  if (incomplete(base)) return abort('Incomplete baseline replay.');
   const s0 = score(runs, base, base);
   let cur = clone(cur0), best = s0, flown = base; const changes = [], rejected = [];
   for (let round = 0; round < ROUNDS; round++) {
     let pick = null;
     for (const st of STEPS) { const cand = clone(cur); if (!st.step(cand)) continue;
-      log(`  round ${round + 1}: trying ${st.what}`); const f = await flyAll(cand, `round ${round + 1}: ${st.what}`), sc = score(runs, f, base);
+      log(`  round ${round + 1}: trying ${st.what}`); const f = await flyAll(cand, `round ${round + 1}: ${st.what}`);
+      if (incomplete(f)) { log('  skipping incomplete candidate: ' + st.what); continue; }
+      const sc = score(runs, f, base);
       const cost = sc.lostW + Math.max(0, sc.wrong - s0.wrong), ok = sc.value > best.value + 0.05 / CONFIRM && cost <= TRADE * sc.gainW + 1e-9;   // a trade, not a veto: labels are weights
       if (!ok) continue;
       if (sc.gainAuthors.size < MIN_P) { rejected.push(`${st.what}: helps ${[...sc.gainAuthors].join(', ') || 'nobody'} only (needs ${MIN_P} pilots)`); continue; }
@@ -173,6 +192,7 @@ if (isMainThread) (async () => {
     if (!pick) break; cur = pick.cand; best = pick.sc; flown = pick.f; changes.push(pick.st.what);
   }
   // tighten: per-trick Watcher-confidence floors from rejected calls
+  const beforeFloors = changes.length;
   const floorNotes = []; cur.floor = { ...(cur.floor || {}) };
   { const byTrick = {};
     runs.forEach((run, i) => { for (const e of flown[i].events) { const T = byTrick[e.name] || (byTrick[e.name] = { bad: [], good: [], plain: [] }), sp = x => e.t >= x.a - 0.7 && e.t - (e.dur || 0) <= x.b + 2.4;   // a lap trick is called when it ends: it covers every label along its laps
@@ -186,10 +206,23 @@ if (isMainThread) (async () => {
         if (gain > 0 && who.size >= MIN_P && (!pick || gain > pick.gain)) pick = { f, gain, n: dropped.length, who, plain: T.plain.filter(c => c < f).length };
         else if (gain > 0 && who.size < MIN_P) floorNotes.push(`${name} under ${Math.round(f * 100)}%: rejected by ${[...who].join(', ')} only (needs ${MIN_P} pilots)`); }
       if (pick && (cur.floor[name] || 0) < pick.f) { cur.floor[name] = pick.f; changes.push(`${name} needs ${Math.round(pick.f * 100)}% Watcher confidence (drops ${pick.n} rejected call${pick.n > 1 ? 's' : ''}, ${pick.plain} unreviewed)`); } } }
-  // last guard: the synthetic benchmark must not drop
+  // Use identical replay windows for both scores. A floor can change later calls too.
   let benchBefore = null, benchAfter = null;
-  if (changes.length) progress({ step: 'community', pass: 'checking the synthetic benchmark', done: 0, total: 0 }, true);
-  if (changes.length) { benchBefore = bench(cur0); benchAfter = bench(cur); if (benchBefore != null && benchAfter != null && benchAfter < benchBefore - 0.05) { changes.push(`REVERTED: benchmark fell ${benchBefore}% → ${benchAfter}%`); cur = clone(cur0); flown = base; best = s0; } }
+  if (changes.length) {
+    progress({ step: 'community', pass: 'checking the detector benchmark', done: 0, total: 0 }, true);
+    try {
+      benchBefore = bench(cur0);
+      benchAfter = bench(cur);
+    } catch (e) { return abort((benchBefore == null ? 'Baseline' : 'Candidate') + ' benchmark: ' + e.message); }
+    if (benchAfter < benchBefore - 0.05 - 1e-9) {
+      changes.push(`REVERTED: benchmark fell ${benchBefore.toFixed(3)}% → ${benchAfter.toFixed(3)}%`);
+      cur = clone(cur0);
+      flown = base;
+    } else if (changes.length > beforeFloors) {
+      flown = await flyAll(cur, 'verifying final confidence floors');
+    }
+    if (incomplete(flown)) return abort('Incomplete final replay.');
+  }
   const after = score(runs, flown, base);
   // custom tricks several pilots named: what was measured (each worker re-flies its own runs' custom labels), and a draft pattern for a rule
   const customs = {};
@@ -199,7 +232,7 @@ if (isMainThread) (async () => {
   const kinds = {}; for (const e of evAll) { const k = e.src || e.kind; kinds[k] = (kinds[k] || 0) + 1; }
   const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} flights${pick.plainAll > pick.plain.length ? ` (every labelled or flagged one; ${pick.plain.length} of ${pick.plainAll} unlabelled, recent, from ${pick.pilots} pilots)` : ''} from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
     `Weighted agreement: **${pct(s0.hit, s0.want)} → ${pct(after.hit, after.want)}** of labelled tricks found; rejected calls still made: ${s0.wrong.toFixed(1)} → ${after.wrong.toFixed(1)} (weighted).`, ``,
-    `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(benchBefore != null ? [``, `Benchmark (synthetic): ${benchBefore}% → ${benchAfter}%`] : []), ``,
+    `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(benchBefore != null ? [``, `Benchmark (baseline → proposed): ${benchBefore.toFixed(3)}% → ${benchAfter.toFixed(3)}%`] : []), ``,
     `## Held back (not enough pilots yet)`, ...(rejected.length || floorNotes.length ? [...rejected, ...floorNotes].map(x => `- ${x}`) : ['- nothing']), ``,
     `## Per trick (weighted)`, `| trick | labelled | found before | found after | rejected calls | still called |`, `|---|---|---|---|---|---|`,
     ...names.map(n => { const a = s0.per[n] || {}, b = after.per[n] || {}; return `| ${n} | ${(a.want || 0).toFixed(1)} | ${pct(a.hit || 0, a.want)} | ${pct(b.hit || 0, b.want)} | ${(a.not || 0).toFixed(1)} | ${(a.wrong || 0).toFixed(1)} → ${(b.wrong || 0).toFixed(1)} |`; }), ``,
