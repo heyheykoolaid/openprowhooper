@@ -16,8 +16,15 @@
   updateMenuDevice();
   setInterval(updateMenuDevice, 2000);
   $('#loading').classList.add('hide');
-  show('#mainMenu');
-  resumeDeskLaunch();
+  try {
+    await skPractice();
+  } catch (err) {
+    console.error(err);
+    recapReset();
+    mode = 'menu';
+    show('#mainMenu');
+    flash('<b>Practice flight unavailable</b><small>Reload to try again</small>', 'near');
+  }
   requestAnimationFrame(frame);
 })();
 window.__pw = {

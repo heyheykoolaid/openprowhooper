@@ -107,7 +107,7 @@ if (!store.get('batOff', false)) {
 })();
 // the map: chosen on the main menu, remembered, built once at start-up (changing it reloads the page)
 const MAP_ID = (() => {
-  let id = store.get('map', 'moose');
+  let id = 'moose';
   if (id === 'training' && !store.get('coachPending', null)) {
     id = store.get('trainBack', 'moose');
     if (id === 'training') id = 'moose';
@@ -120,7 +120,7 @@ const MAP_ID = (() => {
 function noKeepRun() {
   if (MAP_ID === 'training') return true;
   try {
-    return !!recap.fsRun && recap.fsRun === recap.id;
+    return recap.sample || !!recap.fsRun && recap.fsRun === recap.id;
   } catch (e) {
     return false; // recap.js not run yet (start-up)
   }
@@ -154,7 +154,7 @@ const MY_MAPS = (() => {
   store.set('myMaps', L);
   return L;
 })();
-const LAYOUT_OFF = store.get('layoutOffOnce', false);
+const LAYOUT_OFF = true;
 if (LAYOUT_OFF) store.set('layoutOffOnce', false); // watching a board run: the official map, this once
 let MY_MAP = (() => {
   if (LAYOUT_OFF) return null;
