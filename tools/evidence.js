@@ -113,7 +113,7 @@ async function load(files, opts = {}) {
     for (const m of fl.missed) if (m && Number.isFinite(+m.t) && !covered(+m.t)) ev.push({ kind: 'miss', t: +m.t, w: W.q, author: fl.pilot, src: 'Q flag' });
     // a person's latest tile on a stretch stands; two or more tricks, in the order they gave
     const tiles = []; for (const t of Object.values(tileRaw).sort((x, y) => (y.at || 0) - (x.at || 0))) { if (t.parts.length < 2 || tiles.some(o => o.author === t.author && Math.abs(o.a - t.a) < MOMENT && Math.abs(o.b - t.b) < MOMENT)) continue; tiles.push({ a: t.a, b: t.b, author: t.author, names: t.parts.sort((x, y) => x.order - y.order).map(x => x.name) }); }
-    runs.push({ id: fl.id, pilot: fl.pilot, name: fl.name, map: fl.map, started: fl.started || null, src: fl.src, rows, world: opts.light ? null : worldOf(fl.map, fl.layout, fl.official), camTilt: fl.camTilt, own, ev, tiles, live: fl.events, T0, T1 });
+    runs.push({ ...(opts.replayKey ? { replayKey: opts.replayKey(fl) } : {}), id: fl.id, pilot: fl.pilot, name: fl.name, map: fl.map, started: fl.started || null, src: fl.src, rows, world: opts.light ? null : worldOf(fl.map, fl.layout, fl.official), camTilt: fl.camTilt, own, ev, tiles, live: fl.events, T0, T1 });
   }
   if (!opts.noCap) capEvidence(runs);
   return { runs, grades, nFlights: flights.size, nLabelFiles: labelFiles.length };
