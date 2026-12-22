@@ -13,10 +13,10 @@
 // The learner then tries, one notch at a time, the same knobs the in-game learner uses (looser only) and keeps a notch
 // only if the weighted score goes up, what it costs in labelled evidence (confirmed tricks lost, rejected calls back) is
 // at most a quarter of what it gains (labels are weights, not vetoes: TRADE), and the gain comes from
-// at least --min-pilots different pilots. It also TIGHTENS: a trick's Watcher-confidence floor rises when calls of it
-// below that confidence were rejected by at least --min-pilots pilots and no confirmed call sits under it. Last guard: the
-// synthetic benchmark (npm run bench) must not drop. Writes community/profile.json and community/REPORT.md with --write;
-// the owner approves the change (the weekly job opens a pull request).
+// at least --min-pilots different pilots. Test stricter floors on rejected calls and probe one lower
+// step for missed tricks. Compare the combined result against the benchmark and reserved pilot flights.
+// With too few labelled pilots to reserve one, keep the original tightening path and disable lowering.
+// PW_REPLAY_CACHE names an optional local folder. Validation flights always run fresh.
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 require('../src/tricks.js'); require('../src/sim.js'); require('../src/maps.js'); const S = globalThis.Sim;
 const ROOT = path.join(__dirname, '..'), args = process.argv.slice(2), opt = (k, d) => { const a = args.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -110,39 +110,62 @@ function bench(profile) {
 // fill it; picked in the order of a hash of the flight id, so the same data gives the same sample whatever --jobs is.
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const JOBS = Math.max(1, +opt('jobs', require('os').cpus().length) || 1), PLAIN = opt('plain', '60'), PLAIN_DAYS = +opt('plain-days', 14), PLAIN_PER = +opt('plain-per', 5);
-const { prescan, choose: chooseIn, share } = require('./fleet.js'), progress = require('./progress.js');
+const cache = require('./community-cache.js');
+const { hashId, prescan, choose: chooseIn, share } = require('./fleet.js'), progress = require('./progress.js');
 const choose = pre => chooseIn(pre, { plain: PLAIN, days: PLAIN_DAYS, per: PLAIN_PER, maps: S.MAPS });
 // the workers: each loads every file but unpacks and re-flies only its share; the main thread scores
 async function startFleet(files, pick, pre, log) {
-  const workers = share(pre, pick.ids, JOBS).map(s => new Worker(__filename, { workerData: { files, only: s.ids }, argv: process.argv.slice(2) }));
+  const storage = cache.open(process.env.PW_REPLAY_CACHE, ROOT);
+  const workers = share(pre, pick.ids, JOBS).map(s => new Worker(__filename, { workerData: { storage, files, only: s.ids }, argv: process.argv.slice(2) }));
   let seq = 0, passes = 0; const waits = new Map(); let prog = null;
   const got = await Promise.all(workers.map(w => new Promise((res, rej) => {
     w.on('error', e => { rej(e); for (const x of waits.values()) x.rej(e); });
-    w.on('message', m => { if (m.type === 'runs') res(m); else if (m.type === 'prog') { if (prog) prog(); } else if (m.type === 'done') { const x = waits.get(m.seq); x.parts.push(m.res); if (x.parts.length === workers.length) { waits.delete(m.seq); x.res(Object.assign({}, ...x.parts)); } } });
+    w.on('message', m => { if (m.type === 'runs') res(m); else if (m.type === 'prog') { if (prog) prog(); } else if (m.type === 'done') { const x = waits.get(m.seq); x.parts.push(m.res); if (x.parts.length === workers.length) { waits.delete(m.seq); x.res(Object.assign(Object.create(null), ...x.parts)); } } });
   })));
-  const pos = new Map(pre.order.map((id, i) => [id, i])), runs = got.flatMap(g => g.runs).sort((a, b) => pos.get(a.id) - pos.get(b.id));
-  capEvidence(runs);   // the per-pilot cap over every run at once, as load() does
-  const call = (cmd, profile, what) => new Promise((res, rej) => {
+  const pos = new Map(pre.order.map((id, i) => [id, i])), all = got.flatMap(g => g.runs).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+  // Split by flying pilot before capping weights. Never tune on the reserved flights.
+  const pilots = [...new Set(all.filter(r => r.pilot && !['bot','?'].includes(r.pilot) &&
+    r.ev.some(e => ['want','not'].includes(e.kind) && !['inferred','F flag'].includes(e.src))).map(r => r.pilot))]
+    .sort((a,b) => hashId(a) - hashId(b) || (a < b ? -1 : 1));
+  const count = Math.max(0, Math.min(pilots.length - Math.max(2, MIN_P), Math.ceil(pilots.length / 5)));
+  const held = new Set(pilots.slice(0, count));
+  const runs = all.filter(r => !held.has(r.pilot)), validation = all.filter(r => held.has(r.pilot));
+  capEvidence(runs);
+  capEvidence(validation);
+  const stats = {hits:0, computed:0};
+  const call = (cmd, profile, what, group = runs) => new Promise((res, rej) => {
     const k = ++seq, t = Date.now(); let n = 0;
     if (what) passes++;
     const pn = passes;
-    prog = what ? () => { n++; progress({ step: 'community', pass: `pass ${pn} · ${what}`, done: n, total: runs.length }, n === runs.length); if (n % 25 === 0 || n === runs.length) log(`    ${what}: ${n}/${runs.length} flights, ${((Date.now() - t) / 1000).toFixed(0)} s`); } : null;
-    waits.set(k, { parts: [], res: byId => res(runs.map(r => byId[r.id])), rej });
-    for (const w of workers) w.postMessage({ seq: k, cmd, profile });
+    prog = what ? () => { n++; progress({ step: 'community', pass: `pass ${pn} · ${what}`, done: n, total: group.length }, n === group.length); if (n % 25 === 0 || n === group.length) log(`    ${what}: ${n}/${group.length} flights, ${((Date.now() - t) / 1000).toFixed(0)} s`); } : null;
+    waits.set(k, { parts: [], res: byId => {
+      const values = group.map(r => byId[r.id]);
+      if (cmd !== 'custom') for (const v of values) if (v && !v.failed) {
+        if (v.cached) stats.hits++; else stats.computed++;
+      }
+      res(values);
+    }, rej });
+    const ids = new Set(group.map(r => r.id));
+    for (const w of workers) w.postMessage({ seq: k, cmd, profile, ids });
   });
-  return { runs, nFlights: pre.order.length, call, stop: () => workers.forEach(w => w.terminate()) };
+  return { runs, validation, stats, nFlights: pre.order.length, call, stop: () => workers.forEach(w => w.terminate()) };
 }
 function workerMain() {
   (async () => {
-    const { runs } = await load(workerData.files, { only: new Set(workerData.only), noCap: true });
+    const { runs } = await load(workerData.files, { only: new Set(workerData.only), noCap: true, replayKey: workerData.storage && cache.replayKey });
     parentPort.postMessage({ type: 'runs', runs: runs.map(r => ({ id: r.id, pilot: r.pilot, name: r.name, map: r.map, started: r.started, src: r.src, ev: r.ev, T0: r.T0, T1: r.T1 })) });
     parentPort.on('message', m => {
-      const res = {};
+      const res = Object.create(null);
       for (const r of runs) {
+        if (m.cmd === 'custom') cache.flush(r);
+        if (!m.ids.has(r.id)) continue;
+        const replay = windows => cache.lookup(workerData.storage, r, m.profile, windows, () => fly(r, m.profile, windows));
         // Report individual failures so a missing call cannot be counted as a successful correction.
         try {
-          if (m.cmd === 'full') { const f = fly(r, m.profile, null); r.wins = windowsOf(r, f); res[r.id] = f; }
-          else if (m.cmd === 'fly') res[r.id] = fly(r, m.profile, r.wins);
+          if (m.cmd === 'full') { const f = replay(null); r.wins = windowsOf(r, f); res[r.id] = f; }
+          else if (m.cmd === 'fly') res[r.id] = replay(r.wins);
+          else if (m.cmd === 'verify') res[r.id] = fly(r, m.profile, r.wins);
+          else if (m.cmd === 'evaluate') res[r.id] = fly(r, m.profile, null);
           else if (m.cmd === 'custom') res[r.id] = r.ev.filter(e => e.kind === 'custom').map(x => ({ name: x.name, label: x.label, author: x.author, toks: customToks(r, x) }));
         } catch (e) { console.error(`  flight ${r.id}: the detector threw (${e && e.message}); left out of this pass`); res[r.id] = m.cmd === 'custom' ? [] : { events: [], loose: [], failed: true }; }
         parentPort.postMessage({ type: 'prog' });
@@ -161,7 +184,7 @@ if (!isMainThread) workerMain();
 if (isMainThread) (async () => {
   const t0 = Date.now(), log = (...a) => process.stderr.write(a.join(' ') + '\n');
   progress({ step: 'community', pass: 'loading the flights', done: 0, total: 0 }, true);
-  const pre = prescan(files), pick = choose(pre), { runs, nFlights, call, stop } = await startFleet(files, pick, pre, log);
+  const pre = prescan(files), pick = choose(pre), { runs, validation, stats, nFlights, call, stop } = await startFleet(files, pick, pre, log);
   const abort = reason => {
     stop();
     log('Community validation failed — no output written. ' + reason);
@@ -194,7 +217,7 @@ if (isMainThread) (async () => {
   // tighten: per-trick Watcher-confidence floors from rejected calls
   const beforeFloors = changes.length;
   const floorNotes = []; cur.floor = { ...(cur.floor || {}) };
-  { const byTrick = {};
+  { const byTrick = Object.create(null);
     runs.forEach((run, i) => { for (const e of flown[i].events) { const T = byTrick[e.name] || (byTrick[e.name] = { bad: [], good: [], plain: [] }), sp = x => e.t >= x.a - 0.7 && e.t - (e.dur || 0) <= x.b + 2.4;   // a lap trick is called when it ends: it covers every label along its laps
       const no = run.ev.find(x => x.kind === 'not' && x.name === e.name && sp(x)), yes = run.ev.find(x => x.kind === 'want' && x.name === e.name && sp(x));
       if (yes) T.good.push({ c: e.conf, w: yes.w }); else if (no) T.bad.push({ c: e.conf, w: no.w, author: no.author }); else T.plain.push(e.conf); } });
@@ -206,6 +229,42 @@ if (isMainThread) (async () => {
         if (gain > 0 && who.size >= MIN_P && (!pick || gain > pick.gain)) pick = { f, gain, n: dropped.length, who, plain: T.plain.filter(c => c < f).length };
         else if (gain > 0 && who.size < MIN_P) floorNotes.push(`${name} under ${Math.round(f * 100)}%: rejected by ${[...who].join(', ')} only (needs ${MIN_P} pilots)`); }
       if (pick && (cur.floor[name] || 0) < pick.f) { cur.floor[name] = pick.f; changes.push(`${name} needs ${Math.round(pick.f * 100)}% Watcher confidence (drops ${pick.n} rejected call${pick.n > 1 ? 's' : ''}, ${pick.plain} unreviewed)`); } } }
+  // A suppressed call cannot appear in the baseline. Probe the next lower floor on
+  // training flights with missed labels, then check all selected changes together.
+  const loosen = clone(cur);
+  loosen.floor = { ...cur0.floor }; // isolate the lower-floor probe from proposed increases
+  const probes = new Map();
+  if (validation.length) for (const [name, floor] of Object.entries(cur.floor)) {
+    if (floor !== cur0.floor[name]) continue;
+    const missed = runs.filter((r,i) => r.ev.some(x => x.kind === 'want' && x.name === name &&
+      !flown[i].events.some(e => e.name === name && e.t >= x.a - 0.7 && e.t <= x.b + 2.4)));
+    if (new Set(missed.map(r => r.pilot).filter(p => p && p !== '?' && p !== 'bot')).size < MIN_P) continue;
+    const next = Math.max(0, Math.round(floor * 100 - 10) / 100);
+    if (next) loosen.floor[name] = next; else delete loosen.floor[name];
+    probes.set(name, next);
+  }
+  if (probes.size) {
+    const trial = await flyAll(loosen, 'testing lower confidence floors');
+    if (incomplete(trial)) return abort('Incomplete lower-floor replay.');
+    const beforeTrial = score(runs, flown, flown), probe = score(runs, trial, flown);
+    for (const [name, next] of probes) {
+      const prev = beforeTrial.per[name], proposed = probe.per[name];
+      const gain = proposed.hit - prev.hit, cost = Math.max(0, proposed.wrong - prev.wrong);
+      const supporters = new Set();
+      runs.forEach((r,i) => {
+        if (!r.pilot || ['?', 'bot'].includes(r.pilot)) return;
+        for (const x of r.ev) if (x.kind === 'want' && x.name === name) {
+          const match = e => e.name === name && e.t >= x.a - 0.7 && e.t <= x.b + 2.4;
+          if (trial[i].events.some(match) && !flown[i].events.some(match)) supporters.add(r.pilot);
+        }
+      });
+      const extra = Math.max(0, proposed.calls - prev.calls);
+      if (supporters.size >= MIN_P && gain > extra * W.keep && cost <= gain * TRADE) {
+        if (next) cur.floor[name] = next; else delete cur.floor[name];
+        changes.push(`${name} confidence floor lowered to ${Math.round(next*100)}% (${supporters.size} flying pilots)`);
+      }
+    }
+  }
   // Use identical replay windows for both scores. A floor can change later calls too.
   let benchBefore = null, benchAfter = null;
   if (changes.length) {
@@ -219,9 +278,33 @@ if (isMainThread) (async () => {
       cur = clone(cur0);
       flown = base;
     } else if (changes.length > beforeFloors) {
-      flown = await flyAll(cur, 'verifying final confidence floors');
+      flown = await call('verify', cur, 'verifying final confidence floors');
     }
     if (incomplete(flown)) return abort('Incomplete final replay.');
+    if (flown !== base && changes.length > beforeFloors) {
+      const measured = score(runs, flown, base);
+      const benefit = measured.gainW + Math.max(0, s0.wrong - measured.wrong);
+      const loss = measured.lostW + Math.max(0, measured.wrong - s0.wrong);
+      if (measured.value <= s0.value || loss > TRADE * benefit + 1e-9) {
+        changes.push('REVERTED: combined floors failed the training replay');
+        cur = clone(cur0); flown = base;
+      }
+    }
+  }
+  let validationNote = 'Insufficient labelled human pilots for an independent split. Lowering disabled.';
+  if (validation.length) {
+    const vBase = await call('evaluate', cur0, 'reserved flights: baseline', validation);
+    const changed = flown !== base;
+    const vFinal = changed ? await call('evaluate', cur, 'reserved flights: proposed', validation) : vBase;
+    if (incomplete(vBase) || incomplete(vFinal)) return abort('Incomplete reserved flight replay.');
+    const v0 = score(validation, vBase, vBase), v1 = score(validation, vFinal, vBase);
+    const fmt = n => n.toFixed(3);
+    const heldCount = new Set(validation.map(r => r.pilot)).size;
+    validationNote = `${validation.length} full flight${validation.length === 1 ? '' : 's'} from ${heldCount} pilot${heldCount === 1 ? '' : 's'} excluded from tuning this run. Baseline → proposed weighted hits ${fmt(v0.hit)} → ${fmt(v1.hit)}, rejected calls ${fmt(v0.wrong)} → ${fmt(v1.wrong)}. The existing library and earlier profiles may have seen these flights.`;
+    if (changed && (v1.hit < v0.hit - 1e-9 || v1.wrong > v0.wrong + 1e-9 || v1.value < v0.value - 1e-9)) {
+      changes.push('REVERTED: reserved flights regressed');
+      cur = clone(cur0); flown = base;
+    }
   }
   const after = score(runs, flown, base);
   // custom tricks several pilots named: what was measured (each worker re-flies its own runs' custom labels), and a draft pattern for a rule
@@ -230,8 +313,10 @@ if (isMainThread) (async () => {
   // ---------- report
   const pct = (h, w) => w ? Math.round(h / w * 100) + '%' : '—', names = [...new Set([...Object.keys(s0.per), ...Object.keys(after.per)])].filter(n => (s0.per[n] || {}).want || (s0.per[n] || {}).not).sort((a, b) => ((s0.per[b] || {}).want || 0) - ((s0.per[a] || {}).want || 0));
   const kinds = {}; for (const e of evAll) { const k = e.src || e.kind; kinds[k] = (kinds[k] || 0) + 1; }
-  const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} flights${pick.plainAll > pick.plain.length ? ` (every labelled or flagged one; ${pick.plain.length} of ${pick.plainAll} unlabelled, recent, from ${pick.pilots} pilots)` : ''} from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
+  const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} tuning flights${pick.plainAll > pick.plain.length ? ` (before reserving pilots: ${pick.plain.length} of ${pick.plainAll} unlabelled, recent, from ${pick.pilots} pilots)` : ''} from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
     `Weighted agreement: **${pct(s0.hit, s0.want)} → ${pct(after.hit, after.want)}** of labelled tricks found; rejected calls still made: ${s0.wrong.toFixed(1)} → ${after.wrong.toFixed(1)} (weighted).`, ``,
+    '## Reserved pilot evaluation', validationNote, '',
+    `Training replay cache hits: ${stats.hits}. Fresh replays including evaluation: ${stats.computed}.`, '',
     `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(benchBefore != null ? [``, `Benchmark (baseline → proposed): ${benchBefore.toFixed(3)}% → ${benchAfter.toFixed(3)}%`] : []), ``,
     `## Held back (not enough pilots yet)`, ...(rejected.length || floorNotes.length ? [...rejected, ...floorNotes].map(x => `- ${x}`) : ['- nothing']), ``,
     `## Per trick (weighted)`, `| trick | labelled | found before | found after | rejected calls | still called |`, `|---|---|---|---|---|---|`,
