@@ -162,7 +162,7 @@ function compose(w,bank){
   if(!w.cut)return [];
   return [w.groups.slice(0,w.cut.k),w.groups.slice(w.cut.k)].map(g=>vote(g,bank,w));
 }
-async function analyse(audit,root){
+async function analyse(audit,root,visit){
   if(audit.format!=='opw-recognition/1'||!audit.fingerprint)throw Error('Expected recognition audit');
   const model=D.configure();
   for(const [file,digest] of Object.entries(model))if(audit.model[file]!==digest)throw Error('Model mismatch: '+file);
@@ -172,16 +172,18 @@ async function analyse(audit,root){
     const packed=readTrace(root,audit,r),rows=await FL.unpack(packed),tokens=segment(rows);
     flights++;segments+=tokens.length;
     const meta={pilot:r.pilot,trace:D.hash(packed.data),group:r.group};
+    const local=[];
     const positives=r.results.filter(l=>l.kind==='want');
     for(const l of positives){
       if(l.crashed||l.b-l.a>6||l.b<=l.a||r.tiles.some(t=>t.a<l.b&&t.b>l.a)||
           positives.some(t=>t!==l&&t.a<l.b&&t.b>l.a))continue;
       const w={...meta,...windowInfo(rows,tokens,l),name:l.name};
       singles.push(w);
+      if(visit&&w.valid)local.push(w);
       if(w.valid&&w.groups.length&&r.pilot&&r.group==='development')
         bank.push({...meta,name:l.name,sig:signature(w.groups)});
     }
-    if(!r.tiles.length)continue;
+    if(!r.tiles.length&&!local.length)continue;
     const files=r.sources.map(i=>audit.manifest[i]).map(m=>{
       const p=path.resolve(root,m.path);
       if(m.source!==0||!p.startsWith(path.resolve(root)+path.sep)||D.digest(p)!==m.sha256)throw Error('Wrong evidence');
@@ -189,12 +191,14 @@ async function analyse(audit,root){
     });
     const f=(await E.load(files,{noCap:true})).runs.find(x=>'flight-'+D.hash(String(x.id)).slice(0,20)===r.key);
     if(!f)throw Error('Cannot establish original world');
+    for(const w of local)visit(w,rows,geometry(rows,f.world,r.tilt,w));
     for(const t of r.sequences){
       const cross=geometry(rows,f.world,r.tilt,t),w=windowInfo(rows,tokens,t);
       const timed=r.raw.some(x=>x.order&&x.timed&&x.a===t.a&&x.b===t.b);
       const rates=rows.filter(x=>x[0]>=t.a-.5&&x[0]<=t.b+.5).map(x=>[round(x[0]-t.a),...x.slice(8,11)]);
       tiles.push({...meta,...w,episode:r.key,map:r.map,tilt:r.tilt,timed,rates,cross,returns:returns(cross,t),
         expected:t.names,observed:t.observed,baseline:t.kind==='same'});
+      if(visit&&w.valid)visit(tiles.at(-1),rows,cross);
     }
   }
   for(const w of [...singles,...tiles]) w.proposed=compose(w,bank);
