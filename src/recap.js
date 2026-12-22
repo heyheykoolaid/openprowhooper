@@ -2578,13 +2578,15 @@ function quickReplica(i) {
     same = c0.join() === c1.join();
   e.replica = { drift: rep.drift, faithful, same, calls: c1 };
   if (recap.quick && !recap.quick.list[recap.quick.k]) renderRecap(); // the thank-you screen reports the replicas
-  if (!tel.on || !faithful) return; // the pilot's own flight data: shared only when they share flights
-  const id = `rep${recap.id}${i}`.slice(0, 40),
+  if (!tel.on || !faithful || noKeepRun() || !e.verdict || (e.verdict === 'no' && !e.actual)) return; // the pilot's own flight data: shared only when they share flights
+  const original = recap.id,
+    id = `rep${original}${i}`.slice(0, 40),
     actual = e.verdict === 'yes' ? e.name : e.actual;
-  (async () => {
+  return (async () => {
     try {
       const trace = await FlightLog.pack(rep.rows, TRACE_COLS, 100),
         at = new Date().toISOString();
+      if (!tel.on) return;
       await telQueue('flight', id, {
         format: 'pro-whooper-flight/1',
         build: '0.1',
@@ -2595,6 +2597,7 @@ function quickReplica(i) {
         name: 'bot',
         map: MAP_ID,
         mode: 'replica',
+        trace,
         camTilt: tune.camTilt,
         craft: { ...spec },
         tune,
@@ -2605,7 +2608,7 @@ function quickReplica(i) {
         missed: [],
         summary: {
           replica: {
-            of: recap.id,
+            of: original,
             t0: e.t0,
             t: e.t,
             from,
@@ -2620,6 +2623,7 @@ function quickReplica(i) {
           seconds: +(to - from + rep.warm).toFixed(2)
         }
       });
+      if (!tel.on) return;
       await telQueue('labels', id + '-v', {
         format: 'pro-whooper-flight-labels/1',
         build: '0.1',
