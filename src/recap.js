@@ -153,7 +153,7 @@ function openRecap(from) {
   recapClipsReset();
   recap.rec = null;
   recap.review = !recap.guest && store.get('recapReview', true);
-  const first = recap.review ? recapItems()[0] : null;
+  const first = recap.review ? skPending()[0] || recapChrono()[0] : null;
   if (first) recapPlay(first);
   else {
     const [T0] = recapSpan();
@@ -534,6 +534,7 @@ const recapSpan = () => {
 };
 function recapPlay(it) {
   if (!it || !recap.trace.length) return;
+  if (recap.review && !recap.quick && recap.clip) recapClipPick(null);
   const [T0, T1] = recapSpan(),
     old = recap.play || { speed: 1, looping: true };
   const sp = recapSpanOf(it),
@@ -543,7 +544,7 @@ function recapPlay(it) {
     t: Math.max(T0, a),
     playing: true,
     speed: old.speed,
-    looping: old.looping,
+    looping: recap.review && !recap.quick ? true : old.looping,
     loop: { a: Math.max(T0, a), b: Math.min(T1, b) },
     key: it.kind + it.i
   };
@@ -589,7 +590,7 @@ function recapStep(dt) {
       if (p.t > C.b || p.t < C.a - 0.05) p.t = C.a;
     } else if (p.loop && p.looping && p.t > p.loop.b + 0.4) p.t = p.loop.a;
     else if (p.loop && !p.looping && p.t > p.loop.b + 0.4) p.loop = null;
-    if (p.t>=T1 && p.looping && p.loop && !R && !C && $('#recapUI').classList.contains('srPlayback')) p.t=p.loop.a;
+    if (p.t>=T1 && p.looping && p.loop && !R && !C && (recap.review || $('#recapUI').classList.contains('srPlayback'))) p.t=p.loop.a;
     if (p.t >= T1) {
       p.t = T1;
       p.playing = false;
@@ -632,7 +633,7 @@ const recapSel = () => {
 // after a verdict on the last trick still in sight, the list scrolls on: that row goes to the top and the next ones come
 // into view (nothing moves while the next row is already fully visible)
 function recapAutoScroll(key) {
-  const row = document.querySelector(`.rvItem[data-rvkey="${key}"]`),
+  if (!document.querySelector('.skAll[open]')) return;
     box = row && row.closest('.rvSide');
   if (!row || !box) return;
   let next = row.nextElementSibling;
@@ -738,8 +739,12 @@ function recapAddAt(t, len = 1.5) {
   recap.flags.push(f);
   recap.dirty = true;
   if (recap.play) {
+    recap.multi?.clear();
     recap.play.key = 'miss' + (recap.flags.length - 1);
-    recap.play.loop = null;
+    recap.play.playing = false;
+    recap.play.looping = true;
+    if (recap.clip) recapClipPick(null);
+    recap.play.loop = skLoop({ kind: 'miss', f });
   }
   return f;
 }
@@ -789,6 +794,76 @@ function recapBarState() {
   const l = $('#rcLoop');
   if (l && p) l.classList.toggle('lp', !!p.looping);
 }
+// Skittles uses the flight clock throughout. Pending includes skipped items on a later pass.
+function skPending() {
+  return recapChrono().filter(it => it.e ? !(it.e.verdict === 'yes' || (it.e.verdict === 'no' && it.e.actual)) : !it.f.actual);
+}
+function skNext() {
+  const key = recap.play.key, list = recapChrono(), at = list.findIndex(it => recapKey(it) === key);
+  const pending = new Set(skPending().map(recapKey));
+  return list.slice(at + 1).concat(list.slice(0, Math.max(0, at))).find(it => pending.has(recapKey(it)));
+}
+function skLoop(it) {
+  const [lo, hi] = recapSpan(), [a,b] = recapSpanOf(it);
+  return { a: Math.max(lo, a - 1.2), b: Math.min(hi, b + 0.9) };
+}
+// Bound SVG size by viewport resolution. Keep each bucket's signed peak so short rolls survive Fit.
+function skMotion(rows, start, width) {
+  const bins = 760, axes = ['#64e7ff','#ff9c61','#cd9eff'];
+  const peaks = axes.map(() => new Float32Array(bins));
+  const used = new Set();
+  let scale = 360;
+  for (const row of rows) {
+    if (row[0] < start) continue;
+    if (row[0] > start + width) break;
+    const k = Math.min(bins - 1, Math.floor((row[0] - start) / width * bins));
+    used.add(k);
+    for (let j=0; j<3; j++) {
+      const v = Number(row[j+8]);
+      if (!Number.isFinite(v)) continue;
+      if (Math.abs(v) > Math.abs(peaks[j][k])) peaks[j][k] = v;
+      scale = Math.max(scale, Math.abs(v));
+    }
+  }
+  return `<svg class="skMotion" viewBox="0 0 760 48" preserveAspectRatio="none" aria-label="Roll, pitch and yaw rates">
+    <path d="M0 24H760" stroke="#424651"/>
+    ${peaks.map((p,j) => `<polyline fill="none" stroke="${axes[j]}" vector-effect="non-scaling-stroke" stroke-width="1.4" points="${Array.from(used,k => k+','+(24-p[k]*22/scale).toFixed(1)).join(' ')}"/>`).join('')}</svg>`;
+}
+function skPanel(sel, names, T0) {
+  const selBox = !sel
+    ? '<span class="note">Click a trick to pick it. Drag it to move it, drag an end to stretch it, zoom in for fine work. Add a trick at the red line with ＋.</span>'
+    : sel.kind === 'miss'
+      ? `<b>${sel.f.added ? 'Added' : 'Missed'} @ ${fmtT(recapSpanOf(sel)[0] - T0)}</b><select data-rcmiss="${sel.i}"><option value="">what was it?</option>${names.map(n => `<option ${sel.f.actual === n ? 'selected' : ''}>${n}</option>`).join('')}</select>${recapNewHtml()}${recapChBtn(sel.f.actual)}${recapTileHtml(sel, names)}<span class="rcExec" title="How was it flown?">${[
+          ['CLEAN', 'clean'],
+          ['SLOPPY', 'sloppy'],
+          ['BUMP', 'bump'],
+          ['CRASH', 'crash']
+        ]
+          .map(
+            ([x, l]) =>
+              `<button data-rc="execm" data-i="${sel.i}" data-x="${x}" class="${x === 'CRASH' ? 'crash ' : ''}${sel.f.execActual === x ? 'on' : ''}">${l}</button>`
+          )
+          .join(
+            ''
+          )}</span><button data-rc="then" title="Add the next trick of this combo, starting where this one ends (T)">＋ then…</button><button data-rc="remove" title="Take this off the timeline (Delete key)">🗑 Delete</button>`
+      : `<b>${esc(sel.e.name)} @ ${fmtT(recapSpanOf(sel)[0] - T0)}</b>${recapYesBtn(sel.i, sel.e)}${recapCallSelect(sel.i, sel.e, names)}${recapNewHtml()}${recapChBtn(sel.e.verdict === 'no' ? sel.e.actual : null)}${recapTileHtml(sel, names)}${recapExecBtns(sel.i, sel.e)}<button data-rc="then" title="It was really a combo: add the next trick, starting where this one ends (T)">＋ then…</button>${sel.e.span ? '<button data-rc="unspan" title="Put it back where the game had it">Reset timing</button>' : ''}<button data-rc="remove" title="Take this off the timeline: it was not a trick (Delete key)">🗑 Delete</button>`;
+  const pending = skPending().filter(it => recapKey(it) !== recap.play.key);
+  const next = skNext();
+  const start = next ? pending.findIndex(it => recapKey(it) === recapKey(next)) : 0;
+  const queue = pending.slice(start).concat(pending.slice(0,start));
+  return `<section class="skActive">
+    <strong>${sel ? sel.e ? 'Was that ' + esc(sel.e.name) + '?' : 'What did we miss?' : 'Full flight'}</strong>
+    ${sel?.e ? recapSaidHtml(sel.e) : ''}
+    <div class="row rcSel">${selBox}</div>
+    ${sel ? tellApart(sel.e ? [sel.e.name,sel.e.actual] : [sel.f.actual], true) : ''}
+    <div class="row">
+      ${sel ? '<button data-rc="skReplay">↻ Replay trick</button><button data-rc="skUnsure" title="Clear the answer and leave this moment open">Not sure</button>' : ''}
+      ${queue.length ? '<button class="primary" data-rc="skNext">Next clip →</button>' : '<button class="primary" data-rc="close">Done</button>'}
+    </div></section>
+    ${queue.length ? '<h4>Up next · '+queue.length+'</h4>' : ''}
+    <div class="skQueue">${queue.map(it => `<button class="skPick" data-rc="go" data-k="${it.kind}" data-i="${it.i}"><span>▶ &nbsp; ${fmtT(recapSpanOf(it)[0]-T0)}</span> ${it.e ? esc(it.e.name) : 'Missed trick'}${it.e?.flag ? ' ⚑' : ''}</button>`).join('')}</div>`;
+}
+
 function renderRecapBar() {
   const el = $('#recapBar'),
     p = recap.play;
@@ -827,23 +902,7 @@ function renderRecapBar() {
       return `${e.span ? `<div class="rcSpan" style="left:${pc(e.t0)}%;width:${wd(e.t0, e.t)}%" title="where the game put it"></div>` : ''}<div class="rcM ${cls} ${on ? 'on' : ''}" style="${pos}" data-rcm="call" data-i="${it.i}" title="${esc(e.name)}${e.actual ? ' → ' + esc(e.actual) : ''} · drag to move, drag an end to stretch">${H}<span class="rcT">${esc(e.verdict === 'no' && e.actual && !gone ? e.actual : e.name)}${recapExtra(it).length ? ' → ' + esc(recapExtra(it).join(' → ')) : ''}</span></div>`;
     })
     .join('');
-  const selBox = !sel
-    ? '<span class="note">Click a trick to pick it. Drag it to move it, drag an end to stretch it, zoom in for fine work. Add a trick at the red line with ＋.</span>'
-    : sel.kind === 'miss'
-      ? `<b>${sel.f.added ? 'Added' : 'Missed'} @ ${fmtT(sel.t - T0)}</b><select data-rcmiss="${sel.i}"><option value="">what was it?</option>${names.map(n => `<option ${sel.f.actual === n ? 'selected' : ''}>${n}</option>`).join('')}</select>${recapNewHtml()}${recapChBtn(sel.f.actual)}${recapTileHtml(sel, names)}<span class="rcExec" title="How was it flown?">${[
-          ['CLEAN', 'clean'],
-          ['SLOPPY', 'sloppy'],
-          ['BUMP', 'bump'],
-          ['CRASH', 'crash']
-        ]
-          .map(
-            ([x, l]) =>
-              `<button data-rc="execm" data-i="${sel.i}" data-x="${x}" class="${x === 'CRASH' ? 'crash ' : ''}${sel.f.execActual === x ? 'on' : ''}">${l}</button>`
-          )
-          .join(
-            ''
-          )}</span><button data-rc="then" title="Add the next trick of this combo, starting where this one ends (T)">＋ then…</button><button data-rc="remove" title="Take this off the timeline (Delete key)">🗑 Delete</button>`
-      : `<b>${esc(sel.e.name)} @ ${fmtT(sel.t - T0)}</b>${recapYesBtn(sel.i, sel.e)}${recapCallSelect(sel.i, sel.e, names)}${recapNewHtml()}${recapChBtn(sel.e.verdict === 'no' ? sel.e.actual : null)}${recapTileHtml(sel, names)}${recapExecBtns(sel.i, sel.e)}<button data-rc="then" title="It was really a combo: add the next trick, starting where this one ends (T)">＋ then…</button>${sel.e.span ? '<button data-rc="unspan" title="Put it back where the game had it">↩ timing</button>' : ''}<button data-rc="remove" title="Take this off the timeline: it was not a trick (Delete key)">🗑 Delete</button>`;
+
   if (!recap.clips) recapClipsReset();
   const C = recap.clip,
     clipBand =
@@ -858,12 +917,13 @@ function renderRecapBar() {
     p.loop && p.looping
       ? `<div class="rcLoopBand" style="left:${pc(p.loop.a)}%;width:${wd(p.loop.a, p.loop.b)}%" title="Looping this trick: drag the red line off it to play on"></div>`
       : '';
-  el.innerHTML = `<div class="rcTrack" id="rcTrack">${clipBand}${loopBand}<div class="rcRuler" title="Drag here to move through the run">${ticks.join('')}</div><div class="rcMarks">${marks}</div><div id="rcHead"><b></b></div></div>
-    ${recap.review ? '<div class="rcLegend"><span><i style="background:#9aa0ad"></i>not reviewed</span><span><i style="background:#9aa0ad;box-shadow:0 0 0 2px #ffd34d"></i>not reviewed · unsure or flagged</span><span><i style="background:#35d07f"></i>approved</span><span><i style="background:#ff9a3d"></i>corrected</span><span><i style="background:#ff5a4d"></i>not a trick</span><span><i style="background:#5ab0ff"></i>added by you</span></div>' : ''}
+  el.innerHTML = `<div class="rcTrack ${recap.review ? 'skTrack' : ''}" id="rcTrack">${recap.review ? skMotion(recap.trace, V0, W) : ''}${clipBand}${loopBand}<div class="rcRuler" title="Drag here to move through the run">${ticks.join('')}</div><div class="rcMarks">${marks}</div><div id="rcHead"><b></b></div></div>
+    ${recap.review ? '<div class="rcLegend"><span style="color:#64e7ff">Roll</span><span style="color:#ff9c61">Pitch</span><span style="color:#cd9eff">Yaw</span><span><i style="background:#9aa0ad"></i>not reviewed</span><span><i style="background:#9aa0ad;box-shadow:0 0 0 2px #ffd34d"></i>not reviewed · unsure or flagged</span><span><i style="background:#35d07f"></i>approved</span><span><i style="background:#ff9a3d"></i>corrected</span><span><i style="background:#ff5a4d"></i>not a trick</span><span><i style="background:#5ab0ff"></i>added by you</span></div>' : ''}
     <div class="rcRow"><button data-rc="prev" title="Previous trick ([)">⏮</button><button data-rc="back" title="Back 1 s (←)">−1s</button><button data-rc="fb" title="Back one frame (,)">◂</button><button data-rc="toggle" id="rcPlay" class="primary" title="Play / pause (Space)">⏸</button><button data-rc="ff" title="Forward one frame (.)">▸</button><button data-rc="fwd" title="Forward 1 s (→)">+1s</button><button data-rc="next" title="Next trick (])">⏭</button>
       <select id="rcSpeed" title="Playback speed">${[0.1, 0.25, 0.5, 1, 2].map(v => `<option value="${v}" ${p.speed === v ? 'selected' : ''}>${v}×</option>`).join('')}</select>
-      <button data-rc="loop" id="rcLoop" title="Repeat the selected trick instead of playing on (L)">⟲ loop</button><button data-rc="zin" title="Zoom the timeline in (+ or mouse wheel)">🔍＋</button><button data-rc="zout" title="Zoom out (−)">🔍−</button><button data-rc="cam" title="Camera (C): FPV, smooth FPV, chase, cine, tripod, orbit (drag to turn, wheel to zoom)">📷 ${RCAM.names[recap.cam] || 'FPV'}</button><span id="rcTime"></span>
-      ${recap.review ? '<button data-rc="add" class="add" title="Add a trick the game missed, at the playhead (A)">＋ Add trick here</button>' : ''}</div>
+      <button data-rc="loop" id="rcLoop" title="Repeat the selected trick instead of playing on (L)">⟲ loop</button>${recap.review ? '' : '<button data-rc="zin" title="Zoom the timeline in (+ or mouse wheel)">🔍＋</button><button data-rc="zout" title="Zoom out (−)">🔍−</button>'}<button data-rc="cam" title="Camera (C): FPV, smooth FPV, chase, cine, tripod, orbit (drag to turn, wheel to zoom)">📷 ${RCAM.names[recap.cam] || 'FPV'}</button><span id="rcTime"></span>
+    </div>
+    ${recap.review ? '<div class="rcRow"><button data-rc="skFull">▶ Play full flight</button><button data-rc="add" class="add" title="At the playhead (A)">＋ Add missed trick</button><button data-rc="zin" title="Zoom the timeline in (+ or mouse wheel)">🔍＋</button><button data-rc="zout" title="Zoom out (−)">🔍−</button><button data-rc="skFit">Fit flight</button><button data-rc="skLeft" title="Pan earlier">←</button><button data-rc="skRight" title="Pan later">→</button></div>' : ''}
     <div class="rcRow"><b>Clips</b><button data-rc="split" title="Cut the replay in two at the red line (S)">✂ Split here</button><button data-rc="in" title="Trim the start of the clip to the red line (I)">[ In</button><button data-rc="out" title="Trim the end of the clip to the red line (O)">Out ]</button>
       <span class="note">${C ? `clip ${recap.clipSel + 1} of ${recap.clips.length} · ${fmtT(C.a - T0)} → ${fmtT(C.b - T0)} · ${(C.b - C.a).toFixed(1)} s · drag its ends to trim` : recap.clips.length > 1 ? 'click a clip on the bottom strip to select it' : sel ? 'no clip picked: export uses the selected trick' : 'move the red line and Split, then pick a clip'}</span>
       ${C ? '<button data-rc="clipdel" title="Throw this clip away (the rest stay)">🗑 Clip</button>' : ''}${recap.clips.length > 1 || C ? '<button data-rc="clipclear" title="Back to one uncut run">Reset</button>' : ''}<select id="rcFmt" title="The video's shape: 16:9 for YouTube, 9:16 for Shorts / Reels / TikTok, 1:1 square">${[
@@ -876,7 +936,7 @@ function renderRecapBar() {
           ''
         )}</select><button data-rc="exportclip" class="primary" title="Record the clip from this camera, at this speed, as a video file">⬇ Export video</button><span id="rcRecMsg" class="note"></span>
       <label class="chk" style="margin-left:auto"><input type="checkbox" id="rcReview" ${recap.review ? 'checked' : ''}> SKITTLES mode</label><button data-rc="close">${recap.review ? 'Done' : 'Close'}</button></div>
-    ${recap.review ? `<div class="rcRow rcSel">${selBox}</div>${sel && sel.e ? tellApart([sel.e.name, sel.e.actual], true) : sel && sel.f ? tellApart([sel.f.actual], true) : ''}` : ''}`;
+    `;
   recapBarState();
 }
 // how it was flown, as the pilot saw it: the game's own grade is outlined until the pilot picks one
@@ -929,10 +989,13 @@ function renderRecap() {
     return;
   }
   const done =
-    recap.events.filter(e => e.verdict === 'yes' || (e.verdict === 'no' && e.actual)).length + recap.flags.filter(f => f.actual).length;
+    items.length - skPending().length;
+  const expanded = el.querySelector('.skAll')?.open || recap.multi?.size > 1;
   el.innerHTML = `<h3>${recap.guest ? 'REVIEWING ' + esc(String((recap.guestOf || {}).name || 'A PILOT').toUpperCase()) + "'S RUN" : 'SKITTLES MODE'}</h3>${recap.guest ? '<p class="note" style="color:#ffd34d">You are a reviewer here: your verdicts are sent as reviewer labels for this pilot\'s flight. Nothing changes in their run or in your own learning.</p>' : ''}
+    ${skPanel(recapSel(), names, T0)}
     <p class="note">${recap.events.length} calls${recap.flags.length ? `, ${recap.flags.length} added / missed` : ''} · ${done} decided, ${Math.max(0, recapItems().length - done)} not yet. In the order they happened; flagged and unsure calls are marked. Only tricks you have decided on (✓, a correction, or a named trick you added) are learned from: anything left undecided is ignored.</p>
     ${recap.multi && recap.multi.size >= 2 ? `<div class="row rvMulti"><b>${recap.multi.size} picked</b><button data-rc="group" class="primary" title="These tricks were one combo">Combo</button><button data-rc="remove" title="Delete the picked tricks from the timeline">🗑 Delete</button><button data-rc="unpick" class="ghost">clear</button></div>` : '<p class="note">Click a trick to pick it; Ctrl-click or Shift-click to pick several, then press Combo to say they were one combo.</p>'}
+    <details class="skAll" ${expanded ? 'open' : ''}><summary>All tricks · edit combos and labels</summary>
     ${items
       .slice()
       .sort((a, b) => recapSpanOf(a)[0] - recapSpanOf(b)[0])
@@ -968,7 +1031,7 @@ function renderRecap() {
         return `<div class="rvItem ${cls} ${on ? 'on' : ''} ${pk} ${gr}" data-rvkey="${it.kind + it.i}"><span class="t">${fmtT(recapSpanOf(it)[0] - T0)}</span>${gTag}<b>${esc(e.name)}</b> <small>${e.exec}${e.obstacle ? ' · ' + e.obstacle : ''}${e.flag ? ' · <span style="color:#ff8b7d">you flagged this</span>' : e.maybe ? ' · <span style="color:#7fd0f2">maybe: the trick library\'s guess, not scored</span>' : unsure ? ' · <span style="color:#ffd34d">the game wasn\'t sure</span>' : ''}</small>
         ${recapSaidHtml(e)}<div class="row">${recapYesBtn(it.i, e)}<button data-rc="go" data-k="call" data-i="${it.i}" title="Play it">▶</button>${recapCallSelect(it.i, e, names)}${recapExecBtns(it.i, e)}${thenB}</div>${on ? `<div class="row">${recapNewHtml('call', it.i)}${recapChBtn(e.verdict === 'no' ? e.actual : null)}</div>` : ''}</div>`;
       })
-      .join('')}
+      .join('')}</details>
     <div class="row">${recap.guest ? '' : `<button data-rc="allyes" class="ghost" title="Mark every call you haven't judged as correct">✓ The rest were right</button>`}${recapHiddenN() ? `<button data-rc="restore" class="ghost" title="Put every deleted trick back on the timeline">↩ Bring back deleted (${recapHiddenN()})</button>` : ''}</div>
     <div class="row"><button data-rc="export" class="ghost">Export</button>${recap.guest ? '<button data-rc="upload" class="ghost" title="Send your verdicts on this run to the project">↑ Upload</button>' : ghMenus() ? '<button data-rc="upload" class="ghost">↑ Upload</button>' : ''}<button data-rc="close" class="primary">Done</button></div>
     <p class="note" id="recapMsg">${recap.guest ? 'Your verdicts on this run go to the project when you press ↑ Upload or Done.' : ghMenus() ? (gh.enabled && gh.token ? 'Labels upload when you press Done.' : 'Uploads are off (Options) — labels are kept in this browser; Export saves a file.') : tel.on ? 'Your answers are shared with the project along with the flight when you press Done.' : 'Your answers are kept in this browser; Export saves a file. Turn on sharing in Options to send them.'}</p>
@@ -977,10 +1040,10 @@ function renderRecap() {
   {
     const on = el.querySelector('.rvItem.on'),
       k = recap.play && recap.play.key;
-    if (on && recap.listKey !== k) {
+    if (expanded && on && recap.listKey !== k) {
       recap.listKey = k;
       on.scrollIntoView({ block: 'nearest' });
-    }
+    } else if (!expanded) el.scrollTop = 0;
   } // the picked trick stays in sight
 }
 function recapPayload() {
@@ -1066,7 +1129,7 @@ function recapPayload() {
       if (e.extra && e.extra.length) {
         const sp = e.span || [e.t0, e.t],
           b = firsts.find(l => l.via === 'review' && l.repStart === sp[0] && l.t === sp[1] && l.target === e.name);
-        if (b) {
+        if (b && !b.undone && b.actual !== 'not a trick') {
           b.tile = ++tid;
           b.order = 1;
           b.of = e.extra.length + 1;
@@ -1553,7 +1616,7 @@ document.addEventListener('click', e => {
   }
   if (
     mode === 'recap' &&
-    !e.target.closest('[data-rc], [data-rcm], [data-rcclip], select, input, button, label, #rcTrack, #fbModal, #procModal, .fbTab')
+    !e.target.closest('[data-rc], [data-rcm], [data-rcclip], select, input, button, label, #rcTrack, .skActive, .skAll summary, #fbModal, #procModal, .fbTab')
   ) {
     const row = e.target.closest('.rvItem[data-rvkey]');
     if (row) {
@@ -1620,8 +1683,8 @@ document.addEventListener('click', e => {
       const ev = recap.events[i];
       ev.execActual = ev.execActual === b.dataset.x ? null : b.dataset.x;
       recap.dirty = true;
-      if (ev.execActual && !ev.verdict) recapSetCall(i, ev.name);
-    } // owner, 2026-11-20: grading how it was flown confirms the call (the dropdown can still change it); a correction or "not a trick" stays as it is
+      // Execution quality alone does not identify the trick.
+    }
     if (a === 'execm') {
       const f = recap.flags[i];
       if (f) {
@@ -1697,6 +1760,31 @@ document.addEventListener('click', e => {
         return;
       }
       if (recap.rec && a !== 'exportclip') return; // hands off while a clip is recording
+      if (a === 'skFull') {
+        recapDeselect();
+        p.t = recapSpan()[0];
+        p.playing = true;
+        p.looping = false;
+        recap.zoom = 0;
+      }
+      if (a === 'skFit') recap.zoom = 0;
+      if (a === 'skLeft' || a === 'skRight') {
+        const [start,end] = recapView();
+        p.playing = false;
+        recapSeek(p.t + (end-start) * (a === 'skLeft' ? -0.5 : 0.5));
+        recapViewFollow(true);
+      }
+      if (a === 'skNext') { recap.multi?.clear(); recapPlay(skNext()); }
+      if (a === 'skReplay') recapPlay(recapSel());
+      if (a === 'skUnsure') {
+        const it = recapSel();
+        if (it?.e) recapSetCall(it.i, null);
+        if (it) {
+          const obj = recapObj(it);
+          obj.actual = obj.execActual = null;
+          recap.dirty = true;
+        }
+      }
       if (a === 'split') {
         if (!recapClipSplit(p.t)) {
           renderRecap();
@@ -1726,6 +1814,7 @@ document.addEventListener('click', e => {
         const it = recapSel();
         if (it && it.kind === 'call') {
           delete it.e.span;
+          p.loop = skLoop(it);
           recap.dirty = true;
         }
       }
@@ -1875,7 +1964,10 @@ addEventListener('pointerup', () => {
     setTimeout(() => {
       recap.dragged = false;
     }, 50);
-    if (recap.play) recap.play.key = D.it.kind + D.it.i;
+    if (recap.play) {
+      recap.play.key = recapKey(D.it);
+      recap.play.loop = skLoop(D.it);
+    }
     renderRecap();
   }
 });
@@ -1965,7 +2057,7 @@ addEventListener('keydown', e => {
   }
   const p = recap.play,
     click = a => {
-      const b = document.querySelector(`#recapBar [data-rc="${a}"]`);
+      const b = document.querySelector(`#recapUI [data-rc="${a}"]`);
       if (b) b.click();
     };
   const map = {
