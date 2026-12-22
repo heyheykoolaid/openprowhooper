@@ -22,7 +22,7 @@ const PROG = path.join(os.tmpdir(), 'pw-weekly-progress-' + process.pid + '.json
 const STEPS = [
   { id: 'pull', title: 'Update the game and the data', what: 'git pull in both folders' },
   { id: 'library', title: 'Rebuild the trick library', what: 'the demos and every label become examples, then the flights are re-flown to check its maybe calls' },
-  { id: 'community', title: 'The community learner', what: 'every labelled flight re-flown with each change it tries' },
+  { id: 'community', title: 'The community learner', what: 'tune on reviewed flights, then check reserved pilots with fresh replays' },
   { id: 'save', title: 'Save the results', what: 'reports copied to the results folder, the game folder put back' }
 ];
 const st = {
@@ -101,7 +101,7 @@ async function go() {
         await run(s, process.execPath, [HEAP, path.join('tools', 'library.js'), DATA, '--write', '--check', '--jobs=' + jobs], ROOT);
         keep('library'); st.kept.push('the trick library');
       } else if (s.id === 'community') {
-        await run(s, process.execPath, [HEAP, path.join('tools', 'community.js'), DATA, '--write', '--jobs=' + jobs], ROOT);
+        await run(s, process.execPath, [HEAP, path.join('tools', 'community.js'), DATA, '--write', '--jobs=' + jobs], ROOT, { PW_REPLAY_CACHE: process.env.PW_REPLAY_CACHE ?? path.join(os.homedir(), '.cache', 'openprowhooper', 'replays') });
         keep('community'); st.kept.push('the community learner');
       } else if (s.id === 'save') {
         fs.mkdirSync(out, { recursive: true });
