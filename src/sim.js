@@ -2351,6 +2351,7 @@
     SITE_AGAIN = 0.8, // s: one call for a rail, a deck and the other rail
     SITE_OUT_UP = 0.4, // how upright the passes under are
     SITE_HALF = [120, 260], // deg about the line of sight: a half roll
+    SITE_ROLL_UP = 0.25, // an Immelmatt's half roll starts less upright than this
     SITE_UP = [90, 290], // deg of pitch up from the pass under to the top: half a Powerloop as pilots fly it
     SITE_DOWN = [170, 420], // deg of pitch forward after that: a Matty
     SITE_LEVEL = 90, // less than that forward: an Immelloop's drop back
@@ -5899,7 +5900,10 @@
           down = hi[4] - z[4],
           low = Math.min(...W.map(r => r[1]));
         const say = name => ({ name, start: a[0] });
-        if (O.length && R && R.net >= SITE_HALF[0] && R.net <= SITE_HALF[1] && low < UP_INV && up >= SITE_UP[0] && up <= SITE_UP[1]) {
+        // the half roll starts on its back (or past its side) and brings it upright: one that starts upright and ends on its back is a
+        // Half Matty's or a Half Mavvy's (GPT's lead, 2026-12-23)
+        const half = R && R.net >= SITE_HALF[0] && R.net <= SITE_HALF[1] && R.p[1] < SITE_ROLL_UP;
+        if (O.length && half && low < UP_INV && up >= SITE_UP[0] && up <= SITE_UP[1]) {
           const lv = W.filter(r => r[0] >= R.t0 && r[0] <= R.t1 + 0.5);
           if (down >= SITE_DOWN[0] && down <= SITE_DOWN[1]) return say('Immelmatt');
           const after = W.filter(r => r[0] >= R.t1 + 0.15);
@@ -5923,7 +5927,7 @@
         R.net <= SITE_540[1] &&
         R.p[1] > 0.2 &&
         R.q[1] < 0.7 &&
-        Math.abs(z[4] - R.q[4]) >= 20 &&
+        R.q[4] - z[4] >= 20 && // a Matty's second half pitches forward; pulled back it is not one
         u2.t - R.t1 < 2.6
       )
         return { name: '540 Half Matty', start: R.t0 - 0.05 };
