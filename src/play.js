@@ -1293,6 +1293,8 @@ function onTrick(ev) {
   if (!r) return;
   mtCount(r); // My tricks: clean calls toward the trick's badge (mytricks.js)
   if (!held) comboAdd(r);
+  if (mapEffects && world.id === mapEffects.entry.id && !race.on && r.exec === 'CLEAN')
+    mapEffects.trick(r, combo.names.length, drone.pos);
   if (r.exec === 'BUMP') comboEnd(true); // a bump ends the combo and the streak (official rules)
   lateTrick =
     r.exec === 'CLEAN' || r.exec === 'SLOPPY' ? { until: drone.time + S.BUMP_LATE, name: r.name, i: recap.events.length - 1 } : null;
@@ -2076,6 +2078,10 @@ function detFlush(now) {
   if (combo.active && now / 1000 - combo.lastT > COMBO_IDLE && !detector.busy()) comboEnd(false);
 }
 function frame(now) {
+  const stillMenu = mode === 'menu' && !MY_MAP && !COMM_MAP && (mapEffects?.entry.stillPreview || mapEffects?.screenshot) &&
+    window.PW_MAPTHUMBS?.[MAP_ID] && world.id === mapEffects.entry.id &&
+    !race.on && !$('#mainMenu').classList.contains('hide');
+  if (!stillMenu && mapEffects && world.id === mapEffects.entry.id && !race.on) mapEffects.tick(now);
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
@@ -2097,12 +2103,14 @@ function frame(now) {
     else acc += dt * cts;
     let n = 0; // Train's pauses between steps ease in and out; stopped, nothing moves, nothing is judged or recorded
     while (acc >= DT && n < 120) {
-      const p0 = race.on ? { x: drone.pos.x, y: drone.pos.y, z: drone.pos.z } : null;
+      const p0 = race.on ? { x: drone.pos.x, y: drone.pos.y, z: drone.pos.z } : drone.pos;
       if (pf) {
         const a = performance.now();
         drone.step(rc, DT);
         tPh += performance.now() - a;
       } else drone.step(rc, DT);
+      if (mapEffects?.step && !race.on && drone.world === world && world.id === mapEffects.entry.id)
+        mapEffects.step(drone,p0);
       if (!race.on) {
         if (lessonStudio.trick()) lessonStudio.sample(rc);
         detQ.push(detSnap(drone, rc));
@@ -2162,6 +2170,7 @@ function frame(now) {
   if (mode !== 'fly' && mode !== 'paused') flightHUD.sync();
   if (mode === 'judge') judgeStep(dt);
   if (mode !== 'fly') detFlush(now);
+  if (stillMenu) return;
   if (mode === 'editor') {
     editorFrame(dt);
     return;
@@ -2271,6 +2280,8 @@ function frame(now) {
   if (mode === 'fly')
     meXFlyTick(Math.min(0.1, dt || 0.016)); // test-flying a layout: the helper overlay (mehelpers.js)
   else if (HV) HV.grp.visible = false;
+  if (mapEffects && !race.on && world.id === mapEffects.entry.id)
+    mapEffects.beforeRender(cam, cam === fpvCam ? drone.pos : null);
   renderer.render(scene, cam);
   if (BLOOM.on && (race.on || world.theme === 'vapor' || world.theme === 'vice' || world.theme === 'dusk' || world.theme === 'nyc'))
     bloomRender(cam); // racing: the gates' LEDs glow
@@ -2343,7 +2354,7 @@ function perfFrame(now, fT0, tPh, tDe, tR) {
   el.innerHTML = `<b>${fps.toFixed(0)} fps</b> · frame CPU ${f(A.frame)} ms (worst ${A.worst.toFixed(1)}) · main thread ${busy.toFixed(0)}% busy
     <br>physics ${f(A.phys)} ms (${(A.steps / n).toFixed(0)} steps)${A.drop ? ` · <span class="bad">${A.drop} catch-up drops</span>` : ''} · tricks ${f(A.det)} ms${DW.on ? ' (own core)' : ''} · draw ${f(A.rend)} ms · other ${f(A.frame - A.phys - A.det - A.rend)} ms
     <br>${Math.round(A.calls / n)} draw calls · ${(A.tris / n / 1000).toFixed(0)}k triangles · ${info.geometries} geometries · ${info.textures} textures · longest gap ${A.gap.toFixed(0)} ms
-    <br>${cv.width}×${cv.height} px (×${pr.toFixed(2)}) · shadows ${renderer.shadowMap.enabled ? 'on' : 'off'} · screen fx ${PERF.fx ? 'on' : 'off'} · ${document.fullscreenElement || (innerWidth === screen.width && innerHeight === screen.height) ? 'fullscreen' : 'windowed'} ${screen.width}×${screen.height} · neon glow ${BLOOM.on && world.theme === 'vapor' ? 'on' : 'off'} · scenery ${PERF.staticPieces} pieces in ${PERF.staticMeshes} meshes
+    <br>${cv.width}×${cv.height} px (×${pr.toFixed(2)}) · shadows ${renderer.shadowMap.enabled ? (SHADOW_CACHE.on ? 'on (scenery kept)' : 'on') : 'off'} · screen fx ${PERF.fx ? 'on' : 'off'} · ${document.fullscreenElement || (innerWidth === screen.width && innerHeight === screen.height) ? 'fullscreen' : 'windowed'} ${screen.width}×${screen.height} · neon glow ${BLOOM.on && world.theme === 'vapor' ? 'on' : 'off'} · scenery ${PERF.staticPieces} pieces in ${PERF.staticMeshes} meshes
     <br>GPU ${esc(GPU || 'unknown')}${GPU_SOFT ? ' · <span class="bad">SOFTWARE: the browser\'s hardware acceleration is off</span>' : ''} · resolution ${PERF.resAuto ? 'auto ' : ''}${Math.round(PERF.res * 100)}%
     <br>${esc(world.title || world.id || '')} · ${world.objs.length} objects · ${world.prims.length} colliders · JS heap ${mem} · mode ${esc(mode)}`;
   Object.assign(A, { phys: 0, det: 0, rend: 0, frame: 0, n: 0, worst: 0, steps: 0, calls: 0, tris: 0, gap: 0, drop: 0 });

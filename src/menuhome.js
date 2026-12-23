@@ -331,8 +331,9 @@ function pilotDeskRender() {
     i = maps.findIndex(m => m.id === (custom ? null : V));
   const scene = $('#scene'),
     pic = window.PW_MAPTHUMBS?.[V];
-  scene.style.backgroundImage = deskPreview !== null && pic ? 'url("' + pic + '")' : '';
-  scene.classList.toggle('preview', deskPreview !== null);
+  const still = deskPreview !== null || !!((S.MAPS[V]?.stillPreview || S.MAPS[V]?.privatePreview) && pic && !custom);
+  scene.style.backgroundImage = still && pic ? 'url("' + pic + '")' : '';
+  scene.classList.toggle('preview', still);
   $('#desk .fly small').textContent = deskPreview === null ? 'Chase a new best' : 'Load & fly';
   const name = pilotName(),
     best = homeBestOn(V),

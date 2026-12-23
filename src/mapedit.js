@@ -567,6 +567,7 @@ function meRedo() {
 }
 
 function openMapEditor() {
+  if (S.MAPS[MAP_ID]?.privatePreview) return flash('<b>Private preview</b><small>Switch maps to edit or share.</small>');
   // every pilot's (bob, 2026-12-13: owner-only until phase 4 of the upgrade was done); official maps stay locked
   const back = ME.testing; // back from a test flight: put the editor as it was (mediag.js)
   ME.E = meClean(MY_MAP ? MY_MAP.E : COMM_MAP ? COMM_MAP.E : null);

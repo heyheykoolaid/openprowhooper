@@ -423,7 +423,7 @@ function meBasePick() {
   const old = $('#meBaseModal');
   if (old) old.remove();
   const thumbs = window.PW_MAPTHUMBS || {},
-    ids = Object.keys(S.MAPS).filter(k => S.MAPS[k].blank || !S.MAPS[k].hidden || k === MAP_ID || (S.MAPS[k].owner && mapOk(S.MAPS[k])));
+    ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].privatePreview && (S.MAPS[k].blank || !S.MAPS[k].hidden || k === MAP_ID || (S.MAPS[k].owner && mapOk(S.MAPS[k]))));
   ids.sort((a, b) => !!S.MAPS[b].blank - !!S.MAPS[a].blank); // the Empty Lot first: start from nothing
   const cards = ids
     .map(

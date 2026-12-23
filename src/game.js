@@ -105,6 +105,23 @@ if (!store.get('batOff', false)) {
   tune.ratesV2 = true;
   store.set('tune', tune);
 })();
+let privateRelease = null;
+// Preserve the original preview bookmarks and saved map selection after launch.
+{
+  const url = new URL(location.href);
+  const openFrequency = url.searchParams.get('map') === 'frequency' || ['1','2'].includes(url.searchParams.get('ownerpreview'));
+  if (openFrequency || store.get('map', '') === 'ownerlab') {
+    store.set('map', 'frequency');
+    store.set('myMap', null);
+    store.set('commMap', null);
+    if (openFrequency) {
+      url.searchParams.delete('map');
+      url.searchParams.delete('ownerpreview');
+      history.replaceState(history.state, '', url);
+    }
+  }
+}
+/*HOSTED_OWNER_PREVIEW*/
 // the map: chosen on the main menu, remembered, built once at start-up (changing it reloads the page)
 const MAP_ID = (() => {
   let id = store.get('map', 'moose');
@@ -115,10 +132,15 @@ const MAP_ID = (() => {
   } // the Training Room only opens for Train (coach.js)
   return S.MAPS[id] ? id : 'moose';
 })(); // Moose Knuckle Park is the default (pilot, 2026-11-17)
+const mapEffects = MAP_ID === 'frequency' ? createFrequencyEffects() : privateRelease;
+function createFrequencyEffects() {
+  let world, renderer, scene, playRoot, drone, combo;
+  /*FREQUENCY*/
+}
 // nothing from the Training Room, or from a Flight School lesson flown on Clappy Park, is kept, shared or learned from (owner,
 // 2026-11-21; coach.js marks a lesson's run with recap.fsRun)
 function noKeepRun() {
-  if (MAP_ID === 'training') return true;
+  if (MAP_ID === 'training' || S.MAPS[MAP_ID]?.privatePreview) return true;
   try {
     return !!recap.fsRun && recap.fsRun === recap.id;
   } catch (e) {
@@ -176,6 +198,7 @@ let MAP_EDITS = MY_MAP ? (layerHas(MY_MAP.E) ? MY_MAP.E : null) : COMM_MAP && la
 }
 S.setMapEdits(MAP_ID, MAP_EDITS);
 const world = S.MAPS[MAP_ID].build();
+if (MAP_ID === 'frequency' && location.hash === '#side-b') world.spawn = {pos:S.v3(0,21.8,30), yaw:0};
 world.baseTitle = world.title;
 if (MY_MAP) world.title = MY_MAP.name;
 else if (COMM_MAP) world.title = `${COMM_MAP.name} by ${COMM_MAP.by}`;

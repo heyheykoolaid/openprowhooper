@@ -2087,6 +2087,7 @@
       const Iw = v3(I.x * w.x, I.y * w.y, I.z * w.z),
         gyro = cross(w, Iw);
       this.w = v3(w.x + ((Tb.x - gyro.x) / I.x) * dt, w.y + ((Tb.y - gyro.y) / I.y) * dt, w.z + ((Tb.z - gyro.z) / I.z) * dt);
+      const beforeMove = this.pos;
       this.pos = add(this.pos, mul(this.vel, dt));
       const dq = qmul(this.q, { w: 0, x: this.w.x, y: this.w.y, z: this.w.z });
       this.q = qnorm({
@@ -2113,6 +2114,8 @@
       while (this.wake.length && this.wake[0].age > 1.4) this.wake.shift();
       // ---- collisions
       this.collide(dt);
+      // Apply portal crossings in the shared step so recorded flights follow the same path.
+      if (this.world?.portals) root.Sim.MAPS?.[this.world.id]?.afterStep?.(this, beforeMove);
     }
 
     sampleWake() {
@@ -8529,6 +8532,13 @@
           }
         }
       }
+      if (this.world.portals && this.lastD && Math.abs(d.pos.x-this.preTransitX)>50) {
+        const elapsed = this.time, pending = this.out;
+        StreamDetector.prototype.reset.call(this);
+        this.time = elapsed;
+        this.out = pending;
+      }
+      if (this.world.portals) this.preTransitX = d.pos.x;
       this.time += dt;
       this.lastD = d;
       if (rc) {

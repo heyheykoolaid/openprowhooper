@@ -7627,6 +7627,8 @@ function machineTick(dt) {
   mhTick(dt, st, t);
 }
 function buildScene() {
+  if (mapEffects && world.id === mapEffects.entry.id)
+    return mapEffects.draw({world,renderer,scene,playRoot,drone,combo});
   const VAPOR = world.theme === 'vapor';
   const IND = world.theme === 'industrial'; // More Warehouse: indoors, under a roof with skylights; lit mostly by its own lights
   const PNW = world.theme === 'pnw'; // Moose Knuckle Park: cool, leafy shade in an inland-BC mountain town

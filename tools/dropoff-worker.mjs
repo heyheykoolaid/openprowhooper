@@ -630,6 +630,33 @@ async function official(request, env, fetchImpl, reply, origin, allowed) {
   if (!r.ok) return reply(502, `GitHub said ${r.status} (the relay's token needs Contents: Read and write on ${repo})`);
   return reply(200, JSON.stringify({ ok: true, at: file.at }), { 'Content-Type': 'application/json' });
 }
+// A content-pinned owner build. The game and relay both pin the same bytes.
+// The public repo contains only the digest. Staging cannot select a KV key,
+// replace an existing release with different code, or read back a release.
+const previousPreview = '55cd5f81470bf9fd5197d28858b1f63ffc9445c1c98ec06b8514e5d00022a2cf';
+const previewDigest = 'a246369090a14ddf6d1996d3acb74b7a4a5f3edb324f5d70ad522ae45d916421';
+async function ownerPreview(request, env, reply, origin, allowed, stage) {
+  const kv = env.BADGES || env.LIMITS;
+  if (!kv || !env.OWNER_KEY) return reply(503, 'private previews unavailable');
+  const id = 'owner-preview:' + previewDigest;
+  if (stage) {
+    if (+request.headers.get('content-length') !== 93985) return reply(413, 'wrong size');
+    const bytes = await request.arrayBuffer();
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
+    if (digest !== previewDigest) return reply(403, 'release mismatch');
+    await kv.put(id, bytes);
+    return reply(201, 'staged', { 'Cache-Control': 'no-store' });
+  }
+  if (+request.headers.get('content-length') > 2048) return reply(413, 'too large');
+  const access = await ownerCheck(request, env, reply, origin, allowed);
+  if (access.status !== 200) return access;
+  // Keep the last loader usable while the new private package propagates.
+  const wanted = new URL(request.url).searchParams.get('release') || previousPreview;
+  if (wanted !== previewDigest && wanted !== previousPreview) return reply(404, 'unknown preview');
+  const data = await kv.get('owner-preview:' + wanted, 'arrayBuffer');
+  if (!data) return reply(404, 'no preview');
+  return reply(200, data, { 'Cache-Control': 'private, no-store', 'Content-Type': 'application/octet-stream' });
+}
 async function handle(request, env, fetchImpl = fetch) {
   const allowed = (env.ALLOW_ORIGINS || 'https://openprowhooper.com,https://www.openprowhooper.com,https://heyheykoolaid.github.io').split(',').map(s => s.trim()).filter(Boolean), origin = request.headers.get('Origin') || '';
   const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin', 'X-Content-Type-Options': 'nosniff' };
@@ -638,6 +665,9 @@ async function handle(request, env, fetchImpl = fetch) {
   if (env.ENABLED === '0' || !env.GITHUB_TOKEN || !env.GITHUB_REPO) return reply(503, 'closed');
   if (request.method === 'GET') { const pth = new URL(request.url).pathname.replace(/\/+$/, ''); if (pth.endsWith('/badges')) return badges(env, reply); if (pth.endsWith('/ratings')) return rateGet(env, reply); if (pth.endsWith('/challenges')) return challengeList(request, env, fetchImpl, reply); if (pth.endsWith('/challenge')) return challengeOne(request, env, fetchImpl, reply); if (pth.endsWith('/boards')) return boardsGet(request, env, fetchImpl, reply); if (pth.endsWith('/board')) return board(request, env, fetchImpl, reply); if (pth.endsWith('/run')) return oneRun(request, env, fetchImpl, reply); if (pth.endsWith('/maps')) return mapList(request, env, fetchImpl, reply); if (pth.endsWith('/map')) return oneMap(request, env, fetchImpl, reply); { const rr = raceGet(request, env, fetchImpl, reply, pth); if (rr) return rr; } return reply(405, 'POST only'); }
   if (request.method !== 'POST') return reply(405, 'POST only');
+  const pathName = new URL(request.url).pathname;
+  if (pathName === '/owner-preview' || pathName === '/owner-preview/stage')
+    return ownerPreview(request, env, reply, origin, allowed, pathName.endsWith('/stage'));
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/official')) return official(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/chmod')) return challengeMod(request, env, fetchImpl, reply, origin, allowed);
   if (new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/mapmod')) return mapMod(request, env, fetchImpl, reply, origin, allowed);

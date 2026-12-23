@@ -23,7 +23,18 @@ Open: 73 new Side Loop calls (14 old ones gone), nearly all unlabelled: watch th
 decoys. bob: six are Side Loops (two of them with a bump), four are not (two Split Ss, a failed Loop to Matty, one "something else"). What the
 four share: the way down is a pull of the nose, not the rest of the roll, or they fly nose first both over and back under. Now refused (`sideDown`).
 Of 159 Side Loop calls 18 go, among them all four wrong ones; the six right ones and every confirmed one stay. The Split S that had been
-taken for a Side Loop on the swing set is called Split S again.
+taken for a Side Loop on the swing set is called Split S again. Re-flown again: found and rejected numbers per camera as above, 64 new Side Loop calls (23 old ones gone).
+
+## 2026-12-23: Drawing less for the same picture (from GPT's performance note; bob: "can you do 1 and 2?", "if it passes all tests, should be good")
+GPT's note asked for a faster game with no loss of quality. Measured first: on every map but Infinite Frequency the sun's shadow map was
+redrawn from the whole map each frame, more triangles than the picture itself; Infinite Frequency is the one map heavy in triangles. So:
+the scenery's shadows are drawn once and kept, the whoop's drawn over them each frame (src/shadowcache.js), and Infinite Frequency's scenery
+is cut into blocks that are skipped when off camera or not seen through a portal. Same picture: 14 whoop positions on each of 7 maps with no
+pixel different; Infinite Frequency at most 3 pixels in 10 views, 0-46 % fewer triangles. Time a frame in a software renderer: Moose -16 %,
+Edge -13 %, Haunt -12 %, House -8 %, Clappy -8 %, TC Warehouse -4 %, the Murderdome no change (its searchlights move, so half the map is copied).
+The first build matched the pictures but saved nothing in real flight: the screen effects' own scene, and three.js marking see-through
+two-sided materials as changed at every draw, made it start over each frame. Lesson: check the kept state in live flight, not only in
+stills. Open: no measurement on a real slow GPU or phone. Physics, input, detection and scoring are untouched.
 
 ## 2026-12-23: Immelmatts that roll the wrong way over (from GPT's check of PR 90)
 GPT went through the new calls nobody had labelled. Two of its leads were real. A third of the new Immelmatts (24 of 73, 17 of them

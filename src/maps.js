@@ -1922,6 +1922,13 @@
       blurb: 'A quiet Revelstoke park: tall cedars to weave through, swings, a tire tunnel and mountain views.',
       build: () => closeIn(S.surveyObstacles(edited('moose', S.buildMoose())))
     },
+    frequency: {
+      id: 'frequency',
+      title: '8BiT • Infinite Frequency',
+      blurb: 'Freestyle through 8BiT’s mothership, thread Saturn’s rings and jump through wormholes to the beat.',
+      stillPreview: true,
+      build: () => S.attachFrequencyRoom(closeIn(S.surveyObstacles(edited('frequency', S.buildFrequency()))))
+    },
     school: {
       id: 'school',
       hidden: true,
@@ -2055,7 +2062,7 @@
     }
   };
   // the shared map kit, for the map files in src/maps/ (one per map)
-  S.mapKit = { kit, addPilot, trickPark, parts, natureKit, moveObject };
+  S.mapKit = { kit, addPilot, trickPark, parts, natureKit, moveObject, closeIn };
 })(typeof window !== 'undefined' ? window : globalThis);
 // In Node, load every map file here (the browser build inlines them after this file: build.py).
 if (typeof module === 'object' && module.exports && typeof require === 'function') {
