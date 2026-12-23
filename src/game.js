@@ -105,6 +105,8 @@ if (!store.get('batOff', false)) {
   tune.ratesV2 = true;
   store.set('tune', tune);
 })();
+let privateRelease = null;
+/*HOSTED_OWNER_PREVIEW*/
 // the map: chosen on the main menu, remembered, built once at start-up (changing it reloads the page)
 const MAP_ID = (() => {
   let id = store.get('map', 'moose');
@@ -118,7 +120,7 @@ const MAP_ID = (() => {
 // nothing from the Training Room, or from a Flight School lesson flown on Clappy Park, is kept, shared or learned from (owner,
 // 2026-11-21; coach.js marks a lesson's run with recap.fsRun)
 function noKeepRun() {
-  if (MAP_ID === 'training') return true;
+  if (MAP_ID === 'training' || S.MAPS[MAP_ID]?.privatePreview) return true;
   try {
     return !!recap.fsRun && recap.fsRun === recap.id;
   } catch (e) {

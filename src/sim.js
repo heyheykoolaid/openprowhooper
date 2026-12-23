@@ -8439,6 +8439,13 @@
           }
         }
       }
+      if (this.world.portals && this.lastD && Math.abs(d.pos.x-this.preTransitX)>50) {
+        const elapsed = this.time, pending = this.out;
+        StreamDetector.prototype.reset.call(this);
+        this.time = elapsed;
+        this.out = pending;
+      }
+      if (this.world.portals) this.preTransitX = d.pos.x;
       this.time += dt;
       this.lastD = d;
       if (rc) {

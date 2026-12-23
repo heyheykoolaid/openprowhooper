@@ -86,6 +86,8 @@ const music = (() => {
   // Favorites share Style chips (several at once), Tempo chips (one) and the order (Shuffle / Slow → fast / Fast → slow); the
   // radio and the favorites queue play only what matches. Mini: a note and the BPM. Keys: M play / pause, N next, Shift+M heart.
   const el = new Audio();
+  if (privateRelease && world.id === privateRelease.entry.id)
+    privateRelease.audio(el, mCur, () => actx);
   el.preload = 'auto';
   const tracks = (window.PW_TRACKS || []).map(t => ({ ...t, builtin: true }));
   let started = false,

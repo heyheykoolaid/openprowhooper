@@ -89,7 +89,7 @@ t = t.replace('<script>/*ART*/</script>', '<script>window.PW_ART=' + json.dumps(
 # The standalone build keeps everything inline.
 import hashlib
 shutil.rmtree(out / 'data', ignore_errors=True); (out / 'data').mkdir()
-ti = t
+ti = t.replace('/*HOSTED_OWNER_PREVIEW*/', (root / 'src' / 'owner-preview.js').read_text())
 for name, js in [('art', 'window.PW_ART=' + json.dumps(art) + ';'), ('pics', 'window.PW_FLAGS=' + json.dumps(flags) + ';window.PW_MAPTHUMBS=' + json.dumps(thumbs) + ';')]:
     block = '<script>' + js + '</script>'
     assert ti.count(block) == 1, name

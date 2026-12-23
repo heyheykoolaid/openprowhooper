@@ -628,6 +628,7 @@ document.addEventListener('click', e => {
   if (b.dataset.owner === 'forget') {
     store.set('ownerKey', '');
     store.set('ownerOk', null);
+    if (privateRelease) { location.reload(); return; }
     ownerVerify();
     openOptions();
   }
@@ -1111,7 +1112,7 @@ function lbResultsBox() {
     name = pilotName(),
     done = LB.posted[L.id];
   const can = lbBase() && L.total > 0 && !(S.MAPS[L.map] && S.MAPS[L.map].blank),
-    why = !lbBase()
+    why = S.MAPS[L.map]?.privatePreview ? 'Private preview runs stay off the leaderboard.' : !lbBase()
       ? 'The leaderboard needs the online version of the game.'
       : S.MAPS[L.map] && S.MAPS[L.map].blank
         ? 'The Empty Lot is a base to build maps on: it has no board.'
@@ -1130,7 +1131,7 @@ function lbResultsBox() {
 async function lbPost() {
   const L = LB.last,
     name = pilotName();
-  if (!L || LB.posted[L.id] || !lbBase() || !lbNameOk(name) || L.total <= 0 || LB.busy || MAP_EDITS) return;
+  if (!L || S.MAPS[L.map]?.privatePreview || LB.posted[L.id] || !lbBase() || !lbNameOk(name) || L.total <= 0 || LB.busy || MAP_EDITS) return;
   LB.busy = true;
   const el = document.querySelector('[data-lb="post"]');
   if (el) {
