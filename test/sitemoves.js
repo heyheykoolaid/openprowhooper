@@ -1,0 +1,145 @@
+// Tricks read from the site's own words at the pass back under (bob, 2026-12-23, "a second look at the Tricktionary"; `siteTick` in
+// src/sim.js). Synthetic: the attitude log (attLog: t, up, all rotation, roll, pitch, yaw, about the line of sight, roll + yaw travel),
+// the rotations and the passes are given to the readers. node test/sitemoves.js
+require('../src/tricks.js');
+require('../src/sim.js');
+const S = globalThis.Sim;
+let pass = 0,
+  fail = 0;
+const ok = (n, c) => {
+  if (c) pass++;
+  else {
+    fail++;
+    console.log('FAIL', n);
+  }
+};
+const W = S.buildPlayground(),
+  obj = W.objs.find(o => o.name === 'Swing Set');
+const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+// segs: [axis 'P' | 'R' | 'Y', signed deg, from, to]; ups: [[t, up.y]…] joined by straight lines
+function det(segs, ups, X, taps = []) {
+  const d = new S.TrickDetector(W);
+  d.watcher = null;
+  d.attLog = [];
+  const sum = (ax, t) => segs.reduce((a, s) => a + (s[0] === ax ? s[1] * ramp(t, s[2], s[3]) : 0), 0),
+    trav = t => segs.reduce((a, s) => a + (s[0] !== 'P' ? Math.abs(s[1]) * ramp(t, s[2], s[3]) : 0), 0);
+  const up = t => {
+    let i = 0;
+    while (i < ups.length - 2 && t > ups[i + 1][0]) i++;
+    return ups[i][1] + (ups[i + 1][1] - ups[i][1]) * ramp(t, ups[i][0], ups[i + 1][0]);
+  };
+  for (let i = 0; i <= 700; i++) {
+    const t = i * 0.01;
+    d.attLog.push([t, up(t), 0, sum('R', t), sum('P', t), sum('Y', t), sum('R', t), trav(t)]);
+  }
+  d.toks = segs.map(s => ({ ax: s[0], dir: Math.sign(s[1]), raw: Math.abs(s[1]), t0: s[2], t1: s[3], inv: 0, n: 100, usedUntil: -9 }));
+  d.crossLog = X.map(([kind, t, dir, fwdDot, upY]) => ({ kind, obj: obj.id, name: obj.name, t, dir, fwdDot, latDot: 0.1, upY, upMin: upY }));
+  d.taps = taps;
+  return d;
+}
+const read = (...a) => {
+  const d = det(...a),
+    i = d.crossLog.length - 1,
+    u = d.crossLog[i],
+    r = u.fwdDot < 0 ? d.siteBack(u, i) : d.siteOn(u, i);
+  return r ? r.name : null;
+};
+// under at 1.0, half a loop up, over it upside down at 1.7
+const LOOP = ['P', 190, 0.95, 1.7];
+const IN = ['U', 1.0, 1, 0.95, 0.9],
+  TOP = ['O', 1.7, -1, -0.9, -0.8];
+const immelUp = [
+  [0, 0.95],
+  [1, 0.9],
+  [1.7, -0.95],
+  [1.85, -0.9],
+  [2.3, 0.9],
+  [2.5, 0.9],
+  [2.9, -0.8],
+  [3.4, 0.8],
+  [7, 0.9]
+];
+const ROLL = ['R', 180, 1.85, 2.3],
+  BACK = ['U', 3.5, 1, -0.9, 0.85];
+ok('half a Powerloop, a half roll, a Matty, back under backward: Immelmatt', read([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK]) === 'Immelmatt');
+const flat = immelUp.filter(u => u[0] !== 2.9);
+ok('the same with no pitch forward, upright all the way down: Immelloop', read([LOOP, ROLL, ['P', -25, 2.45, 3.4]], flat, [IN, TOP, BACK]) === 'Immelloop');
+ok('no half roll at the top: neither', !/Immel/.test(read([LOOP, ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK])));
+ok('a whole roll at the top: neither', !/Immel/.test(read([LOOP, ['R', 360, 1.85, 2.4], ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK])));
+ok('never over the object: not an Immelmatt', read([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, BACK]) !== 'Immelmatt');
+ok('it went in backward: not an Immelmatt', read([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [['U', 1.0, 1, -0.95, 0.9], TOP, BACK]) !== 'Immelmatt');
+// Power Switch Tap: up the first half of the loop, the bottom taps the object, the pitch goes back
+const tapUp = [
+    [0, 0.95],
+    [1, 0.9],
+    [1.9, -0.9],
+    [2.9, 0.85],
+    [7, 0.9]
+  ],
+  tap = [{ t: 1.9, face: 'bottom' }],
+  sw = [LOOP, ['P', -200, 2.0, 2.9]],
+  swX = [IN, TOP, ['U', 3.0, 1, -0.9, 0.85]];
+ok('half a loop, a bottom tap, the pitch back, under backward: Power Switch Tap', read(sw, tapUp, swX, tap) === 'Power Switch Tap');
+ok('the same without the tap: not a Power Switch Tap', read(sw, tapUp, swX) !== 'Power Switch Tap');
+// Stall 360 Rewind (the site's clip): under, up, a 360 roll at the stall, straight back
+const stUp = [
+    [0, 0.95],
+    [1.5, 0.9],
+    [1.9, -0.95],
+    [2.3, 0.9],
+    [7, 0.9]
+  ],
+  stX = [IN, ['U', 3.4, -1, -0.9, 0.9]];
+ok('under, a 360 roll at the stall, back under backward: Stall 360 Rewind', read([['R', 360, 1.5, 2.3]], stUp, stX) === 'Stall 360 Rewind');
+ok('with a flip beside the roll: not a Stall 360 Rewind', read([['R', 360, 1.5, 2.3], ['P', 200, 1.5, 2.3]], stUp, stX) !== 'Stall 360 Rewind');
+ok('five seconds later: not a Stall 360 Rewind', read([['R', 360, 1.5, 2.3]], stUp, [IN, ['U', 5.6, -1, -0.9, 0.9]]) !== 'Stall 360 Rewind');
+ok('half a roll only: not a Stall 360 Rewind', read([['R', 180, 1.5, 2.3]], stUp, stX) !== 'Stall 360 Rewind');
+// 540 Half Matty: one and a half rolls onto its back, a Matty's second half
+const hmUp = [
+    [0, 0.95],
+    [1.5, 0.9],
+    [2.3, -0.9],
+    [3.0, 0.8],
+    [7, 0.9]
+  ],
+  hmX = [['U', 3.1, -1, -0.9, 0.8]];
+ok('540 of roll onto its back, a forward half flip, under backward: 540 Half Matty', read([['R', 540, 1.5, 2.3], ['P', -170, 2.35, 3.0]], hmUp, hmX) === '540 Half Matty');
+ok('only half a roll: not a 540 Half Matty', read([['R', 180, 1.9, 2.3], ['P', -170, 2.35, 3.0]], hmUp, hmX) !== '540 Half Matty');
+// Power Flip and Reversed Power Flip: round the object like a Powerloop with one turn more, or one turn the other way, at the top
+const pfUp = [
+    [0, 0.95],
+    [1, 0.9],
+    [2, -0.9],
+    [3, 0.9],
+    [7, 0.9]
+  ],
+  pfX = [IN, TOP, ['U', 3.6, 1, 0.9, 0.9]];
+ok('two turns of pitch round one object: Power Flip', read([['P', 720, 0.95, 3.5]], pfUp, pfX) === 'Power Flip');
+ok('one turn: a Powerloop, not a Power Flip', read([['P', 360, 0.95, 3.5]], pfUp, pfX) === null);
+ok('half up, a whole turn forward, half down: Reversed Power Flip', read([['P', 180, 0.95, 1.6], ['P', -430, 1.7, 2.6], ['P', 180, 2.7, 3.5]], pfUp, pfX) === 'Reversed Power Flip');
+ok('a roll beside it (a Power Roll): not a Power Flip', read([['P', 720, 0.95, 3.5], ['R', 360, 1.7, 2.4]], pfUp, pfX) === null);
+// whichever way it was read, it is said once and uses its pieces up
+{
+  const d = det([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK]);
+  d.siteTick({}, 3.5, 2);
+  d.siteTick({}, 3.65, 3);
+  d.siteTick({}, 3.8, 3);
+  const got = d.drain().filter(e => e.name === 'Immelmatt');
+  ok('said once, on the object, its rotations used up', got.length === 1 && got[0].obstacle === 'Swing Set' && d.toks.every(k => k.usedUntil > 0));
+  const e = det([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK]);
+  e.callLog = [{ name: 'Matty Flip', t0: 2.4, t1: 3.4 }];
+  e.siteTick({}, 3.5, 2);
+  e.siteTick({}, 3.65, 3);
+  ok('a call already made of that stretch stands', !e.drain().some(x => x.name === 'Immelmatt'));
+  const g = det([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK]);
+  g.callLog = [{ name: 'Split S', t0: 1.0, t1: 2.4 }];
+  g.siteTick({}, 3.5, 2);
+  ok('and then the pieces of it are not held back either', !g.siteHold && !g.siteMute);
+  const h = det([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK]);
+  h.pend = [{ name: 'Half Mavvy', t0: 1.8, tDone: 3.4, toks: [] }];
+  h.siteTick({}, 3.5, 2);
+  h.siteTick({}, 3.65, 3);
+  ok('a more exact reading by the table (Half Mavvy) keeps the move', !h.drain().some(x => x.name === 'Immelmatt') && h.pend.length === 1);
+}
+console.log(`${pass}/${pass + fail} site move checks`);
+process.exit(fail ? 1 : 0);

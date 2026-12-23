@@ -4,6 +4,19 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-23: A second look at the Tricktionary (bob: "read the trick descriptions, download the gifs and examine them frame by frame")
+Every page on prowhooper.com was read again and its 83 clips (77 tricks) gone through frame by frame. Nothing on the site has changed since
+the 2026-12-05 audit, so the gain is in tricks whose rules asked for clean, separate rotations while pilots blend them: Immelmatt, Immelloop,
+Power Switch Tap, Stall 360 Rewind, 540 Half Matty, Power Flip, Reversed Power Flip and Mavvelmann are now read from the attitude between the
+two passes under one object (`siteTick`, CLAUDE.md; test/sitemoves.js). Re-flown on 572 whole flights, before -> after: low camera 138 -> 139
+of 198 found, mid 384 -> 392 of 602, high 328 -> 343 of 569; rejected calls still made 206 -> 187 of 623, no new one. Three labels are no
+longer found: a Powerloop and an Immelmann now said a second or two later than the label's end, and an Immelmann another label calls an
+Immelloop. The price: an Immelmann made on the way to a possible Immelmatt waits for the pass back under (87 of 230 are said later, by 1 s in
+the middle, 2.3 s at most). About 190 new calls of the eight, some 160 of them where nobody
+has labelled that trick (67 Immelmatts, 39 540 Half Mattys, 24 Mavvelmanns). 26 of the 27 gains are RodFPV's and toasty.fpv's, and the rules
+were tuned on these same labels: newer ones are the test. Open: moves with no object under them, most Mavvelmanns, Side Loop vs Double Dutch, Wall Tap, and
+Eject Rolls the game calls Cube Eject. Clips and frames are not in the repo (they are Tyrantt's and other pilots').
+
 ## 2026-12-23: Rollback and Juicy Rollback, tightened (bob: "Yes, put it live")
 First trick of the core trick recovery work: GPT wrote the rule, Claude froze the baseline, tested two rounds and picked blind clips, bob
 judged them. Decided by bob: a swing that goes under the object already backward is a different move (no name yet); a continuous Juicy Flick

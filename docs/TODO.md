@@ -37,6 +37,9 @@ line is dropped here. Decisions and the reasons behind them go in docs/DESIGN-LO
    section B, Tyrantt on Orbits / Pole Dance, the Segmented demo in the trick library, the unfound Beginner Matty and Loop to Matty labels.
    Watch the new Jump Rope calls.
 
+5c. **Second look at the Tricktionary** (2026-12-23): eight rare tricks read at the pass back under (`siteTick`). Left: bob's go-live, then
+   look at the ~160 new unlabelled calls; Side Loop vs Double Dutch, Wall Tap, open-air Immelmatts, Mavvelmann's long rolls.
+
 3c. **House of Giants** (built 2026-12-13, owner-only, docs/house-of-giants-plan.json): bob flies it and says what is off; then decide
    whether it opens to every pilot, joins the rotation and gets K.W.A.D. spots.
 
