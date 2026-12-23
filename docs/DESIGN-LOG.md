@@ -4,6 +4,17 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-23: Jump-rope tricks checked against their clips (bob: "figuring out better logic for the jump rope family of tricks")
+NOT LIVE until bob has seen the before and after. The five clips (Jump Rope, Double Dutch, Side Loop, Cinnamon Roll, Burrito Roll) were read frame by
+frame. A Double Dutch rolls against the travel over the object and a Side Loop with it; the game had the Double Dutch the wrong way round since 2026-12-08, and
+the community floors learned from those wrong calls then vetoed the right ones (both floors taken out). The Burrito clip goes under, rolls against the way it was about
+to cross over, and comes back under the same side without ever crossing over; the old rule asked for the other roll. Rules: CLAUDE.md. Re-flown, all labels, before -> after:
+low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 356 of 569; rejected calls still made 187 -> 180 of 623. Per trick: Side Loop 8 -> 13 of 16, Double
+Dutch 3 -> 4 of 10, Cinnamon Roll 0 -> 3 of 5, Jump Rope 1 -> 3 of 6, Burrito Roll 2 -> 1 of 4. 16 won, 5 lost: three Double Dutches rolled with the travel and two Burritos that
+go over the object or use two objects. Nearly all the family's gains are RodFPV's. Over whole flights ~120 Double Dutch calls go and ~135 Rolls that they had hidden appear.
+Open for bob: does a Burrito Roll need the Jump Rope first (the text says so, and he asked for it on 2026-11-23; the clip has none)? Is a roll WITH the travel ever a
+Double Dutch? Twelve blind clips were made for him.
+
 ## 2026-12-23: A second look at the Tricktionary (bob: "read the trick descriptions, download the gifs and examine them frame by frame")
 Every page on prowhooper.com was read again and its 83 clips (77 tricks) gone through frame by frame. Nothing on the site has changed since
 the 2026-12-05 audit, so the gain is in tricks whose rules asked for clean, separate rotations while pilots blend them: Immelmatt, Immelloop,

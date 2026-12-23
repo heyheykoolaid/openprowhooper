@@ -368,6 +368,21 @@ Drawn only: the judge and the timing are untouched. Overlays → **Next gate**: 
 Checked in a headless browser on RaceGOW 6 Track 5 (the look from the pad, the panel); **not raced by hand, the sounds not heard**.
 Not built: the HUD tidy (the owner left it out).
 
+## Jump-rope tricks checked against the site's clips (bob, 2026-12-23; `rideSide`, `flickAt`, the Burrito, Side Loop, Cinnamon Roll and Jump Rope branches of `matchObstacle`; test/jumprope.js, test/phase2.js)
+**Where the next section differs, this one wins.** All five clips on prowhooper.com were read frame by frame. R token dir +1 = a roll right, `latS` +1 = travelling right.
+- **Double Dutch rolls AGAINST the travel over the object, Side Loop WITH it.** From 2026-12-08 the test had its sign the wrong way round (`ddSide`), so real
+  Double Dutches were missed and Side Loops were called by its name. `rideSide` reads the travel side from the heading of the nose. It comes out of the roll
+  upright (`DD_LEVEL` 0.4 s) and is not a turn of a trippy round a pole. The community floors for Double Dutch and Jump Rope in community/profile.json had been
+  learned from those wrong calls and vetoed the right ones: taken out (a later learner run may set them again: check them against this).
+- **Side Loop**: at most `SIDE_ROLL` 540 deg of roll between the two passes under.
+- **Burrito Roll** = sideways under, one whole roll (`DD_ROLL_MIN`..520) on in the way it came under (so AGAINST the way it was about to cross over), no pass over,
+  back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. The opening Jump Rope the
+  text begins with (asked for from 2026-11-23) is not in the clip and is not asked for.
+- **Jump Rope**: instead of the 45 deg yaw, a sideways upright pass under the same object up to 2.5 s before will do; not while the heading turns more than
+  `JR_TURN` 150 deg in the second before, or after (circling). Flat slabs you can cross any way (Clappy Bars, rack shelves) can be jumped too.
+- **Cinnamon Roll**: also one flown nose down over the top (`steep`: `CIN_STEEP` 190 deg of gyro yaw, under 150 of pitch, `CIN_STEEP_T` 3.5 s at most); "never inverted"
+  goes by the better of the body and the picture. Picked before Side Loop.
+
 ## Jump-rope tricks by the site's text (owner, 2026-12-05: "1, 2 and 3 … the sites text is the law"; the jump-rope branch of `matchObstacle`, `DD_*` / `CIN_*` / `JR_*`, `yawBetween` in sim.js; test/jumprope.js, test/phase2.js)
 **This replaces the Jump Rope, Double Dutch and Cinnamon Roll rules described further down** (Side Loop vs Jump Rope vs Double Dutch, Cinnamon Roll is never inverted).
 - **Jump Rope** = one pass: sideways over the object (latDot > 0.75, |fwdDot| < 0.6), upright (`JR_UP` 0.3), at most `JR_OVER` 2.5 m above

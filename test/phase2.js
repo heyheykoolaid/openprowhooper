@@ -30,32 +30,32 @@ const jyaw=t=>{ const b=Math.min(1,t/0.4)*Math.PI/2; return v3(Math.sin(b),0,-Ma
 run('jump rope (sideways over + under)', t=>{ const f=jyaw(t); const z=-3.5-Math.min(t,1.2)*4; const back=t>1.6?(t-1.6)*4:0;
   const pos= t<1.6? v3(0,jclimb(t),-3.5-Math.min(t,1.2)*4) : v3(0,1.4,-8.3+back); const tilt= t<1.6?-0.3:0.3; return {pos,q:basisQ(f,norm(v3(0,1,tilt)))}; }, 3.5, ['Jump Rope']);
 // burrito roll (demo: one gentle jump rope, then a big roll before crossing over, rewind down the same side, under)
-run('burrito roll (jump rope, roll 270, rewind, under)', t=>{ const f=v3(1,0,0), FW=f; const lean=a=>basisQ(f,norm(v3(0,1,a)));
+run('burrito roll (jump rope, roll 340, rewind, under)', t=>{ const f=v3(1,0,0), FW=f; const lean=a=>basisQ(f,norm(v3(0,1,a)));
   if(t<1.6) return {pos:v3(0,t<1.2?2.9:2.9-(t-1.2)*3,-3.5-Math.min(t,1.2)*4), q:lean(-0.3)};          // over the bar (-z), down the far side
   if(t<2.6) return {pos:v3(0,1.4,-8.3+(t-1.6)*4), q:lean(0.3)};                                         // back under (+z) to the near side
-  if(t<3.1){ const u=(t-2.6)/0.5; return {pos:v3(0,1.4+1.2*u,-4.3-0.7*u), q:qmul(lean(0.3),qaxis(v3(0,0,-1),-1.5*Math.PI*u))}; }   // climb, roll 270 the other way
-  const qe=qmul(lean(0.3),qaxis(v3(0,0,-1),-1.5*Math.PI)), u=Math.min(1,(t-3.1)/0.35);
+  if(t<3.1){ const u=(t-2.6)/0.5; return {pos:v3(0,1.4+1.2*u,-4.3-0.7*u), q:qmul(lean(0.3),qaxis(v3(0,0,-1),1.9*Math.PI*u))}; }   // climb, roll against the way it was about to cross back over
+  const qe=qmul(lean(0.3),qaxis(v3(0,0,-1),1.9*Math.PI)), u=Math.min(1,(t-3.1)/0.35);
   return {pos:t<3.45?v3(0,2.6-1.3*u,-5.0-0.5*u):v3(0,1.3,-5.5-(t-3.45)*4), q:qe}; }, 4.3, ['Burrito Roll']);
 // double dutch: jump rope with a 360 roll at the peak, right over the bar
-// (owner, 2026-11-23: the site's Burrito Roll begins with one Jump Rope and rolls the OPPOSITE way) the same climb, roll and rewind
-// without the jump rope first is no Burrito Roll, and neither is a roll made the way the jump rope went round
+// (2026-12-23, from the site's clip) the same climb, roll and rewind without a jump rope first is a Burrito Roll too (the clip has none;
+// from 2026-11-23 it was asked for); a roll made the way it was about to cross is not (that is a Side Loop's way round)
 { const burr=(jr,dir)=>t=>{ const f=v3(1,0,0); const lean=a=>basisQ(f,norm(v3(0,1,a)));
     if(t<1.6) return jr? {pos:v3(0,t<1.2?2.9:2.9-(t-1.2)*3,-3.5-Math.min(t,1.2)*4), q:lean(-0.3)} : {pos:v3(0,1.4,-14.7+t*4), q:lean(0.3)};   // the jump rope's over, or just flying in low on the far side
     if(t<2.6) return {pos:v3(0,1.4,-8.3+(t-1.6)*4), q:lean(0.3)};
-    if(t<3.1){ const u=(t-2.6)/0.5; return {pos:v3(0,1.4+1.2*u,-4.3-0.7*u), q:qmul(lean(0.3),qaxis(v3(0,0,-1),dir*1.5*Math.PI*u))}; }
-    const qe=qmul(lean(0.3),qaxis(v3(0,0,-1),dir*1.5*Math.PI)), u=Math.min(1,(t-3.1)/0.35);
+    if(t<3.1){ const u=(t-2.6)/0.5; return {pos:v3(0,1.4+1.2*u,-4.3-0.7*u), q:qmul(lean(0.3),qaxis(v3(0,0,-1),dir*1.9*Math.PI*u))}; }
+    const qe=qmul(lean(0.3),qaxis(v3(0,0,-1),dir*1.9*Math.PI)), u=Math.min(1,(t-3.1)/0.35);
     return {pos:t<3.45?v3(0,2.6-1.3*u,-5.0-0.5*u):v3(0,1.3,-5.5-(t-3.45)*4), q:qe}; };
-  for(const [nm,jr,dir] of [['no jump rope first: under, roll, rewind, under',false,-1],['jump rope, then the roll the SAME way round',true,1]]){ if(ONLY && !nm.includes(ONLY)) continue;
+  for(const [nm,jr,dir] of [['no jump rope first: under, roll, rewind, under',false,1],['jump rope, then the roll the SAME way round',true,-1]]){ if(ONLY && !nm.includes(ONLY)) continue;
     const det=new S.TrickDetector(W), d=Object.create(S.Drone.prototype); d.armed=true; d.crashed=false; const dt=0.001, gen=burr(jr,dir); let pq=null,pp=null; const got=[];
     for(let t=0;t<4.3;t+=dt){ const s=gen(t); let q=s.q; if(pq && (q.w*pq.w+q.x*pq.x+q.y*pq.y+q.z*pq.z)<0) q={w:-q.w,x:-q.x,y:-q.y,z:-q.z};
       let w=v3(); if(pq){ const dq={w:(q.w-pq.w)/dt,x:(q.x-pq.x)/dt,y:(q.y-pq.y)/dt,z:(q.z-pq.z)/dt}; const r=qmul({w:q.w,x:-q.x,y:-q.y,z:-q.z},dq); w=v3(2*r.x,2*r.y,2*r.z); }
       d.vel=pp?mul(sub(s.pos,pp),1/dt):v3(); pp=s.pos; pq=q; d.pos=s.pos; d.q=q; d.w=w; d.contactThisStep=false; det.update(d,dt); for(const e of det.drain()) if(e.name!=='near') got.push(e.name); }
     for(let k=0;k<2500;k++){ d.pos=add(d.pos,mul(d.vel,dt)); det.update(d,dt); for(const e of det.drain()) if(e.name!=='near') got.push(e.name); }
-    const ok=!got.includes('Burrito Roll') && !got.includes('Double Dutch'); total++; if(ok) pass++; console.log(`${ok?'PASS':'FAIL'} not a burrito roll (${nm}) -> ${got.join(' | ')||'nothing'}`); } }
+    const ok=got.includes('Burrito Roll')===(dir>0) && !got.includes('Double Dutch'); total++; if(ok) pass++; console.log(`${ok?'PASS':'FAIL'} ${dir>0?'':'not '}a burrito roll (${nm}) -> ${got.join(' | ')||'nothing'}`); } }
 run('double dutch (360 roll over the bar)', t=>{ const f=jyaw(t); const lean=a=>basisQ(f,norm(v3(0,1,a)));
   const pos= t<1.6? v3(0,jclimb(t),-3.5-Math.min(t,1.2)*4) : v3(0,1.4,-8.3+(t-1.6)*4);
   const r = t<0.4?0: t<0.9? (t-0.4)/0.5*2*Math.PI : 2*Math.PI;
-  return {pos, q:qmul(lean(t<1.6?-0.3:0.3), qaxis(v3(0,0,-1), -r))}; }, 3.5, ['Double Dutch']);   // the roll AGAINST the way it travels (owner, 2026-12-08)
+  return {pos, q:qmul(lean(t<1.6?-0.3:0.3), qaxis(v3(0,0,-1), r))}; }, 3.5, ['Double Dutch']);   // the roll AGAINST the way it travels (the sign was the wrong way round until 2026-12-23)
 // 360 stall rewind beside the pilot (demo: climbs up past the pilot, stalls with a 360 roll, rewinds back down)
 run('360 stall rewind (beside the pilot)', t=>{ const x=2.6, z=15.4; const f=v3(0,0,-1);
   if(t<1.0) return {pos:v3(x,0.6,z+3-3*t), q:basisQ(f,Y)};                                     // fly in toward the pilot
