@@ -374,13 +374,17 @@ Not built: the HUD tidy (the owner left it out).
   Double Dutches were missed and Side Loops were called by its name. `rideSide` reads the travel side from the heading of the nose. It comes out of the roll
   upright (`DD_LEVEL` 0.4 s) and is not a turn of a trippy round a pole. The community floors for Double Dutch and Jump Rope in community/profile.json had been
   learned from those wrong calls and vetoed the right ones: taken out (a later learner run may set them again: check them against this).
-- **Side Loop**: at most `SIDE_ROLL` 540 deg of roll between the two passes under.
+- **Side Loop**: at most `SIDE_ROLL` 540 deg of roll between the two passes under. Where the passes do not read cleanly (the nose dips over the top, or it
+  starts low beside the object, not right under it) it is read from the attitude (`sideAtt`, two of bob's clip answers): over it upside down, one roll of
+  `SIDE_ATT` 280 deg or more WITH the travel, pitch at most 35 % of it, back under sideways and upright.
+- **Mavvy Roll** must be travelling backward (or hanging still) as its roll begins (`MAVVY_BACK` 0.5): RodFPV's confirmed ones all are; Side Loops and rolled Split Ss were read as one.
 - **Burrito Roll** = sideways under, one whole roll (`DD_ROLL_MIN`..520) on in the way it came under (so AGAINST the way it was about to cross over), no pass over,
-  back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. **It begins with a
-  Jump Rope, as the text says** (bob, 2026-12-23: "go with the description"; the clip shows none): a pass over that object, sideways and upright, before the pass
-  under and within `BURRITO_JR` 4 s before the roll.
+  back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. **It needs no Jump
+  Rope first** though the text asks for one (bob, 2026-12-23, after judging a clip of one: "Count it without one"; the site's own clip shows none either, and nobody flies it
+  with one: 0 calls in 572 flights).
 - **Jump Rope**: instead of the 45 deg yaw, a sideways upright pass under the same object up to 2.5 s before will do; not while the heading turns more than
-  `JR_TURN` 150 deg in the second before, or after (circling). Flat slabs you can cross any way (Clappy Bars, rack shelves) can be jumped too.
+  `JR_TURN` 150 deg in the second before, or after (circling). Flat slabs you can cross any way (Clappy Bars, rack shelves) can be jumped too. **It is
+  still climbing in the last `JR_RISE` 0.5 s before the pass, and upright for the second before it** (bob judged three calls that were not: "not a trick").
 - **Cinnamon Roll**: also one flown nose down over the top (`steep`: `CIN_STEEP` 190 deg of gyro yaw, under 150 of pitch, `CIN_STEEP_T` 3.5 s at most); "never inverted"
   goes by the better of the body and the picture. Picked before Side Loop.
 

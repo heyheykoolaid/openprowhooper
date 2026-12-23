@@ -91,4 +91,14 @@ check('under the bar sideways, then up and over it with no yaw, is a Jump Rope',
 function circling() { return t => { const a = t * 4.2 - Math.PI / 2, pos = v3(1.6 * Math.sin(a), cy + 0.9 + 0.3 * Math.sin(a + 1), cz + 1.6 * Math.cos(a)); return { pos, q: basisQ(v3(-Math.sin(a), 0, -Math.cos(a)), v3(0, 1, 0)) }; }; }
 const cc = fly(W, circling(), 6);
 check('circling over the bar, the nose turning all the time, is not a Jump Rope', !cc.includes('Jump Rope'), cc.join(', ') || 'nothing');
+// bob's clip answers, 2026-12-23. The yaw, the climb long before, then level sideways over the bar and down: drifting over it, not jumping it
+function driftOver() { return t => { const y = t < 1.2 ? cy - 1 : t < 1.6 ? cy - 1 + 1.9 * (t - 1.2) / 0.4 : t < 2.9 ? cy + 0.9 : Math.max(cy - 1, cy + 0.9 - (t - 2.9) * 2), z = cz + 2.6 - Math.max(0, t - 1.2) * 2.2;
+  const ya = Math.min(1, Math.max(0, (t - 0.6) / 0.5)) * Math.PI / 2; return { pos: v3(X, y, t < 1.2 ? cz + 2.6 + (1.2 - t) * 2 : z), q: basisQ(v3(Math.sin(ya), 0, -Math.cos(ya)), v3(0, 1, 0)) }; }; }
+const dov = fly(W, driftOver(), 6);
+check('drifting level over the bar, the climb over well before, is not a Jump Rope', !dov.includes('Jump Rope'), dov.join(', ') || 'nothing');
+// a Side Loop that starts low beside the bar, not right under it: up beside it, over upside down, back under sideways
+function besideLoop(T = 2) { const a0 = 0.9; return t => { const k = Math.min(1, Math.max(0, (t - 0.8) / T)), a = a0 + k * (2 * Math.PI - a0), ph = k * 2 * Math.PI, b = P(a0);
+  const pos = t < 0.8 ? v3(X, b.y - (0.8 - t) * 0.4, b.z) : t > 0.8 + T ? v3(X, cy - R, cz - (t - 0.8 - T) * 3) : P(a); return { pos, q: basisQ(v3(1, 0, 0), v3(0, Math.cos(ph), Math.sin(ph))) }; }; }
+const bl = fly(W, besideLoop(), 6);
+check('a side loop begun low beside the bar is a Side Loop', bl.includes('Side Loop') && !bl.includes('Double Dutch') && !bl.includes('Mavvy Roll'), bl.join(', ') || 'nothing');
 console.log(`\n${ok}/${n} jump-rope checks`); if (ok !== n) process.exit(1);

@@ -12,8 +12,12 @@ to cross over, and comes back under the same side without ever crossing over; th
 low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 356 of 569; rejected calls still made 187 -> 180 of 623. Per trick: Side Loop 8 -> 13 of 16, Double
 Dutch 3 -> 4 of 10, Cinnamon Roll 0 -> 3 of 5, Jump Rope 1 -> 3 of 6, Burrito Roll 2 -> 1 of 4. 16 won, 5 lost: three Double Dutches rolled with the travel and two Burritos that
 go over the object or use two objects. Nearly all the family's gains are RodFPV's. Over whole flights 138 Double Dutch calls go (16 new) and 154 Rolls appear, about half of them where a vetoed Double Dutch used to swallow the roll.
-Decided (bob, the same day, "go with the description"): a Burrito Roll needs its Jump Rope first, as the text says, though the clip shows none (the numbers above are from
-before that). Open: is a roll WITH the travel ever a Double Dutch? Twelve blind clips were made for him; not live until he has judged them.
+bob then judged twelve blind clips: Side Loop for 6, 9, 10 and 11, a Burrito Roll for 12, and none of the five "lost" labels were what they said (a flip into
+a Split S, rolls the wrong way for the name, Side Loops, plain yawing). What that changed: a Jump Rope must still be climbing just before the pass and be upright on the way up (three
+false ones gone); a Side Loop is also read from the attitude (two missed ones found); a Mavvy Roll must travel backward as its roll begins (45 calls gone, no confirmed one).
+A Burrito Roll counts without a Jump Rope first: bob first said "go with the description", then, shown that clip 12 has none and that no flight has one with it, "Count it
+without one". Final, before -> after: low 139 -> 137, mid 392 -> 392, high 343 -> 356 found; rejected calls still made 187 -> 176. The five lost are the five bob judged.
+Open: 73 new Side Loop calls (14 old ones gone), nearly all unlabelled: watch them. Clip 4 (rolled with the travel) now reads Side Loop; bob only said it is no Double Dutch.
 
 ## 2026-12-23: Immelmatts that roll the wrong way over (from GPT's check of PR 90)
 GPT went through the new calls nobody had labelled. Two of its leads were real. A third of the new Immelmatts (24 of 73, 17 of them
