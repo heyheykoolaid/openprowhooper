@@ -77,7 +77,7 @@ function raceRecords() {
   const el = {}, best = {};
   const c = {
     race: { best, mode: 'timeattack', track: {}, laps: 3, holeshot: 1 },
-    drone: {}, lbBase: () => false, fmtLap: String, esc: String, rgrStars: () => '', rgMedalInfo: () => '', rgRetryHold: 0.5,
+    drone: {}, lbBase: () => false, fmtLap: String, fmtDelta: String, esc: String, rgrStars: () => '', rgMedalInfo: () => '', rgRetryHold: 0.5,
     show() {}, $: () => el, store: { set() { saves++; } }, rgBestKey: () => 'test'
   };
   vm.runInNewContext(section('src/rgrace.js', 'raceResults = function', 'document.addEventListener'), c);
@@ -85,8 +85,9 @@ function raceRecords() {
   assert.equal(best.rt[3].total, 13);
   c.raceResults({ laps: [3, 3, 3], invalid: [false, true, false] });
   assert.equal(saves, 1);
-  assert.doesNotMatch(el.innerHTML, /New personal best/);
-  assert.match(el.innerHTML, /Lap 2 \(invalid\)/);
+  assert.doesNotMatch(el.innerHTML, /New personal best/i);
+  assert.match(el.innerHTML, /Personal best unchanged/);
+  assert.match(el.innerHTML, /Lap 2 · invalid/);
   c.raceResults({ laps: [5, 5, 5], invalid: [false, false, false] });
   assert.equal(best.rt[3].total, 13);
   c.raceResults({ laps: [3, 3, 3], invalid: [false, false, false] });

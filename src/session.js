@@ -159,7 +159,7 @@ function sessionCard(r, previous) {
  <div class="finishGoal">${line}</div></div>
  <div class="finishStats"><div>${isCombo ? 'Best combo' : 'Best play'}<b>${homeN(value)}</b></div><div>Max streak<b>×${r.maxStreak.toFixed(2)}</b></div>
  <div>Letters<b>${[...'KWAD'].map(l => (r.kwad[l] ? l : '–')).join('')}</b></div></div></div>
- <div id="finishPic"></div><img class="srClappy" src="${esc(ART.clappy.src)}" alt=""></div>
+ <div id="finishPic"></div>${ART.clappy ? `<img class="srClappy" src="${esc(ART.clappy.src)}" alt="">` : ''}</div>
  ${finishPrepare(r,cb)}
   <div class="finishActions"><button class="primary" data-act="session">Run it back<small>Enter · same map &amp; setup</small></button>
  <button data-act="quick" class="hide">Quick check</button>
