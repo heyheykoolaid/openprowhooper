@@ -8,7 +8,7 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 GPT went through the new calls nobody had labelled. Two of its leads were real. A third of the new Immelmatts (24 of 73, 17 of them
 MoPenguinz's) were upright over the top and rolled onto their back, the reverse of the site's order (inverted first, then a 180 roll to
 upright). And two 540 Half Mattys pitched back after the roll, not forward. Now both are asked for. The 69 flights with these calls
-re-flown: those 26 calls go (most read Matty Flip again, as before PR 90), and no labelled moment changes. Open: half of the 24 went over
+re-flown: those 26 calls go (most read Matty Flip again, as before PR 90), and no labelled moment changes. Open: 18 of the 24 went over
 flying backward, the shape of a Half Mavvy; the game still calls most of them Matty Flip.
 
 ## 2026-12-23: A second look at the Tricktionary (bob: "read the trick descriptions, download the gifs and examine them frame by frame")
