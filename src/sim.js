@@ -2351,6 +2351,7 @@
     SITE_AGAIN = 0.8, // s: one call for a rail, a deck and the other rail
     SITE_OUT_UP = 0.4, // how upright the passes under are
     SITE_HALF = [120, 260], // deg about the line of sight: a half roll
+    SITE_ROLL_UP = 0.25, // an Immelmatt's half roll starts less upright than this
     SITE_UP = [90, 290], // deg of pitch up from the pass under to the top: half a Powerloop as pilots fly it
     SITE_DOWN = [170, 420], // deg of pitch forward after that: a Matty
     SITE_LEVEL = 90, // less than that forward: an Immelloop's drop back
@@ -4443,7 +4444,8 @@
                 // Burrito Roll, by the site's text and its clip (bob, 2026-12-23): sideways under the object, up the far side, and before it
                 // crosses over, one whole roll AGAINST the way it was about to cross (so on in the way it came under), then back
                 // down the same side and under the object again, travelling the other way. A Side Loop rolls the other way round and goes
-                // over; a roll on the way out keeps travelling. The Jump Rope the text begins with is not in the clip: not asked for.
+                // over; a roll on the way out keeps travelling. It begins with a Jump Rope, as the text says (its clip shows none; bob,
+                // 2026-12-23: "go with the description"): over this object sideways and upright first (one already called counts).
                 const [u1, u2] = lat.slice(-2);
                 if (u1.kind !== 'U' || !u1.latS || u2.latS !== -u1.latS || u2.t - u1.t > BURRITO_MAX) return false;
                 if (mine.some(c => c.kind === 'O' && c.t > u1.t && c.t < u2.t)) return false;
@@ -4452,6 +4454,7 @@
                   x => x.raw >= DD_ROLL_MIN && x.raw <= 520 && x.t0 > u1.t - 0.3 && x.t1 < u2.t + 0.3 && Math.sign(x.dir) === u1.latS
                 );
                 if (!rb) return false;
+                if (!mine.some(c => c.kind === 'O' && c.latDot > 0.6 && topUp(c) > JR_UP && c.t < u1.t && c.t > rb.t0 - BURRITO_JR)) return false;
                 // not one of the turns of a trippy going round a pole (owner, 2026-11-18)
                 const inPose = (this.circled || []).reduce((a, w) => a + Math.max(0, Math.min(w.t1, rb.t1) - Math.max(w.t0, rb.t0)), 0);
                 return inPose < 0.4 * (rb.t1 - rb.t0);
@@ -5927,7 +5930,10 @@
           down = hi[4] - z[4],
           low = Math.min(...W.map(r => r[1]));
         const say = name => ({ name, start: a[0] });
-        if (O.length && R && R.net >= SITE_HALF[0] && R.net <= SITE_HALF[1] && low < UP_INV && up >= SITE_UP[0] && up <= SITE_UP[1]) {
+        // the half roll starts on its back (or past its side) and brings it upright: one that starts upright and ends on its back is a
+        // Half Matty's or a Half Mavvy's (GPT's lead, 2026-12-23)
+        const half = R && R.net >= SITE_HALF[0] && R.net <= SITE_HALF[1] && R.p[1] < SITE_ROLL_UP;
+        if (O.length && half && low < UP_INV && up >= SITE_UP[0] && up <= SITE_UP[1]) {
           const lv = W.filter(r => r[0] >= R.t0 && r[0] <= R.t1 + 0.5);
           if (down >= SITE_DOWN[0] && down <= SITE_DOWN[1]) return say('Immelmatt');
           const after = W.filter(r => r[0] >= R.t1 + 0.15);
@@ -5951,7 +5957,7 @@
         R.net <= SITE_540[1] &&
         R.p[1] > 0.2 &&
         R.q[1] < 0.7 &&
-        Math.abs(z[4] - R.q[4]) >= 20 &&
+        R.q[4] - z[4] >= 20 && // a Matty's second half pitches forward; pulled back it is not one
         u2.t - R.t1 < 2.6
       )
         return { name: '540 Half Matty', start: R.t0 - 0.05 };
@@ -10587,6 +10593,7 @@
   const CHAIN_BONUS = { Powerloop: 'INFINITY LOOPS', 'Matty Flip': 'BIG BEN' },
     CHAIN_SET = 5,
     CHAIN_PTS = 2000;
+  const BURRITO_JR = 4.0; // s before a Burrito Roll's roll in which its opening Jump Rope's pass over must lie
   const BURRITO_MAX = 4.5; // s between a Burrito Roll's pass under and its pass back under
   const SWEEP_LOOK = 3.0; // s either side of a slow flip / roll the sweep witness looks for upright
   const PENDULUM_GAP = 1.6; // s from one Half Matty's end to the next one's start, for the Pendulum

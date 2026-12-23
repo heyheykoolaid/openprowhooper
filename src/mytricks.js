@@ -226,11 +226,13 @@ function mtPauseRender() {
   const p = $('#pauseMt');
   if (!p) return;
   const L = mode === 'paused' && !race.on ? mtPauseTricks() : [];
-  p.classList.toggle('hide', !L.length);
-  if (!L.length) return;
+  const enabled = mode === 'paused' && !race.on;
+  p.classList.toggle('hide', !enabled);
+  mtPlaceShortcut();
+  if (!enabled) return;
   const run = (score && score._mt && score._mt.tr) || {};
   p.innerHTML =
-    `<small>MY TRICKS</small>` +
+    `<small>MY TRICKS <button type="button" data-mtmanage>${L.length ? 'Manage ↗' : '+ Add tricks'}</button></small>` +
     L.map(n => {
       const r = mtRec(n),
         t = S.badgeTier(r.n || 0),
@@ -267,7 +269,43 @@ function mtOsdRender() {
 }
 
 // ---- the screen ------------------------------------------------------------------------------------------------------------------
+// The HUD sits behind the pause overlay. Keep its hit target on the overlay,
+// below the menu panels so it can never intercept Resume or another action.
+function mtPlaceShortcut() {
+  const pause = $('#pause'), osd = $('#mtOsd');
+  if (!pause || pause.classList.contains('hide') || !osd) return;
+  let button = $('#mtHudManage');
+  if (!button) {
+    button = document.createElement('button');
+    button.id = 'mtHudManage';
+    button.type = 'button';
+    button.dataset.mtmanage = '';
+    button.textContent = 'Manage My tricks ↗';
+    pause.prepend(button);
+  }
+  const r = osd.getBoundingClientRect();
+  button.hidden = race.on || !r.width || !r.height;
+  Object.assign(button.style, { left: r.left+'px', top: r.top+'px', width: r.width+'px', height: r.height+'px' });
+}
+window.addEventListener('resize', mtPlaceShortcut);
+function mtBackToPause() {
+  MT.fromPause = false;
+  mtOsdRender();
+  show('#pause');
+  $('#pauseMt [data-mtmanage]')?.focus({ preventScroll: true });
+}
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || mode !== 'paused') return;
+  if (MT.fromPause && !$('#mtScreen').classList.contains('hide')) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    mtBackToPause();
+  } else if (e.repeat && !$('#pause').classList.contains('hide')) {
+    e.stopImmediatePropagation();
+  }
+}, true);
 function openMyTricks() {
+  MT.fromPause = false;
   MT.tab = 'overview';
   MT.query = '';
   show('#mtScreen');
@@ -375,7 +413,7 @@ function mtRender() {
   if (!box) return;
   const name = pilotName() || 'Guest pilot',
     tab = MT.tab || 'overview';
-  const D = mtStats();
+  const D = MT.fromPause ? null : mtStats();
   const pages = {
     overview: () => mtOverview(D),
     showcase: passEditor,
@@ -384,7 +422,10 @@ function mtRender() {
     flights: () => `<div class="mtBox"><h2>Flight history</h2>${mtFlights(D.R)}</div>`,
     school: () => mtSchool(false)
   };
-  box.innerHTML = `<header><b><span class="orange">OPEN PRO</span> WHOOPER</b><button data-act="menu">◂ MENU</button></header>
+  if (MT.fromPause) {
+    box.innerHTML = `<header><b>PAUSED</b><button type="button" data-mtback>◂ Back to pause</button></header>
+      <article>${mtPractice()}</article>`;
+  } else box.innerHTML = `<header><b><span class="orange">OPEN PRO</span> WHOOPER</b><button data-act="menu">◂ MENU</button></header>
     <article><div class="eyebrow">PILOT / PERSONAL LOGBOOK</div>
     <div class="mtHero"><div class="avatar" aria-hidden="true">${esc(Array.from(name).slice(0, 2).join('').toUpperCase())}</div>
     <div><div class="eyebrow">CALLSIGN</div><h1>${esc(name)}</h1><p class="muted">Choose what other pilots see in Showcase.</p></div>
@@ -457,6 +498,17 @@ function mtPin(n) {
 const mtStar = n =>
   `<a href="#" class="mtStar${mtOn(n) ? ' on' : ''}" data-mtstar="${esc(n)}" title="${mtOn(n) ? 'On My tricks (click to take it off)' : 'Add to My tricks'}">${mtOn(n) ? '★' : '☆'}</a>`;
 document.addEventListener('click', e => {
+  if (e.target.closest('#mtPanel [data-mtback]')) return mtBackToPause();
+  if (e.target.closest('#pause [data-mtmanage]') && mode === 'paused' && !race.on && !$('#pause').classList.contains('hide')) {
+    MT.fromPause = true;
+    MT.tab = 'tricks';
+    MT.query = '';
+    show('#mtScreen');
+    $('#mtScreen').scrollTop = 0;
+    mtRender();
+    $('#mtPanel [data-mtback]').focus({ preventScroll: true });
+    return;
+  }
   const tab = e.target.closest('#mtPanel [data-mttab]');
   if (tab) {
     MT.tab = tab.dataset.mttab;

@@ -376,8 +376,9 @@ Not built: the HUD tidy (the owner left it out).
   learned from those wrong calls and vetoed the right ones: taken out (a later learner run may set them again: check them against this).
 - **Side Loop**: at most `SIDE_ROLL` 540 deg of roll between the two passes under.
 - **Burrito Roll** = sideways under, one whole roll (`DD_ROLL_MIN`..520) on in the way it came under (so AGAINST the way it was about to cross over), no pass over,
-  back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. The opening Jump Rope the
-  text begins with (asked for from 2026-11-23) is not in the clip and is not asked for.
+  back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. **It begins with a
+  Jump Rope, as the text says** (bob, 2026-12-23: "go with the description"; the clip shows none): a pass over that object, sideways and upright, before the pass
+  under and within `BURRITO_JR` 4 s before the roll.
 - **Jump Rope**: instead of the 45 deg yaw, a sideways upright pass under the same object up to 2.5 s before will do; not while the heading turns more than
   `JR_TURN` 150 deg in the second before, or after (circling). Flat slabs you can cross any way (Clappy Bars, rack shelves) can be jumped too.
 - **Cinnamon Roll**: also one flown nose down over the top (`steep`: `CIN_STEEP` 190 deg of gyro yaw, under 150 of pitch, `CIN_STEEP_T` 3.5 s at most); "never inverted"
@@ -1676,7 +1677,8 @@ SAME object that began it (`siteFirst`, 6 s): **Immelmatt** (half a loop up, ove
 170-420 of forward pitch, back under backward), **Immelloop** (the same, upright, under 90 forward), **Power Switch Tap** (half a loop, a
 `bottom` tap, the pitch goes back), **Stall 360 Rewind** (never over it, a 250-470 roll with under 110 of pitch, straight back), **540 Half
 Matty** (420-640 of roll onto its back, then under backward; needs no first pass), **Power Flip** / **Reversed Power Flip** (580-860 of pitch
-round it, or 380-620 forward at the top). **Mavvelmann** is read 0.25 s after its roll. A find is held `SITE_HOLD` 0.12 s: a more exact table
+round it, or 380-620 forward at the top). **Mavvelmann** is read 0.25 s after its roll. An Immelmatt's half roll must start less upright than
+`SITE_ROLL_UP` 0.25 (upright and then onto its back is a Half Matty's or Half Mavvy's), and a 540 Half Matty's pitch after the roll is forward. A find is held `SITE_HOLD` 0.12 s: a more exact table
 reading (`SITE_YIELD`: Barani, Half Mavvy, Matty Twister…) takes the move, any other call of that stretch is dropped (`siteMute`). An
 Immelmann, Roll, Flip or lap Powerloop made at the top waits for the pass back (`siteWait`). `siteTick` runs before `rollbackTick`; one pass is
 only one of them. Not found: ones with no pass logged (open air), and most Mavvelmanns (their roll reads 320-370).

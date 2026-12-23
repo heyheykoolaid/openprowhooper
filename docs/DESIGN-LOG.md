@@ -12,8 +12,15 @@ to cross over, and comes back under the same side without ever crossing over; th
 low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 356 of 569; rejected calls still made 187 -> 180 of 623. Per trick: Side Loop 8 -> 13 of 16, Double
 Dutch 3 -> 4 of 10, Cinnamon Roll 0 -> 3 of 5, Jump Rope 1 -> 3 of 6, Burrito Roll 2 -> 1 of 4. 16 won, 5 lost: three Double Dutches rolled with the travel and two Burritos that
 go over the object or use two objects. Nearly all the family's gains are RodFPV's. Over whole flights 138 Double Dutch calls go (16 new) and 154 Rolls appear, about half of them where a vetoed Double Dutch used to swallow the roll.
-Open for bob: does a Burrito Roll need the Jump Rope first (the text says so, and he asked for it on 2026-11-23; the clip has none)? Is a roll WITH the travel ever a
-Double Dutch? Twelve blind clips were made for him.
+Decided (bob, the same day, "go with the description"): a Burrito Roll needs its Jump Rope first, as the text says, though the clip shows none (the numbers above are from
+before that). Open: is a roll WITH the travel ever a Double Dutch? Twelve blind clips were made for him; not live until he has judged them.
+
+## 2026-12-23: Immelmatts that roll the wrong way over (from GPT's check of PR 90)
+GPT went through the new calls nobody had labelled. Two of its leads were real. A third of the new Immelmatts (24 of 73, 17 of them
+MoPenguinz's) were upright over the top and rolled onto their back, the reverse of the site's order (inverted first, then a 180 roll to
+upright). And two 540 Half Mattys pitched back after the roll, not forward. Now both are asked for. The 69 flights with these calls
+re-flown: those 26 calls go (most read Matty Flip again, as before PR 90), and no labelled moment changes. Open: 18 of the 24 went over
+flying backward, the shape of a Half Mavvy; the game still calls most of them Matty Flip.
 
 ## 2026-12-23: A second look at the Tricktionary (bob: "read the trick descriptions, download the gifs and examine them frame by frame")
 Every page on prowhooper.com was read again and its 83 clips (77 tricks) gone through frame by frame. Nothing on the site has changed since

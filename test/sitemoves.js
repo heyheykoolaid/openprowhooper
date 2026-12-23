@@ -68,6 +68,17 @@ ok('no half roll at the top: neither', !/Immel/.test(read([LOOP, ['P', -300, 2.4
 ok('a whole roll at the top: neither', !/Immel/.test(read([LOOP, ['R', 360, 1.85, 2.4], ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK])));
 ok('never over the object: not an Immelmatt', read([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, BACK]) !== 'Immelmatt');
 ok('it went in backward: not an Immelmatt', read([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [['U', 1.0, 1, -0.95, 0.9], TOP, BACK]) !== 'Immelmatt');
+// upright over the top, then the half roll ONTO its back and the forward pitch: a Half Matty or a Half Mavvy (GPT's lead, 2026-12-23)
+const ontoUp = [
+  [0, 0.95],
+  [1, 0.9],
+  [1.85, 0.8],
+  [2.3, -0.95],
+  [2.5, -0.9],
+  [3.4, 0.8],
+  [7, 0.9]
+];
+ok('the half roll goes onto its back instead: not an Immelmatt', !/Immel/.test(read([LOOP, ROLL, ['P', -190, 2.45, 3.4]], ontoUp, [IN, TOP, BACK])));
 // Power Switch Tap: up the first half of the loop, the bottom taps the object, the pitch goes back
 const tapUp = [
     [0, 0.95],
@@ -105,6 +116,7 @@ const hmUp = [
   hmX = [['U', 3.1, -1, -0.9, 0.8]];
 ok('540 of roll onto its back, a forward half flip, under backward: 540 Half Matty', read([['R', 540, 1.5, 2.3], ['P', -170, 2.35, 3.0]], hmUp, hmX) === '540 Half Matty');
 ok('only half a roll: not a 540 Half Matty', read([['R', 180, 1.9, 2.3], ['P', -170, 2.35, 3.0]], hmUp, hmX) !== '540 Half Matty');
+ok('a 540 roll, then pitched back instead of forward: not a 540 Half Matty', read([['R', 540, 1.5, 2.3], ['P', 170, 2.35, 3.0]], hmUp, hmX) !== '540 Half Matty');
 // Power Flip and Reversed Power Flip: round the object like a Powerloop with one turn more, or one turn the other way, at the top
 const pfUp = [
     [0, 0.95],
