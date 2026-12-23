@@ -12,7 +12,7 @@ assert.equal((await call(env.OWNER_KEY,'https://elsewhere.invalid')).status,403)
 assert.equal((await call(env.OWNER_KEY)).status,404);
 assert.equal((await call('',origin,'/owner-preview/stage')).status,413);
 const stage=bytes=>handle(new Request('https://relay.test/owner-preview/stage',{method:'POST',headers:{'content-length':String(bytes.length)},body:bytes}),env);
-assert.equal((await stage(Buffer.alloc(71686))).status,403);
+assert.equal((await stage(Buffer.alloc(83599))).status,403);
 assert.equal(env.BADGES.size,0);
 if(process.argv[2]){
  const bytes=(await import('node:fs')).readFileSync(process.argv[2]);
