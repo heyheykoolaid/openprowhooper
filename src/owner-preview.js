@@ -7,7 +7,7 @@
     open.searchParams.delete('ownerpreview');
     history.replaceState(history.state, '', open);
   }
-  const digest = '1a9578461ec20531461d7f1f3474f96d94031e8c42cc982c18d313f10a575685';
+  const digest = 'ab46d95740a0377cad96b35718f7c3481ae9f410d197a7167eecf0abf1c107e4';
   const relay = 'https://prowhooper-dropoff.prowhooper.workers.dev';
   const name = String(store.get('pilotName', '')).trim().toLowerCase();
   const key = store.get('ownerKey', '');
@@ -29,6 +29,7 @@
         const release = await import(url);
         if (release.entry.id !== 'ownerlab' || store.get('ownerKey', '') !== key) throw new Error('access changed');
         S.MAPS.ownerlab = release.entry;
+        if (release.screenshot) (window.PW_MAPTHUMBS ??= {}).ownerlab = release.screenshot;
         privateRelease = release;
         if (requested) {
           store.set('map', 'ownerlab');

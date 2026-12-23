@@ -2078,7 +2078,9 @@ function detFlush(now) {
   if (combo.active && now / 1000 - combo.lastT > COMBO_IDLE && !detector.busy()) comboEnd(false);
 }
 function frame(now) {
-  if (privateRelease && world.id === privateRelease.entry.id && !race.on) privateRelease.tick(now);
+  const stillMenu = mode === 'menu' && privateRelease?.screenshot && world.id === privateRelease.entry.id &&
+    !race.on && !$('#mainMenu').classList.contains('hide');
+  if (!stillMenu && privateRelease && world.id === privateRelease.entry.id && !race.on) privateRelease.tick(now);
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
@@ -2167,6 +2169,7 @@ function frame(now) {
   if (mode !== 'fly' && mode !== 'paused') flightHUD.sync();
   if (mode === 'judge') judgeStep(dt);
   if (mode !== 'fly') detFlush(now);
+  if (stillMenu) return;
   if (mode === 'editor') {
     editorFrame(dt);
     return;
