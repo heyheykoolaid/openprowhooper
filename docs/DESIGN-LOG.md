@@ -12,8 +12,9 @@ two passes under one object (`siteTick`, CLAUDE.md; test/sitemoves.js). Re-flown
 of 198 found, mid 384 -> 392 of 602, high 328 -> 343 of 569; rejected calls still made 206 -> 187 of 623, no new one. Three labels are no
 longer found: a Powerloop and an Immelmann now said a second or two later than the label's end, and an Immelmann another label calls an
 Immelloop. The price: an Immelmann made on the way to a possible Immelmatt waits for the pass back under (87 of 230 are said later, by 1 s in
-the middle, 2.3 s at most). About 190 new calls of the eight at moments nobody has labelled (72 Immelmatts, 43 540 Half Mattys, 26
-Mavvelmanns, 20 of those RodFPV's). Open: moves with no object under them, most Mavvelmanns, Side Loop vs Double Dutch, Wall Tap, and
+the middle, 2.3 s at most). About 190 new calls of the eight, some 160 of them where nobody
+has labelled that trick (67 Immelmatts, 39 540 Half Mattys, 24 Mavvelmanns). 26 of the 27 gains are RodFPV's and toasty.fpv's, and the rules
+were tuned on these same labels: newer ones are the test. Open: moves with no object under them, most Mavvelmanns, Side Loop vs Double Dutch, Wall Tap, and
 Eject Rolls the game calls Cube Eject. Clips and frames are not in the repo (they are Tyrantt's and other pilots').
 
 ## 2026-12-23: Rollback and Juicy Rollback, tightened (bob: "Yes, put it live")
