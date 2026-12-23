@@ -1293,8 +1293,8 @@ function onTrick(ev) {
   if (!r) return;
   mtCount(r); // My tricks: clean calls toward the trick's badge (mytricks.js)
   if (!held) comboAdd(r);
-  if (privateRelease && world.id === privateRelease.entry.id && !race.on && r.exec === 'CLEAN')
-    privateRelease.trick(r, combo.names.length, drone.pos);
+  if (mapEffects && world.id === mapEffects.entry.id && !race.on && r.exec === 'CLEAN')
+    mapEffects.trick(r, combo.names.length, drone.pos);
   if (r.exec === 'BUMP') comboEnd(true); // a bump ends the combo and the streak (official rules)
   lateTrick =
     r.exec === 'CLEAN' || r.exec === 'SLOPPY' ? { until: drone.time + S.BUMP_LATE, name: r.name, i: recap.events.length - 1 } : null;
@@ -2078,9 +2078,10 @@ function detFlush(now) {
   if (combo.active && now / 1000 - combo.lastT > COMBO_IDLE && !detector.busy()) comboEnd(false);
 }
 function frame(now) {
-  const stillMenu = mode === 'menu' && privateRelease?.screenshot && world.id === privateRelease.entry.id &&
+  const stillMenu = mode === 'menu' && !MY_MAP && !COMM_MAP && (mapEffects?.entry.stillPreview || mapEffects?.screenshot) &&
+    window.PW_MAPTHUMBS?.[MAP_ID] && world.id === mapEffects.entry.id &&
     !race.on && !$('#mainMenu').classList.contains('hide');
-  if (!stillMenu && privateRelease && world.id === privateRelease.entry.id && !race.on) privateRelease.tick(now);
+  if (!stillMenu && mapEffects && world.id === mapEffects.entry.id && !race.on) mapEffects.tick(now);
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
@@ -2279,8 +2280,8 @@ function frame(now) {
   if (mode === 'fly')
     meXFlyTick(Math.min(0.1, dt || 0.016)); // test-flying a layout: the helper overlay (mehelpers.js)
   else if (HV) HV.grp.visible = false;
-  if (privateRelease && !race.on && world.id === privateRelease.entry.id)
-    privateRelease.beforeRender(cam, cam === fpvCam ? drone.pos : null);
+  if (mapEffects && !race.on && world.id === mapEffects.entry.id)
+    mapEffects.beforeRender(cam, cam === fpvCam ? drone.pos : null);
   renderer.render(scene, cam);
   if (BLOOM.on && (race.on || world.theme === 'vapor' || world.theme === 'vice' || world.theme === 'dusk' || world.theme === 'nyc'))
     bloomRender(cam); // racing: the gates' LEDs glow

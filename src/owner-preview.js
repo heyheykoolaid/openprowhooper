@@ -7,11 +7,11 @@
     open.searchParams.delete('ownerpreview');
     history.replaceState(history.state, '', open);
   }
-  const digest = '55cd5f81470bf9fd5197d28858b1f63ffc9445c1c98ec06b8514e5d00022a2cf';
+  const digest = null; // No active owner-only build.
   const relay = 'https://prowhooper-dropoff.prowhooper.workers.dev';
   const name = String(store.get('pilotName', '')).trim().toLowerCase();
   const key = store.get('ownerKey', '');
-  if (key && name === 'heyheykoolaid' && window.PW_DROPOFF === relay) {
+  if (digest && key && name === 'heyheykoolaid' && window.PW_DROPOFF === relay) {
     const ctrl = new AbortController();
     const timeout = setTimeout(() => ctrl.abort(), 8000);
     try {

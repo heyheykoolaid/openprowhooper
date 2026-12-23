@@ -106,6 +106,21 @@ if (!store.get('batOff', false)) {
   store.set('tune', tune);
 })();
 let privateRelease = null;
+// Preserve the original preview bookmarks and saved map selection after launch.
+{
+  const url = new URL(location.href);
+  const openFrequency = url.searchParams.get('map') === 'frequency' || url.searchParams.get('ownerpreview') === '1';
+  if (openFrequency || store.get('map', '') === 'ownerlab') {
+    store.set('map', 'frequency');
+    store.set('myMap', null);
+    store.set('commMap', null);
+    if (openFrequency) {
+      url.searchParams.delete('map');
+      url.searchParams.delete('ownerpreview');
+      history.replaceState(history.state, '', url);
+    }
+  }
+}
 /*HOSTED_OWNER_PREVIEW*/
 // the map: chosen on the main menu, remembered, built once at start-up (changing it reloads the page)
 const MAP_ID = (() => {
@@ -117,6 +132,11 @@ const MAP_ID = (() => {
   } // the Training Room only opens for Train (coach.js)
   return S.MAPS[id] ? id : 'moose';
 })(); // Moose Knuckle Park is the default (pilot, 2026-11-17)
+const mapEffects = MAP_ID === 'frequency' ? createFrequencyEffects() : privateRelease;
+function createFrequencyEffects() {
+  let world, renderer, scene, playRoot, drone, combo;
+  /*FREQUENCY*/
+}
 // nothing from the Training Room, or from a Flight School lesson flown on Clappy Park, is kept, shared or learned from (owner,
 // 2026-11-21; coach.js marks a lesson's run with recap.fsRun)
 function noKeepRun() {

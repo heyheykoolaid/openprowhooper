@@ -1922,6 +1922,13 @@
       blurb: 'A quiet Revelstoke park: tall cedars to weave through, swings, a tire tunnel and mountain views.',
       build: () => closeIn(S.surveyObstacles(edited('moose', S.buildMoose())))
     },
+    frequency: {
+      id: 'frequency',
+      title: '8BiT • Infinite Frequency',
+      blurb: 'Freestyle through 8BiT’s mothership, thread Saturn’s rings and jump through wormholes to the beat.',
+      stillPreview: true,
+      build: () => closeIn(S.surveyObstacles(edited('frequency', S.buildFrequency())))
+    },
     school: {
       id: 'school',
       hidden: true,
