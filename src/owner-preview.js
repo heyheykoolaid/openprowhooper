@@ -7,7 +7,7 @@
     open.searchParams.delete('ownerpreview');
     history.replaceState(history.state, '', open);
   }
-  const digest = '8c387cd4206760f502ff75ed20b8f9df90a371f839e040da98cd4d2a4ffd6f1f';
+  const digest = '4274d288928c6e67313aadc7372d418f29e9c4b09bb0308cd3626e9199b3f902';
   const relay = 'https://prowhooper-dropoff.prowhooper.workers.dev';
   const name = String(store.get('pilotName', '')).trim().toLowerCase();
   const key = store.get('ownerKey', '');
@@ -15,7 +15,7 @@
     const ctrl = new AbortController();
     const timeout = setTimeout(() => ctrl.abort(), 8000);
     try {
-      const response = await fetch(relay + '/owner-preview', {
+      const response = await fetch(relay + '/owner-preview?release=' + digest, {
         method: 'POST', body: JSON.stringify({key}), cache: 'no-store', redirect: 'error',
         credentials: 'omit', signal: ctrl.signal, headers: {'Content-Type': 'text/plain'}
       });
