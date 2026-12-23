@@ -11,7 +11,7 @@ the community floors learned from those wrong calls then vetoed the right ones (
 to cross over, and comes back under the same side without ever crossing over; the old rule asked for the other roll. Rules: CLAUDE.md. Re-flown, all labels, before -> after:
 low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 356 of 569; rejected calls still made 187 -> 180 of 623. Per trick: Side Loop 8 -> 13 of 16, Double
 Dutch 3 -> 4 of 10, Cinnamon Roll 0 -> 3 of 5, Jump Rope 1 -> 3 of 6, Burrito Roll 2 -> 1 of 4. 16 won, 5 lost: three Double Dutches rolled with the travel and two Burritos that
-go over the object or use two objects. Nearly all the family's gains are RodFPV's. Over whole flights ~120 Double Dutch calls go and ~135 Rolls that they had hidden appear.
+go over the object or use two objects. Nearly all the family's gains are RodFPV's. Over whole flights 138 Double Dutch calls go (16 new) and 154 Rolls appear, about half of them where a vetoed Double Dutch used to swallow the roll.
 Open for bob: does a Burrito Roll need the Jump Rope first (the text says so, and he asked for it on 2026-11-23; the clip has none)? Is a roll WITH the travel ever a
 Double Dutch? Twelve blind clips were made for him.
 
