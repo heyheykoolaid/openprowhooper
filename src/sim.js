@@ -2346,6 +2346,30 @@
   // Tricks the owner named that the TPW book does not have (scored like book tricks; pts are the owner's to set, draft until then)
   const ROLLBACK_ROLL = 100; // deg of roll travel between the two passes
   const ROLLBACK_IN = 0.4; // how forward the pass under is (fwdDot, the sign turned when it is made upside-down)
+  // tricks read from the site's words at the pass back under (`siteTick`; bob, 2026-12-23)
+  const SITE_MAX = 6, // s from the pass under to the pass back under
+    SITE_AGAIN = 0.8, // s: one call for a rail, a deck and the other rail
+    SITE_OUT_UP = 0.4, // how upright the passes under are
+    SITE_HALF = [120, 260], // deg about the line of sight: a half roll
+    SITE_UP = [90, 290], // deg of pitch up from the pass under to the top: half a Powerloop as pilots fly it
+    SITE_DOWN = [170, 420], // deg of pitch forward after that: a Matty
+    SITE_LEVEL = 90, // less than that forward: an Immelloop's drop back
+    SITE_HOLD = 0.12, // s the table rules get to name the same move more exactly
+    SITE_YIELD = new Set([
+      'Barani',
+      'True Barani',
+      'Half Mavvy',
+      'Matty Twister',
+      'Mavani',
+      "Mavik's Loop",
+      'Donkey Loop',
+      'Loop to Matty',
+      'Matty 360'
+    ]),
+    SITE_540 = [420, 640],
+    SITE_FLIP = [580, 860],
+    SITE_RFLIP = [380, 620],
+    SITE_WAIT = new Set(['Immelmann', 'Roll', 'Powerloop', 'Flip', 'Double Flip']);
   const ROLLBACK_SEE = 0.3; // s after the turn by which a rewind is travelling back toward the object
   const ROLLBACK_BACK = 3.2,
     ROLLBACK_HOLD = new Set(['Snapback', 'Juicy Flick', 'Roll', 'Yaw Spin']); // s from the pass under to the pass back under; the calls that wait that long for it
@@ -3711,6 +3735,7 @@
       this.dead = null;
       this.deadPend = null;
       this.deadMute = null;
+      this.siteHold = this.siteMute = this.siteLast = this.siteTok = null;
       this.yHist = [];
       this.lastTap = -10;
       this.time = 0;
@@ -5157,6 +5182,7 @@
       this.juicyViewTick(d, t);
       this.halfMattyViewTick(d, t);
       this.trippyViewTick(d, t);
+      this.siteTick(d, t, firstNew);
       this.rollbackTick(d, t, firstNew);
       const sl = this.slide;
       if (sl) {
@@ -5556,7 +5582,7 @@
           const r0 = Math.abs(hN[6] - H.hA[6]),
             p0 = Math.abs(hN[4] - H.hA[4]);
           if (cu < H.lo && p0 > HM_IN_PITCH && p0 > r0) return (this.hm = null); // went over by a pitch: a flip, a Juicy Flick, a Snapback
-          if (cu < H.lo) ((H.lo = cu), (H.i1 = hN)); // the most upside-down moment
+          if (cu < H.lo) (H.lo = cu), (H.i1 = hN); // the most upside-down moment
           return;
         }
         if (cu < UP_UPRIGHT) return;
@@ -5746,6 +5772,7 @@
       for (let i = firstNew; i < L.length; i++) {
         const u2 = L[i];
         if (u2.kind !== 'U' || !(u2.upY > UP_UPRIGHT) || !(u2.fwdDot < -0.4) || t - (this.rbT ?? -9) < 1.0) continue;
+        if (this.siteHold && this.siteHold.u2 === u2) continue; // read as another trick at this very pass
         let u1 = null;
         for (let j = i - 1; j >= 0 && u2.t - L[j].t <= ROLLBACK_BACK; j--) {
           const c = L[j];
@@ -5773,6 +5800,216 @@
           draft: true
         });
       }
+    }
+    // Tricks read from the site's own words at the pass back under (bob, 2026-12-23, "a second look at the Tricktionary"; test/sitemoves.js).
+    // The table rules want clean, separate rotations; pilots blend them, so these read the attitude log between the passes of ONE object:
+    //  - Immelmatt: under, the first half of a Powerloop, a 180 roll, then a Matty's forward pitch, back under flying backward
+    //  - Immelloop: the same but no forward pitch: it stays upright, cuts the throttle and drops back under flying backward
+    //  - Power Switch Tap: under, half a Powerloop, the bottom taps the object, the pitch goes back the way it came, backward under
+    //  - Stall 360 Rewind: under, a 360 roll at the stall with hardly any pitch, straight back under flying backward (the site's clip)
+    //  - 540 Half Matty: a roll of one and a half turns about the line of sight onto its back, a Matty's second half, backward under
+    //  - Power Flip / Reversed Power Flip: under and over like a Powerloop with one turn more (or one turn the other way) at the top
+    siteTick(d, t, firstNew) {
+      const L = this.crossLog;
+      for (let i = Math.max(0, firstNew); i < L.length; i++) {
+        const u2 = L[i];
+        if (u2.kind !== 'U' || !(u2.upY > SITE_OUT_UP) || Math.abs(u2.fwdDot) < 0.4) continue;
+        if (Math.abs(u2.t - (this.siteLast ?? -9)) < SITE_AGAIN) continue;
+        const e = u2.fwdDot < 0 ? this.siteBack(u2, i) : this.siteOn(u2, i);
+        if (e && !this.siteTaken(e, u2)) this.siteHold = { e, u2 };
+      }
+      const H = this.siteHold;
+      if (H && Math.abs(t - H.u2.t) > SITE_HOLD) {
+        this.siteHold = null;
+        this.siteSay(H.e, H.u2, t);
+      }
+      const k = this.toks[this.toks.length - 1];
+      if (k && t - k.t1 >= 0.25 && this.siteTok !== k) {
+        const m = this.mavvelMove(k, t);
+        if (m !== null) this.siteTok = k;
+        if (m && Math.abs(k.t1 - (this.siteLast ?? -9)) >= SITE_AGAIN) this.siteSay(m, { t, name: m.on }, t);
+      }
+    }
+    // a call already made of this stretch stands, and so does a more exact one waiting to be said
+    siteTaken(e, u2) {
+      return (
+        (this.callLog || []).some(c => c.t1 > e.start + 0.4 && c.name) ||
+        (this.pend || []).some(q => SITE_YIELD.has(q.name) && q.t0 < u2.t && q.tDone > e.start + 0.4)
+      );
+    }
+    siteSay(e, u2, t) {
+      if (this.siteTaken(e, u2)) return;
+      this.siteLast = u2.t;
+      this.siteMute = { a: e.start, b: u2.t, u: t + 0.5 };
+      for (const q of this.toks) if (q.t1 > e.start && q.t0 <= t) q.usedUntil = Math.max(q.usedUntil, q.t1);
+      for (const c of this.cur) if (c && c.t1 > e.start) c.usedUntil = t;
+      this.pend = (this.pend || []).filter(q => !(q.tDone > e.start));
+      const hit = this.contacts.some(c => c.t > e.start && c.t <= t && c.impact >= BUMP_AFTER);
+      this.emit({
+        name: e.name,
+        exec: hit ? 'BUMP' : 'CLEAN',
+        clean: hit ? 55 : 86,
+        obstacle: u2.name,
+        toks: [],
+        dur: +(u2.t - e.start).toFixed(2),
+        draft: true
+      });
+    }
+    // the pass under the same object the move began with: { u1, O: the passes over it in between }
+    siteFirst(u2, i, max) {
+      const L = this.crossLog,
+        O = [];
+      for (let j = i - 1; j >= 0 && u2.t - L[j].t <= max; j--) {
+        const c = L[j];
+        if (c.obj !== u2.obj || c.kind === 'G') continue;
+        if (c.kind === 'O') O.unshift(c);
+        else return c.upY > SITE_OUT_UP && c.fwdDot > 0.4 ? { u1: c, O, same: c.dir === u2.dir } : null;
+      }
+      return null;
+    }
+    // the biggest turn about the camera's line of sight made mostly on roll and yaw, between a and b, that starts and stops within `max` s
+    siteTurn(a, b, max) {
+      let best = null;
+      const T = [...this.toks, ...this.cur.filter(Boolean)].filter(k => k.ax !== 'P' && k.raw >= 60 && k.t0 >= a - 0.1 && k.t0 <= b);
+      for (const k of T) {
+        const near = T.filter(x => x.t0 < k.t0 + max && x.t0 >= k.t0 - 0.02),
+          t1 = Math.min(b, Math.max(...near.map(x => x.t1))),
+          p = this.attAt(k.t0 - 0.05),
+          q = this.attAt(t1 + 0.1);
+        if (!p || !q) continue;
+        const net = Math.abs(q[6] - p[6]);
+        if (net < (q[7] - p[7]) * TWIST_VIEW || (best && best.net >= net)) continue;
+        best = { net, t0: k.t0, t1, p, q };
+      }
+      return best;
+    }
+    siteBack(u2, i) {
+      const H = this.attLog || [],
+        z = this.attAt(u2.t),
+        F = this.siteFirst(u2, i, SITE_MAX);
+      if (!z || !H.length) return null;
+      if (F) {
+        const { u1, O } = F,
+          a = this.attAt(u1.t - 0.3),
+          W = H.filter(r => r[0] >= u1.t - 0.3 && r[0] <= u2.t),
+          R = this.siteTurn(u1.t, u2.t, 0.8);
+        let hi = W[0];
+        for (const r of W) if (r[4] > hi[4]) hi = r;
+        const up = hi[4] - a[4],
+          down = hi[4] - z[4],
+          low = Math.min(...W.map(r => r[1]));
+        const say = name => ({ name, start: a[0] });
+        if (O.length && R && R.net >= SITE_HALF[0] && R.net <= SITE_HALF[1] && low < UP_INV && up >= SITE_UP[0] && up <= SITE_UP[1]) {
+          const lv = W.filter(r => r[0] >= R.t0 && r[0] <= R.t1 + 0.5);
+          if (down >= SITE_DOWN[0] && down <= SITE_DOWN[1]) return say('Immelmatt');
+          const after = W.filter(r => r[0] >= R.t1 + 0.15);
+          if (down < SITE_LEVEL && lv.length && after.length && Math.min(...after.map(r => r[1])) > 0.2) return say('Immelloop');
+        }
+        if ((!R || R.net < 110) && up >= SITE_UP[0] && up <= 400 && down >= 150 && down <= 400 && low < UP_INV) {
+          const tap = this.taps.find(x => x.face === 'bottom' && x.t > u1.t + 0.2 && x.t < u2.t - 0.2);
+          if (tap) return say('Power Switch Tap');
+        }
+        if (!O.length && !F.same && R && u2.t - u1.t < 4.2 && R.net >= 250 && R.net <= 470 && low < UP_INV) {
+          const pit = Math.max(...W.map(r => r[4])) - Math.min(...W.map(r => r[4]));
+          if (pit < 110 && R.p[1] > UP_UPRIGHT && R.q[1] > 0.2) return say('Stall 360 Rewind');
+        }
+      }
+      // 540 Half Matty: no pass is needed before the roll
+      const R = this.siteTurn(u2.t - 3.6, u2.t, 0.6);
+      if (
+        R &&
+        !this.live && // a spin round a pole is not one
+        R.net >= SITE_540[0] &&
+        R.net <= SITE_540[1] &&
+        R.p[1] > 0.2 &&
+        R.q[1] < 0.7 &&
+        Math.abs(z[4] - R.q[4]) >= 20 &&
+        u2.t - R.t1 < 2.6
+      )
+        return { name: '540 Half Matty', start: R.t0 - 0.05 };
+      return null;
+    }
+    siteOn(u2, i) {
+      const z = this.attAt(u2.t),
+        F = this.siteFirst(u2, i, SITE_MAX);
+      if (!z || !F || !F.same || !F.O.length) return null;
+      const a = this.attAt(F.u1.t - 0.1),
+        W = (this.attLog || []).filter(r => r[0] >= a[0] && r[0] <= z[0]),
+        net = z[4] - a[4],
+        side = Math.abs(z[3] - a[3]) + Math.abs(z[5] - a[5]);
+      if (side > 140) return null;
+      if (net >= SITE_FLIP[0] && net <= SITE_FLIP[1]) return { name: 'Power Flip', start: a[0] };
+      // the other way at the top: the loop's two halves and a front flip: a turn of 360 or more forward inside
+      let hi = W[0],
+        fall = 0;
+      for (const r of W) {
+        if (r[4] > hi[4]) hi = r;
+        fall = Math.max(fall, hi[4] - r[4]);
+      }
+      if (fall >= SITE_RFLIP[0] && fall <= SITE_RFLIP[1]) return { name: 'Reversed Power Flip', start: a[0] };
+      return null;
+    }
+    // Mavvelmann (the site's text): under an object, up and round it still upright, travelling backward; above it a quick pitch down onto its
+    // back and at once a half roll to level. null = not decided yet (or not this kind of token), false = no
+    mavvelMove(k, t) {
+      if (k.ax === 'P' || k.raw < 60) return false;
+      const R = this.siteTurn(k.t0 - 0.5, k.t1, 0.7),
+        fl = this.toks.filter(x => x.ax === 'P' && x.dir < 0 && x.raw >= 100 && x.t0 < k.t0 + 0.1 && k.t0 - x.t1 < 0.5).pop();
+      if (!R || !fl || fl.t1 - fl.t0 > MAVVEL_FLICK) return false;
+      const U = [...this.crossLog]
+        .reverse()
+        .find(c => c.kind === 'U' && c.t < fl.t0 + 0.05 && fl.t0 - c.t < 3 && c.fwdDot > 0.4 && c.upY > UP_UPRIGHT);
+      if (!U) return false;
+      const O = this.crossLog.find(c => c.kind === 'O' && c.obj === U.obj && c.t > U.t),
+        s = this.fbIn(fl.t0 - 0.05, fl.t0 + 0.05)[0],
+        s0 = this.fbIn(U.t - 0.05, U.t + 0.05)[0],
+        // travelling back the way it came by the time of the flick (the nose may be straight up or down then, so not read from the heading)
+        back = s && s0 ? (s.v.x * s0.v.x + s.v.z * s0.v.z) / (Math.hypot(s0.v.x, s0.v.z) || 1) : null,
+        up = Math.max(this.minUpBetween(U.t, fl.t0 - 0.03), this.minCamUpBetween(U.t, fl.t0 - 0.03)) > UP_INV,
+        low = this.minUpBetween(fl.t0, R.t1),
+        end = this.attAt(R.t1 + 0.25);
+      if (R.net < 120 || R.net > 260 || fl.raw > 300 || !up || low > UP_INV || end[1] < 0.3) return false;
+      if (back == null || back > -0.3) return false;
+      if (!O) return t - R.t1 < 1.0 ? null : false;
+      return { name: 'Mavvelmann', start: fl.t0 - 0.05, on: U.name };
+    }
+    // a reading of the first part waits for the pass back under
+    siteWait(p, t) {
+      if (!SITE_WAIT.has(p.name)) return false;
+      const L = this.crossLog,
+        d = this.lastD;
+      if (!d) return false;
+      let u = null,
+        o = null;
+      for (let j = L.length - 1; j >= 0 && t - L[j].t < SITE_MAX; j--) {
+        const c = L[j];
+        if (c.kind === 'O') o = o || c;
+        if (c.kind !== 'U' || c.t > p.tDone + 0.1) continue;
+        if (c.t < p.t0 - 1.6) break;
+        if (c.fwdDot > 0.4) u = c;
+        break;
+      }
+      if (!u) return false;
+      if (p.name === 'Powerloop' || p.name === 'Double Flip')
+        return (p.name !== 'Powerloop' || !!p.lap) && !!o && o.obj === u.obj && o.t > u.t && t - p.tDone < 2.2;
+      if (p.name === 'Flip' && !this.taps.some(x => x.face === 'bottom' && x.t > u.t && x.t >= p.t0)) return false;
+      if (p.name === 'Immelmann') {
+        // a Matty's forward pitch started right after the roll, or the quad is dropping back toward the object, tail first
+        if (t - p.tDone > 2.4) return false;
+        const P = [...this.toks, this.cur[1]].some(
+          k => k && k.ax === 'P' && k.dir < 0 && k.raw >= 45 && k.t0 >= p.t0 && k.t0 < p.tDone + 0.6
+        );
+        if (P) return true;
+      }
+      if (t - p.tDone > 2.6) return false;
+      const at = this.fbIn(u.t - 0.03, u.t + 0.03)[0];
+      if (!at) return false;
+      if (t - p.tDone < 0.5) return true;
+      const rx = d.pos.x - at.p.x,
+        rz = d.pos.z - at.p.z,
+        r = Math.hypot(rx, rz) || 1,
+        f = d.fwd();
+      return (d.vel.x * rx + d.vel.z * rz) / r < -0.4 && d.vel.x * f.x + d.vel.z * f.z < 0;
     }
     // the move between the pass under and the pass back under, from the attitude log: { name, start } or null
     rollbackMove(u1, u2) {
@@ -9082,7 +9319,7 @@
     }
     loopInProgress(p, t) {
       // open-air rotation done at the top of a loop (under, then over the same object): wait for the way back
-      if (this.rollbackWait(p, t)) return true;
+      if (this.rollbackWait(p, t) || this.siteWait(p, t)) return true;
       if (p.part || !p.toks.length || t - p.tDone > 3.0) return false;
       const X = this.crossLog.filter(c => c.kind === 'U' || c.kind === 'O');
       const last = X[X.length - 1];
@@ -9220,6 +9457,19 @@
         if ((D && p.tDone > D.t - 0.05) || (M && p.t0 < M.b && p.tDone > M.a)) {
           for (const sp of p.spans || []) sp.tok.usedUntil = Math.max(sp.tok.usedUntil, sp.b);
           return;
+        }
+      }
+      // read as one of the site's rare moves at the pass back under (siteTick): a more exact reading by the table takes it, any other is a piece
+      {
+        const H = this.siteHold,
+          M = H ? { a: H.e.start, b: H.u2.t } : this.siteMute;
+        if (M && !H && Math.abs(t - M.u) > 0.5) this.siteMute = null;
+        else if (M && p.t0 < M.b - 0.2 && p.tDone > M.a + 0.3) {
+          if (!H || !SITE_YIELD.has(p.name)) {
+            for (const sp of p.spans || []) sp.tok.usedUntil = Math.max(sp.tok.usedUntil, sp.b);
+            return;
+          }
+          this.siteHold = null;
         }
       }
       if ((p.name === 'Inverted Rewind' || p.name === 'Segmented Flips/Rolls') && this.uhuh(p.t0, p.tDone)) p.name = 'Inverted Uh-uh';

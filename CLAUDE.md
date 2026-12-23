@@ -1655,6 +1655,17 @@ Juicy Flick carried straight on into a Rollback is ONE Juicy Rollback (bob). Re-
 confirmed found 16 -> 16 of 29, Rollback calls over whole flights 122 -> 70, other tricks 848 of 1353 before and after. Known: one of RodFPV's Juicys
 is lost, one tap is still called, and every confirmed one found is RodFPV's. Labels newer than 2026-12-22 are the test still to run.
 
+## Rare tricks read at the pass back under (bob, 2026-12-23, a second look at the Tricktionary; `siteTick`, `siteBack`, `siteOn`, `mavvelMove`, `siteSay`, `siteWait`, `SITE_*` in sim.js; test/sitemoves.js)
+The table wants clean, separate rotations; pilots blend them. At a pass under an object these read the attitude log since the pass under the
+SAME object that began it (`siteFirst`, 6 s): **Immelmatt** (half a loop up, over it, a 120-260 half roll about the line of sight, then
+170-420 of forward pitch, back under backward), **Immelloop** (the same, upright, under 90 forward), **Power Switch Tap** (half a loop, a
+`bottom` tap, the pitch goes back), **Stall 360 Rewind** (never over it, a 250-470 roll with under 110 of pitch, straight back), **540 Half
+Matty** (420-640 of roll onto its back, then under backward; needs no first pass), **Power Flip** / **Reversed Power Flip** (580-860 of pitch
+round it, or 380-620 forward at the top). **Mavvelmann** is read 0.25 s after its roll. A find is held `SITE_HOLD` 0.12 s: a more exact table
+reading (`SITE_YIELD`: Barani, Half Mavvy, Matty Twister…) takes the move, any other call of that stretch is dropped (`siteMute`). An
+Immelmann, Roll, Flip or lap Powerloop made at the top waits for the pass back (`siteWait`). `siteTick` runs before `rollbackTick`; one pass is
+only one of them. Not found: ones with no pass logged (open air), and most Mavvelmanns (their roll reads 320-370).
+
 ## Matty Twister by the book (owner, 2026-11-24; `twisterOK` in sim.js, test/twister.js)
 The owner was given one "despite not trying and not being over an object": the table rule only asked for the rotations and an over
 then an under of one object anywhere in the window. Now also (the site's words: "a 360 roll, while over the object, and immediately
