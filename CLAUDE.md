@@ -3228,3 +3228,16 @@ into the land, end caps where the run ends, no rock where no block is (cave mout
 (`egCliff`, `vertexColors`; `staticFlush` now merges a `color` attribute). `moveObject` records a cliffsheet's moves in `xf` (it is drawn in world
 space). Shore rocks are lumpy balls (`rock: 1` on a sphere vis → `rockGeo`). tools/floatcheck.js knows `cliffsheet`. Shots:
 /mnt/project-files/the-edge/rock/. **Not flown by hand.**
+
+## Drawing less for the same picture (bob, 2026-12-23, after GPT's performance note; src/shadowcache.js, `splitBatch` in src/frequency/render.js; test/shadowcache.js)
+**Kept shadows** (`SHADOW_CACHE`, `store 'shadowCache'`, on; Options → Performance → "Keep the scenery's shadows"; F3 says "scenery kept"): the
+sun's shadow map was drawn from the whole map every frame. `renderer.shadowMap.render` is wrapped: still casters are drawn into it once; each
+frame the patch under the moving ones (the whoop) is put back, saved and drawn over. Every caster is compared with the frame before (place,
+shape, material, visible), so nothing is listed by hand: a caster that ever moves is drawn every frame from then on, any other change redraws
+the still ones, and four changing frames in a row fall back to drawing everything. A caster bent by its own vertex shader would NOT be seen
+moving. Not compared by `material.version` (three.js raises it at every draw of a see-through two-sided material); other scenes' draws (the
+screen effects) are passed through. **Infinite Frequency** keeps its own shadow map (`autoUpdate` false) and is left alone; its one mesh per material is cut into
+blocks of 10-20k triangles (`splitBatch`: shared vertices, own index range and sphere) that three.js skips off camera, and a portal's view hides
+blocks outside its opening or behind the far aperture. Checked in a headless browser: 14 whoop positions on 7 maps, pixel for pixel the same,
+0-16 % less time a frame (software renderer);
+Infinite Frequency 10 views, at most 3 pixels different, 0-47 % fewer triangles, 5-65 more draw calls. **Not measured on a real slow GPU.**

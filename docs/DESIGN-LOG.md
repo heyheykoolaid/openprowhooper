@@ -4,6 +4,17 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-23: Drawing less for the same picture (from GPT's performance note; bob: "can you do 1 and 2?", "if it passes all tests, should be good")
+GPT's note asked for a faster game with no loss of quality. Measured first: on every map but Infinite Frequency the sun's shadow map was
+redrawn from the whole map each frame, more triangles than the picture itself; Infinite Frequency is the one map heavy in triangles. So:
+the scenery's shadows are drawn once and kept, the whoop's drawn over them each frame (src/shadowcache.js), and Infinite Frequency's scenery
+is cut into blocks that are skipped when off camera or not seen through a portal. Same picture: 14 whoop positions on each of 7 maps with no
+pixel different; Infinite Frequency at most 3 pixels in 10 views, 0-46 % fewer triangles. Time a frame in a software renderer: Moose -16 %,
+Edge -13 %, Haunt -12 %, House -8 %, Clappy -8 %, TC Warehouse -4 %, the Murderdome no change (its searchlights move, so half the map is copied).
+The first build matched the pictures but saved nothing in real flight: the screen effects' own scene, and three.js marking see-through
+two-sided materials as changed at every draw, made it start over each frame. Lesson: check the kept state in live flight, not only in
+stills. Open: no measurement on a real slow GPU or phone. Physics, input, detection and scoring are untouched.
+
 ## 2026-12-23: Immelmatts that roll the wrong way over (from GPT's check of PR 90)
 GPT went through the new calls nobody had labelled. Two of its leads were real. A third of the new Immelmatts (24 of 73, 17 of them
 MoPenguinz's) were upright over the top and rolled onto their back, the reverse of the site's order (inverted first, then a 180 roll to

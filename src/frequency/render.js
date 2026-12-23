@@ -1,3 +1,37 @@
+// Cut a material's scenery into nearby blocks so the renderer can skip the ones off camera. The blocks share one set of
+// vertices, and every triangle is still drawn by exactly one block. `pad` covers parts that move in the shader.
+function splitBatch(T,g,pad,most=20000){
+ const p=g.attributes.position.array,idx=g.index.array,n=idx.length/3,mid=[0,1,2].map(()=>new Float32Array(n)),blocks=[];
+ for(let t=0;t<n;t++)for(let k=0;k<3;k++)mid[k][t]=(p[3*idx[3*t]+k]+p[3*idx[3*t+1]+k]+p[3*idx[3*t+2]+k])/3;
+ const cut=list=>{
+   if(list.length<=most)return blocks.push(list);
+   let axis=0,widest=-1;
+   for(let k=0;k<3;k++){
+     let lo=Infinity,hi=-Infinity;
+     for(const t of list){lo=Math.min(lo,mid[k][t]);hi=Math.max(hi,mid[k][t]);}
+     if(hi-lo>widest){widest=hi-lo;axis=k;}
+   }
+   const sorted=Float32Array.from(list,t=>mid[axis][t]).sort(),at=sorted[list.length>>1];
+   const a=list.filter(t=>mid[axis][t]<at),b=list.filter(t=>mid[axis][t]>=at);
+   if(!a.length||!b.length)return blocks.push(list);
+   cut(a);cut(b);
+ };
+ cut(Array.from({length:n},(_,t)=>t));
+ const order=new Uint32Array(idx.length);let o=0;
+ const ranges=blocks.map(list=>{
+   const start=o,box=new T.Box3(),v=new T.Vector3(),s=new T.Sphere();
+   for(const t of list)for(let k=0;k<3;k++){const i=order[o++]=idx[3*t+k];box.expandByPoint(v.fromArray(p,3*i));}
+   box.getCenter(s.center);
+   for(let i=start;i<o;i++)s.radius=Math.max(s.radius,s.center.distanceTo(v.fromArray(p,3*order[i])));
+   s.radius+=pad;return {start,count:o-start,sphere:s};
+ });
+ const index=new T.BufferAttribute(order,1);
+ return ranges.map(({start,count,sphere})=>{
+   const part=new T.BufferGeometry();
+   for(const [name,a] of Object.entries(g.attributes))part.setAttribute(name,a);
+   part.setIndex(index);part.setDrawRange(start,count);part.boundingSphere=sphere;return part;
+ });
+}
 function drawMothership(){
  const T=THREE,vec=p=>new T.Vector3(p.x,p.y,p.z),root=playRoot,pi=Math.PI;
  scene.fog=null;
@@ -162,7 +196,7 @@ function drawMothership(){
  M.relayGlass=new T.MeshPhysicalMaterial({color:0x7cdcff,transparent:true,opacity:.22,roughness:.14,depthWrite:false,iridescence:1});
  // Only decorative light bands move. Keep the bore, iris armor and physics fixed.
  const pressure={value:new T.Vector4(10,0,0,0)};
- const reaction={},circulation={value:new T.Vector4(100,100,0,0)};
+ const hulls=[],reaction={},circulation={value:new T.Vector4(100,100,0,0)};
  for(const [mat,{p,n,idx,uv,driveZ,route}] of batches){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);
    if(driveZ.length){
@@ -194,7 +228,10 @@ function drawMothership(){
          #include <opaque_fragment>`);
      };
    }
-   const hull=mesh(g,M[mat]);if(M[mat].isMeshStandardMaterial){hull.castShadow=true;hull.receiveShadow=true;}
+   for(const part of M[mat].transparent?[g]:splitBatch(T,g,driveZ.some(z=>z>0)?.6:0)){
+     const hull=mesh(part,M[mat]);hulls.push(hull);
+     if(M[mat].isMeshStandardMaterial){hull.castShadow=true;hull.receiveShadow=true;}
+   }
  }
  const halo=texture(128,128,g=>{
    const a=g.createRadialGradient(64,64,0,64,64,64);
@@ -242,7 +279,7 @@ function drawMothership(){
  });
  // Same lens and pose as the pilot, translated by the physics displacement.
  // Scissor to the projected opening. Both faces stay hidden during the exit pass.
- const pv=new T.Matrix4(),frustum=new T.Frustum(),size=new T.Vector2(),corner=new T.Vector4();
+ const crop=new T.Matrix4(),far=new T.Matrix4(),opening=new T.Frustum(),pv=new T.Matrix4(),frustum=new T.Frustum(),size=new T.Vector2(),corner=new T.Vector4();
  window.foldView=(cam,body)=>{
    if(!cam.isPerspectiveCamera||!playRoot.visible)return;
    // A real FPV lens can cross a few milliseconds before the drone's center.
@@ -283,7 +320,16 @@ function drawMothership(){
        m.plane.normal.set(dir,0,0);m.plane.constant=-dir*m.exit.x-.003;
        renderer.clippingPlanes=[m.plane];
        renderer.setRenderTarget(m.target);
-       renderer.render(scene,m.cam);
+       // Leave out scenery outside the opening or wholly behind the far aperture (not while the shadow map is being drawn).
+       const hidden=key.shadow.needsUpdate?[]:hulls.filter(h=>h.visible);
+       if(hidden.length){
+         crop.set(w/(x1-x0),0,0,(w-x0-x1)/(x1-x0),0,h/(y1-y0),0,(h-y0-y1)/(y1-y0),0,0,1,0,0,0,0,1);
+         far.multiplyMatrices(m.cam.projectionMatrix,m.cam.matrixWorldInverse).premultiply(crop);
+         opening.setFromProjectionMatrix(far);
+         for(const h of hidden)h.visible=opening.intersectsSphere(h.geometry.boundingSphere)&&
+           m.plane.distanceToPoint(h.geometry.boundingSphere.center)>=-h.geometry.boundingSphere.radius;
+       }
+       try{renderer.render(scene,m.cam);}finally{for(const h of hidden)h.visible=true;}
      }
    }finally{
      renderer.clippingPlanes=previous;renderer.setRenderTarget(saved);

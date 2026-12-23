@@ -358,6 +358,7 @@ function openOptions() {
     perf: `<h3>Performance</h3>${gpuBanner}
       ${optRow('Performance overlay', 'Frame rate and where the time goes. Key: F3.', optChk('optPerf', PERF.on, false), { chk: 1 })}
       ${optRow('Trick detection on its own core', 'Smoother on slower computers. Untick it if tricks stop being called, then tell us.', optChk('optDetW', store.get('detWorker', true), true), { chk: 1 })}
+      ${optRow("Keep the scenery's shadows", 'Draws them once instead of every frame. The same picture, less work. Untick it if a shadow looks wrong, then tell us.', optChk('optShCache', SHADOW_CACHE.on, true), { chk: 1 })}
       ${optRow('Low-latency display', 'About a frame less input lag where the browser supports it. May tear. Applies after a reload.', optChk('optLowLat', store.get('lowLatency', false), false), { chk: 1 })}
       <p class="oNote">Map lights and resolution are under Graphics.</p>`,
     owner: own
@@ -492,6 +493,10 @@ document.addEventListener('change', e => {
     PERF.res = PERF.resAuto ? 1 : +e.target.value || 1;
     store.set('renderScale', PERF.resAuto ? 'auto' : PERF.res);
     perfApply();
+  }
+  if (e.target.id === 'optShCache') {
+    SHADOW_CACHE.on = e.target.checked;
+    store.set('shadowCache', SHADOW_CACHE.on);
   }
   if (e.target.id === 'optPerf') perfToggle(e.target.checked);
   if (e.target.id === 'optFx') {
