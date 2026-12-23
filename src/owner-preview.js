@@ -7,7 +7,7 @@
     open.searchParams.delete('ownerpreview');
     history.replaceState(history.state, '', open);
   }
-  const digest = 'ab46d95740a0377cad96b35718f7c3481ae9f410d197a7167eecf0abf1c107e4';
+  const digest = 'd09aa9bd74ca53befa18f6f7b83a26f09c54751491549e5c2e1e66f40e123c25';
   const relay = 'https://prowhooper-dropoff.prowhooper.workers.dev';
   const name = String(store.get('pilotName', '')).trim().toLowerCase();
   const key = store.get('ownerKey', '');
