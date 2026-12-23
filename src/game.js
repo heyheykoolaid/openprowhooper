@@ -106,11 +106,12 @@ if (!store.get('batOff', false)) {
   store.set('tune', tune);
 })();
 let privateRelease = null;
+/*HOSTED_OWNER_PREVIEW*/
 // Preserve the original preview bookmarks and saved map selection after launch.
 {
   const url = new URL(location.href);
   const openFrequency = url.searchParams.get('map') === 'frequency' || url.searchParams.get('ownerpreview') === '1';
-  if (openFrequency || store.get('map', '') === 'ownerlab') {
+  if (openFrequency || (!privateRelease && store.get('map', '') === 'ownerlab')) {
     store.set('map', 'frequency');
     store.set('myMap', null);
     store.set('commMap', null);
@@ -121,7 +122,6 @@ let privateRelease = null;
     }
   }
 }
-/*HOSTED_OWNER_PREVIEW*/
 // the map: chosen on the main menu, remembered, built once at start-up (changing it reloads the page)
 const MAP_ID = (() => {
   let id = store.get('map', 'moose');
