@@ -12,12 +12,16 @@ assert.equal((await call(env.OWNER_KEY,'https://elsewhere.invalid')).status,403)
 assert.equal((await call(env.OWNER_KEY)).status,404);
 assert.equal((await call('',origin,'/owner-preview/stage')).status,413);
 const stage=bytes=>handle(new Request('https://relay.test/owner-preview/stage',{method:'POST',headers:{'content-length':String(bytes.length)},body:bytes}),env);
-assert.equal((await stage(Buffer.alloc(62114))).status,403);
+assert.equal((await stage(Buffer.alloc(72777))).status,403);
 assert.equal(env.BADGES.size,0);
 if(process.argv[2]){
  const bytes=(await import('node:fs')).readFileSync(process.argv[2]);
  assert.equal((await stage(bytes)).status,201);
- const res=await call(env.OWNER_KEY);
+ const url='/owner-preview?release='+(await import('node:crypto')).createHash('sha256').update(bytes).digest('hex');
+ assert.equal((await call('',origin,url)).status,401);
+ assert.equal((await call('wrong',origin,url)).status,403);
+ assert.equal((await call(env.OWNER_KEY,origin,'/owner-preview?release=unknown')).status,404);
+ const res=await call(env.OWNER_KEY,origin,url);
  assert.equal(res.status,200);assert.match(res.headers.get('Cache-Control'),/no-store/);
  assert.deepEqual(Buffer.from(await res.arrayBuffer()),bytes);
  assert.equal((await call('wrong')).status,403);

@@ -633,13 +633,14 @@ async function official(request, env, fetchImpl, reply, origin, allowed) {
 // A content-pinned owner build. The game and relay both pin the same bytes.
 // The public repo contains only the digest. Staging cannot select a KV key,
 // replace an existing release with different code, or read back a release.
-const previewDigest = '8c387cd4206760f502ff75ed20b8f9df90a371f839e040da98cd4d2a4ffd6f1f';
+const previousPreview = '8c387cd4206760f502ff75ed20b8f9df90a371f839e040da98cd4d2a4ffd6f1f';
+const previewDigest = '4274d288928c6e67313aadc7372d418f29e9c4b09bb0308cd3626e9199b3f902';
 async function ownerPreview(request, env, reply, origin, allowed, stage) {
   const kv = env.BADGES || env.LIMITS;
   if (!kv || !env.OWNER_KEY) return reply(503, 'private previews unavailable');
   const id = 'owner-preview:' + previewDigest;
   if (stage) {
-    if (+request.headers.get('content-length') !== 62114) return reply(413, 'wrong size');
+    if (+request.headers.get('content-length') !== 72777) return reply(413, 'wrong size');
     const bytes = await request.arrayBuffer();
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
     if (digest !== previewDigest) return reply(403, 'release mismatch');
@@ -649,7 +650,10 @@ async function ownerPreview(request, env, reply, origin, allowed, stage) {
   if (+request.headers.get('content-length') > 2048) return reply(413, 'too large');
   const access = await ownerCheck(request, env, reply, origin, allowed);
   if (access.status !== 200) return access;
-  const data = await kv.get(id, 'arrayBuffer');
+  // Keep the last loader usable while the new private package propagates.
+  const wanted = new URL(request.url).searchParams.get('release') || previousPreview;
+  if (wanted !== previewDigest && wanted !== previousPreview) return reply(404, 'unknown preview');
+  const data = await kv.get('owner-preview:' + wanted, 'arrayBuffer');
   if (!data) return reply(404, 'no preview');
   return reply(200, data, { 'Cache-Control': 'private, no-store', 'Content-Type': 'application/octet-stream' });
 }
