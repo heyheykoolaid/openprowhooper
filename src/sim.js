@@ -2345,6 +2345,7 @@
   const TRICK_DATA = root.TPW_TRICKS || [];
   // Tricks the owner named that the TPW book does not have (scored like book tricks; pts are the owner's to set, draft until then)
   const ROLLBACK_ROLL = 100; // deg of roll travel between the two passes
+  const ROLLBACK_IN = 0.4; // how forward the pass under is (fwdDot, the sign turned when it is made upside-down)
   const ROLLBACK_SEE = 0.3; // s after the turn by which a rewind is travelling back toward the object
   const ROLLBACK_BACK = 3.2,
     ROLLBACK_HOLD = new Set(['Snapback', 'Juicy Flick', 'Roll', 'Yaw Spin']); // s from the pass under to the pass back under; the calls that wait that long for it
@@ -5736,7 +5737,10 @@
     // labels on Clappy's footbridge, re-flown). Under an object flying on; straight after (or as) it passes, over onto its back by PITCH
     // (back, a Snapback's way = Rollback: 136-189 deg measured; forward, a Juicy Flick's = Juicy Rollback: 173-200), a roll back upright
     // (114-417 deg as the gyro split it with yaw), and back UNDER the same object the other way, upright and travelling backward,
-    // 1.6-2.4 s after the first pass. Judged when the pass back under comes: nothing else is read from that stretch
+    // 1.6-2.4 s after the first pass. Judged when the pass back under comes: nothing else is read from that stretch.
+    // **Tightened 2026-12-23** (bob, after 14 blind clips; `rollbackMove`): it goes in FORWARD (`fwdDot`, turned round when the quad is
+    // already on its back at the pass: a swing already going backward is a different move), and it comes upright more by roll and yaw than
+    // by pitch, either way (a flip on through, a Dolphin Dive 360 or a tap on a shelf is not one)
     rollbackTick(d, t, firstNew) {
       const L = this.crossLog;
       for (let i = firstNew; i < L.length; i++) {
@@ -5753,27 +5757,14 @@
           }
         }
         if (!u1) continue;
-        const H = (this.attLog || []).filter(r => r[0] >= u1.t - 1.3 && r[0] <= u2.t),
-          k = H.findIndex(r => r[1] < 0);
-        if (k < 0 || Math.min(...H.map(r => r[1])) > -0.3) continue;
-        const tI = H[k][0],
-          a = H.find(r => r[0] >= tI - 0.7) || H[0],
-          b = H.find(r => r[0] >= tI + 0.15) || H[H.length - 1],
-          dP = b[4] - a[4],
-          dR = b[3] - a[3];
-        if (tI > u1.t + 1.0 || Math.abs(dP) < 90 || Math.abs(dR) > Math.abs(dP)) continue; // onto its back by roll is a Half Matty's way in, not this
-        {
-          let roll = 0;
-          for (let q = 1; q < H.length; q++) roll += Math.abs(H[q][3] - H[q - 1][3]);
-          if (roll < ROLLBACK_ROLL) continue;
-        } // it comes upright again by ROLL (Rod's: 114-417 deg); a Matty that happens to pass under twice flips all the way round on pitch
-        const t0 = u1.t - 1.3;
+        const e = this.rollbackMove(u1, u2);
+        if (!e) continue;
         this.rbT = t;
-        for (const q of this.toks) if (q.t1 > t0 && q.t0 <= t) q.usedUntil = Math.max(q.usedUntil, q.t1);
-        for (const c of this.cur) if (c) c.usedUntil = t;
-        this.pend = (this.pend || []).filter(q => !(q.tDone > t0));
+        for (const q of this.toks) if (q.t1 > e.start && q.t0 <= t) q.usedUntil = Math.max(q.usedUntil, q.t1);
+        for (const c of this.cur) if (c && c.t1 > e.start) c.usedUntil = t;
+        this.pend = (this.pend || []).filter(q => !(q.tDone > e.start));
         this.emit({
-          name: dP > 0 ? 'Rollback' : 'Juicy Rollback',
+          name: e.name,
           exec: 'CLEAN',
           clean: 88,
           obstacle: u2.name,
@@ -5782,6 +5773,45 @@
           draft: true
         });
       }
+    }
+    // the move between the pass under and the pass back under, from the attitude log: { name, start } or null
+    rollbackMove(u1, u2) {
+      if (!(u1.fwdDot * Math.sign(u1.upY) > ROLLBACK_IN)) return null;
+      const W = (this.attLog || []).filter(r => r[0] >= u1.t - 1.3 && r[0] <= u2.t);
+      if (W.length < 2) return null;
+      let from = 0;
+      if (W[0][1] < 0) {
+        // the window opens on its back: that turn's way in was not seen, so start from when it came upright
+        from = W.findIndex(r => r[1] >= UP_UPRIGHT);
+        if (from < 0 || W[from][0] > u1.t) return null;
+      }
+      for (let i = from + 1; i < W.length && W[i][0] <= u1.t + 1.0; i++) {
+        if (W[i][1] >= 0 || W[i - 1][1] < 0) continue;
+        let end = i; // upright again
+        while (end + 1 < W.length && W[end][1] < UP_UPRIGHT) end++;
+        if (W[end][1] < UP_UPRIGHT) continue;
+        let deep = i; // most upside-down
+        for (let j = i + 1; j <= end; j++) if (W[j][1] < W[deep][1]) deep = j;
+        if (W[end][0] <= u1.t || W[deep][1] > UP_INV) {
+          // an earlier turn, or a dip that never got onto its back
+          from = end;
+          i = end;
+          continue;
+        }
+        const tI = W[i][0],
+          a = W.slice(from, i + 1).find(r => r[0] >= tI - 0.7) || W[from],
+          b = W.slice(i).find(r => r[0] >= tI + 0.15) || W[W.length - 1],
+          dP = b[4] - a[4];
+        if (Math.abs(dP) < 90 || Math.abs(b[3] - a[3]) > Math.abs(dP)) return null; // onto its back by roll is a Half Matty's way in, not this
+        let roll = 0;
+        for (let j = i + 1; j < W.length; j++) roll += Math.abs(W[j][3] - W[j - 1][3]);
+        if (roll < ROLLBACK_ROLL) return null; // Rod's: 114-417 deg; a Matty that passes under twice comes round on pitch
+        let turn = 0;
+        for (let j = deep + 1; j <= end; j++) turn += Math.hypot(W[j][3] - W[j - 1][3], W[j][5] - W[j - 1][5]);
+        if (Math.abs(W[end][4] - W[deep][4]) > turn) return null;
+        return { name: dP > 0 ? 'Rollback' : 'Juicy Rollback', start: a[0] };
+      }
+      return null;
     }
     // a call made from the way in (Snapback, Juicy Flick, a Roll or Yaw Spin read from the same turn) waits for the pass back under
     rollbackWait(p, t) {

@@ -1647,6 +1647,14 @@ used up and pending calls dropped, and a Snapback / Juicy Flick / Roll / Yaw Spi
 it is travelling back toward the object: Rod's rewinds already are; a Snapback that flies on is called without more delay). All 9 labels are called by the right name. Extras,
 drafts, 300 / 350 points (placeholders), credited to RodFPV in the Tricktionary. One pilot's labels: watch the calls on other pilots.
 
+**Tightened 2026-12-23** (bob, after judging 14 blind clips; the rule by GPT, tested here; `rollbackMove`, `ROLLBACK_IN` 0.4; test/phase2.js): the pass
+under is made flying forward (`fwdDot` with the sign turned when the quad is already on its back there): **a swing already going backward under the
+object is a different move, not a Rollback** (bob), and from the most upside-down moment to upright it turns more by roll and yaw than by pitch,
+either way (Dolphin Dive 360s and a tap on a rack shelf were called). Of several turns onto its back only the one that goes with the pass counts. A
+Juicy Flick carried straight on into a Rollback is ONE Juicy Rollback (bob). Re-flown on 573 flights: rejected calls still made 28 -> 1 of 38,
+confirmed found 16 -> 16 of 29, Rollback calls over whole flights 122 -> 70, other tricks 848 of 1353 before and after. Known: one of RodFPV's Juicys
+is lost, one tap is still called, and every confirmed one found is RodFPV's. Labels newer than 2026-12-22 are the test still to run.
+
 ## Matty Twister by the book (owner, 2026-11-24; `twisterOK` in sim.js, test/twister.js)
 The owner was given one "despite not trying and not being over an object": the table rule only asked for the rotations and an over
 then an under of one object anywhere in the window. Now also (the site's words: "a 360 roll, while over the object, and immediately

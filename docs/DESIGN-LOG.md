@@ -4,6 +4,15 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-23: Rollback and Juicy Rollback, tightened (bob: "Yes, put it live")
+First trick of the core trick recovery work: GPT wrote the rule, Claude froze the baseline, tested two rounds and picked blind clips, bob
+judged them. Decided by bob: a swing that goes under the object already backward is a different move (no name yet); a continuous Juicy Flick
+into a Rollback is one Juicy Rollback; old labels stay as they are. The rule now needs a forward pass under and a way back upright made
+by roll and yaw rather than pitch. On 573 flights the rejected calls still made went 28 -> 1 of 38 with 16 of 29 confirmed ones found
+before and after. In the blind clips 8 of 9 unchecked calls were right (one with the wrong name of the two). Open: one lost Juicy of
+RodFPV's, one tap still called, evidence almost all from one pilot, the check on labels made after 2026-12-22, a name for the backward swing.
+Next in line: Roll.
+
 ## 2026-12-20 — Timed freestyle session finale and restart
 The approved direction is a short score tally, a map-best comparison and a taped map photo with the best combo.
 Run it back is the main action. Keep Quick check available when useful, the full breakdown, explicit board posting

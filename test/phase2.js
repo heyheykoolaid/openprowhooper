@@ -141,6 +141,11 @@ run('loop to matty: not without flying out of the cube backward', ltm(-19.5, 0.3
     return { pos: v3(0.5, 1.2, z), q }; };
   run('rollback (under, pitch back over, roll, back under backward)', rb(1, true), 5, ['Rollback']);
   run('juicy rollback (the same with a pitch forward)', rb(-1, true), 5, ['Juicy Rollback']);
+  // tightened 2026-12-23 (bob, blind clips): a swing that goes under already flying backward is a different move, and so is one that
+  // comes upright by a flip carried on through (a Dolphin Dive 360's way) with some roll beside it
+  const path = t => v3(0.5, 1.2, t < 1.0 ? -3 - t * 5 : t < 1.6 ? -8 - 0.6 * Math.sin((t - 1.0) / 0.6 * Math.PI) : -8 + (t - 1.6) * 4.5), at = (t, t0, d) => Math.min(1, Math.max(0, (t - t0) / d));
+  run('not a rollback: under it already backward', t => { let q = basisQ(v3(0, 0, 1), Y); q = qmul(q, qaxis(X, Math.PI * at(t, 0.75, 0.35))); q = qmul(q, qaxis(v3(0, 0, -1), Math.PI * at(t, 1.15, 0.35))); return { pos: path(t), q }; }, 5, []);
+  run('not a rollback: a flip carried on through', t => { let q = basisQ(FWD, Y); q = qmul(q, qaxis(X, -2 * Math.PI * at(t, 0.75, 0.6))); q = qmul(q, qaxis(v3(0, 0, -1), 1.1 * (at(t, 1.35, 0.15) - at(t, 1.5, 0.15)))); return { pos: path(t), q }; }, 5, ['Flip']);
 }
 // reverse knife edge: backward through the wall slot, rolled 90, after a 180 pitch
 run('reverse knife edge (wall slot)', t=>{ const x=-17.5-t*1.5; let q=basisQ(v3(-1,0,0),Y); q=qmul(q,qaxis(X,Math.PI*Math.min(1,t/0.4)));  q=qmul(q,qaxis(v3(0,0,-1),Math.PI/2*Math.min(1,Math.max(0,(t-0.45)/0.25))));
