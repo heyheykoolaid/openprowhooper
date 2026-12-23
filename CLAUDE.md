@@ -1661,7 +1661,8 @@ SAME object that began it (`siteFirst`, 6 s): **Immelmatt** (half a loop up, ove
 170-420 of forward pitch, back under backward), **Immelloop** (the same, upright, under 90 forward), **Power Switch Tap** (half a loop, a
 `bottom` tap, the pitch goes back), **Stall 360 Rewind** (never over it, a 250-470 roll with under 110 of pitch, straight back), **540 Half
 Matty** (420-640 of roll onto its back, then under backward; needs no first pass), **Power Flip** / **Reversed Power Flip** (580-860 of pitch
-round it, or 380-620 forward at the top). **Mavvelmann** is read 0.25 s after its roll. A find is held `SITE_HOLD` 0.12 s: a more exact table
+round it, or 380-620 forward at the top). **Mavvelmann** is read 0.25 s after its roll. An Immelmatt's half roll must start less upright than
+`SITE_ROLL_UP` 0.25 (upright and then onto its back is a Half Matty's or Half Mavvy's), and a 540 Half Matty's pitch after the roll is forward. A find is held `SITE_HOLD` 0.12 s: a more exact table
 reading (`SITE_YIELD`: Barani, Half Mavvy, Matty Twister…) takes the move, any other call of that stretch is dropped (`siteMute`). An
 Immelmann, Roll, Flip or lap Powerloop made at the top waits for the pass back (`siteWait`). `siteTick` runs before `rollbackTick`; one pass is
 only one of them. Not found: ones with no pass logged (open air), and most Mavvelmanns (their roll reads 320-370).
