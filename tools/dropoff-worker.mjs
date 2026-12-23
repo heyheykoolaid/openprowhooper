@@ -634,13 +634,13 @@ async function official(request, env, fetchImpl, reply, origin, allowed) {
 // The public repo contains only the digest. Staging cannot select a KV key,
 // replace an existing release with different code, or read back a release.
 const previousPreview = '1a9578461ec20531461d7f1f3474f96d94031e8c42cc982c18d313f10a575685';
-const previewDigest = '3a222bd8ed0abe7a5488a0f970a484f16d7ffcf0e9131c50fcea4c21b1daf69b';
+const previewDigest = 'ab46d95740a0377cad96b35718f7c3481ae9f410d197a7167eecf0abf1c107e4';
 async function ownerPreview(request, env, reply, origin, allowed, stage) {
   const kv = env.BADGES || env.LIMITS;
   if (!kv || !env.OWNER_KEY) return reply(503, 'private previews unavailable');
   const id = 'owner-preview:' + previewDigest;
   if (stage) {
-    if (+request.headers.get('content-length') !== 258693) return reply(413, 'wrong size');
+    if (+request.headers.get('content-length') !== 259736) return reply(413, 'wrong size');
     const bytes = await request.arrayBuffer();
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
     if (digest !== previewDigest) return reply(403, 'release mismatch');
