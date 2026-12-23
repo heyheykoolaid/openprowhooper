@@ -633,14 +633,14 @@ async function official(request, env, fetchImpl, reply, origin, allowed) {
 // A content-pinned owner build. The game and relay both pin the same bytes.
 // The public repo contains only the digest. Staging cannot select a KV key,
 // replace an existing release with different code, or read back a release.
-const previousPreview = 'd09aa9bd74ca53befa18f6f7b83a26f09c54751491549e5c2e1e66f40e123c25';
-const previewDigest = '55cd5f81470bf9fd5197d28858b1f63ffc9445c1c98ec06b8514e5d00022a2cf';
+const previousPreview = '55cd5f81470bf9fd5197d28858b1f63ffc9445c1c98ec06b8514e5d00022a2cf';
+const previewDigest = 'a246369090a14ddf6d1996d3acb74b7a4a5f3edb324f5d70ad522ae45d916421';
 async function ownerPreview(request, env, reply, origin, allowed, stage) {
   const kv = env.BADGES || env.LIMITS;
   if (!kv || !env.OWNER_KEY) return reply(503, 'private previews unavailable');
   const id = 'owner-preview:' + previewDigest;
   if (stage) {
-    if (+request.headers.get('content-length') !== 269560) return reply(413, 'wrong size');
+    if (+request.headers.get('content-length') !== 93985) return reply(413, 'wrong size');
     const bytes = await request.arrayBuffer();
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
     if (digest !== previewDigest) return reply(403, 'release mismatch');
