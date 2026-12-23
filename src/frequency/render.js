@@ -346,7 +346,7 @@ function drawMothership(){
    });
    const sun=name==='Sun',gas=['Saturn','Neptune','Jupiter','Uranus'].includes(name);
    const planet=mesh(new T.SphereGeometry(r,64,40),sun?new T.MeshBasicMaterial({map,toneMapped:false}):new T.MeshStandardMaterial({map,roughness:1,bumpMap:map,bumpScale:gas?.007:.037,envMapIntensity:.11}),c);
-   planet.receiveShadow=true;
+   planet.receiveShadow=true;if(name==='Earth')egg.earth=planet;
    if(sun)glow(c,r*6,0xff9439,1);
  }
  const extras=frequencyScene({T,root,mesh,texture,M,world,glow,neon,basic,vec});

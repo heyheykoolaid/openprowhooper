@@ -106,12 +106,11 @@ if (!store.get('batOff', false)) {
   store.set('tune', tune);
 })();
 let privateRelease = null;
-/*HOSTED_OWNER_PREVIEW*/
 // Preserve the original preview bookmarks and saved map selection after launch.
 {
   const url = new URL(location.href);
-  const openFrequency = url.searchParams.get('map') === 'frequency' || url.searchParams.get('ownerpreview') === '1';
-  if (openFrequency || (!privateRelease && store.get('map', '') === 'ownerlab')) {
+  const openFrequency = url.searchParams.get('map') === 'frequency' || ['1','2'].includes(url.searchParams.get('ownerpreview'));
+  if (openFrequency || store.get('map', '') === 'ownerlab') {
     store.set('map', 'frequency');
     store.set('myMap', null);
     store.set('commMap', null);
@@ -122,6 +121,7 @@ let privateRelease = null;
     }
   }
 }
+/*HOSTED_OWNER_PREVIEW*/
 // the map: chosen on the main menu, remembered, built once at start-up (changing it reloads the page)
 const MAP_ID = (() => {
   let id = store.get('map', 'moose');
@@ -198,6 +198,7 @@ let MAP_EDITS = MY_MAP ? (layerHas(MY_MAP.E) ? MY_MAP.E : null) : COMM_MAP && la
 }
 S.setMapEdits(MAP_ID, MAP_EDITS);
 const world = S.MAPS[MAP_ID].build();
+if (MAP_ID === 'frequency' && location.hash === '#side-b') world.spawn = {pos:S.v3(0,21.8,30), yaw:0};
 world.baseTitle = world.title;
 if (MY_MAP) world.title = MY_MAP.name;
 else if (COMM_MAP) world.title = `${COMM_MAP.name} by ${COMM_MAP.by}`;

@@ -1927,7 +1927,7 @@
       title: '8BiT • Infinite Frequency',
       blurb: 'Freestyle through 8BiT’s mothership, thread Saturn’s rings and jump through wormholes to the beat.',
       stillPreview: true,
-      build: () => closeIn(S.surveyObstacles(edited('frequency', S.buildFrequency())))
+      build: () => S.attachFrequencyRoom(closeIn(S.surveyObstacles(edited('frequency', S.buildFrequency()))))
     },
     school: {
       id: 'school',

@@ -48,6 +48,7 @@ function livingConsole(T,root,basic,decks){
      ctx.restore();
    }
    ctx.fillStyle='rgba(0,0,18,.17)';for(let y=0;y<320;y+=4)ctx.fillRect(0,y,768,1);
+   if(egg.busy>0)deskEyes(ctx);
    map.needsUpdate=true;
  }
  telemetry(0,.25,0);
@@ -268,8 +269,8 @@ function livingConsole(T,root,basic,decks){
    const joy=reaction.joy||0;
    expression.value=joy;
    smileBeat.value.set(phase%1,gain*(vitality*(.38+.64*energy)+joy*.45));
-   animate(t,dt,p,phase,live,vitality,energy,joy);
-   project(reaction,p,gain,phase,dt);
+   if(egg.busy>0)bones[head].rotation.set(-.58,0,0);else animate(t,dt,p,phase,live,vitality,energy,joy);
+   project(egg.fail>0?{count:-1,age:4.25-egg.fail}:reaction,p,gain,phase,dt);
    telemetry(t,energy,phase,joy>.7?reaction.count:0);
    flow+=dt*(.16+vitality*(.36+.5*energy));
    pulse.value.set(flow%1,gain*(.22+.29*vitality+.62*energy),.35*Math.sin(t*.31));

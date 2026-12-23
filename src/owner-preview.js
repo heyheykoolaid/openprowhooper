@@ -2,16 +2,16 @@
 // A pilot name, previous menu check or URL is never proof of access.
 {
   const open = new URL(location.href);
-  const requested = open.searchParams.get('ownerpreview') === '2';
+  const requested = open.searchParams.get('ownerpreview') === '1';
   if (requested) {
     open.searchParams.delete('ownerpreview');
     history.replaceState(history.state, '', open);
   }
-  const digest = 'a246369090a14ddf6d1996d3acb74b7a4a5f3edb324f5d70ad522ae45d916421';
+  const digest = null; // No active owner-only build.
   const relay = 'https://prowhooper-dropoff.prowhooper.workers.dev';
   const name = String(store.get('pilotName', '')).trim().toLowerCase();
   const key = store.get('ownerKey', '');
-  if ((requested || store.get('map', '') === 'ownerlab') && digest && key && name === 'heyheykoolaid' && window.PW_DROPOFF === relay) {
+  if (digest && key && name === 'heyheykoolaid' && window.PW_DROPOFF === relay) {
     const ctrl = new AbortController();
     const timeout = setTimeout(() => ctrl.abort(), 8000);
     try {

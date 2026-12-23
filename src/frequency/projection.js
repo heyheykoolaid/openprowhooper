@@ -126,21 +126,21 @@ function makeProjection(T,root,groups,head,finishes){
  return (reaction,p,gain,phase,dt)=>{
    const age=reaction?.age??20;
    const distance=Math.hypot(p.x,p.y-32,p.z);
-   const fade=ease(age/.44)*(1-ease((age-3.28)/.95))*ease((distance-13)/13)*
-     ease((Math.hypot(p.x,p.y-8,p.z)-12)/9);
+   const fade=ease(age/.44)*(1-ease((age-3.28)/.95))*ease((distance-13)/13)*(reaction?.count===-1?1:
+     ease((Math.hypot(p.x,p.y-8,p.z)-12)/9));
    const active=group.visible;
    group.visible=gain*fade>.005;
    if(!group.visible)return;
    if(count!==reaction.count){
      count=reaction.count;
      ctx.clearRect(0,0,256,128);ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';
-     ctx.font='900 106px monospace';ctx.fillText(count+'×',128,65,218);screen.needsUpdate=true;
+     ctx.font='900 106px monospace';ctx.fillText(count===-1?'SKILL ISSUE':count+'×',128,65,232);screen.needsUpdate=true;
    }
    u.age.value=age;u.strength.value=Math.min(1,1.22*gain)*fade;
    u.meter.value=.5+.5*Math.cos(phase*Math.PI*2);
    bust.position.set(0,32+.29*Math.sin(age*3.),0);
-   const nod=-.21*Math.sin((age-.78)*6.)*ease((age-.78)/.22)*(1-ease((age-1.27)/.63));
-   angles.set(Math.atan2(p.y-32,Math.hypot(p.x,p.z))+nod,Math.atan2(-p.x,-p.z),.058*Math.sin(phase*Math.PI),'YXZ');
+   const nod=count===-1?0:-.21*Math.sin((age-.78)*6.)*ease((age-.78)/.22)*(1-ease((age-1.27)/.63));
+   angles.set(Math.atan2(p.y-32,Math.hypot(p.x,p.z))+nod,Math.atan2(-p.x,-p.z)+(count===-1?.55*Math.sin(age*9):0),.058*Math.sin(phase*Math.PI),'YXZ');
    target.setFromEuler(angles);
    if(active)bust.quaternion.slerp(target,1-Math.exp(-dt*10));else bust.quaternion.copy(target);
  };

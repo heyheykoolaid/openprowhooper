@@ -2109,8 +2109,8 @@ function frame(now) {
         drone.step(rc, DT);
         tPh += performance.now() - a;
       } else drone.step(rc, DT);
-      if (privateRelease && !race.on && drone.world === world && world.id === privateRelease.entry.id)
-        privateRelease.step(drone,p0);
+      if (mapEffects?.step && !race.on && drone.world === world && world.id === mapEffects.entry.id)
+        mapEffects.step(drone,p0);
       if (!race.on) {
         if (lessonStudio.trick()) lessonStudio.sample(rc);
         detQ.push(detSnap(drone, rc));

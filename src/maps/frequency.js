@@ -432,5 +432,83 @@ function crossMouth(d,prev){
 
 
  S.buildFrequency=buildMothership;
- S.MAPS.frequency.afterStep=crossMouth;
+
+// Attach after closeIn so the remote room never extends the flight boundary.
+const aqua=0x57fced,pink=0xff488f,night=0x161633,steel=0x373860,ice=0xa6c6ee;
+function bedroom(w){
+ const PI=Math.PI;
+ const {O}=S.mapKit.kit(w),a=[],v=(x,y,z)=>S.v3(x+200,y,z);
+ const add=(o,p)=>{p.owner=o.id;o.prims.push(p);w.prims.push(p)};
+ function box(name,x,y,z,b,h,d,c){
+ a.push(['b',x,y,z,b,h,d,c]);if(!name)return;
+ const o=O(name,'platform');
+ if(y-h/2>1&&b>1)o.obstacle={a:v(x-b/2,y,z),b:v(x+b/2,y,z),over:y+h/2,under:y-h/2};
+ add(o,S.makeBox(v(x,y,z),S.v3(b/2,h/2,d/2)));
+ }
+ const trim=(...args)=>box('',...args);
+ box('Carpet',0,-.25,0,38,.5,38,0x252144);
+ box('Ceiling',0,23,0,38,2,38,night);
+ for(const i of [-1,1]){
+ box('Wall',i*19,11,0,2,22,38,0x28264a);box('Wall',0,11,i*19,38,22,2,0x161738);
+ for(const y of [1,20]){
+ trim(17.94*i,y,0,.14,.1,36,i>0?pink:aqua);trim(0,y,17.94*i,36,.1,.14,i>0?pink:aqua);
+ }
+ for(let j=-16;j<=16;j+=4)trim(j,21.96,0,.12,.1,36,steel);
+ }
+ for(let j=-17;j<=17;j+=2){trim(j,.004,0,.02,.01,36,steel);trim(0,.004,j,36,.01,.02,steel)}
+ box('Studio desk',0,6,-11,23,.65,11,steel);trim(0,6,-5.48,22.8,.09,.05,aqua);
+ for(const i of [-1,1]){
+ box('Trestle',i*10,3,-11,1,6,9,night);
+ box('Nearfield',i*9,9.33,-14,3.2,6,3.3,night);
+ for(const [y,r] of [[8.3,1.24],[11,.65]]){
+ a.push(['r',i*9,y,-12.3,r,r,r,i<0?aqua:pink],['s',i*9,y,-12.35,r*.8,r*.8,.23,steel]);
+ }
+ }
+ box('Monitor',0,12.5,-15,14,7.5,.72,night);box('Stand',0,7.5,-15,1,3,1,ice);
+ box('Mechanical keys',-2,6.54,-7,11,.43,2.5,night);
+ for(let i=0;i<16;i++)for(let j=0;j<4;j++)trim(-7+i*.66,6.81,-7.9+j*.58,.56,.17,.5,j===3&&i>4&&i<11?ice:[aqua,0x8a68ff,pink,0xffbb74][(i>>2)]);
+ box('Mouse',5.3,6.66,-7,1.4,.7,2.3,ice);trim(5.3,7.02,-7,.16,.08,.6,pink);
+ for(const [i,p] of w.planets.entries()){
+ const x=p.c.x*.156,y=7.4+p.c.y*.097,z=-10.15+p.c.z*.046,r=p.r*.145;
+ a.push(['s',x,y,z,r,r,r,p.colors[1]],['b',x,(y+6.3)/2,z,.026,y-6.3,.026,steel]);
+ if(p.name==='Saturn')a.push(['r',x,y,z,1.23,1.23,1.23,0xffc567,1.21,0,-.33]);
+ add(O('Model '+p.name,'rock'),S.makeSphere(v(x,y,z),r));
+ }
+ a.push(['s',0,8,-10,1,.4,1.2,ice],['s',0,8.25,-10,.73,.43,.7,night]);
+ for(let i=0;i<6;i++)a.push(['r',0,7.98+i*.09,-10,1-i*.07,1-i*.07,1,[0xff365c,0xffd642,0x68ff76,0x54fff2,0x826cff,0xff62ca][i],PI/2]);
+ add(O('Mini mothership','rock'),S.makeSphere(v(0,8,-10),.9));
+ box('Bunk',-13,4,6,9,1,18,steel);box('Duvet',-13,5.05,6,9,1.15,17.8,0x664bc7);
+ for(const x of [-16,-10])for(const z of [-2,14])box('Leg',x,2,z,.65,4,.65,ice);
+ box('Pillow',-13,6.2,12,7,1.25,3.5,ice);
+ for(let i=-2;i<10;i+=2)trim(-13,5.64,i,9,.04,.14,i%4?pink:aqua);
+ for(let j=0;j<4;j++){
+ box('Sample rack '+j,14,3+j*4,4,7.8,.45,8,steel);
+ trim(14,3+j*4,8.02,7.8,.1,.05,j%2?pink:aqua);
+ for(let i=0;i<3;i++)box('Cartridge',16.6-i*.69,4.5+j*4,5,.57,2.6-i*.35,4,[pink,ice,aqua][i]);
+ }
+ for(const x of [5,-4]){
+ const y=x>0?7:14,z=x>0?3:-1,r=3.15,c=v(x,y,z);
+ const o=O('Headset '+x,'gap',{gap:{c,n:S.v3(0,0,1),u:S.v3(1,0,0),hu:2.9,hv:2.9}});
+ const point=i=>v(x+r*Math.cos(i*PI/16),y+r*Math.sin(i*PI/16),z);
+ for(let i=0;i<32;i++)add(o,S.makeCapsule(point(i),point(i+1),.175));
+ a.push(['r',x,y,z,r,r,r,x>0?pink:aqua]);
+ for(const d of [-1,1])box('Ear cup',x+d*r,y,z,1,2.8,2,night);
+ }
+ return a;
+}
+
+ S.attachFrequencyRoom=w=>{w.furniture=bedroom(w);return w;};
+function crossFrequency(d,q){
+ const p=d.pos;
+ if(p.x<150)crossMouth(d,q);
+ const inside=p.x>150;
+ if(!inside&&!d.world.sideBOpen)return;
+ const z=inside?8:20;
+ if((q.z<z)===(p.z<z))return;
+ const f=(z-q.z)/(p.z-q.z),x=q.x+(p.x-q.x)*f-(inside?200:0),y=q.y+(p.y-q.y)*f-(inside?10:22);
+ if(x*x+y*y>10.24)return;
+ const k=inside?-1:1;p.x+=200*k;p.y-=12*k;p.z-=12*k;d.transits=(d.transits||0)+1;
+
+}
+ S.MAPS.frequency.afterStep=crossFrequency;
 })(typeof window !== 'undefined' ? window : globalThis);

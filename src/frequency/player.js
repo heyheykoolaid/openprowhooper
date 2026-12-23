@@ -5,7 +5,7 @@ function draw(context){
     button.id='shipSignal';button.type='button';
     document.querySelector('[data-act="resume"]').after(button);
   }
-  drawMothership();
+  context.playRoot.add(playRoot=new THREE.Group());drawMothership();install(context.playRoot);
 }
 function audio(el,mCur,getAudio){
     // Tap a copy of local playback so a suspended analyser cannot silence the player.
@@ -45,9 +45,4 @@ function audio(el,mCur,getAudio){
     window.shipBeat = t => el.paused ? t*0.45 : el.currentTime*((mCur()?.bpm || 110)/60);
 }
 
-return {
- entry:S.MAPS.frequency,draw,audio,
- tick(now){window.shipTick?.(now/1000)},
- trick(r,n,p){window.shipTrick?.(r.name,r.obstacle,n,p)},
- beforeRender(cam,p){window.foldView?.(cam,p)}
-};
+return {entry:S.MAPS.frequency,draw,audio,tick,trick,step,beforeRender};
