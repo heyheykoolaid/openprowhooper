@@ -107,4 +107,19 @@ function noseLoop(T = 2.6) { const g = sideLoop(T); return t => { const s = g(t)
   return { pos: s.pos, q: basisQ(v3(c, c * Math.sin(a), -c * Math.cos(a)), t < 0.8 || t > 0.8 + T ? v3(0, 1, 0) : norm(sub(v3(X, cy, cz), s.pos))) }; }; }
 const nl = fly(W, noseLoop(), 6);
 check('a loop round the bar that pulls the nose through is not a Side Loop', !nl.includes('Side Loop'), nl.join(', ') || 'nothing');
+// bob's third round, 2026-12-23. A hop leaning 66 deg over at the top (a Matty or Power Swap going past the bar) is not a Jump Rope: the real
+// ones are nearly level up there
+function leanHop() { const g = siteJump(); return t => { const s = g(t), k = Math.min(1, Math.max(0, (t - 1.2) / 1.6)), a = 1.15 * Math.sin(Math.PI * k); return t < 1.2 ? s : { pos: s.pos, q: basisQ(v3(1, 0, 0), v3(0, Math.cos(a), -Math.sin(a))) }; }; }
+const lh = fly(W, leanHop(), 6);
+check('a hop leaning well over at the top is not a Jump Rope', !lh.includes('Jump Rope'), lh.join(', ') || 'nothing');
+// a 540 Immelmann: under the bar, half a loop up to its back, then a roll and a half as it crosses over sideways
+function immel540(dir) { const g = underThenOver(), X1 = v3(1, 0, 0), Z1 = v3(0, 0, -1), I = basisQ(v3(1, 0, 0), v3(0, 1, 0)); return t => {
+  const u = Math.min(1, Math.max(0, (t - 1.05) / 0.3)) * Math.PI, r = Math.min(1, Math.max(0, (t - 1.35) / 0.55)) * 2.8 * Math.PI * dir;
+  return { pos: g(t).pos, q: qmul(qmul(I, qaxis(X1, u)), qaxis(Z1, r)) }; }; }
+const im = [...fly(W, immel540(1), 6), ...fly(W, immel540(-1), 6)];
+check('half a loop up, then a long roll over the bar (a 540 Immelmann), is not a Double Dutch', !im.includes('Double Dutch'), im.join(', ') || 'nothing');
+// begun beside the bar and rolling on well past once round: a long roll flown past it, not a loop round it
+function besideRoll(T = 2) { const g = besideLoop(T); return t => { const ph = Math.min(1, Math.max(0, (t - 0.8) / T)) * 2.4 * Math.PI; return { pos: g(t).pos, q: basisQ(v3(1, 0, 0), v3(0, Math.cos(ph), Math.sin(ph))) }; }; }
+const br = fly(W, besideRoll(), 6);
+check('a roll that carries on past once round, begun beside the bar, is not a Side Loop', !br.includes('Side Loop'), br.join(', ') || 'nothing');
 console.log(`\n${ok}/${n} jump-rope checks`); if (ok !== n) process.exit(1);

@@ -25,6 +25,13 @@ four share: the way down is a pull of the nose, not the rest of the roll, or the
 Of 159 Side Loop calls 18 go, among them all four wrong ones; the six right ones and every confirmed one stay. The Split S that had been
 taken for a Side Loop on the swing set is called Split S again. Re-flown again: found and rejected numbers per camera as above, 64 new Side Loop calls (23 old ones gone).
 
+**Third set, same day** (bob: "Check more clips first"). Twelve of the new calls over five tricks. bob: six right (a Double Dutch, a Cinnamon Roll and
+four Side Loops), six wrong: two Burrito Rolls (trippies; a Split S into a trippy), two Jump Ropes (a Matty Flip out short of a Cinnamon Roll; a Power Swap), one
+Double Dutch (a 540 Immelmann) and one Side Loop ("not a trick in our game"). What stops each: CLAUDE.md. The family's calls over 573 flights: 219 -> 194; every clip bob called right in
+the three rounds is still called. Whole flights re-flown against the live rules, the same
+label counts as before this set: low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 356 of 569; rejected calls still made
+187 -> 176 of 623. 5 labels lost, all five looked at by bob in the first set and not what they were labelled; 2 new calls against a label.
+
 ## 2026-12-23: Drawing less for the same picture (from GPT's performance note; bob: "can you do 1 and 2?", "if it passes all tests, should be good")
 GPT's note asked for a faster game with no loss of quality. Measured first: on every map but Infinite Frequency the sun's shadow map was
 redrawn from the whole map each frame, more triangles than the picture itself; Infinite Frequency is the one map heavy in triangles. So:

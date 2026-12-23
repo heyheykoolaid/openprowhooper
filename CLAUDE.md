@@ -380,6 +380,10 @@ Not built: the HUD tidy (the owner left it out).
 - **A Side Loop comes back down on its roll** (bob's ten blind Side Loops, 2026-12-23: 6 right, 4 wrong; `sideDown`, `SIDE_PULL` 0.65, `SIDE_NOSE` 0.6): not one when
   more than 0.65 of the roll on the way down is a nose-up pull (a Split S), when it flies nose first both over and back under, or, read from the attitude,
   when it flips over on its pitch. All 4 wrong ones go, the 6 right ones and every confirmed one stay.
+- **bob's third round of blind clips** (same day: 6 of 12 right; the six wrong ones and what stops them): a **Jump Rope** is nearly level at the top (`JR_TOP` 0.6: a
+  Matty and a Power Swap going past lean well over); a **Double Dutch** has no flip of `DD_PITCH` 100 deg between its pass under and the end of its roll (a 540
+  Immelmann); a **Side Loop** read from the attitude rolls at most `SIDE_ATT_MAX` 430 deg and yaws at most `SIDE_ATT_YAW` 200; a **Burrito Roll** has `BURRITO_MIN` 1.2 s
+  between its two passes, is upright at both (`BURRITO_UP` 0.65) and has no yaw turn of `BURRITO_YAW` 120 deg between them (trippies going by, a Split S into one).
 - **Mavvy Roll** must be travelling backward (or hanging still) as its roll begins (`MAVVY_BACK` 0.5): RodFPV's confirmed ones all are; Side Loops and rolled Split Ss were read as one.
 - **Burrito Roll** = sideways under, one whole roll (`DD_ROLL_MIN`..520) on in the way it came under (so AGAINST the way it was about to cross over), no pass over,
   back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. **It needs no Jump
