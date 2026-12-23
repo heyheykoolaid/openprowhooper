@@ -634,3 +634,28 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
   #hud[data-flight='arcade'] #hudQuest { top: calc(5% + min(6.5vw, 7.4vh)); transform: none; }
   #hud[data-flight='arcade'] #flightPickup { display: none; }
 }
+
+/* Pause-only My tricks shortcuts. Keep the real HUD passive during flight. */
+#pauseMt { position: relative; }
+#pauseMt > small { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#pause [data-mtmanage] {
+  background: transparent; border: 0; box-shadow: none; transform: none;
+  padding: 3px 5px; color: var(--acid); font: bold 12px var(--mono);
+  cursor: pointer; text-transform: none; letter-spacing: normal;
+}
+#pauseMt [data-mtmanage]::after { content: ''; position: absolute; inset: 0; }
+#pauseMt:has(button:hover), #pauseMt:focus-within {
+  border-color: var(--acid); background: #dcff3610;
+}
+#pause #mtHudManage {
+  position: fixed; color: transparent; font-size: 0; min-width: 0;
+  padding: 0; border-radius: 0;
+}
+#pause #mtHudManage[hidden] { display: none; }
+#pause #mtHudManage:is(:hover,:focus-visible) {
+  background: #141317e6; color: var(--acid); font-size: 13px;
+  outline: 2px solid var(--acid); outline-offset: -2px;
+}
+#pause .pauseCol { position: relative; pointer-events: none; }
+#pause .pauseCol > .panel { pointer-events: auto; }
+#mtPanel [data-mtback] { color: var(--acid); }
