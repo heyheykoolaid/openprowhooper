@@ -19,6 +19,12 @@ A Burrito Roll counts without a Jump Rope first: bob first said "go with the des
 without one". Final, before -> after: low 139 -> 137, mid 392 -> 392, high 343 -> 356 found; rejected calls still made 187 -> 176. The five lost are the five bob judged.
 Open: 73 new Side Loop calls (14 old ones gone), nearly all unlabelled: watch them. Clip 4 (rolled with the travel) now reads Side Loop; bob only said it is no Double Dutch.
 
+**Second set of clips, same day** (bob: "Check some Side Loops first"). Ten of the 73 new Side Loop calls, picked at random over nine pilots, plus two
+decoys. bob: six are Side Loops (two of them with a bump), four are not (two Split Ss, a failed Loop to Matty, one "something else"). What the
+four share: the way down is a pull of the nose, not the rest of the roll, or they fly nose first both over and back under. Now refused (`sideDown`).
+Of 159 Side Loop calls 18 go, among them all four wrong ones; the six right ones and every confirmed one stay. The Split S that had been
+taken for a Side Loop on the swing set is called Split S again.
+
 ## 2026-12-23: Immelmatts that roll the wrong way over (from GPT's check of PR 90)
 GPT went through the new calls nobody had labelled. Two of its leads were real. A third of the new Immelmatts (24 of 73, 17 of them
 MoPenguinz's) were upright over the top and rolled onto their back, the reverse of the site's order (inverted first, then a 180 roll to

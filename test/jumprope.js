@@ -101,4 +101,10 @@ function besideLoop(T = 2) { const a0 = 0.9; return t => { const k = Math.min(1,
   const pos = t < 0.8 ? v3(X, b.y - (0.8 - t) * 0.4, b.z) : t > 0.8 + T ? v3(X, cy - R, cz - (t - 0.8 - T) * 3) : P(a); return { pos, q: basisQ(v3(1, 0, 0), v3(0, Math.cos(ph), Math.sin(ph))) }; }; }
 const bl = fly(W, besideLoop(), 6);
 check('a side loop begun low beside the bar is a Side Loop', bl.includes('Side Loop') && !bl.includes('Double Dutch') && !bl.includes('Mavvy Roll'), bl.join(', ') || 'nothing');
+// round the bar with the nose half way between sideways and forward: the way down is as much a pull-through as a roll, nose first over
+// and back under. bob judged moves like it a Split S, not a Side Loop (2026-12-23)
+function noseLoop(T = 2.6) { const g = sideLoop(T); return t => { const s = g(t), k = Math.min(1, Math.max(0, (t - 0.8) / T)), a = k * 2 * Math.PI, c = Math.SQRT1_2;
+  return { pos: s.pos, q: basisQ(v3(c, c * Math.sin(a), -c * Math.cos(a)), t < 0.8 || t > 0.8 + T ? v3(0, 1, 0) : norm(sub(v3(X, cy, cz), s.pos))) }; }; }
+const nl = fly(W, noseLoop(), 6);
+check('a loop round the bar that pulls the nose through is not a Side Loop', !nl.includes('Side Loop'), nl.join(', ') || 'nothing');
 console.log(`\n${ok}/${n} jump-rope checks`); if (ok !== n) process.exit(1);

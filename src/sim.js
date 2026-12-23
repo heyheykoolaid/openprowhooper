@@ -2379,6 +2379,8 @@
     DD_PEAK = 0.6, // s: the roll's middle this near the pass over
     DD_NEAR = 2.5, // s: the pass under that starts or completes the jump, this near the pass over
     SIDE_ATT = 280, // deg of roll at least when a Side Loop is read from the attitude alone
+    SIDE_PULL = 0.65, // a Side Loop comes back down on its roll: pitch pulled on the way down, at most this share of the roll there
+    SIDE_NOSE = 0.6, // forward flight at both passes above this is not sideways
     SIDE_ROLL = 540, // deg of roll from under to under at most: a Side Loop is one way round
     DD_LEVEL = 0.4, // s after the roll by which it is upright again
     CIN_MAX = 7, // s: a Cinnamon Roll's orbit, under to under
@@ -4359,9 +4361,20 @@
             const two = lat.length >= 2 && lat.slice(-2).every(c => (c.spd ?? 9) >= 1.5),
               pp = lat.slice(-3);
             const fast = two && pp[1] && pp[1].kind === 'O' && R.some(x => flickAt(x, pp[1]));
+            // the way down of a Side Loop is the rest of its roll, flown sideways. One that pulls the nose through instead (a Split S or a
+            // half loop out of the roll), or flies nose first both over and back under, is not one (bob's Side Loop clips, 2026-12-23)
+            const sideDown = (o, b) => {
+              if (o.fwdDot > SIDE_NOSE && b.fwdDot > SIDE_NOSE) return false;
+              const A = this.attAt && this.attAt(o.t),
+                B = this.attAt && this.attAt(b.t);
+              if (!A || !B || A.length < 6) return true;
+              const pull = B[4] - A[4];
+              return !(pull > 60 && pull > SIDE_PULL * Math.abs(B[3] - A[3]));
+            };
             const sideLoop =
               two &&
               /UOU$/.test(lk) &&
+              sideDown(pp[1], pp[2]) &&
               (() => {
                 const o = pp[1];
                 const A = this.attAt && this.attAt(pp[0].t),
@@ -4462,7 +4475,8 @@
                 if (!o || !(topUp(o) < UP_INV) || mine.some(c => c.kind === 'U' && c.t > o.t && c.t < b.t - 0.4)) return null;
                 const a = mine.filter(c => c.kind === 'U' && c.t < o.t && c.t > o.t - DD_NEAR).pop();
                 if (a && !(a.latDot > 0.6 && a.upY > JR_UP)) return null;
-                const low = !a && jo && jo.obstacle && this.fbIn(o.t - 1.5, o.t).find(q => q.p && q.p.y < jo.obstacle.under && q.up.y > JR_UP);
+                const low =
+                  !a && jo && jo.obstacle && this.fbIn(o.t - 1.5, o.t).find(q => q.p && q.p.y < jo.obstacle.under && q.up.y > JR_UP);
                 if (!a && !low) return null;
                 const t0 = a ? a.t : low.t,
                   A = this.attAt(t0),
@@ -4472,11 +4486,17 @@
                 if (Math.abs(roll) < SIDE_ATT || Math.abs(roll) > SIDE_ROLL || Math.abs(B[4] - A[4]) > 0.35 * Math.abs(roll)) return null;
                 const x = R.filter(x => x.t0 < o.t + 0.3 && x.t1 > o.t - 0.3).sort((m, n) => n.raw - m.raw)[0];
                 if (!x || rideSide(x.t0, o.t) !== Math.sign(x.dir) || flickAt(x, o)) return null;
+                // nor flipped up and over the object on its pitch (a failed Loop to Matty)
+                const C = this.attAt(o.t);
+                if (!sideDown(o, b) || Math.abs(C[4] - A[4]) > SIDE_PULL * Math.max(60, Math.abs(C[3] - A[3]))) return null;
                 return a ? [a, o, b] : [o, b];
               })();
             if (cin) pick('Cinnamon Roll', 3, cin);
             else if (sideAtt) pick('Side Loop', 3, sideAtt);
-            else if (sideLoop || (two && /UOU$/.test(lk) && !fast && topUp(pp[1]) < 0 && R.some(x => Math.abs(x.raw - 360) < 80)))
+            else if (
+              sideLoop ||
+              (two && /UOU$/.test(lk) && !fast && topUp(pp[1]) < 0 && sideDown(pp[1], pp[2]) && R.some(x => Math.abs(x.raw - 360) < 80))
+            )
               pick('Side Loop', 3, pp);
             else if (
               two &&

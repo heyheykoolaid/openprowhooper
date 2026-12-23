@@ -377,6 +377,9 @@ Not built: the HUD tidy (the owner left it out).
 - **Side Loop**: at most `SIDE_ROLL` 540 deg of roll between the two passes under. Where the passes do not read cleanly (the nose dips over the top, or it
   starts low beside the object, not right under it) it is read from the attitude (`sideAtt`, two of bob's clip answers): over it upside down, one roll of
   `SIDE_ATT` 280 deg or more WITH the travel, pitch at most 35 % of it, back under sideways and upright.
+- **A Side Loop comes back down on its roll** (bob's ten blind Side Loops, 2026-12-23: 6 right, 4 wrong; `sideDown`, `SIDE_PULL` 0.65, `SIDE_NOSE` 0.6): not one when
+  more than 0.65 of the roll on the way down is a nose-up pull (a Split S), when it flies nose first both over and back under, or, read from the attitude,
+  when it flips over on its pitch. All 4 wrong ones go, the 6 right ones and every confirmed one stay.
 - **Mavvy Roll** must be travelling backward (or hanging still) as its roll begins (`MAVVY_BACK` 0.5): RodFPV's confirmed ones all are; Side Loops and rolled Split Ss were read as one.
 - **Burrito Roll** = sideways under, one whole roll (`DD_ROLL_MIN`..520) on in the way it came under (so AGAINST the way it was about to cross over), no pass over,
   back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. **It needs no Jump
