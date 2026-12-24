@@ -4,6 +4,10 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: New highscores in Discord (bob: "a channel where new highscores are posted with the pilots name, and the map")
+The relay does it, so the webhook address stays a Cloudflare secret and no bot is needed. "New highscore" was read as a pilot's new best on a map, with map records headlined: over
+the first five weeks that is about five messages on a day with posts, against six for every post and under two for map records alone. `DISCORD_SCORES=records` narrows it.
+
 ## 2026-12-24: What is not a Roll (bob judged 40 blind clips of the new Roll calls)
 19 were Rolls, 10 a piece of a bigger trick, 10 something else (mostly plain movement), 1 not finished. bob's "they didn't invert" can be measured, and so can a roll that ends on its
 back and runs into a forward flip. Both were built and tried. "Never inverted" was dropped: rolls round a tilted camera's view never get the body onto its back, and three confirmed Rolls went. "Ends upside

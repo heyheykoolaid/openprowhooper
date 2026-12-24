@@ -35,6 +35,8 @@
 //     other pilots' games matched to one (kind 'chtry') under challenge-tries/, the owner's hide / rename / points (POST /chmod,
 //     owner key) under challenge-mod/; GET /challenges is the board made from the three folders' file names, GET /challenge?id=
 //     one challenge. Names go through the same word list as the game (badName).
+//   - new highscores in Discord: with the secret DISCORD_WEBHOOK, a posted score that is its pilot's new best on a map is announced in
+//     that channel (name, map, score); see announceScore. Optional DISCORD_SCORES = "records": map records only.
 //   - ENABLED = "0" switches it off without deleting anything.
 // Variables: GITHUB_TOKEN (secret), GITHUB_REPO "owner/repo", optional GITHUB_BRANCH, ALLOW_ORIGINS (comma separated,
 // default https://heyheykoolaid.github.io), PER_IP_HOUR (30), DAILY_CAP (800), ENABLED. Optional KV binding LIMITS makes
@@ -524,6 +526,54 @@ async function boardsGet(request, env, fetchImpl, reply) {
   boardsCache = { at: Date.now(), body: JSON.stringify(out) }; return json(boardsCache.body);
 }
 
+// ---- new highscores in Discord (bob, 2026-12-24: "a channel where new highscores are posted with the pilots name, and the map").
+// With the secret DISCORD_WEBHOOK set (a channel's webhook address), a posted run that beats its pilot's own best on that map is
+// announced there, a new map record with its own headline; DISCORD_SCORES = "records" announces map records only. Without the
+// secret nothing is sent. The place and the old best come from the board cards (leaderboard-index/), so it says what the All time
+// board says; if they cannot be read, nothing is announced. The only pilot-written text in the message is the name (checked,
+// escaped, no mentions). It runs after the pilot has their answer, and a failure never touches the post itself.
+const MAP_TITLES = { moose: 'Moose Knuckle Park', frequency: '8BiT • Infinite Frequency', clappy: 'Clappy Park', tcwarehouse: 'TC Warehouse', house: 'House of Giants', murderdome: 'The Murderdome', haunt: 'Koolaid School Haunt', edge: 'The Edge',
+  school: 'Vaporwave School', warehouse: 'More Warehouse', ship: 'Vessel Night Cruise', slackvegan: 'Slackvegan City', playground: 'The Playground' };   // the same as S.MAPS (test/discord.js); a map not here is not announced
+const HOOK_RE = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[A-Za-z0-9_-]+$/;
+// what a new card means against the cards before it: null, or { record, prev (the pilot's old best), top (the best before), place, of }
+function highscoreOf(card, cards) {
+  const best = new Map(), me = card.n.toLowerCase();
+  for (const r of cards) { if (!r || r.id === card.id || r.m !== card.m || typeof r.n !== 'string' || !Number.isInteger(r.s) || badName(r.n)) continue;
+    const k = r.n.toLowerCase(), b = best.get(k); if (!b || r.s > b.s) best.set(k, r); }
+  const prev = best.get(me) || null; if (prev && prev.s >= card.s) return null;
+  const others = [...best.entries()].filter(([k]) => k !== me).map(([, r]) => r), top = [...best.values()].reduce((a, r) => (!a || r.s > a.s ? r : a), null);
+  return { record: !top || card.s > top.s, prev, top, place: 1 + others.filter(r => r.s >= card.s).length, of: others.length + 1 };
+}
+function highscoreMessage(card, hs) {
+  const num = v => String(v).replace(/\B(?=(\d{3})+$)/g, ','), nm = v => v.replace(/[_.-]/g, '\\$&'), title = MAP_TITLES[card.m], mine = hs.top && hs.top.n.toLowerCase() === card.n.toLowerCase();
+  const lines = [`**${nm(card.n)}** scored **${num(card.s)}**`];
+  if (hs.record && hs.top) lines.push(mine ? `Beat their own record of ${num(hs.top.s)}` : `Took the record from ${nm(hs.top.n)} (${num(hs.top.s)})`);
+  else if (!hs.record) lines.push(`#${hs.place} of ${hs.of} on the all-time board${hs.prev ? `, up from their best of ${num(hs.prev.s)}` : ', first score on this map'}`);
+  lines.push(`[Watch it and beat it](https://openprowhooper.com/#beat=${card.d}~${card.id})`);
+  return { allowed_mentions: { parse: [] }, embeds: [{ title: `${hs.record ? '🏆 New map record' : '🎯 New personal best'}: ${title}`, description: lines.join('\n'), color: hs.record ? 0xffd23f : 0x4fd1ff,
+    thumbnail: { url: `https://raw.githubusercontent.com/heyheykoolaid/openprowhooper/main/assets/maps/${card.m}.webp` } }] };
+}
+async function announceScore(env, fetchImpl, card) {
+  try {
+    const hook = String(env.DISCORD_WEBHOOK || '').trim(); if (!hook || !Object.hasOwn(MAP_TITLES, card.m) || badName(card.n)) return false;
+    if (!HOOK_RE.test(hook)) { console.log('discord: DISCORD_WEBHOOK is not a Discord webhook address'); return false; }
+    const base = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/leaderboard-index`, ref = `?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`;
+    const l = await fetchImpl(base + ref, { headers: ghH(env) }); if (!l.ok) return false;
+    const months = (await l.json()).map(x => x && x.name).filter(x => /^\d{4}-\d\d\.json$/.test(x)).sort().slice(-BOARD_MONTHS);
+    const cards = (await Promise.all(months.map(async m => { const r = await fetchImpl(`${base}/${m}${ref}`, { headers: { ...ghH(env), 'Accept': 'application/vnd.github.raw+json' } });
+      if (!r.ok) throw new Error('unread month'); return JSON.parse(await r.text()).runs; }))).flat();
+    const hs = highscoreOf(card, cards); if (!hs || (env.DISCORD_SCORES === 'records' && !hs.record)) return false;
+    const body = JSON.stringify(highscoreMessage(card, hs));
+    for (let tryN = 0; tryN < 3; tryN++) {   // Discord says 429 when busy (Workers share addresses): wait as long as it asks, 5 s at most
+      const r = await fetchImpl(hook, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'pro-whooper-dropoff' }, body }); if (r.ok) return true;
+      if (r.status !== 429) { console.log(`discord: answered ${r.status}`); return false; }
+      if (tryN < 2) await new Promise(f => setTimeout(f, Math.min(5, Math.max(0, +r.headers.get('Retry-After') || 1)) * 1000));
+    }
+    console.log('discord: too busy');
+  } catch { console.log('discord: could not announce a score'); }
+  return false;
+}
+
 const RUN_ID = /^\d{8}-[a-z0-9-]{1,24}-[A-Za-z0-9_-]{1,40}-[a-z0-9]{6,40}-\d{10,16}$/;
 async function oneRun(request, env, fetchImpl, reply) {
   const u = new URL(request.url), day = u.searchParams.get('day') || '', id = u.searchParams.get('id') || '';
@@ -657,7 +707,8 @@ async function ownerPreview(request, env, reply, origin, allowed, stage) {
   if (!data) return reply(404, 'no preview');
   return reply(200, data, { 'Cache-Control': 'private, no-store', 'Content-Type': 'application/octet-stream' });
 }
-async function handle(request, env, fetchImpl = fetch) {
+// later(promise): work that may go on after the answer is sent (Cloudflare's waitUntil); without it the work is waited for
+async function handle(request, env, fetchImpl = fetch, later = null) {
   const allowed = (env.ALLOW_ORIGINS || 'https://openprowhooper.com,https://www.openprowhooper.com,https://heyheykoolaid.github.io').split(',').map(s => s.trim()).filter(Boolean), origin = request.headers.get('Origin') || '';
   const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin', 'X-Content-Type-Options': 'nosniff' };
   const reply = (status, text, extra) => new Response(text, { status, headers: { ...cors, ...(extra || {}) } });
@@ -695,8 +746,8 @@ async function handle(request, env, fetchImpl = fetch) {
     headers: { 'Authorization': `Bearer ${env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'pro-whooper-dropoff', 'X-GitHub-Api-Version': '2022-11-28' },
     body: JSON.stringify({ message: `drop-off: ${j.kind}`, content: btoa(bin), branch: env.GITHUB_BRANCH || 'main' }) }); } catch { return reply(502, 'could not store it'); }
   if (r.ok && j.kind === 'labels') await badgeAdd(env, payload);
-  if (r.ok && j.kind === 'score') { boardCache.delete(day); await indexAdd(env, fetchImpl, scoreCard(payload, path.split('/').pop().slice(0, -5), day)); } if (r.ok && j.kind === 'map') mapsCache.delete(payload.base); if (r.ok && j.kind === 'track') rgCache.delete('tracks'); if (r.ok && j.kind === 'racetime') rgCache.delete(`racetimes/${payload.track}`); if (r.ok && (j.kind === 'challenge' || j.kind === 'chtry')) chCache = null;
+  if (r.ok && j.kind === 'score') { boardCache.delete(day); const card = scoreCard(payload, path.split('/').pop().slice(0, -5), day); await indexAdd(env, fetchImpl, card); if (env.DISCORD_WEBHOOK) { const p = announceScore(env, fetchImpl, card); if (later) later(p); else await p; } } if (r.ok && j.kind === 'map') mapsCache.delete(payload.base); if (r.ok && j.kind === 'track') rgCache.delete('tracks'); if (r.ok && j.kind === 'racetime') rgCache.delete(`racetimes/${payload.track}`); if (r.ok && (j.kind === 'challenge' || j.kind === 'chtry')) chCache = null;
   return r.ok ? reply(200, 'ok') : reply(502, 'could not store it');
 }
-export default { fetch: (request, env) => handle(request, env) };
-export { scoreCard, badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapHidden, mapFile, cleanLayer, cleanHelpers, cleanModels, cleanBlock, cleanSettings, trackFile, lapFile, lapsFrom };
+export default { fetch: (request, env, ctx) => handle(request, env, fetch, p => ctx.waitUntil(p)) };
+export { MAP_TITLES, highscoreOf, highscoreMessage, scoreCard, badName, challengesFrom, chFile, tryFile, handle, clean, reviewMoments, badgeName, boardFrom, scoreFile, mapsFrom, mapHidden, mapFile, cleanLayer, cleanHelpers, cleanModels, cleanBlock, cleanSettings, trackFile, lapFile, lapsFrom };

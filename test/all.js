@@ -52,6 +52,7 @@ const checks = [
   ['the learned witness: the game reads the trainer\'s trees the same way, refuses broken ones, and does not vote yet', () => { const o = run('witness.js', []); return /(\d+)\/\1\s*$/.test(o.trim()) ? null : o; }],
   ['my tricks: badge tiers (10 / 30 / 60 / 110 / 160, then every 50), pinned badges cleaned the same in the game and the relay, board cards carry them', () => { const o = run('mytricks.js', []); return /(\d+)\/\1 my tricks checks/.test(o) ? null : o; }],
   ['review badges (one per decided moment, once however often sent)', () => { const o = run('badges.js', []); return /(\d+)\/\1 badge checks/.test(o) ? null : o; }],
+  ['discord: new highscores announced, and only those', () => { const o = run('discord.js', []); return /(\d+)\/\1 discord checks/.test(o) ? null : o; }],
   ['boards: history index, /boards, any-day runs, the verifier\'s arithmetic', () => { const o = run('boards.js', []); return /(\d+)\/\1 board checks/.test(o) ? null : o; }],
   ['telemetry drop-off relay (formats, paths, no tokens)', () => { const o = run('dropoff.js', []); return /(\d+)\/\1 drop-off checks/.test(o) ? null : o; }],
   ['stress: randomised trick variations + near-misses', () => { const o = run('stress.js', ['--quick', '--seed=3']); const m = o.match(/STRESS (\d+)\/(\d+) fooled (\d+)/); return m && m[1] === m[2] && m[3] === '0' ? null : o.split('\n').filter(l => !l.startsWith('✓')).join('\n'); }],
