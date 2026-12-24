@@ -4,6 +4,12 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: No Half Matty Pendulum in empty air (found by GPT)
+Three Half Mattys in a row with nothing near were called a Half Matty Pendulum (1050 points): the chain compares the object each one was
+made on, and "open air" matched "open air". A Pendulum swings back and forth under one object, so a Half Matty in empty air now never
+starts, carries on or finishes one; the third is a third Half Matty. test/pendulum.js, and test/camview.js flies three in empty air at
+20, 30, 35 and 47 deg of camera tilt.
+
 ## 2026-12-24: New highscores in Discord (bob: "a channel where new highscores are posted with the pilots name, and the map")
 The relay does it, so the webhook address stays a Cloudflare secret and no bot is needed. "New highscore" was read as a pilot's new best on a map, with map records headlined: over
 the first five weeks that is about five messages on a day with posts, against six for every post and under two for map records alone. `DISCORD_SCORES=records` narrows it.

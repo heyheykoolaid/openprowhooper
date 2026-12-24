@@ -10884,8 +10884,9 @@
   const PENDULUM_GAP = 1.6; // s from one Half Matty's end to the next one's start, for the Pendulum
   function pendulumStep(chain, p) {
     if (p.name !== 'Half Matty') return { name: p.name, chain: [] };
-    const ob = p.obstacle || null,
-      H = (chain || []).filter(h => h.obstacle === ob),
+    const ob = p.obstacle || null;
+    if (!ob || ob === 'open air') return { name: p.name, chain: [] }; // it swings round one object: three in empty air are three Half Mattys
+    const H = (chain || []).filter(h => h.obstacle === ob),
       run = H.length && p.t0 - H[H.length - 1].t <= PENDULUM_GAP ? H : [];
     return run.length >= 2 ? { name: 'Half Matty Pendulum', chain: [] } : { name: p.name, chain: [...run, { t: p.tDone, obstacle: ob }] };
   }
