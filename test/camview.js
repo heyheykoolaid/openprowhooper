@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) pass++; else { fail++; console.log('FAIL', n); } }
 const { v3, qaxis, qmul, qnorm, qrot } = S, D = Math.PI / 180, conj = q => ({ w: q.w, x: -q.x, y: -q.y, z: -q.z });
 // phases: [seconds, fn(s 0..1) -> body rotation applied after the cruise attitude]; keepVel: true = it goes on the way it went, or a
 // function of time giving the speed's share along that way (1 .. -1), for a quad that brakes and flies back
-function fly(tilt, phases, speed = 5, keepVel = false) {
+function fly(tilt, phases, speed = 5, keepVel = false, objs = []) {
   const c = v3(0, Math.sin(tilt * D), -Math.cos(tilt * D)), q0 = qaxis(v3(1, 0, 0), -tilt * D), rows = [];
   let T = 0; const seg = phases.map(([dur, fn]) => { const s = { a: T, b: T + dur, fn }; T += dur; return s; });
   const att = t => { let q = q0; for (const s of seg) { const k = Math.min(1, Math.max(0, (t - s.a) / (s.b - s.a))); q = qmul(q, s.fn(k, c)); if (t < s.b) break; } return qnorm(q); };
@@ -20,7 +20,7 @@ function fly(tilt, phases, speed = 5, keepVel = false) {
     rows.push([t, p.x, p.y, p.z, q.w, q.x, q.y, q.z, -w.z / D, w.x / D, -w.y / D, 0.5, 0, 1, 0, 0, 0, 0, -1, 0, 0, v.x, v.y, v.z, 0, 0, 0]);
     p = v3(p.x + v.x * dt, p.y + v.y * dt, p.z + v.z * dt);
   }
-  return S.replayTrace(rows, { world: { objs: [], prims: [] }, camTilt: tilt, debug: false }).events.map(e => e.name).filter(n => n !== 'near');
+  return S.replayTrace(rows, { world: { objs, prims: [] }, camTilt: tilt, debug: false }).events.map(e => e.name).filter(n => n !== 'near');
 }
 const cruise = s => [s, () => qaxis(v3(1, 0, 0), 0)];
 const rollCam = (deg, dur = 0.6) => [dur, (k, c) => qaxis(c, -deg * D * k)];
@@ -68,12 +68,16 @@ for (const tilt of [47, 30, 20]) {
   ok(`${tilt} deg camera: half roll, forward half flip, flying backward: Half Matty (got ${got})`, got.includes('Half Matty') && !got.includes('Split S'));
 }
 { const got = fly(30, [cruise(1), rollCam(180, 0.5), pull(180, 0.8), cruise(2.5)], 5, true); ok(`30 deg: a half roll and a pull through is no Half Matty (got ${got})`, !got.includes('Half Matty')); }
-// three of them one after another with nothing near are three Half Mattys, not a Half Matty Pendulum (that swings under one object; 2026-12-24)
-for (const tilt of [47, 35, 30, 20]) {
+// three of them one after another with nothing near are three Half Mattys, not a Half Matty Pendulum (that swings under one object; 2026-12-24);
+// the same flight back and forth under a bar is still a Pendulum
+const bar = { id: 1, name: 'Bar', kind: 'overunder', prims: [], obstacle: { a: v3(-20, 0, -9), b: v3(20, 0, -9), under: 8.4, over: 8.5 } };
+for (const tilt of [47, 40, 30, 20]) {
   const one = [rollCam(180, 0.5), pull(-180, 0.6), cruise(1.1)]; // 2.2 s each; it ends flying backward, brakes and flies the other way
   const way = t => { const k = Math.min(2, Math.max(0, Math.floor((t - 1) / 2.2))), u = Math.min(1, Math.max(0, (t - 1 - k * 2.2 - 1.6) / 0.4)); return (k % 2 ? -1 : 1) * (k < 2 ? 1 - 2 * u : 1); };
   const got = fly(tilt, [cruise(1), ...one, ...one, ...one, cruise(1.5)], 5, way);
   ok(`${tilt} deg camera: three Half Mattys in empty air stay three Half Mattys (got ${got})`, got.filter(n => n === 'Half Matty').length === 3 && !got.includes('Half Matty Pendulum'));
+  const under = fly(tilt, [cruise(1), ...one, ...one, ...one, cruise(1.5)], 5, way, [bar]);
+  ok(`${tilt} deg camera: the same three under one bar are a Half Matty Pendulum (got ${under})`, under.filter(n => n === 'Half Matty').length === 2 && under.includes('Half Matty Pendulum'));
 }
 { const got = fly(30, [cruise(1), pull(-180, 0.4), rollCam(180, 0.5), cruise(2.5)], 5, true); ok(`30 deg: a Juicy Flick is no Half Matty (got ${got})`, !got.includes('Half Matty')); }
 { const got = fly(30, [cruise(1), rollCam(360, 0.8), cruise(2.5)], 5, true); ok(`30 deg: a whole roll is no Half Matty (got ${got})`, !got.includes('Half Matty')); }

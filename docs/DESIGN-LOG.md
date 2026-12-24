@@ -8,7 +8,9 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 Three Half Mattys in a row with nothing near were called a Half Matty Pendulum (1050 points): the chain compares the object each one was
 made on, and "open air" matched "open air". A Pendulum swings back and forth under one object, so a Half Matty in empty air now never
 starts, carries on or finishes one; the third is a third Half Matty. test/pendulum.js, and test/camview.js flies three in empty air at
-20, 30, 35 and 47 deg of camera tilt.
+20, 30, 40 and 47 deg of camera tilt (and the same three under a bar, still a Pendulum). GPT's stricter ideas were checked on the 16
+real Pendulums in the re-flown flights and left out: demanding the same object number would lose the ones on the Footbridge Rail and
+Catwalk Rail (two rails side by side share the name, and either may be the last one passed).
 
 ## 2026-12-24: New highscores in Discord (bob: "a channel where new highscores are posted with the pilots name, and the map")
 The relay does it, so the webhook address stays a Cloudflare secret and no bot is needed. "New highscore" was read as a pilot's new best on a map, with map records headlined: over
