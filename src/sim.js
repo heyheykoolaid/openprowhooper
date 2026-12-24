@@ -2374,6 +2374,16 @@
     SITE_FLIP = [580, 860],
     SITE_RFLIP = [380, 620],
     SITE_WAIT = new Set(['Immelmann', 'Roll', 'Powerloop', 'Flip', 'Double Flip']);
+  // Matty Flips flown lap after lap round one object without stopping (`mattyLapTick`; bob, 2026-12-24: "Every lap is its own trick")
+  const ML_LAP = [0.7, 2.6], // s a lap takes, from one pass back under to the next
+    ML_PITCH = [235, 460], // deg of forward pitch in a lap
+    ML_ROLL = 270, // more roll than this in a lap is a Matty Twister's
+    ML_VIEW = 180, // the same, about the camera's line of sight
+    ML_YAW = 110, // more yaw than this is a Matty 360's
+    ML_BACK = 0.4, // how backward the pass under is flown
+    ML_NEXT = 1.2, // s: the first lap is said once the same forward turn has gone on over the object again (else it is one Matty Flip)
+    ML_IN = 0.9, // s before the first pass over that the first lap may have begun
+    ML_YIELD = new Set(['Matty Twister', 'Matty 360', 'Barani', 'True Barani', 'Loop to Matty']);
   const ROLLBACK_SEE = 0.3; // s after the turn by which a rewind is travelling back toward the object
   const ROLLBACK_BACK = 3.2,
     ROLLBACK_HOLD = new Set(['Snapback', 'Juicy Flick', 'Roll', 'Yaw Spin']); // s from the pass under to the pass back under; the calls that wait that long for it
@@ -3760,7 +3770,7 @@
       this.dead = null;
       this.deadPend = null;
       this.deadMute = null;
-      this.siteHold = this.siteMute = this.siteLast = this.siteTok = null;
+      this.siteHold = this.siteMute = this.siteLast = this.siteTok = this.mattyLap = this.mattyWait = null;
       this.yHist = [];
       this.lastTap = -10;
       this.time = 0;
@@ -5325,6 +5335,7 @@
       this.juicyViewTick(d, t);
       this.halfMattyViewTick(d, t);
       this.trippyViewTick(d, t);
+      this.mattyLapTick(t, firstNew);
       this.siteTick(d, t, firstNew);
       this.rollbackTick(d, t, firstNew);
       const sl = this.slide;
@@ -5944,6 +5955,72 @@
         });
       }
     }
+    // Matty Flips flown back to back round one object without stopping (bob, 2026-12-24; test/mattylaps.js). The forward flip never ends
+    // between the laps, so the tokens hold one long rotation that fits no rule. Each lap is judged as it comes back under: over the
+    // object once, onto its back, about a turn of forward pitch, under it upright and flying backward. The first lap waits until the same
+    // forward turn goes over the object again: a single Matty Flip, or a trick that ends in one, is left to the table rules.
+    mattyLapTick(t, firstNew) {
+      const L = this.crossLog;
+      for (let i = Math.max(0, firstNew); i < L.length; i++) {
+        const u = L[i],
+          W = this.mattyWait;
+        if (W && u.kind === 'O' && u.obj === W.u.obj) {
+          this.mattyWait = null;
+          // over it again in the same forward turn: a chain
+          if (this.cur[1] === W.tok && u.t - W.u.t <= ML_NEXT) this.mattyLapSay(W.a, W.u, t);
+        }
+        if (u.kind !== 'U' || !(u.upY > SITE_OUT_UP) || u.fwdDot > -ML_BACK) continue;
+        const M = this.mattyLap,
+          chained = !!(M && M.obj === u.obj && M.dir === u.dir && u.t - M.t <= ML_LAP[1]),
+          a = this.mattyLapOf(u, i, chained);
+        if (a === null) continue;
+        if (chained) this.mattyLapSay(a, u, t);
+        else this.mattyWait = { a, u, tok: this.cur[1] };
+      }
+    }
+    // when the lap that ends with this pass under began, or null when it is not one
+    mattyLapOf(u, i, chained) {
+      const L = this.crossLog;
+      let over = null,
+        again = -9;
+      for (let j = i - 1; j >= 0 && u.t - L[j].t <= ML_LAP[1]; j--) {
+        const c = L[j];
+        if (c.obj !== u.obj || c.kind === 'G') continue;
+        if (c.kind === 'U') break;
+        if (!over) over = c;
+        else again = c.t; // over it before that too
+      }
+      if (!over || over.dir === u.dir) return null;
+      const f = this.cur[1],
+        z = this.attAt(u.t);
+      if (!z) return null;
+      let a = chained ? this.mattyLap.t : 0;
+      if (!chained) {
+        if (!f || f.dir > 0) return null;
+        a = Math.max(over.t - ML_IN, f.t0);
+      }
+      if (again > a || u.t - a < ML_LAP[0]) return null;
+      const s = this.attAt(a),
+        W = this.attLog.filter(r => r[0] >= a && r[0] <= u.t);
+      if (!s || !W.length || Math.min(...W.map(r => r[1])) > UP_BACK) return null;
+      const pit = s[4] - z[4];
+      if (pit < ML_PITCH[0] || pit > ML_PITCH[1] || Math.abs(z[3] - s[3]) > ML_ROLL) return null;
+      if (Math.abs(z[6] - s[6]) > ML_VIEW || Math.abs(z[5] - s[5]) > ML_YAW) return null;
+      return a;
+    }
+    mattyLapSay(a, u, t) {
+      const made = (this.callLog || []).filter(c => c.name && c.t1 > a + 0.4);
+      const exact = (this.pend || []).some(q => ML_YIELD.has(q.name) && q.t0 < u.t && q.tDone > a + 0.4);
+      if (exact || made.some(c => c.name !== 'Matty Flip')) return;
+      this.mattyLap = { obj: u.obj, dir: u.dir, t: u.t };
+      if (made.length) return; // said already
+      this.siteHold = null;
+      this.pend = (this.pend || []).filter(q => !(q.tDone > a + 0.2)); // pieces of the lap
+      this.siteSay({ name: 'Matty Flip', start: a }, u, u.t); // uses up what was turned by the pass under, not the next lap's
+      this.siteMute.u = t + 1.5; // the long flip may end well after this lap: nothing begun in it is read again
+      const c = this.callLog && this.callLog[this.callLog.length - 1];
+      if (c) (c.t0 = a), (c.t1 = u.t); // the first lap is said late: its call covers that lap, not the start of the next
+    }
     // Tricks read from the site's own words at the pass back under (bob, 2026-12-23, "a second look at the Tricktionary"; test/sitemoves.js).
     // The table rules want clean, separate rotations; pilots blend them, so these read the attitude log between the passes of ONE object:
     //  - Immelmatt: under, the first half of a Powerloop, a 180 roll, then a Matty's forward pitch, back under flying backward
@@ -5995,7 +6072,7 @@
         obstacle: u2.name,
         toks: [],
         dur: +(u2.t - e.start).toFixed(2),
-        draft: true
+        draft: e.name !== 'Matty Flip'
       });
     }
     // the pass under the same object the move began with: { u1, O: the passes over it in between }
@@ -9634,6 +9711,17 @@
         const D = this.dead,
           M = this.deadMute;
         if ((D && p.tDone > D.t - 0.05) || (M && p.t0 < M.b && p.tDone > M.a)) {
+          for (const sp of p.spans || []) sp.tok.usedUntil = Math.max(sp.tok.usedUntil, sp.b);
+          return;
+        }
+      }
+      // a chained Matty lap's own passes, read once more with the tail of the long flip (mattyLapTick): not a flip of its own
+      // unless it turned about one more since
+      const lap = this.mattyLap;
+      if (lap && p.part && p.part.length && p.part.every(c => c.t <= lap.t) && p.part.some(c => c.obj === lap.obj && c.t === lap.t)) {
+        const z0 = this.attAt(lap.t),
+          z1 = this.attAt(p.tDone);
+        if (!z0 || !z1 || z0[4] - z1[4] < ML_PITCH[0]) {
           for (const sp of p.spans || []) sp.tok.usedUntil = Math.max(sp.tok.usedUntil, sp.b);
           return;
         }
