@@ -16,7 +16,7 @@ const checks = [
   ['Infinite Frequency public access and wormholes', () => run('frequency.js').trim() === 'Infinite Frequency passed' ? null : 'Unexpected portal result'],
   ['Flight School gym, demo flights and missed objectives', () => run('academy.js').includes('12 demos, 12 idle controls') ? null : 'Unexpected Flight School result'],
   ['timed session retry, sharing handoff and score card', () => run('session-flow.js').trim() === 'Session flow passed' ? null : 'Unexpected session flow output'],
-  ['stick check: channels found, offered only when the throttle blocks arming', () => run('stickcheck.js').trim() === 'Stick check passed' ? null : 'Unexpected stick check output'],
+  ['stick check: radio offers, sticks, arm switch, cancel and undo', () => run('stickcheck.js').trim() === 'Stick check passed' ? null : 'Unexpected stick check output'],
   ['selective Cube and adaptive Split S timing', () => run('exit-timing.js').trim() === 'Exit timing passed' ? null : 'Unexpected timing output'],
   ['upload retention, retries, race records and test failures', () => run('reliability.js').trim() === 'Reliability checks passed' ? null : 'Unexpected reliability test output'],
   ['the page as a browser gets it (no Node globals; every script runs, every map builds, the game module compiles)', () => { const o = run('browser.js'); const m = o.match(/(\d+)\/(\d+) browser checks/); return m && m[1] === m[2] ? null : o.split('\n').filter(l => l.startsWith('✗')).join('\n') || o; }],

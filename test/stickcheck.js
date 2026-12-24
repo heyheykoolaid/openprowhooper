@@ -1,4 +1,4 @@
-// The stick check: the setup finds each stick's channel and direction, and the offer comes only when the throttle blocks arming.
+// The stick check, including the flight input and arm interlock.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -69,4 +69,148 @@ assert(!fly(10), 'throttle down');
 env.lastRC.thr = 0.5;
 env.inputCfg.mode = 'keyboard';
 assert(!fly(10), 'keyboard');
+// Use the real input reader, switch thresholds, arming gate and saved profile for the complete workflow.
+const storage = new Map();
+let saves = 0,
+  listener;
+const radio = {
+  id: 'EdgeTX Joystick',
+  index: 0,
+  axes: [-1, 0, 0, 0, -1, 1],
+  buttons: [{ pressed: false }]
+};
+let plugged = radio;
+const makeGame = () => {
+  const g = {
+    ...env,
+    store: {
+      get: (k, d) => (storage.has(k) ? JSON.parse(storage.get(k)) : d),
+      set: (k, v) => {
+        storage.set(k, JSON.stringify(v));
+        if (k === 'input') saves++;
+      }
+    },
+    navigator: { getGamepads: () => [plugged] },
+    drone: { armed: false, fc: {} },
+    performance,
+    session: null,
+    tune: {},
+    detArm() {},
+    document: {
+      addEventListener(k, fn) {
+        if (k === 'click') listener = fn;
+      }
+    },
+    addEventListener() {},
+    renderControls() {},
+    fsSticks: () => null,
+    calib: null,
+    detecting: null
+  };
+  const source = file => fs.readFileSync(path.join(__dirname, '../src/' + file + '.js'), 'utf8');
+  vm.runInNewContext(
+    source('input') + '\n' + source('stickcheck') + "\ninputCfg.mode = 'radio'; Object.assign(this, { SC, P: prof(), last: lastRC });",
+    g
+  );
+  return g;
+};
+const press = sc => listener({ target: { closest: () => ({ dataset: { sc } }) } });
+let g = makeGame();
+g.stickOfferTick(0.1);
+assert.match(box.innerHTML, /New radio/);
+press('no');
+g = makeGame();
+g.stickOfferTick(0.1);
+assert(classes.has('hide'), 'skip persists after page reload');
+radio.index = 3;
+g.stickOfferTick(0.1);
+assert(classes.has('hide'), 'USB slot is not a new radio');
+radio.id = 'Another EdgeTX Joystick';
+g.stickOfferTick(0.1);
+assert(!classes.has('hide'));
+press('no');
+g.last.thr = 0.5;
+radio.axes[4] = 1;
+g.stickOfferTick(3.1);
+assert.match(box.innerHTML, /50%/, 'blocked arming still offers help after Skip');
+radio.axes[4] = -1;
+g.last.thr = 0;
+const before = JSON.stringify(g.P);
+const sticks = () => {
+  press('setup');
+  press('start');
+  for (const i of [0, 3, 2, 1]) {
+    const was = radio.axes[i];
+    radio.axes[i] = 1;
+    g.stickLive(radio);
+    radio.axes[i] = was;
+  }
+  assert.equal(g.SC.W.got.length, 4);
+  press('off');
+};
+sticks();
+radio.axes[1] = 1;
+g.stickLive(radio);
+assert(!g.SC.W.arm, 'stick motion cannot become the switch');
+radio.axes[1] = 0;
+radio.axes[5] = -1;
+g.stickLive(radio);
+assert(g.SC.W.arm.inv);
+g.setArmed(true);
+g.setArmed(true, true);
+assert(!g.drone.armed);
+press('apply');
+assert.equal(saves, 0, 'cannot finish while held');
+assert.equal(JSON.stringify(g.P), before);
+radio.axes[5] = 1;
+g.stickLive(radio);
+press('apply');
+assert.equal(saves, 1);
+assert.equal(g.P.axes.thr.i, 0);
+assert.equal(g.P.arm.i, 5);
+assert(!g.switchOn({ axes: [] }, g.P.arm), 'missing inverted channel stays off');
+g.getRC(0.01);
+radio.axes[5] = -1;
+g.getRC(0.01);
+assert(g.drone.armed, 'inverted switch works in flight');
+radio.axes[5] = 1;
+g.getRC(0.01);
+assert(!g.drone.armed);
+press('undo');
+assert.equal(JSON.stringify(g.P), before);
+assert.equal(saves, 2);
+sticks();
+radio.buttons[0].pressed = true;
+g.stickLive(radio);
+assert.equal(g.SC.W.arm.type, 'button');
+radio.buttons[0].pressed = false;
+g.stickLive(radio);
+press('apply');
+assert.equal(g.P.arm.type, 'button');
+press('undo');
+assert.equal(JSON.stringify(g.P), before);
+sticks();
+press('cancel');
+assert(!g.SC.W);
+sticks();
+plugged = null;
+g.stickLive(null);
+assert(!g.SC.W);
+assert.equal(JSON.stringify(g.P), before);
+assert.equal(saves, 4, 'cancel and disconnect never saved a partial profile');
+plugged = radio;
+radio.axes[2] = -1; // original throttle after Undo
+radio.axes[4] = 1;
+g.getRC(0.01);
+assert(!g.drone.armed, 'a switch left on during cancellation cannot arm on resume');
+radio.axes[4] = -1;
+g.getRC(0.01);
+g.SC.controls = true;
+g.setArmed(true);
+g.setArmed(true, true);
+assert(!g.drone.armed, 'manual and throttle arming stay blocked throughout Controls');
+g.SC.controls = false;
+radio.axes[4] = 1;
+g.getRC(0.01);
+assert(g.drone.armed, 'a fresh switch movement works after leaving Controls');
 console.log('Stick check passed');

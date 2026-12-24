@@ -187,7 +187,9 @@ function axisVal(pad, a) {
   return a.inv ? -v : v;
 }
 function switchOn(pad, s) {
-  return s.type === 'axis' ? (pad.axes[s.i] ?? -1) > (s.th ?? 0.5) : !!(pad.buttons[s.i] && pad.buttons[s.i].pressed);
+  if (s.type !== 'axis') return !!pad.buttons[s.i]?.pressed;
+  const value = pad.axes[s.i];
+  return s.inv ? value < (s.th ?? -0.5) : value > (s.th ?? 0.5);
 }
 function getRC(dt) {
   const P = prof();
@@ -206,7 +208,13 @@ function getRC(dt) {
     for (const k of ['yaw', 'pitch', 'roll'])
       if (Math.abs(rc[k]) < P.deadband) rc[k] = 0;
       else rc[k] = (Math.sign(rc[k]) * (Math.abs(rc[k]) - P.deadband)) / (1 - P.deadband);
-    if (P.arm.toggle) {
+    if (SC.waitOff && !switchOn(pad, P.arm)) {
+      SC.waitOff = false;
+      armBlock = '';
+    }
+    if (SC.waitOff) {
+      armBlock = 'TURN ARM OFF AFTER STICK CHECK';
+    } else if (P.arm.toggle) {
       const b = switchOn(pad, P.arm);
       if (b && !armBtnPrev) setArmed(!drone.armed);
       armBtnPrev = b;
@@ -459,6 +467,7 @@ function freshPack() {
 }
 const batWarn = { low: false, dead: false };
 function setArmed(on, byThrottle) {
+  if (on && (SC.W || SC.controls || (SC.waitOff && inputCfg.mode !== 'keyboard'))) return;
   if (on && drone.brownout && tune.batteryLife !== false) {
     flash('<b>BATTERY DEAD</b><small>the flight controller browned out · B for a fresh pack</small>', 'warn');
     return;

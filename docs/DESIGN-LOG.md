@@ -19,6 +19,11 @@ On stream a top pilot could not find the boards mid-flight, posting hid behind R
 in the pause menu, Post score beside Run it back, and an offer to check the sticks when a high throttle keeps a radio from arming (once per visit, never by itself on the keyboard). Setup changes the
 channels only after all four sticks have been pushed, and can be undone. Open: try it with a real radio.
 
+Follow-up for review, 2026-12-24. Offer the check once per browser radio ID. Keep the separate high-throttle help available
+after Skip. The four sticks and arm switch form one draft. Pilots release the switch and confirm before saving, and Undo
+restores the old axes and arm mapping together. Two radios reporting the same browser ID share a first-use prompt.
+Simulated input only so far. Check the switch, cancellation, reconnect and Undo on a physical transmitter before release.
+
 ## 2026-12-24: chained Matty laps (bob: "Lap 1 … Lap 6: Matty Flip … Every lap is its own trick")
 LIVE 2026-12-24 (PR 95, bob: "Put it live" after seeing the before and after). A top pilot flew six laps of Clappy's Race Gate in one unbroken forward flip; bob named them on a
 review page. The game called an Immelmann, a Half Matty, two Half Mavvys and one Matty Flip there; now six Matty Flips and nothing else. 807 shared
