@@ -542,13 +542,23 @@ const LPF_TYPES = [
   ['PT3', 'PT3'],
   ['BIQUAD', 'BIQUAD']
 ];
+function garAirmodeRow(on) {
+  const status = `<strong aria-hidden="true" style="color:${on ? 'inherit' : 'var(--warn, #ffc66a)'}">${on ? 'On' : 'Off'}</strong>`;
+  const toggle = garSw('data-tb="airmode" aria-label="Airmode"', on);
+  return optRow(
+    'Airmode',
+    'On keeps full steering when you cut the throttle. With Airmode off, you get just 5% steering at zero throttle and full steering again at about 24% throttle.',
+    status + toggle,
+    { chk: true }
+  );
+}
 function garTuneHtml() {
   const pidRow = ax =>
     `<tr><td>${ax}</td>${['p', 'i', 'd', 'f'].map(k => `<td><input type=number data-pid="${ax}.${k}" value="${tune.pid[ax][k]}"></td>`).join('')}</tr>`;
   return `<h3>Flying</h3>
     ${optRow('3D mode', 'Reversible motors: the throttle’s middle is zero thrust and below it the motors push the other way, so the whoop can fly upside down. Same as the 3 key while flying (1 acro, 2 angle)', garSw('data-t3d', tune.flightMode === '3d'), { chk: true })}
     ${optRow('Battery life', 'On: the pack runs down as you fly and sags near the end; when it browns out the quad drops (B for a fresh pack). Off: it never runs down', garSw('data-tb="batteryLife"', tune.batteryLife === true), { chk: true })}
-    ${optRow('Airmode', 'Keeps full control with the throttle at zero, as in flips and dives. Nearly every whoop flies with it on', garSw('data-tb="airmode"', tune.airmode), { chk: true })}
+    ${garAirmodeRow(tune.airmode)}
     <h3>Throttle</h3>
     ${optRow('Motor idle', 'How fast the props turn at zero throttle, in percent. Higher holds the quad steadier in drops; too high and it floats', `<input type=number step=0.1 data-t="idle" data-scale="100" value="${(tune.idle * 100).toFixed(1)}">`)}
     ${optRow('Throttle mid', 'Where on the stick the soft part of the throttle curve sits (0 to 1). Set it to your hover', `<input type=number step=0.01 data-t="thrMid" value="${tune.thrMid}">`)}
@@ -698,6 +708,11 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (!t || !t.closest || !t.closest('#garage')) return;
+  if (t.dataset.tb === 'airmode') {
+    const status = t.previousElementSibling;
+    status.textContent = t.checked ? 'On' : 'Off';
+    status.style.color = t.checked ? 'inherit' : 'var(--warn, #ffc66a)';
+  }
   if (t.dataset.look || t.dataset.t === 'camTilt') garagePreviewRefresh(); // the picture follows colours and the camera's tilt
   if (t.dataset.feel || t.dataset.adv === 'propCt' || t.dataset.adv === 'propCq') $('#gSideInfo').innerHTML = garSideHtml(); // the bars follow the feel
   if (t.id === 'gSetup' && t.value) {
