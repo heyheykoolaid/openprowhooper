@@ -274,6 +274,8 @@ function loadOfficialMap(next) {
 
 let menuView = null;
 function show(id) {
+  SC.controls = id === '#controls';
+  if (!SC.controls) stickCancel();
   if (id !== '#garage' && activeBench && !$('#garage').classList.contains('hide')) activeBench.release();
   menuView = id === '#mainMenu' && !MY_MAP && !COMM_MAP ? DESK_VIEWS[MAP_ID] : null;
   cancelRetry();
@@ -1217,6 +1219,11 @@ function deviceCard(d, kind) {
   return `<div class="dev"><b>${esc(d.name)}</b><span>${d.firmware ? esc(d.firmware) + ' · ' : ''}${d.vendor ? `USB ${esc(d.vendor)}:${esc(d.product)} · ` : ''}${d.axes} channels/axes · ${d.buttons} buttons</span></div>`;
 }
 function renderControls() {
+  if (SC.W && !stickMatches(SC.W, readPad())) stickCancel();
+  if (SC.W) {
+    $('#cBody').innerHTML = stickBoxHtml();
+    return;
+  }
   const mode = inputCfg.mode,
     P = prof(),
     pads = allPads().map(describePad);
@@ -1278,8 +1285,8 @@ function liveControls() {
   const P = prof();
   if (!P) return;
   const pad = readPad();
-  if (!pad) return;
   stickLive(pad);
+  if (!pad || SC.W) return;
   for (const a of AX4) {
     const el = $('#lv_' + a);
     if (el) el.style.left = ((axisVal(pad, P.axes[a]) + 1) / 2) * 100 + '%';
@@ -1385,9 +1392,16 @@ document.addEventListener('change', e => {
   if (t.dataset.inv) P.axes[t.dataset.inv].inv = t.checked;
   if (t.dataset.swt) {
     P[t.dataset.swt].type = t.value;
+    delete P[t.dataset.swt].inv;
+    delete P[t.dataset.swt].th;
     renderControls();
   }
-  if (t.dataset.swi) P[t.dataset.swi].i = +t.value;
+  if (t.dataset.swi) {
+    const sw = P[t.dataset.swi];
+    sw.i = +t.value;
+    delete sw.inv;
+    delete sw.th;
+  }
   if (t.dataset.swtog !== undefined && t.matches('[data-swtog]')) P.arm.toggle = t.checked;
   if (t.id === 'autoArmOn') {
     store.set('autoArm', t.checked);
