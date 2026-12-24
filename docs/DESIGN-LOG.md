@@ -10,9 +10,10 @@ missed one read 121 of roll and 138 of yaw on the gyro and was called Split Stal
 its own up axis and hardly rolled. The game now also reads a Barani that way at the pass back under. What sets it apart from the
 look-alikes is the nose: up as it goes onto its back and still up as it comes off. Only 2 of the 11 missed Baranis were of this kind
 or loosened by it; the others: three flown with no object near (the book wants one), two that go in over a dropped nose (a Mavani's
-way), one that spins a whole turn (an Inverted Yaw Spin), two Half Matty shapes, one ending after its label. Re-flown on 390 flights: 2 more found,
-nothing lost, no new wrong call; two more unlabelled Baranis, both toasty.fpv's, both the whole move in the trace. **Open**: whether a Barani in empty
-air counts, as open-air Powerloops, Matty Flips and Split Ss do.
+way), one that spins a whole turn (an Inverted Yaw Spin), one with a Half Matty's shape, one ending after its label. Re-flown on 390 flights: 2 more found,
+nothing lost, no new wrong call; two more unlabelled Baranis, both toasty.fpv's, both the whole move in the trace. **Decided the same
+day** (bob: "barani needs an over under object … it is not a trick in our game"): a Barani in empty air does not count, unlike open-air
+Powerloops, Matty Flips and Split Ss. So the three labels with no object near are not misses. Noted here in case that ever changes.
 
 ## 2026-12-24: Fairer SLOPPY grades (bob: "Yes to sloppy grades")
 Tricks read from the picture got a fixed 70 % SLOPPY, tricks found by their whole shape got a fixed cost of 30 points that was
