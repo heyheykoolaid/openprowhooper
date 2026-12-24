@@ -73,6 +73,7 @@ const flightHUD = (() => {
       title: (r.inv3d ? '3D ' : '') + r.name,
       grade: r.exec + (Number.isFinite(r.clean) ? ' · ' + r.clean + '%' : ''),
       gain: r.net,
+      detail: r.exec === 'SLOPPY' && r.notes?.includes('uneven rotation speed') ? 'Uneven rotation' : r.obstacle || '',
       at: performance.now(),
       id: ++serial
     };
@@ -85,7 +86,7 @@ const flightHUD = (() => {
   }
   function finish(bailed, n, pts) {
     if (!sync()) return;
-    bank = { bailed, n, pts, at: performance.now(), id: ++serial };
+    bank = { bailed, n, pts, best: !bailed && n > 1 && pts > (score.comboBest?.pts || 0), at: performance.now(), id: ++serial };
     last = null;
     linkTime = 0;
     finalPoints = 0;
@@ -93,30 +94,33 @@ const flightHUD = (() => {
   function link() {
     if (style && combo.active) linkTime = performance.now() + 480;
   }
-  function draw(title, gain, label, cls, history, active, roll) {
+  function draw(title, gain, label, cls, active, roll) {
     const length = title.length + (gain != null ? String(gain).length + 2 : 0);
     const size = length > 27 ? 'tiny' : length > 18 ? 'long' : '';
     const digits = gain == null ? '' : '<span class="gain">+' + num(gain) + '</span>';
-    const banner = title
-      ? '<div class="ink ' +
-        cls +
-        '">' +
-        (label ? '<div class="mark">' + esc(label) + '</div>' : '') +
-        '<div class="heading ' +
-        size +
-        '">' +
-        esc(title) +
-        digits +
-        '</div></div>'
-      : '';
-    card.innerHTML =
-      banner +
-      (history ? '<div><div class="history">' + esc(history) + '</div></div>' : '') +
-      (active ? '<div class="sum"><span></span><b></b></div><div class="flightTrack"><b></b></div>' : '');
+    const heading = '<div class="heading ' + size + '">' + esc(title) + digits + '</div>';
+    if (style === 'arcade') {
+      const detail = cls === 'rough' || cls === 'bump' || !cls ? last?.detail : '';
+      const badge = label ? '<span class="grade">' + esc(label) + '</span>' : '';
+      const info = detail ? '<span class="where">' + esc(detail) + '</span>' : '';
+      const total = active && combo.names.length > 1 ? '<span class="sum"><span></span><b></b></span>' : '';
+      const meta = badge + info + total;
+      card.innerHTML =
+        '<div class="compactCall ' + cls + '">' +
+        (title ? heading : '') +
+        (meta ? '<div class="readout">' + meta + '</div>' : '') +
+        (active ? '<div class="flightTrack"><b></b></div>' : '') + '</div>';
+    } else {
+      const banner = title
+        ? '<div class="ink ' + cls + '">' + (label ? '<div class="mark">' + esc(label) + '</div>' : '') + heading + '</div>'
+        : '';
+      card.innerHTML = banner + (active ? '<div class="sum"><span></span><b></b></div><div class="flightTrack"><b></b></div>' : '');
+    }
     sum = card.querySelector('.sum');
     fill = card.querySelector('.flightTrack b');
     if (roll && !reduced.matches && card.animate)
-      card.querySelector('.ink')?.animate(
+      card.querySelector('.ink, .compactCall')?.animate(
+        style === 'arcade' ? [{ opacity: 0.4, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }] :
         [
           { opacity: 0.35, scale: '.85' },
           { opacity: 1, scale: '1.05', offset: 0.65 },
@@ -147,7 +151,6 @@ const flightHUD = (() => {
     let title = '',
       mark = '',
       cls = '',
-      history = '',
       gain = null,
       id = 0;
     if (!active && bank && now - bank.at < 1650) {
@@ -171,33 +174,40 @@ const flightHUD = (() => {
       title = combo.names[n - 1];
       cls = 'settled';
     }
-    if (active && n > 1 && style === 'arcade') {
-      const end = cls === 'tentative' ? n : n - 1;
-      history =
-        (end > 2 ? '+' + (end - 2) + ' MORE  /  ' : '') +
-        combo.names
-          .slice(Math.max(0, end - 2), end)
-          .join(' + ')
-          .toUpperCase();
+    if (style === 'arcade') {
+      if (cls === 'settled') title = '';
+      if (cls === 'bank' && bank.best) {
+        cls = 'best';
+        mark = 'Session best · ' + bank.n + ' tricks';
+      } else if (cls === 'recovery' && !mark.startsWith('Bump')) {
+        title = 'Combo broken';
+        mark = bank.n + (bank.n === 1 ? ' trick' : ' tricks') + ' · ' + num(bank.pts) + ' pts kept';
+      } else if (id && active) {
+        mark = last.grade.split(' · ')[0];
+        if (mark === 'CLEAN') mark = '✓ CLEAN';
+        if (mark === 'BUMP') cls = 'bump';
+      }
     }
-    const key = [title, mark, gain, cls, history, active, id].join('|');
+    const key = [title, mark, gain, cls, n, active, id].join('|');
     if (stamp !== key) {
       stamp = key;
-      draw(title, gain, mark, cls, history, active, !!id);
+      draw(title, gain, mark, cls, active, !!id);
     }
-    if (active && sum) {
+    if (active && fill) {
       const linked = now < linkTime,
         seconds = Math.max(0, now / 1000 - combo.lastT);
       const factor = detector.busy() ? 1 : Math.max(0, 1 - seconds / COMBO_IDLE);
-      const name = sum.firstElementChild;
-      text(name, linked ? 'LINKED  /  ' : n + ' TRICK' + (n === 1 ? '' : 'S') + '  /  ');
-      name.classList.toggle('link', linked);
-      if (finalPoints !== combo.pts) {
-        pointsFrom = finalPoints;
-        finalPoints = combo.pts;
-        pointsAt = now;
+      if (sum) {
+        const name = sum.firstElementChild;
+        text(name, linked ? 'LINKED  /  ' : n + ' TRICK' + (n === 1 ? '' : 'S') + '  /  ');
+        name.classList.toggle('link', linked);
+        if (finalPoints !== combo.pts) {
+          pointsFrom = finalPoints;
+          finalPoints = combo.pts;
+          pointsAt = now;
+        }
+        text(sum.lastElementChild, num(tween(finalPoints, pointsFrom, now - pointsAt)));
       }
-      text(sum.lastElementChild, num(tween(finalPoints, pointsFrom, now - pointsAt)));
       const width = 'scaleX(' + Number(factor.toFixed(3)) + ')';
       if (fill.style.transform !== width) fill.style.transform = width;
     }
