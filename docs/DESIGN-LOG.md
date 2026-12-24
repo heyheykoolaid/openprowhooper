@@ -4,6 +4,10 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: Half Mavvys called Matty Flip (bob judged 12 blind clips)
+bob named ten of the twelve Half Mavvy, eight of which the game called Matty Flip or Half Matty; the other two were an Immelmatt and "not a trick" (which the game called Half
+Mavvy). What tells them apart: a Half Mavvy is upright and flying backward over the object as the half roll starts. Built to that; the before and after goes to bob before it is live.
+
 ## 2026-12-24 · Pause dashboard (review build)
 The pilot wanted one place to resume, check a line, see objectives and adjust the whoop. Pause hides the flying HUD
 and mirrors the existing player in a single strip. Challenges and Progression use the existing K.W.A.D. and My tricks data.

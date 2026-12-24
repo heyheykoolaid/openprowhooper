@@ -2358,6 +2358,10 @@
     SITE_UP = [90, 290], // deg of pitch up from the pass under to the top: half a Powerloop as pilots fly it
     SITE_DOWN = [170, 420], // deg of pitch forward after that: a Matty
     SITE_LEVEL = 90, // less than that forward: an Immelloop's drop back
+    HMV_UP = 0.25, // a Half Mavvy (`halfMavvyAt`): at least this upright as its half roll starts
+    HMV_V = -1, // m/s along the nose then: travelling backward
+    HMV_LEAN = 70, // deg nose-up from the pass under then at most: a loop's half is 100 or more
+    HMV_DOWN = [90, 300], // deg of pitch forward from there to the pass back under
     SITE_HOLD = 0.12, // s the table rules get to name the same move more exactly
     SITE_YIELD = new Set([
       'Barani',
@@ -4232,6 +4236,7 @@
               if (!m) continue;
               if (tr.name === 'Mavvelmann' && this.mavvelOK && !this.mavvelOK(tv, part)) continue;
               if (MAV_FIRST.has(tr.name) && this.mavFirstOK && !this.mavFirstOK(tv, part)) continue;
+              if (tr.name === 'Half Mavvy' && this.noseSpeed && this.noseSpeed(tv[0].t0) > 0) continue; // it rolls while flying backward
               if (tr.name === 'Matty Twister' && this.twisterOK && !this.twisterOK(tv, part, +id)) continue;
               const cand = {
                 name: tr.name,
@@ -6122,6 +6127,7 @@
         // the half roll starts on its back (or past its side) and brings it upright: one that starts upright and ends on its back is a
         // Half Matty's or a Half Mavvy's (GPT's lead, 2026-12-23)
         const half = R && R.net >= SITE_HALF[0] && R.net <= SITE_HALF[1] && R.p[1] < SITE_ROLL_UP;
+        if (O.length && this.halfMavvyAt(R, a, z)) return say('Half Mavvy');
         if (O.length && half && low < UP_INV && up >= SITE_UP[0] && up <= SITE_UP[1]) {
           const lv = W.filter(r => r[0] >= R.t0 && r[0] <= R.t1 + 0.5);
           if (down >= SITE_DOWN[0] && down <= SITE_DOWN[1]) return say('Immelmatt');
@@ -6151,6 +6157,19 @@
       )
         return { name: '540 Half Matty', start: R.t0 - 0.05 };
       return null;
+    }
+    // Half Mavvy (bob, 2026-12-24, ten of twelve blind clips; the site: "a Maverick loop, swiftly perform a 180 roll and finish with a Half
+    // Matty to go back under"): up and back over the object the right way up, however far it leaned back on the way; travelling backward a half
+    // roll onto its back; a forward pitch back under. R: the half roll (siteTurn), a / z: the attitude at the pass under / back under
+    halfMavvyAt(R, a, z) {
+      if (!R || R.net < SITE_HALF[0] || R.net > SITE_HALF[1] || R.p[1] < HMV_UP || R.q[1] > UP_INV) return false;
+      const down = R.p[4] - z[4];
+      return R.p[4] - a[4] <= HMV_LEAN && down >= HMV_DOWN[0] && down <= HMV_DOWN[1] && this.noseSpeed(R.t0) < HMV_V;
+    }
+    // m/s along the nose, level: negative = flying backward
+    noseSpeed(t) {
+      const x = this.fbIn(t - 0.03, t + 0.03)[0];
+      return x ? (x.v.x * x.f.x + x.v.z * x.f.z) / (Math.hypot(x.f.x, x.f.z) || 1) : 0;
     }
     siteOn(u2, i) {
       const z = this.attAt(u2.t),
