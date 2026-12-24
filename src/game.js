@@ -240,13 +240,19 @@ function totwHtml(set, small) {
       .join('')
   );
 }
-function kwadHtml(set, got) {
+function kwadHtml(set, got, flightMap) {
   // the four as rows; `got` = the letters already taken this run (object names are the maps' own)
   return ['K', 'W', 'A', 'D']
     .map(L => {
       const k = set ? set[L] : S.KWAD[L],
         nm = k.trick || k;
-      return `<div class="kwRow ${got && got[L] ? 'got' : ''}" data-kwt="${esc(nm)}" title="What is a ${esc(nm)}? Click for the trick"><b>${L}</b><span>${esc(nm)}${k.obj ? ` <small>on the ${esc(k.obj)}</small>` : ''}</span></div>`;
+      const hint = flightMap === 'clappy' && k.obj === 'Footbridge' ? 'Deck or rails'
+        : flightMap === 'clappy' && k.obj === 'Campus Arch' ? 'By south spiral'
+        : flightMap === 'clappy' && k.obj === 'Footbridge Tower Beam' ? 'Above the deck' : '';
+      const air = set && !k.obj && (L === 'K' || L === 'W');
+      const place = flightMap && (k.obj || air)
+        ? ` <small class="flightPlace">${air ? 'Open air' : esc(k.obj)}${hint || air ? ` <em>· ${hint || 'Anywhere'}</em>` : ''}</small>` : '';
+      return `<div class="kwRow ${got && got[L] ? 'got' : ''}" data-kwt="${esc(nm)}" title="What is a ${esc(nm)}? Click for the trick"><b>${L}</b><span>${esc(nm)}${k.obj ? ` <small>on the ${esc(k.obj)}</small>` : ''}${place}</span></div>`;
     })
     .join('');
 }
@@ -349,7 +355,7 @@ function kwadShow(ms) {
     el.classList.add('hide');
     return;
   } // the Training Room is for one trick at a time: no K.W.A.D. list over it
-  el.innerHTML = `<small>${score.kw ? "TODAY'S K.W.A.D." : 'K.W.A.D.'}</small>` + kwadHtml(score.kw, score.kwad);
+  el.innerHTML = `<small>${score.kw ? "TODAY'S K.W.A.D." : 'K.W.A.D.'}</small>` + kwadHtml(score.kw, score.kwad, world.id);
   el.classList.remove('hide');
   clearTimeout(kwadListT);
   if (ms) kwadListT = setTimeout(() => el.classList.add('hide'), ms);

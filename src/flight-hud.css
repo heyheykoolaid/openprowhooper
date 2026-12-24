@@ -681,3 +681,68 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
 #pause .pauseCol { position: relative; pointer-events: none; }
 #pause .pauseCol > .panel { pointer-events: auto; }
 #mtPanel [data-mtback] { color: var(--acid); }
+
+/* Arcade keeps the line in a single, centred readout below the flight path. */
+#hud[data-flight='arcade'] #flightCall { bottom: 9%; }
+#hud[data-flight='arcade'] #flightArt.sticks #flightCall { bottom: max(9%, 103px); }
+#flightCall .compactCall { --call: var(--lime); }
+#flightCall .compactCall:is(.rough, .bump) { --call: #ffbe55; }
+#flightCall .compactCall.recovery { --call: #ff7257; }
+#flightCall .compactCall.best { --call: #6af7fa; }
+#flightCall .compactCall .heading {
+  display: flex; justify-content: center; align-items: center; gap: .36em;
+  margin: 0 auto .12em; transform: skew(-7deg); overflow-wrap: anywhere;
+  font: 1.5em/1.15 var(--fat); letter-spacing: -.035em; color: white;
+  -webkit-text-stroke: .12em #101016; paint-order: stroke fill; text-shadow: .05em .08em #101016;
+}
+#flightCall .compactCall .heading.long { font-size: 1.26em; }
+#flightCall .compactCall .heading.tiny, #flightCall .compactCall.tentative .heading { font-size: 1.08em; }
+#flightCall .compactCall .heading::before { content: none; }
+#flightCall .compactCall .gain { font-size: .74em; color: var(--call); letter-spacing: 0; }
+#flightCall .readout {
+  display: flex; align-items: stretch; width: fit-content; max-width: 100%; margin: auto;
+  font: max(11px, .8em)/1.62 var(--type); transform: skew(-6deg);
+  background: #101016ed; color: var(--ivory);
+}
+#flightCall .readout > span { padding: 0 .52em; white-space: nowrap; }
+#flightCall .readout .where { overflow: hidden; text-overflow: ellipsis; }
+#flightCall .readout .grade { font: .91em/1.78 var(--fat); background: var(--call); color: var(--black); }
+#hud[data-flight='arcade'] #flightCall .readout .sum {
+  font: inherit; border-left: 1px solid #fff4; transform: none; text-shadow: none; -webkit-text-stroke: 0;
+}
+#flightCall .readout .sum span { font-size: inherit; }
+#flightCall .readout .sum b::after { content: ' pts'; }
+#flightCall .compactCall .flightTrack {
+  width: 11em; height: max(2px,.13em); box-shadow: none; margin-top: .18em; transform: skew(-7deg);
+}
+#flightCall .compactCall.settled .flightTrack { width: 6em; }
+#kwadList .flightPlace { display: none; }
+#hud[data-flight='arcade'] #kwadList { width: min(18.5em, 43vw); }
+#hud[data-flight='arcade'] #kwadList .kwRow:not(.got) small:not(.flightPlace) { display: none; }
+#hud[data-flight='arcade'] #kwadList .kwRow:not(.got) .flightPlace { color: var(--lime); font-size: .97em; }
+#hud[data-flight='arcade'] .flightPlace em { color: var(--ivory); font-style: normal; }
+@media (max-height: 540px) {
+  #hud[data-flight='arcade'] #flightArt.sticks #flightCall { bottom: 72px; }
+}
+/* The guest notice and the narrow-screen transport otherwise cover the line. */
+body:has(#hud[data-flight='arcade']:not(.hide)):not(:has(.screen:not(.hide))) #fbToast {
+  bottom: auto;
+  top: 13%;
+  max-width: 46vw;
+  text-align: center;
+}
+@media (max-width: 940px) {
+  body:has(#hud[data-flight='arcade']:not(.hide)):not(:has(.screen:not(.hide))) #music:not(.open) {
+    transform-origin: bottom right;
+    scale: .78;
+    bottom: 88px;
+  }
+  #hud[data-flight='arcade'] #flightCall .readout { max-width: 46vw; }
+}
+@media (max-width: 640px) {
+  body:has(#hud[data-flight='arcade']:not(.hide)):not(:has(.screen:not(.hide))) #music:not(.open) {
+    bottom: 126px;
+    scale: .7;
+  }
+  #hud[data-flight='arcade'] #flightCall .readout { max-width: 90vw; }
+}
