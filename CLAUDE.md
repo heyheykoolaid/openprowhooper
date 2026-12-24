@@ -1697,6 +1697,11 @@ forward pitch since the last pass, under 270 of roll and 110 of yaw, under it up
 over the object again (~0.35 s later), so a single Matty Flip, a Matty Twister or a Power Switch is still the table's. A reading made only of a called lap's
 passes is dropped unless the quad pitched 235 deg more since (the far rail of the Footbridge had been a second Matty Flip). Points are unchanged: repeats pay as always, the 5th in a row is BIG BEN.
 
+## Half Mavvy read at the pass back under (bob, 2026-12-24, after 12 blind clips: ten Half Mavvy, one Immelmatt, one "not a trick"; `halfMavvyAt`, `noseSpeed`, `HMV_*` in sim.js; test/sitemoves.js)
+Most Half Mavvys read Matty Flip or Half Matty: the table wants a clean roll and a clean half flip. In `siteBack`: under an object forward, over it, a half roll (120-260 about the
+line of sight) that starts upright (`HMV_UP`), pitched under `HMV_LEAN` 70 deg from the pass under and FLYING BACKWARD (`HMV_V`) and ends on its back, then 90-300 of forward pitch
+back under backward. How far it leaned back on the way up does not matter. The table's own Half Mavvy is refused when its roll starts flying forward (the clip bob called not a trick).
+
 ## Rare tricks read at the pass back under (bob, 2026-12-23, a second look at the Tricktionary; `siteTick`, `siteBack`, `siteOn`, `mavvelMove`, `siteSay`, `siteWait`, `SITE_*` in sim.js; test/sitemoves.js)
 The table wants clean, separate rotations; pilots blend them. At a pass under an object these read the attitude log since the pass under the
 SAME object that began it (`siteFirst`, 6 s): **Immelmatt** (half a loop up, over it, a 120-260 half roll about the line of sight, then

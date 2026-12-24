@@ -79,6 +79,25 @@ const ontoUp = [
   [7, 0.9]
 ];
 ok('the half roll goes onto its back instead: not an Immelmatt', !/Immel/.test(read([LOOP, ROLL, ['P', -190, 2.45, 3.4]], ontoUp, [IN, TOP, BACK])));
+// Half Mavvy (bob's ten of twelve blind clips, 2026-12-24): up and back over it upright, flying backward, half a roll onto its back, half a flip forward
+const mavvy = (segs, ups, X, v = -6) => {
+  const d = det(segs, ups, X),
+    i = X.length - 1;
+  d.fb = Array.from({ length: 701 }, (_, j) => ({ t: j * 0.01, f: { x: 0, y: 0, z: -1 }, up: { x: 0, y: 1, z: 0 }, p: { x: 0, y: 2, z: 0 }, v: { x: 0, y: 0, z: -v } }));
+  const r = d.siteBack(d.crossLog[i], i);
+  return r ? r.name : null;
+};
+const MUP = ['P', 90, 0.95, 1.4],
+  MLEVEL = ['P', -110, 1.4, 1.8],
+  MOVER = ['O', 1.7, -1, -0.95, 0.8],
+  MHALF = ['P', -180, 2.45, 3.4],
+  MV = [MUP, MLEVEL, ROLL, MHALF];
+ok('a Maverick up and over, half a roll, half a Matty: Half Mavvy', mavvy(MV, ontoUp, [IN, MOVER, BACK]) === 'Half Mavvy');
+ok('flying forward as it rolls: not a Half Mavvy', mavvy(MV, ontoUp, [IN, MOVER, BACK], 5) !== 'Half Mavvy');
+ok('a whole roll: not a Half Mavvy', mavvy([MUP, MLEVEL, ['R', 360, 1.85, 2.4], MHALF], ontoUp, [IN, MOVER, BACK]) !== 'Half Mavvy');
+ok('never over the object: not a Half Mavvy', mavvy(MV, ontoUp, [IN, BACK]) !== 'Half Mavvy');
+ok('half a loop first (an Immelmatt): not a Half Mavvy', mavvy([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK]) === 'Immelmatt');
+ok('no pitch forward after the roll: not a Half Mavvy', mavvy([MUP, MLEVEL, ROLL], ontoUp, [IN, MOVER, BACK]) !== 'Half Mavvy');
 // Power Switch Tap: up the first half of the loop, the bottom taps the object, the pitch goes back
 const tapUp = [
     [0, 0.95],
