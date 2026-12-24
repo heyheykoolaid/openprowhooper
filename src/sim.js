@@ -2472,6 +2472,10 @@
     TWIST_ALSO = new Set(['Matty 360', 'Inverted Yaw Spin', 'Mavani', "Mavik's Loop", 'Forani']), // a Twister's turn read as a yaw by a tilted camera: the witness may replace these too (it does not wait for them)
     TWIST_OUT_UP = 0.3, // out under the object: still a little pitched as it passes under (the owner's measured 0.41 on a Crane Jib Twister)
     FORANI_ROLL = 200, // roll inside a Forani's inverted yaw: more is a twist (a Matty Twister through a tilted camera)
+    ROLL_OUT = -0.4, // a Roll that is this far onto its back as it ends, never having come upright (ROLL_BACK) in between,
+    ROLL_BACK = 0.6, // and that pitches forward ROLL_FLIP deg or more from its start to ROLL_AFTER s past its end, is the front of a
+    ROLL_FLIP = 200, // forward flip: a piece of a Matty Twister or a Dolphin Dive 360
+    ROLL_AFTER = 0.8,
     TWIST_LEAD = 1.2, // a forward flip already going this long before the turn starts may carry on through it
     TWIST_SIDE = 0.7, // an over pass more sideways than this is a jump rope's top (Side Loop, Double Dutch), never a Twister's // the flip's forward pitch in all (it reads in pieces; a Matty's slow ends fall under the token threshold)
     TWIST_OVER = new Set(['Matty Flip', 'Matty Roll', 'Half Matty', 'Half Mavvy', 'Double Dutch', 'Roll', "Rubik's Cube"]); // Matty Twister: the roll starts this long before / after the over pass at most; the flip starts within this of the roll's end; the pass under within this
@@ -9998,6 +10002,20 @@
         }
       }
     ],
+    // Roll (bob, 2026-12-24, from 40 blind clips of new Roll calls): not the front of a forward flip. "Never got onto its back" was tried
+    // and left out: a roll round what a high camera sees never does (at 40 deg of tilt the body gets to up.y -0.17).
+    'Roll': [
+      {
+        id: 'out',
+        src: 'path',
+        label: 'did not run on into a forward flip upside down',
+        hard: 'post',
+        fn: W => {
+          const f = W.rolledIntoFlip();
+          return f == null ? { na: true } : { ok: !f, val: f };
+        }
+      }
+    ],
     'Snapback': [
       {
         id: 'under',
@@ -10256,6 +10274,24 @@
         ) ||
         null
       );
+    }
+    // a roll that ends on its back without having come upright, and pitches forward all along and on past its end: the degrees of
+    // forward pitch, 0 when it is not one (null: no attitude log). The order of the roll and the flip, not one reading at the end.
+    rolledIntoFlip() {
+      const H = this.det.attLog;
+      if (!H || !H.length) return null;
+      const a = this.det.attAt(this.t0),
+        b = this.det.attAt(this.t1),
+        c = this.det.attAt(this.t1 + ROLL_AFTER);
+      if (b[1] >= ROLL_OUT) return 0;
+      let over = false;
+      for (const h of H) {
+        if (h[0] < this.t0 || h[0] > this.t1) continue;
+        if (h[1] < UP_INV) over = true;
+        else if (over && h[1] > ROLL_BACK) return 0; // the whole roll was made: what follows is another move
+      }
+      const fwd = a[4] - c[4]; // forward pitch is negative in the log
+      return a[4] - b[4] > 60 && fwd >= ROLL_FLIP ? Math.round(fwd) : 0;
     }
     // ---- checks: each returns { ok, val }
     underFirst() {
