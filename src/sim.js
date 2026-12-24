@@ -5780,7 +5780,13 @@
       this.pend = (this.pend || []).filter(
         p => !(HM_OVER.has(p.name) && p.t0 < e && (p.tDone > a + 0.2 || (p.toks || []).some(k => k.t1 > a - 0.1)))
       );
-      const pd = pendulumStep(this.hmChain, { name: 'Half Matty', obstacle: u ? u.name : 'open air', t0: a, tDone: e });
+      const pd = pendulumStep(this.hmChain, {
+        name: 'Half Matty',
+        obstacle: u ? u.name : 'open air',
+        t0: a,
+        tDone: e,
+        at: this.passLine(u)
+      });
       this.hmChain = pd.chain;
       this.emit({
         name: pd.name,
@@ -5793,6 +5799,16 @@
         openAir: !u,
         notes: ['read from the picture: a half roll onto its back, a forward half flip out, flying backward']
       });
+    }
+    // where the object of a logged pass stands: its line on the ground (a crown: its centre), for pendulumStep; null when it is not known
+    passLine(c) {
+      const o = c && this.world.objs.find(o => o.id === c.obj);
+      if (!o) return null;
+      if (o.round) return [o.round.c, o.round.c];
+      if (o.obstacle) return [o.obstacle.a, o.obstacle.b];
+      if (!o.gap) return null;
+      const g = o.gap;
+      return [add(g.c, mul(g.u, -g.hu)), add(g.c, mul(g.u, g.hu))];
     }
     halfMattyComing(p) {
       const H = this.hm;
@@ -9858,7 +9874,8 @@
       // Half Matty Pendulum (owner, 2026-11-18): the third Half Matty in a row on the same object, each starting within
       // PENDULUM_GAP of the last one's end and nothing else in between, is called as one Pendulum (scored once, not as a
       // third halved Half Matty). Any other trick breaks the chain.
-      const pd = pendulumStep(this.hmChain, p),
+      const hp = p.name === 'Half Matty' && this.crossLog.filter(c => c.name === p.obstacle).pop();
+      const pd = pendulumStep(this.hmChain, { name: p.name, obstacle: p.obstacle, t0: p.t0, tDone: p.tDone, at: this.passLine(hp) }),
         name = pd.name;
       this.hmChain = pd.chain;
       this.emit({
@@ -10882,13 +10899,30 @@
   const BURRITO_MAX = 4.5; // s between a Burrito Roll's pass under and its pass back under
   const SWEEP_LOOK = 3.0; // s either side of a slow flip / roll the sweep witness looks for upright
   const PENDULUM_GAP = 1.6; // s from one Half Matty's end to the next one's start, for the Pendulum
+  // One thing is often several objects of one name (a bridge's two rails, a wire's spans), and two things can share a name (trees, race
+  // gates): same name and lines on the ground at most this far apart (the Footbridge's rails: 2.3 m) is the same thing
+  const PENDULUM_APART = 2.5;
+  function linesApart(p, q) {
+    const to = (x, a, b) => {
+      const ux = b.x - a.x,
+        uz = b.z - a.z,
+        L2 = ux * ux + uz * uz,
+        k = L2 > 1e-9 ? Math.max(0, Math.min(1, ((x.x - a.x) * ux + (x.z - a.z) * uz) / L2)) : 0;
+      return Math.hypot(x.x - a.x - ux * k, x.z - a.z - uz * k);
+    };
+    const side = (a, b, c) => Math.sign((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+    const [a, b] = p,
+      [c, d] = q;
+    if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return 0; // they cross
+    return Math.min(to(a, c, d), to(b, c, d), to(c, a, b), to(d, a, b));
+  }
   function pendulumStep(chain, p) {
     if (p.name !== 'Half Matty') return { name: p.name, chain: [] };
     const ob = p.obstacle || null;
     if (!ob || ob === 'open air') return { name: p.name, chain: [] }; // it swings round one object: three in empty air are three Half Mattys
-    const H = (chain || []).filter(h => h.obstacle === ob),
+    const H = (chain || []).filter(h => h.obstacle === ob && !(h.at && p.at && linesApart(h.at, p.at) > PENDULUM_APART)),
       run = H.length && p.t0 - H[H.length - 1].t <= PENDULUM_GAP ? H : [];
-    return run.length >= 2 ? { name: 'Half Matty Pendulum', chain: [] } : { name: p.name, chain: [...run, { t: p.tDone, obstacle: ob }] };
+    return run.length >= 2 ? { name: 'Half Matty Pendulum', chain: [] } : { name: p.name, chain: [...run, { t: p.tDone, obstacle: ob, at: p.at || null }] };
   }
   // Gap points (owner, 2026-11-20; not in the TPW calculator, kept on their own line like K.W.A.D. and the chain bonuses): every gap
   // flown through, armed, is a small trick that keeps the combo alive, worth GAP_MIN..GAP_MAX by how tight it is for the pilot's

@@ -71,6 +71,8 @@ for (const tilt of [47, 30, 20]) {
 // three of them one after another with nothing near are three Half Mattys, not a Half Matty Pendulum (that swings under one object; 2026-12-24);
 // the same flight back and forth under a bar is still a Pendulum
 const bar = { id: 1, name: 'Bar', kind: 'overunder', prims: [], obstacle: { a: v3(-20, 0, -9), b: v3(20, 0, -9), under: 8.4, over: 8.5 } };
+// a second bar of the same name 3.5 m nearer (id 0): flying out the last one passed is the far one, flying back the near one
+const near = { ...bar, id: 0, obstacle: { ...bar.obstacle, a: v3(-20, 0, -5.5), b: v3(20, 0, -5.5) } };
 for (const tilt of [47, 40, 30, 20]) {
   const one = [rollCam(180, 0.5), pull(-180, 0.6), cruise(1.1)]; // 2.2 s each; it ends flying backward, brakes and flies the other way
   const way = t => { const k = Math.min(2, Math.max(0, Math.floor((t - 1) / 2.2))), u = Math.min(1, Math.max(0, (t - 1 - k * 2.2 - 1.6) / 0.4)); return (k % 2 ? -1 : 1) * (k < 2 ? 1 - 2 * u : 1); };
@@ -78,6 +80,8 @@ for (const tilt of [47, 40, 30, 20]) {
   ok(`${tilt} deg camera: three Half Mattys in empty air stay three Half Mattys (got ${got})`, got.filter(n => n === 'Half Matty').length === 3 && !got.includes('Half Matty Pendulum'));
   const under = fly(tilt, [cruise(1), ...one, ...one, ...one, cruise(1.5)], 5, way, [bar]);
   ok(`${tilt} deg camera: the same three under one bar are a Half Matty Pendulum (got ${under})`, under.filter(n => n === 'Half Matty').length === 2 && under.includes('Half Matty Pendulum'));
+  const two = fly(tilt, [cruise(1), ...one, ...one, ...one, cruise(1.5)], 5, way, [bar, near]);
+  ok(`${tilt} deg camera: from one bar to another of the same name and back is no Pendulum (got ${two})`, two.filter(n => n === 'Half Matty').length === 3 && !two.includes('Half Matty Pendulum'));
 }
 { const got = fly(30, [cruise(1), pull(-180, 0.4), rollCam(180, 0.5), cruise(2.5)], 5, true); ok(`30 deg: a Juicy Flick is no Half Matty (got ${got})`, !got.includes('Half Matty')); }
 { const got = fly(30, [cruise(1), rollCam(360, 0.8), cruise(2.5)], 5, true); ok(`30 deg: a whole roll is no Half Matty (got ${got})`, !got.includes('Half Matty')); }

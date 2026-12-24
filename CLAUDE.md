@@ -1987,7 +1987,8 @@ fallback called three Mattys for one flip. Labelled flights: rejected calls avoi
 confirmed Side Loop lost; bench unchanged; test/maps.js. (A board replay that looked stuck at 0:01 was only a slow test browser.)
 **Half Matty Pendulum** (owner: "chain 3 half mattys together"; `pendulumStep`, `PENDULUM_GAP` 1.6 s): the third Half Matty in
 a row on the same object, nothing else in between, is called Half Matty Pendulum (draft); three in
-empty air stay three Half Mattys (2026-12-24: 'open air' had counted as an object). Not in the TPW book: `EXTRA_TRICKS`
+empty air stay three Half Mattys (2026-12-24: 'open air' had counted as an object). Two objects of one name are one thing only
+within `PENDULUM_APART` 2.5 m (`linesApart`, `passLine`: a bridge's two rails yes, two trees no). Not in the TPW book: `EXTRA_TRICKS`
 in sim.js adds it to the trick list with 1050 points (three Half Mattys at full value) until the owner sets them. test/pendulum.js.
 
 ## Juicy Tornado (owner, 2026-11-20; `OPEN_TRICKS`, `EXTRA_TRICKS` 350 pts = Juicy Flick + Double Roll until the owner sets them, draft)
