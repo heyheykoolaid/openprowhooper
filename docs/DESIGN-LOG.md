@@ -10,7 +10,7 @@ only ever meant to rank one reading against another, and a roll on a tilted came
 measured (hesitating, turning back, too far, cut short, off-axis), names and scoring rules do not change. Not aimed at any share of CLEAN. On 363 labelled flights (8,366 calls with no bump) SLOPPY goes from
 39 % to 20 % (low camera 31 to 16, mid 42 to 22, high 38 to 19), trick points up 6 %. The before and after goes to bob before it is
 live. Left alone: the tricks with a fixed CLEAN grade (Rollback, the ones read at the pass back under), which are too kind for the same reason.
-Pilots' own grades cannot settle it yet: about 75 of them, mostly from bob, and half of the calls graded SLOPPY by hand are Split Ss from one flight of birdy's that measure no differently
+Pilots' own grades cannot settle it yet: about 75 of them, mostly from bob: of 31 graded SLOPPY by hand the old grade agreed on 11, the new on 2, and 7 are Split Ss from one flight of birdy's that measure no differently
 from the clean ones; nothing was fitted to them. 12 blind clips were made to check the new grades by eye (/mnt/project-files/detection/sloppy-grades/).
 
 ## 2026-12-24: No Half Matty Pendulum in empty air (found by GPT)
