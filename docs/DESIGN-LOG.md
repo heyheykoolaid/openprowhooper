@@ -39,6 +39,13 @@ four rounds is still called. Whole flights against the live rules: low camera 13
 still made 187 -> 176 of 623. One more label lost (happyants' Jump Rope over Moose's Climbing Bars: the turn alone, too high over them). Left open: of the 7 Jump Ropes left,
 five come from a turn alone and nobody has judged them.
 
+**Fifth set, same evening** (its page says "fourth round"). Twelve calls nobody had judged. bob: two right (both RodFPV's Double Dutches), ten wrong: all five Jump Ropes called from a turn
+alone, four Double Dutches (three with no pass under the object first, one a half roll helped over by a flip) and a Burrito Roll that was a Trippy Spin. What stops each: CLAUDE.md. The family's
+calls over 573 flights: 167 -> 157 (Jump Rope 7 -> 2, Double Dutch 11 -> 7, Burrito Roll 5 -> 4; Side Loop 134 and Cinnamon Roll 10 as before); no label changed; all 18 clips bob called
+right in the four random rounds are still called and none of the 30 wrong ones. Against the live rules: low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 355 of 569;
+rejected calls still made 187 -> 176 of 623. The cost: every Double Dutch, Jump Rope and Burrito Roll still called in the shared flights is RodFPV's, so other
+pilots' first real ones are what to look for. These last fixes have not had a blind round of their own.
+
 ## 2026-12-23: Drawing less for the same picture (from GPT's performance note; bob: "can you do 1 and 2?", "if it passes all tests, should be good")
 GPT's note asked for a faster game with no loss of quality. Measured first: on every map but Infinite Frequency the sun's shadow map was
 redrawn from the whole map each frame, more triangles than the picture itself; Infinite Frequency is the one map heavy in triangles. So:
