@@ -1690,6 +1690,13 @@ Juicy Flick carried straight on into a Rollback is ONE Juicy Rollback (bob). Re-
 confirmed found 16 -> 16 of 29, Rollback calls over whole flights 122 -> 70, other tricks 848 of 1353 before and after. Known: one of RodFPV's Juicys
 is lost, one tap is still called, and every confirmed one found is RodFPV's. Labels newer than 2026-12-22 are the test still to run.
 
+## Matty Flips lap after lap (bob, 2026-12-24: "Every lap is its own trick"; `mattyLapTick`, `mattyLapOf`, `mattyLapSay`, `ML_*` in sim.js; test/mattylaps.js)
+Slackcito flew six laps of Clappy's Race Gate without stopping the forward flip: one pitch token of 1911 deg, which no rule fits (it read Immelmann, Half
+Matty, two Half Mavvys and one Matty Flip). Each lap is now judged at the pass back under: over the object once, onto its back, 235-460 deg of
+forward pitch since the last pass, under 270 of roll and 110 of yaw, under it upright and backward, 0.7-2.6 s. The first lap is said when the same forward turn goes
+over the object again (~0.35 s later), so a single Matty Flip, a Matty Twister or a Power Switch is still the table's. A reading made only of a called lap's
+passes is dropped unless the quad pitched 235 deg more since (the far rail of the Footbridge had been a second Matty Flip). Points are unchanged: repeats pay as always, the 5th in a row is BIG BEN.
+
 ## Rare tricks read at the pass back under (bob, 2026-12-23, a second look at the Tricktionary; `siteTick`, `siteBack`, `siteOn`, `mavvelMove`, `siteSay`, `siteWait`, `SITE_*` in sim.js; test/sitemoves.js)
 The table wants clean, separate rotations; pilots blend them. At a pass under an object these read the attitude log since the pass under the
 SAME object that began it (`siteFirst`, 6 s): **Immelmatt** (half a loop up, over it, a 120-260 half roll about the line of sight, then
