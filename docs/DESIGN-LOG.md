@@ -21,6 +21,13 @@ The detector now checks whether a Matty Flip or Split Yaw already used the same 
 start another lap immediately. When the original roll is missing from the remaining rotation segments, the fallback checks
 how the quad entered inversion and whether it yawed while inverted before pitching out backward.
 
+Bob's blind review caught another double award. In M03 the open-air reader credited the first Matty and left the bridge
+crossings available. A later call reused those crossings with pitch from the next trick. At award time, check for a matching
+backward return and retire the overpass. Keep the pitch into the next lap. For a short pitch out of a Twister, check for
+unused pitch directly into a full twist, with a full flip across both parts. A yaw-heavy turn needs camera rotation evidence.
+M03 earns a Matty Flip and a Matty Twister. The pilot cleared the rail before hitting the pole. The later crash breaks the
+combo and keeps both awards under the existing scoring rules.
+
 In the six affected full replays, three more pilot labels matched and three rejected Matty windows went quiet for that name.
 All previously matched labels still matched. A separate True Barani and Matty Twister ambiguity remains on the same flight.
 See test/mattylaps.js. IGOW challenge rules have no role in the award.

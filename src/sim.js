@@ -4939,7 +4939,19 @@
               : [],
           FF = [...F, ...cp],
           fSum = FF.reduce((s, k) => s + k.raw, 0);
-        if (!FF.length || fSum < TWIST_FLIP || Math.min(...FF.map(k => k.t0)) > r1 + TWIST_FLOW) continue; // the flip follows at once
+        if (!FF.length || Math.min(...FF.map(k => k.t0)) > r1 + TWIST_FLOW) continue; // the flip follows at once
+        // A Matty into a Twister can pitch onto its back before the roll, then
+        // finish the flip after it. Count that entry only if it runs right
+        // into the turn, with real pitch on both sides and a full flip in all.
+        if (fSum < TWIST_FLIP) {
+          const lead = T.find(
+            k => k.ax === 'P' && k.dir < 0 && !FF.includes(k) && !(k.usedUntil > k.t0) && Math.abs(k.t1 - r0) <= 0.1
+          );
+          if (!lead || lead.raw < 90 || fSum < 90 || lead.raw + fSum < ML_PITCH[0] || lead.raw + fSum > ML_PITCH[1]) continue;
+          // With a tilted camera a roll can look like yaw. Check the actual
+          // camera rotation before accepting a yaw-heavy turn with short pitch.
+          if (!viewed && rs < TWIST_TURN[0] && !this.viewTurn(O.t - TWIST_BEFORE, O.t + TWIST_AFTER, U.t)) continue;
+        }
         if (U.t - r1 > TWIST_UNDER) continue; // and comes out under the object
         if (T.some(k => k.ax === 'P' && k.dir > 0 && k.raw > 120 && k.t1 > r0 && k.t0 < U.t)) continue;
         if (
@@ -9771,6 +9783,17 @@
     vetoedFor(name, t0) {
       return (this.vetoes || []).some(v => v.name === name && Math.abs(v.t0 - t0) < 0.35);
     }
+    // The open-air reader can finish a Matty while its underpass is still
+    // arriving. At award time retire only the overpasses of that same descent.
+    claimOpenMatty(p) {
+      for (const o of this.crossLog) {
+        if (o.used || o.kind !== 'O' || o.t < p.t0 || o.t > p.tDone) continue;
+        const u = this.crossLog.find(c => c.obj === o.obj && c.t > o.t && (c.kind === 'O' || c.kind === 'U'));
+        if (!u || u.kind !== 'U' || u.dir === o.dir || !(u.fwdDot < -ML_BACK)) continue;
+        o.used = true;
+        this.lastMattyArc = { start: o.t, end: u.t };
+      }
+    }
     commit(p, t) {
       this.pend = this.pend.filter(x => x !== p);
       // One descent can cross both rails and the deck. A later rail can still have
@@ -9780,8 +9803,9 @@
       const prev = this.lastMattyArc;
       if (matty && prev && p.part[0].t < prev.end && p.part[1].t > prev.start) {
         p.part[0].used = true;
-        // Finish consuming this flip so its tail cannot score again as an air Flip.
-        for (const sp of p.spans || []) sp.tok.usedUntil = Math.max(sp.tok.usedUntil, sp.b);
+        // A stale crossing can borrow the next lap's pitch. Only consume
+        // segments that actually started during the credited descent.
+        for (const sp of p.spans || []) if (sp.a < prev.end) sp.tok.usedUntil = Math.max(sp.tok.usedUntil, sp.b);
         return;
       }
       // a rotation carried with the motors off is a disarm trick's (deadTick), never also a Flip / Roll / Yaw Spin / Powerloop
@@ -9838,6 +9862,7 @@
       }
       for (const s of p.spans) s.tok.usedUntil = Math.max(s.tok.usedUntil, s.b);
       if (matty) this.lastMattyArc = { start: p.part[0].t, end: p.part[1].t };
+      else if (p.openAir && p.name === 'Matty Flip') this.claimOpenMatty(p);
       if (p.trueBaraniWitness) this.tbLast = p.t0;
       if (p.part && p.part.length && (p.name === 'Side Loop' || p.name === 'Double Dutch' || p.name === 'Cinnamon Roll')) {
         // the roll of a Side Loop / Double Dutch and the yaw of a Cinnamon Roll are the trick's own: no Roll or Yaw Spin beside it
