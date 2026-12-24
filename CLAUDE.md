@@ -1470,6 +1470,11 @@ has changed a lot since), recent ones pass. `node tools/boardindex.js <data repo
 The weekly run (on the owner's PC) should also run boardverify and push verified.json to the data repo (not in weekly-run.cmd yet). **Redeploy the relay** (the workflow does it once its
 secrets are set).
 
+**New highscores in Discord** (bob, 2026-12-24; `announceScore`, `highscoreOf`, `highscoreMessage`, `MAP_TITLES` in tools/dropoff-worker.mjs; test/discord.js):
+with the Cloudflare secret `DISCORD_WEBHOOK` set, a posted score that is its pilot's new best on a map (by name, from the board cards) is announced in that
+channel after the pilot has their answer; map records get their own headline; `DISCORD_SCORES` = `records` for those only. A new map in the rotation
+goes in `MAP_TITLES` too (the test says so). Setup: docs/DROPOFF-SETUP.md.
+
 **Board runs play in the flight viewer** (owner, 2026-12-01: "it should just replay as the run was flown with the games main UI"; `lbWatch`
 in dropoff.js, `FV.of.back` / `review` / `posted` / `day` in viewer.js): ▶ on the board and "Watch the run" open the run in the FLIGHT VIEWER
 (the ordinary flying view, live HUD, score, combos, call-outs, K.W.A.D. of the run's day), titled BOARD RUN with the posted score beside it.

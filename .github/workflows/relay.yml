@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: The relay's own tests
-        run: node test/dropoff.js && node test/challenges.js && node test/badges.js
+        run: node test/dropoff.js && node test/challenges.js && node test/badges.js && node test/discord.js
       - name: Upload the script
         run: |
           if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then echo "No Cloudflare secrets set: nothing deployed."; exit 0; fi
