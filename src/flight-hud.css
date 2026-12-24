@@ -463,8 +463,30 @@
     transform-origin: top right;
   }
 }
-body:has(#hud[data-flight]:not(.hide)):not(:has(.screen:not(.hide))) :is(#music:not(.open), #fbTab) {
+body:has(#hud[data-flight]:not(.hide)):not(:has(.screen:not(.hide))) #fbTab {
   display: none;
+}
+/* Keep the transport above the telemetry. The song title opens the full library. */
+body:has(#hud[data-flight]:not(.hide)):not(:has(.screen:not(.hide))) #music:not(.open) {
+  right: 3%;
+  top: auto;
+  bottom: clamp(78px, 12vh, 115px);
+  opacity: .74;
+  box-shadow: none;
+}
+body:has(#hud[data-flight]:not(.hide)):not(:has(.screen:not(.hide))) #music:not(.open):is(:hover,:focus-within) {
+  opacity: 1;
+}
+body:has(#hud[data-flight]:not(.hide)):not(:has(.screen:not(.hide))) #music:not(.open,.mini) {
+  width: min(238px,94vw);
+  padding: 6px;
+  gap: 5px;
+}
+body:has(#hud[data-flight]:not(.hide)) #music:not(.open) :is(.mSeek,.tap,#mArt) {
+  display:none;
+}
+@media(max-height:540px), (max-width:600px) {
+  body:has(#hud[data-flight]:not(.hide)) #music:not(.open) .mBar {display:none}
 }
 body:has(#optionsScreen:not(.hide)) #music:not(.open) {
   display: none;

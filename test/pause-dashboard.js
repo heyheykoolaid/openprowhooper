@@ -100,4 +100,46 @@ assert.equal(d.pose(0), null);
 const html = read('index.template.html');
 for (const id of ['pauseBoard', 'pauseRace', 'retrySession', 'pauseMapEdit', 'pauseKwad', 'pauseTotw', 'pauseMt', 'pdTune', 'pdPlayback'])
   assert.equal(html.split('id="' + id + '"').length, 2, id);
+assert(!html.includes('id="nowPlaying"'));
+for (const key of ['lists', 'library']) assert(html.includes(`data-pd="${key}"`));
+const saved = [];
+let applied = null;
+Object.assign(state, {
+  tune: { flightMode: 'acro', ratesType: 'ACTUAL', rates: {} },
+  AX3: [],
+  FLIGHT_MODES: [],
+  rateLinked: () => false,
+  esc: s => s,
+  resize() {},
+  garSetupNow: name => ({ name }),
+  garSaveCurrent(name) {
+    if (saved.some(x => x.name === name)) return { ok: false, message: 'Duplicate' };
+    saved.push({ name });
+    return { ok: true };
+  },
+  garSetups: () => saved,
+  garSetupCur: () => saved[0]?.name || '',
+  garSetupApply: s => {
+    applied = s;
+  },
+  confirm: () => false
+});
+const name = element('#pdName');
+name.select = () => {};
+const save = () => element('#pause').submit({ target: { id: 'pdSaveForm' }, preventDefault() {} });
+name.value = 'Backyard';
+save();
+assert.equal(element('#pdLoad').value, 'Backyard');
+assert.equal(name.value, '');
+name.value = 'Backyard';
+save();
+assert.equal(element('#pdSaved').textContent, 'Duplicate');
+assert.equal(saved.length, 1);
+element('#pause').change({ target: { id: 'pdLoad', value: 'Backyard', dataset: {} } });
+assert.equal(applied, null);
+pointer('load');
+assert.equal(applied, null);
+state.confirm = () => true;
+pointer('load');
+assert.equal(applied, saved[0]);
 console.log('Pause dashboard passed');

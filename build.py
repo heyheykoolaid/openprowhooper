@@ -5,7 +5,7 @@ t = (root / 'src/index.template.html').read_text()
 # The game module is ONE script made of these files in this order (they share a scope): the core and its parts,
 # then the track editor / race UI, Blackbox Replay, run review and the drop-offs.
 t = t.replace('/*GAME*/', '/*COMMUNITY*//*GAME*//*G_MESHES*//*G_WORLDVIEW*//*G_SHADOWCACHE*//*G_INPUT*//*G_PLAY*//*FLIGHT_HUD*//*G_MENUS*//*G_STICKS*//*G_SESSION*//*G_JUDGE*//*G_VIDEOREVIEW*//*G_SHELL*//*G_TRAINING*//*G_COACH*//*G_FSCHOOL*//*ACADEMY_JS*//*G_GHSYNC*//*G_GARAGE*//*G_BENCHMODELS*//*G_BENCH*//*G_BBLAB*//*G_PAUSEASK*//*EDITOR*//*MAPEDIT*//*BBREPLAY*//*FEELLAB*//*RECAP*//*DROPOFF*//*G_BOARDS*//*G_HUB*//*G_HUBQ*//*G_CHALLENGE*//*G_MYTRICKS*//*G_HOME*//*G_VIEWER*//*G_FPVLOOK*//*G_RCAM*//*G_MEHELP*//*G_MEIMPORT*//*G_MESHELL*//*G_MEDIAG*//*G_MEBUILD*//*G_MESHAPE*//*G_MAPSUI*//*G_RGGRID*//*G_RGGUIDE*//*G_RGRACE*//*G_RGNEXT*//*G_RGMENU*/')
-t = t.replace('/*PAUSE_STYLE*/', (root / 'src/pause-dashboard.css').read_text())
+t = t.replace('/*PAUSE_STYLE*/', (root / 'src/pause-dashboard.css').read_text() + '\n' + (root / 'src/tricktionary.css').read_text())
 t = t.replace('/*G_MENUS*/', '/*G_MENUS*/' + (root / 'src/pause-dashboard.js').read_text() + '\n', 1)
 t = t.replace('/*MAPS*/', '/*MAPS*//*MAPFILES*/', 1)   # src/maps.js (the kit, edit layer, registry), then one file per map
 t = t.replace('/*MAPFILES*/', '\n'.join(f.read_text().replace('</script', '<\\/script') for f in sorted((root / 'src' / 'maps').glob('*.js'))), 1)

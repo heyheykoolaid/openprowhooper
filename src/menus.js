@@ -1554,67 +1554,143 @@ function pwSiteLink(name, cat) {
     ? ` <a class="watch pwSite" href="${u}" target="_blank" rel="noopener" title="${PW_SITE_URL[name] ? 'See ' + esc(name) + " in Tyrantt's Tricktionary" : 'Find ' + esc(name) + " in Tyrantt's Tricktionary (opens its category on prowhooper.com)"}">↗ prowhooper.com</a>`
     : '';
 }
-function openTricks() {
-  show('#tricksScreen');
-  const det = new Set(S.DETECTABLE),
-    dr = S.DRAFT,
-    watchOk = TRICK_WATCHERS.includes((pilotName() || '').trim().toLowerCase()),
-    trainOk = TRICK_TRAINERS.includes((pilotName() || '').trim().toLowerCase());
-  const cats = {};
-  for (const t of window.TPW_TRICKS) (cats[t.cat.trim()] = cats[t.cat.trim()] || []).push(t);
-  const all = window.TPW_TRICKS.filter(t => t.pts > 0),
-    nDet = all.filter(t => det.has(t.name.trim())).length,
-    nDraft = all.filter(t => dr.has(t.name.trim())).length;
-  $('#tBody').innerHTML =
-    `<p class="note">${nDet} of ${all.length} tricks have detection rules. <b>●</b> tested rule · <b>◐</b> new draft rule written from the TPW description — fly it in Trick Training so it can be confirmed. Points and execution rules come from the TPW calculator. Tricks of the Week (★, new every Monday 00:00 UTC; ×2, ×2, ×1.5, ×1): ${esc(totwNow().tricks.join(', '))}. The tricks, their names and demos are from <a class="pwHome" href="${PW_SITE}/" target="_blank" rel="noopener">Tyrantt's Pro Whooper Tricktionary ↗</a>: <b>↗ prowhooper.com</b> by a trick opens that trick's page there.</p>` +
-    (trainOk ? coachLadderHtml() : '') +
-    Object.entries(cats)
-      .map(
-        ([c, ts]) =>
-          `<div class="ttCat"><h3>${c}${PW_SITE_CAT[c] ? ` <a class="watch pwSite" href="${PW_SITE + PW_SITE_CAT[c]}" target="_blank" rel="noopener" title="This category in Tyrantt's Tricktionary">↗ prowhooper.com</a>` : ''}</h3><table class="tt">${ts
-            .map(t => {
-              const n = t.name.trim(),
-                has = det.has(n),
-                d = dr.has(n);
-              return `<tr class="${has ? 'det' : 'nodet'}" data-tq="${esc(`${n} ${c} ${t.diff}`.toLowerCase())}"><td title="${d ? 'draft rule' : has ? 'tested rule' : 'not detected'}">${has ? (d ? '◐' : '●') : '○'}</td><td>${mtStar(n)}<b>${t.name}</b>${d ? ' <small class="draftTag">draft</small>' : ''}${trainOk && coachCan(n) ? ` <a href="#" class="watch train" data-train="${encodeURIComponent(n)}" title="Fly it step by step with the game coaching you, then for real, then connected to another trick">🎓 train</a>${coachMark(n)}` : ''}${pwSiteLink(n, t.cat)}${watchOk && window.Maneuvers && window.Maneuvers.LIB[n] ? ` <a href="#" class="watch" data-watch="${n}" title="the bot flies it — judge it">▶ watch</a>` : ''}</td><td>${t.diff}</td><td>${t.pts}</td><td class="desc">${t.desc}${tellApart([n]).replace(/tellApart/g, 'tellApart tA')}${(sp => `<div class="spot">Fly it on: <b>${sp.on.join(', ')}</b>${sp.demo ? ` · demo: ${sp.demo}` : ''}</div>`)(S.trickSpots(n, t.cat))}</td></tr>`;
-            })
-            .join('')}</table></div>`
-      )
-      .join('') +
-    '<p class="note hide" id="tNone">No trick by that name.</p>';
-  trickFilter();
-}
-// the Tricktionary's search box (owner, 2026-11-25): narrows the list as you type; matches the trick's name, category or difficulty
-function trickFilter() {
-  const box = $('#tSearch'),
-    q = box ? box.value.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
-  let any = false;
-  for (const cat of document.querySelectorAll('#tBody .ttCat')) {
-    let n = 0;
-    for (const tr of cat.querySelectorAll('tr[data-tq]')) {
-      const ok = q.every(w => tr.dataset.tq.includes(w));
-      tr.classList.toggle('hide', !ok);
-      if (ok) n++;
+// Keep quick links from the K.W.A.D. HUD on the same search path as typing.
+const trickBook = (() => {
+  const screen = $('#tricksScreen'),
+    list = $('#tList'),
+    detail = $('#tDetail'),
+    search = $('#tSearch'),
+    category = $('#tCategory'),
+    level = $('#tLevel'),
+    week = $('#tWeek'),
+    mine = $('#tMine');
+  let all, rows, weekly, detectable, watch, train;
+  const pressed = b => b.getAttribute('aria-pressed') === 'true';
+  function reset() {
+    search.value = category.value = level.value = '';
+    week.setAttribute('aria-pressed', 'false');
+    mine.setAttribute('aria-pressed', 'false');
+  }
+  function open() {
+    const pilot = (pilotName() || '').trim().toLowerCase();
+    watch = TRICK_WATCHERS.includes(pilot);
+    train = TRICK_TRAINERS.includes(pilot);
+    detectable = new Set(S.DETECTABLE);
+    weekly = totwNow().tricks;
+    all = window.TPW_TRICKS.map(t => ({ ...t, name: t.name.trim(), cat: t.cat.trim(), diff: (t.diff || '').trim() }));
+    const options = key => [...new Set(all.map(t => t[key]).filter(Boolean))].map(x => `<option>${esc(x)}</option>`).join('');
+    category.innerHTML = '<option value="">All categories</option>' + options('cat');
+    level.innerHTML = '<option value="">All levels</option>' + options('diff');
+    reset();
+    show('#tricksScreen');
+    filter();
+  }
+  function select(i, focus = false) {
+    const t = rows[i];
+    if (!t) return;
+    const prev = list.querySelector('[aria-current=true]');
+    if (prev) {
+      prev.removeAttribute('aria-current');
+      prev.tabIndex = -1;
     }
-    cat.classList.toggle('hide', !n);
-    if (n) any = true;
+    const row = list.children[i];
+    row.setAttribute('aria-current', 'true');
+    row.tabIndex = 0;
+    if (focus) row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest' });
+    const n = t.name,
+      spot = S.trickSpots(n, t.cat),
+      w = weekly.indexOf(n);
+    const rule = !detectable.has(n) ? 'Not detected' : S.DRAFT.has(n) ? 'Draft rule' : 'Tested rule';
+    detail.innerHTML = `<div class="tLabel">${esc(t.cat)}</div>
+      <h3>${esc(n)}</h3>
+      <div class="tFacts"><b>${t.pts} pts</b><span>${esc(t.diff)}</span><span>${rule}</span><span>${mtRec(n).n || 0} clean</span></div>
+      <div class="tActions">
+        <button id="tSave" aria-pressed="${mtOn(n)}">${mtOn(n) ? '★ In My tricks' : '☆ Add to My tricks'}</button>
+        ${train && coachCan(n) ? `<a href="#" class="watch train" data-train="${encodeURIComponent(n)}">Train</a>${coachMark(n)}` : ''}
+        ${watch && window.Maneuvers?.LIB[n] ? `<a href="#" class="watch" data-watch="${esc(n)}">▶ Watch</a>` : ''}
+      </div>
+      ${w >= 0 ? '<p class="tBonus">Trick of the Week · ×2, ×2, ×1.5, ×1 · resets Monday 00:00 UTC</p>' : ''}
+      <h4>How to fly it</h4><p>${esc(t.desc || '')}</p>
+      ${tellApart([n])}
+      <h4>Where to practise</h4><p>${esc(spot.on.join(', '))}${spot.demo ? ` · Demo on ${esc(spot.demo)}` : ''}</p>
+      ${S.DRAFT.has(n) ? '<p>Draft detection based on the TPW description. Try it in Trick Training to help confirm it.</p>' : ''}
+      ${train ? coachLadderHtml() : ''}
+      <footer>Tricks, points and demos from <a href="${PW_SITE}/" target="_blank" rel="noopener">Tyrantt’s Pro Whooper</a> ${pwSiteLink(n, t.cat)}</footer>`;
+    detail.scrollTop = 0;
   }
-  const none = $('#tNone');
-  if (none) none.classList.toggle('hide', any);
+  function filter(prefer) {
+    const q = search.value.trim().toLowerCase();
+    const words = q.split(/\s+/);
+    rows = all.filter(
+      t =>
+        (!category.value || category.value === t.cat) &&
+        (!level.value || level.value === t.diff) &&
+        (!pressed(week) || weekly.includes(t.name)) &&
+        (!pressed(mine) || mtOn(t.name)) &&
+        words.every(word => `${t.name} ${t.cat} ${t.diff}`.toLowerCase().includes(word))
+    );
+    $('#tCount').textContent = `${rows.length} / ${all.length}`;
+    if (!rows.length) {
+      list.innerHTML = '<div class="tEmpty">No matching tricks.<br><button id="tReset">Clear filters</button></div>';
+      detail.innerHTML = pressed(mine) ? '<p>Use “Add to My tricks” on any trick to save it here.</p>' : '';
+      return;
+    }
+    list.innerHTML = rows
+      .map(
+        (t, i) =>
+          `<button data-trick-index="${i}" tabindex="-1"><span>${mtOn(t.name) ? '★ ' : ''}${esc(t.name)}</span><small>${esc(t.diff)}${weekly.includes(t.name) ? ' · This week' : ''}</small><b>${t.pts} pts</b></button>`
+      )
+      .join('');
+    if (!prefer) list.scrollTop = 0;
+    select(
+      Math.max(
+        0,
+        rows.findIndex(t => (prefer ? t.name === prefer : t.name.toLowerCase() === q))
+      )
+    );
+  }
+  search.addEventListener('input', () => filter());
+  for (const field of [category, level]) field.addEventListener('change', () => filter());
+  screen.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b === week || b === mine) {
+      b.setAttribute('aria-pressed', String(!pressed(b)));
+      filter();
+    } else if (b.id === 'tReset') {
+      reset();
+      filter();
+      search.focus();
+    } else if (b.id === 'tSave') {
+      const i = +list.querySelector('[aria-current=true]').dataset.trickIndex;
+      const n = rows[i].name;
+      mtToggle(n);
+      filter(pressed(mine) ? rows[i + 1]?.name || rows[i - 1]?.name : n);
+      ($('#tSave') || $('#tReset')).focus({ preventScroll: true });
+    } else if (b.dataset.trickIndex !== undefined) select(+b.dataset.trickIndex);
+  });
+  screen.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (search.value) {
+        search.value = '';
+        filter();
+      } else screen.querySelector('[data-act=back]').click();
+    } else if (rows.length && ['ArrowDown', 'ArrowUp'].includes(e.key) && (e.target === search || list.contains(e.target))) {
+      e.preventDefault();
+      const i = +list.querySelector('[aria-current=true]').dataset.trickIndex;
+      select(e.target === search ? i : Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))), true);
+    }
+  });
+  return { open, filter };
+})();
+function openTricks() {
+  trickBook.open();
 }
-{
-  const box = $('#tSearch');
-  if (box) {
-    box.addEventListener('input', trickFilter);
-    box.addEventListener('keydown', e => {
-      e.stopPropagation();
-      if (e.key === 'Escape' && box.value) {
-        box.value = '';
-        trickFilter();
-        e.preventDefault();
-      }
-    });
-  }
+function trickFilter() {
+  trickBook.filter();
 }
 
 // the on-screen pause button (phones and tablets have no Esc key)

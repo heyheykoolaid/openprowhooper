@@ -177,12 +177,15 @@ const pauseDashboard = (() => {
   function status() {
     $('#pdStatus').textContent =
       `${(tune.flightMode || 'acro').toUpperCase()}  ·  ${tune.camTilt}°  ·  ${tune.camFov}° FOV  ·  Airmode ${tune.airmode ? 'on' : 'off'}`;
-    const name = garSetupCur(setups);
-    $('#pdSetup').textContent = name || 'Custom setup';
-    const pick = $('#pdLoad');
-    if (pick) pick.value = name;
+    const selected = setups.find(s => s.name === $('#pdLoad')?.value);
+    const match = (selected && garSetupCur([selected])) || garSetupCur(setups);
+    $('#pdSetup').textContent = match || 'Custom setup';
   }
-  function tuning() {
+  const airHint = () => (tune.airmode ? 'Full steering at zero throttle.' : 'Off · 5% steering at zero throttle, full again around 24%.');
+  function setupOptions() {
+    return '<option value="">Saved setups…</option>' + setups.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+  }
+  function tuning(selected = garSetupCur(setups)) {
     const actual = tune.ratesType === 'ACTUAL',
       kiss = tune.ratesType === 'KISS';
     const fields = actual
@@ -200,14 +203,21 @@ const pauseDashboard = (() => {
       `<label>${label}<input aria-label="${label}" type="range" data-camera="${key}" min="${min}" max="${max}" value="${tune[key]}"><output>${tune[key]}°</output></label>`;
     $('#pdTune').innerHTML =
       `<div class="pdCamera">${slider('camTilt', 'Tilt', 0, 60)}${slider('camFov', 'FOV', 80, 160)}<button data-pd="view">Preview FPV</button></div>
-    <div class="pdFields"><label>Setup<select id="pdLoad"><option value="">Custom setup</option>${setups.map(s => `<option>${esc(s.name)}</option>`).join('')}</select></label>
+    <div class="pdSetups">
+      <div><select id="pdLoad" aria-label="Saved setups">${setupOptions()}</select><button data-pd="load" id="pdLoadBtn">Load</button></div>
+      <form id="pdSaveForm"><input type="text" id="pdName" maxlength="30" aria-label="Setup name" placeholder="New setup name" autocomplete="off"><button type="submit">Save setup</button></form>
+    </div>
+    <p role="status" id="pdSaved">Setups include parts and tune. Shared with Garage on this device.</p>
+    <div class="pdFields">
     <label>Mode<select id="pdFlight">${FLIGHT_MODES.map(([v, title]) => `<option value="${v}" ${tune.flightMode === v ? 'selected' : ''}>${title}</option>`).join('')}</select></label>
     <label>Airmode<button data-pd="air" aria-pressed="${!!tune.airmode}">${tune.airmode ? 'On' : 'Off'}</button></label></div>
-    <p id="pdAirHint">${tune.airmode ? 'Full steering at zero throttle.' : 'Off · 5% steering at zero throttle, full again around 24%.'}</p>
+    <p id="pdAirHint">${airHint()}</p>
     <small>${esc(tune.ratesType)} rates ${rateLinked() ? '· axes linked' : ''}</small>
     <div class="pdRates"><span></span>${fields.map(f => `<span>${f[1]}</span>`).join('')}
     ${AX3.map(a => `<b>${a}</b>` + fields.map(([k, label, min, max, step]) => `<input type="number" data-pdrate="${a}.${k}" aria-label="${a} ${label}" min="${min}" max="${max}" step="${step}" value="${tune.rates[a][k]}">`).join('')).join('')}</div>
-    <p>Changes apply now. Named setups stay saved in Garage.</p>`;
+`;
+    $('#pdLoad').value = selected;
+    $('#pdLoadBtn').disabled = !selected;
     status();
   }
   const playback = $('#pdPlayback'),
@@ -306,6 +316,7 @@ const pauseDashboard = (() => {
   }
   function screen(id) {
     const on = id === '#pause';
+    if ((on || root.classList.contains('pdOn')) && player.classList.contains('open')) music.open(false);
     document.body.classList.toggle('pdPaused', on);
     if (!on && !root.classList.contains('pdOn')) return;
     clearInterval(timer);
@@ -379,16 +390,34 @@ const pauseDashboard = (() => {
       status();
     }
   });
+  root.addEventListener('submit', e => {
+    if (e.target.id !== 'pdSaveForm') return;
+    e.preventDefault();
+    const field = $('#pdName');
+    const result = garSaveCurrent(field.value);
+    const msg = $('#pdSaved');
+    msg.classList.toggle('pdError', !result.ok);
+    if (!result.ok) {
+      msg.textContent = result.message;
+      field.select();
+      return;
+    }
+    const name = garSetupNow(field.value).name;
+    setups = garSetups();
+    $('#pdLoad').innerHTML = setupOptions();
+    $('#pdLoad').value = name;
+    $('#pdLoadBtn').disabled = false;
+    field.value = '';
+    msg.textContent = `Saved “${name}” to Garage.`;
+    status();
+  });
   root.addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.camera) saveTune();
     if (t.id === 'pdFlight') setFlightMode(t.value);
     if (t.id === 'pdLoad') {
-      const s = setups.find(x => x.name === t.value);
-      if (s && confirm(`Load “${s.name}” and respawn? This replaces the current unsaved adjustments.`)) {
-        garSetupApply(s, '');
-        tuning();
-      }
+      $('#pdLoadBtn').disabled = !t.value;
+      return;
     }
     if (t.dataset.pdrate) {
       const [ax, k] = t.dataset.pdrate.split('.');
@@ -429,11 +458,29 @@ const pauseDashboard = (() => {
       case 'view':
         framing(!root.classList.contains('pdView'));
         break;
+      case 'library':
+      case 'lists':
+        music.open(true, b.dataset.pd === 'lists' ? 'lists' : 'radio');
+        player.querySelector('[data-m=close]').focus();
+        break;
+      case 'load': {
+        const setup = setups.find(x => x.name === $('#pdLoad').value);
+        if (setup && confirm(`Load “${setup.name}” and respawn? This replaces the current unsaved adjustments.`)) {
+          garSetupApply(setup, '');
+          resize();
+          tuning(setup.name);
+          $('#pdSaved').textContent = `Loaded “${setup.name}”. Flight mode unchanged.`;
+          $('#pdLoadBtn').focus();
+        }
+        break;
+      }
       case 'air':
         tune.airmode = !tune.airmode;
         saveTune();
-        tuning();
-        $('#pdTune [data-pd=air]').focus();
+        b.setAttribute('aria-pressed', String(tune.airmode));
+        b.textContent = tune.airmode ? 'On' : 'Off';
+        $('#pdAirHint').textContent = airHint();
+        status();
         break;
       case 'watch':
         watch();
@@ -483,7 +530,7 @@ const pauseDashboard = (() => {
     if (hit(12) || hit(13)) return move(hit(12) ? -1 : 1);
     if (hit(14) || hit(15)) {
       const step = hit(14) ? -1 : 1;
-      if (root.contains(target) && target.matches('input,select')) {
+      if (root.contains(target) && target.matches('input[type=number],input[type=range],select')) {
         if (target.tagName === 'SELECT')
           target.selectedIndex = Math.max(0, Math.min(target.options.length - 1, target.selectedIndex + step));
         else target.stepUp(step);

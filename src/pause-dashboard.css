@@ -3,7 +3,6 @@ body.pdPaused
   :is(
     #hud,
     #scan,
-    #nowPlaying,
     #music:not(.open),
     #fbTab,
     #fps,
@@ -148,6 +147,7 @@ body.pdPaused
 }
 #pause button,
 #pause select,
+#pause #pdName,
 #pause input[type='number'] {
   border: 1px solid #ffffff35;
   color: var(--ink);
@@ -167,6 +167,7 @@ body.pdPaused
   cursor: pointer;
 }
 #pause select,
+#pause #pdName,
 #pause input[type='number'] {
   font: 16px var(--mono);
   padding: 4px 8px;
@@ -253,29 +254,34 @@ body.pdPaused
 }
 .pdTabs {
   display: flex;
-  border-bottom: 1px solid var(--pd-line);
-  padding: 0 18px;
+  padding: 10px 16px 0;
   gap: 6px;
 }
 #pause .pdTabs button {
-  padding: 15px 4px;
-  background: none;
+  padding: 11px 4px;
   flex: auto;
-  color: var(--pd-muted);
-  border: none;
-  border-bottom: 3px solid transparent;
+  text-align: center;
+  border: 1px solid #635e57;
+  background: #292624;
+  color: var(--ink);
   font-size: clamp(12px, 1.26vw, 15px);
-  border-radius: 0;
 }
-#pause .pdTabs button[aria-selected='true'],
 #pause .pdTabs button:hover,
 #pause .pdTabs button:focus-visible {
-  color: var(--acid);
-  border-color: currentColor;
-  background: none;
+  background: #393630;
+  border-color: var(--ink);
+  color: var(--ink);
 }
-#pause .pdTabs [data-pdtab='pdTune'] {
-  color: var(--cyan);
+#pause .pdTabs button[aria-selected='true'] {
+  color: var(--acid);
+  border-color: var(--acid);
+  box-shadow:
+    inset 0 0 0 1px currentColor,
+    inset 0 -3px currentColor;
+  background: #303219;
+}
+#pause .pdTabs button:focus-visible {
+  outline-color: var(--ink);
 }
 .pdPage {
   padding: 18px 24px;
@@ -542,9 +548,43 @@ body.pdPaused
   min-width: 39px;
   color: var(--acid);
 }
+#pause #pdName {
+  cursor: text;
+}
+#pause #pdName::placeholder {
+  color: #bdb4a7;
+}
+.pdSetups,
+.pdSetups > * {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pdSetups {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+#pause .pdSetups button:not(:hover):not(:focus-visible) {
+  color: var(--acid);
+  border-color: #778036;
+}
+#pause #pdSaved {
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
+#pause #pdSaved.pdError {
+  color: #ff9b76;
+}
+@media (max-width: 990px) {
+  .pdSetups {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
 .pdFields {
   display: grid;
-  grid-template-columns: 1.25fr 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 10px;
   margin-top: 12px;
 }
@@ -610,7 +650,12 @@ body.pdPaused
     )
     center/cover;
 }
-.pdTrack {
+#pause .pdTrack {
+  text-align: left;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
   min-width: 0;
   flex: 1;
 }
@@ -619,6 +664,12 @@ body.pdPaused
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+#pause .pdTrack:hover,
+#pause .pdTrack:focus-visible {
+  color: var(--ink);
+  border-color: var(--acid);
+  background: #34312a;
 }
 #pause .pdTrack small {
   font-size: 11px;
@@ -770,8 +821,8 @@ body.pdPaused
     padding: 12px;
   }
   .pdTabs {
-    padding: 0 8px;
-    gap: 0;
+    padding: 6px 8px 0;
+    gap: 3px;
   }
   #pdMeter {
     display: none;
@@ -834,7 +885,7 @@ body.pdPaused
   #pdArt {
     width: 43px;
   }
-  .pdTrack {
+  #pause .pdTrack {
     flex: 1 0 calc(100% - 60px);
   }
   #pdShell footer {
@@ -882,7 +933,7 @@ body.pdPaused
     font-weight: bold;
   }
   #pause .pdTabs {
-    padding: 0 3px;
+    padding: 6px 3px 0;
   }
   #pause .pdShortcuts button {
     padding: 10px 7px;
@@ -890,9 +941,6 @@ body.pdPaused
   }
   #pause .pdFields {
     grid-template-columns: 1fr 1fr;
-  }
-  .pdFields label:first-child {
-    grid-column: 1/-1;
   }
 }
 

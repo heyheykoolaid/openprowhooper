@@ -1,0 +1,294 @@
+/* Search and filters stay put while the list and current trick scroll independently. */
+body:has(#tricksScreen:not(.hide)) :is(#music:not(.open), #fbTab, #hud, #fps, #scan) {
+  display: none !important;
+}
+#tricksScreen {
+  padding: clamp(8px, 3vw, 38px);
+}
+#tricksScreen .panel {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: min(820px, 100%);
+  max-width: 1120px;
+  overflow: hidden;
+  padding: 0;
+  background: #191716;
+  border: 1px solid #544e46;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+}
+#tricksScreen header,
+.tFilters,
+.tFacts,
+.tActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#tricksScreen header {
+  padding: 16px 22px 10px;
+}
+#tricksScreen h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(18px, 3vw, 29px);
+}
+#tCount {
+  margin-right: auto;
+  font: 16px var(--mono);
+  color: var(--acid);
+}
+#tricksScreen button,
+#tricksScreen input,
+#tricksScreen select {
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid #645e54;
+  background: #2a2724;
+  color: var(--ink);
+  text-shadow: none;
+  transform: none;
+  box-shadow: none;
+  letter-spacing: normal;
+  border-radius: 2px;
+  margin: 0;
+  padding: 7px 12px;
+  font:
+    14px 'Bungee',
+    sans-serif;
+}
+#tricksScreen input,
+#tricksScreen select {
+  font: 16px var(--mono);
+  color-scheme: dark;
+}
+#tricksScreen input {
+  flex: 1;
+  background: #100f0d;
+}
+#tricksScreen select {
+  max-width: 24%;
+}
+#tricksScreen button:is(:hover, [aria-pressed='true']) {
+  color: var(--acid);
+  border-color: var(--acid);
+  background: #292b1b;
+}
+#tricksScreen :focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 1px;
+}
+#tricksScreen header button {
+  background: var(--ink);
+  color: #161512;
+  padding-inline: 22px;
+}
+#tricksScreen header button:hover {
+  background: var(--acid);
+}
+.tFilters {
+  padding: 6px 22px 16px;
+  gap: 8px;
+}
+#tBody {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  min-height: 0;
+  border-top: 1px solid #4a433b;
+}
+#tList,
+#tDetail {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #70675d #141312;
+  min-width: 0;
+}
+#tList {
+  background: #110f0e;
+  padding: 6px;
+  border-right: 1px solid #4a433b;
+}
+#tList button[data-trick-index] {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 6px;
+  padding: 12px 14px;
+  background: none;
+  border: 1px solid transparent;
+  border-bottom-color: #35312c;
+  font:
+    600 16px/1.3 system-ui,
+    sans-serif;
+}
+#tList button[data-trick-index]:hover {
+  background: #272522;
+}
+#tList button[aria-current='true'] {
+  background: #2a2e19;
+  border-color: var(--acid);
+  box-shadow: inset 3px 0 var(--acid);
+  color: var(--acid);
+}
+#tList small,
+#tList b {
+  font: 14px var(--mono);
+  color: #c7bfb3;
+}
+#tList b {
+  grid-area: 1/2/3/3;
+  color: #ffe184;
+}
+#tList small {
+  margin-top: 4px;
+}
+#tDetail,
+.tEmpty {
+  padding: clamp(18px, 3vw, 38px);
+}
+#tDetail {
+  overflow-wrap: anywhere;
+  background: linear-gradient(140deg, #252220, #181615 65%);
+}
+#tDetail:focus-visible {
+  outline-offset: -3px;
+}
+#tDetail .tLabel,
+#tDetail h4 {
+  font:
+    15px 'Bungee',
+    sans-serif;
+  color: var(--cyan);
+}
+#tDetail h3 {
+  font:
+    clamp(23px, 3vw, 38px) / 1.2 'Bungee',
+    sans-serif;
+  color: var(--ink);
+  margin: 6px 0 16px;
+}
+.tFacts,
+.tActions {
+  flex-wrap: wrap;
+}
+.tFacts {
+  font: 16px var(--mono);
+  color: #d9d1c3;
+  gap: 6px 15px;
+}
+.tFacts b,
+.tBonus {
+  color: #ffe184;
+}
+.tActions {
+  margin: 14px 0 22px;
+}
+#tDetail h4 {
+  margin: 20px 0 5px;
+  color: var(--acid);
+}
+#tDetail p {
+  margin: 0 0 12px;
+  line-height: 1.55;
+}
+#tDetail .tellApart {
+  padding: 12px 16px;
+  font-size: 15px;
+}
+#tDetail footer {
+  margin-top: 24px;
+  border-top: 1px solid #514b42;
+  padding-top: 14px;
+  color: #c7bfb3;
+  font: 14px/1.6 var(--mono);
+}
+#tDetail a {
+  font-size: inherit;
+  color: var(--cyan);
+}
+@media (max-width: 860px) {
+  .tFilters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+  }
+  #tricksScreen input {
+    grid-column: 1/-1;
+  }
+  #tricksScreen select {
+    max-width: 100%;
+  }
+  #tBody {
+    grid-template-columns: 41% 1fr;
+  }
+}
+@media (max-width: 650px) {
+  #tricksScreen header {
+    padding: 8px;
+    gap: 6px;
+  }
+  #tricksScreen button,
+  #tricksScreen header button {
+    padding: 5px 8px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+  #tricksScreen input,
+  #tricksScreen select {
+    padding: 4px;
+    font-size: 15px;
+    min-height: 34px;
+  }
+  #tCount {
+    font-size: 13px;
+  }
+  .tFilters {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 5px;
+    padding: 0 8px 8px;
+  }
+  #tricksScreen input {
+    grid-column: 1;
+  }
+  #tCategory {
+    grid-area: 2/1/3/3;
+  }
+  #tLevel {
+    grid-area: 2/3/3/4;
+  }
+  #tBody {
+    grid-template-columns: 100%;
+    grid-template-rows: 34% minmax(0, 1fr);
+  }
+  #tList {
+    border-bottom: 1px solid #655b50;
+  }
+  #tList button[data-trick-index] {
+    padding: 6px 9px;
+    font-size: 15px;
+  }
+  #tDetail {
+    padding: 16px;
+  }
+}
+@media (max-height: 490px) {
+  #tricksScreen header {
+    padding: 4px 10px;
+  }
+  .tFilters {
+    display: flex;
+    padding: 0 8px 6px;
+  }
+  #tricksScreen select {
+    max-width: 20%;
+  }
+  #tBody {
+    grid-template-columns: 40% 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #tList button[data-trick-index] {
+    padding: 5px;
+  }
+}
