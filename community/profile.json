@@ -10,7 +10,6 @@
   "Eject Roll": 0.5,
   "Yaw Spin": 0.7,
   "Flip": 0.5,
-  "Double Dutch": 0.6,
   "Juicy Flick": 0.7,
   "Mavvelmann": 0.5,
   "Stall 360 Rewind": 0.6,
@@ -21,8 +20,7 @@
   "Segmented Flips/Rolls": 0.5,
   "Inverted Yaw Spin": 0.6,
   "Half Matty": 0.7,
-  "Anti Matty": 0.4,
-  "Jump Rope": 0.7
+  "Anti Matty": 0.4
  },
  "stats": {
   "flights": 404,

@@ -368,6 +368,41 @@ Drawn only: the judge and the timing are untouched. Overlays → **Next gate**: 
 Checked in a headless browser on RaceGOW 6 Track 5 (the look from the pad, the panel); **not raced by hand, the sounds not heard**.
 Not built: the HUD tidy (the owner left it out).
 
+## Jump-rope tricks checked against the site's clips (bob, 2026-12-23; `rideSide`, `flickAt`, the Burrito, Side Loop, Cinnamon Roll and Jump Rope branches of `matchObstacle`; test/jumprope.js, test/phase2.js)
+**Where the next section differs, this one wins.** All five clips on prowhooper.com were read frame by frame. R token dir +1 = a roll right, `latS` +1 = travelling right.
+- **Double Dutch rolls AGAINST the travel over the object, Side Loop WITH it.** From 2026-12-08 the test had its sign the wrong way round (`ddSide`), so real
+  Double Dutches were missed and Side Loops were called by its name. `rideSide` reads the travel side from the heading of the nose. It comes out of the roll
+  upright (`DD_LEVEL` 0.4 s) and is not a turn of a trippy round a pole. The community floors for Double Dutch and Jump Rope in community/profile.json had been
+  learned from those wrong calls and vetoed the right ones: taken out (a later learner run may set them again: check them against this).
+- **Side Loop**: at most `SIDE_ROLL` 540 deg of roll between the two passes under. Where the passes do not read cleanly (the nose dips over the top, or it
+  starts low beside the object, not right under it) it is read from the attitude (`sideAtt`, two of bob's clip answers): over it upside down, one roll of
+  `SIDE_ATT` 280 deg or more WITH the travel, pitch at most 35 % of it, back under sideways and upright.
+- **A Side Loop comes back down on its roll** (bob's ten blind Side Loops, 2026-12-23: 6 right, 4 wrong; `sideDown`, `SIDE_PULL` 0.65, `SIDE_NOSE` 0.6): not one when
+  more than 0.65 of the roll on the way down is a nose-up pull (a Split S), when it flies nose first both over and back under, or, read from the attitude,
+  when it flips over on its pitch. All 4 wrong ones go, the 6 right ones and every confirmed one stay.
+- **bob's third round of blind clips** (same day: 6 of 12 right; the six wrong ones and what stops them): a **Jump Rope** is nearly level at the top (`JR_TOP` 0.6: a
+  Matty and a Power Swap going past lean well over); a **Double Dutch** has no flip of `DD_PITCH` 100 deg between its pass under and the end of its roll (a 540
+  Immelmann); a **Side Loop** read from the attitude rolls at most `SIDE_ATT_MAX` 430 deg and yaws at most `SIDE_ATT_YAW` 200; a **Burrito Roll** has `BURRITO_MIN` 1.2 s
+  between its two passes, is upright at both (`BURRITO_UP` 0.65) and has no yaw turn of `BURRITO_YAW` 120 deg between them (trippies going by, a Split S into one).
+- **bob's fourth round** (same day: 4 of 12 right: two Side Loops, a Burrito, a Cinnamon; every Jump Rope and Double Dutch wrong; what stops the eight): a **Jump Rope** called from its yaw alone
+  turns `JR_YAW` 70 deg (was 45) and hops at most `JR_HOP` 1.2 m over the object (ordinary flying over cars, racks and decks); one that came from a sideways pass under the
+  same object is as before. A **Double Dutch**'s roll is `DD_ROLL` 300 deg or more (crashes and failed Half Mavvys had 230-260) and its pass under is not flown backward
+  (`DD_BACK` 0.7: a Rollback). A **Side Loop** starts upright under the object, has no yaw turn of `SIDE_SPIN` 300 deg in it and, read from the attitude, takes at most `SIDE_ATT_T` 3.5 s.
+- **bob's fifth round** (page title "fourth round", same day: 2 of 12 right, both RodFPV's Double Dutches; what stops the ten): a **Jump Rope** called from its yaw alone (0 of
+  10 right so far) is level at the top (`JR_LEVEL` 0.85) and travels sideways `JR_SIDE` 0.45 s before and after the pass (`sideOn`). A **Double Dutch** has its `DD_ROLL` 300 deg on the
+  gyro itself (a half roll helped over by a flip reads as one revolution elsewhere), and one with no pass under first is low over the object (`JR_OVER`) and comes back under it
+  sideways: all 7 real ones swing sideways under it first. A **Burrito Roll** is not one when 40 % or more of the time between its passes is circling in the trippy pose.
+- **Mavvy Roll** must be travelling backward (or hanging still) as its roll begins (`MAVVY_BACK` 0.5): RodFPV's confirmed ones all are; Side Loops and rolled Split Ss were read as one.
+- **Burrito Roll** = sideways under, one whole roll (`DD_ROLL_MIN`..520) on in the way it came under (so AGAINST the way it was about to cross over), no pass over,
+  back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. **It needs no Jump
+  Rope first** though the text asks for one (bob, 2026-12-23, after judging a clip of one: "Count it without one"; the site's own clip shows none either, and nobody flies it
+  with one: 0 calls in 572 flights).
+- **Jump Rope**: instead of the yaw, a sideways upright pass under the same object up to 2.5 s before will do; not while the heading turns more than
+  `JR_TURN` 150 deg in the second before, or after (circling). Flat slabs you can cross any way (Clappy Bars, rack shelves) can be jumped too. **It is
+  still climbing in the last `JR_RISE` 0.5 s before the pass, and upright for the second before it** (bob judged three calls that were not: "not a trick").
+- **Cinnamon Roll**: also one flown nose down over the top (`steep`: `CIN_STEEP` 190 deg of gyro yaw, under 150 of pitch, `CIN_STEEP_T` 3.5 s at most); "never inverted"
+  goes by the better of the body and the picture. Picked before Side Loop.
+
 ## Jump-rope tricks by the site's text (owner, 2026-12-05: "1, 2 and 3 … the sites text is the law"; the jump-rope branch of `matchObstacle`, `DD_*` / `CIN_*` / `JR_*`, `yawBetween` in sim.js; test/jumprope.js, test/phase2.js)
 **This replaces the Jump Rope, Double Dutch and Cinnamon Roll rules described further down** (Side Loop vs Jump Rope vs Double Dutch, Cinnamon Roll is never inverted).
 - **Jump Rope** = one pass: sideways over the object (latDot > 0.75, |fwdDot| < 0.6), upright (`JR_UP` 0.3), at most `JR_OVER` 2.5 m above

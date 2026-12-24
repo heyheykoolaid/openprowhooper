@@ -2378,16 +2378,36 @@
   const ROLLBACK_BACK = 3.2,
     ROLLBACK_HOLD = new Set(['Snapback', 'Juicy Flick', 'Roll', 'Yaw Spin']); // s from the pass under to the pass back under; the calls that wait that long for it
   // jump-rope family by the site's text (owner, 2026-12-05)
-  const DD_ROLL_MIN = 220, // deg: the Double Dutch's roll (a 360; the gyro splits it with yaw on a tilted camera)
+  const DD_ROLL_MIN = 220, // deg: a Burrito Roll's roll (a 360; the gyro splits it with yaw on a tilted camera)
+    DD_ROLL = 300, // deg: a Double Dutch's: every confirmed one is a whole turn (383-502), a half roll that goes wrong is not one
+    DD_BACK = 0.7, // backward flight at the pass under before it, at most: more is a Rollback's way round
     DD_PEAK = 0.6, // s: the roll's middle this near the pass over
     DD_NEAR = 2.5, // s: the pass under that starts or completes the jump, this near the pass over
+    SIDE_ATT = 280, // deg of roll at least when a Side Loop is read from the attitude alone
+    SIDE_ATT_MAX = 430, // and at most: once round, not a roll that carries on
+    SIDE_ATT_YAW = 200, // deg of yaw at most then: spinning past the object is no loop round it
+    SIDE_ATT_T = 3.5, // s at most then, from its start to the pass back under: one move (the judged ones take 1.6-2.9)
+    SIDE_PULL = 0.65, // a Side Loop comes back down on its roll: pitch pulled on the way down, at most this share of the roll there
+    SIDE_NOSE = 0.6, // forward flight at both passes above this is not sideways
+    SIDE_SPIN = 300, // deg of one yaw turn during it at most: more is spinning past the object
+    SIDE_ROLL = 540, // deg of roll from under to under at most: a Side Loop is one way round
+    DD_LEVEL = 0.4, // s after the roll by which it is upright again
     CIN_MAX = 7, // s: a Cinnamon Roll's orbit, under to under
+    CIN_STEEP = 190, // deg of gyro yaw round it when it is flown nose down over the top
+    CIN_STEEP_T = 3.5,
     CIN_YAW = 270, // deg of heading turned round it (a 360; "finish as you pass back under")
-    JR_UP = 0.3, // a Jump Rope's top is upright (a slight roll)
+    JR_UP = 0.3, // upright on the way (a slight roll)
+    JR_TOP = 0.6, // and at the top of a Jump Rope: the real ones are nearly level there, a Matty or Power Swap leans well over
+    DD_PITCH = 100, // deg of flip between a Double Dutch's pass under and the end of its roll: more is a loop with a roll in it
     JR_OVER = 2.5, // m above the object's top at most
-    JR_CLIMB = 0.8, // m/s upward at some moment of the last 1.2 s
-    JR_YAW = 45, // deg of heading turned in the JR_YAW_T s before the pass ("a 90 deg yaw spin")
+    JR_CLIMB = 0.8, // m/s upward at some moment of the last 1.2 s (a Double Dutch) or JR_RISE s (a Jump Rope)
+    JR_RISE = 0.5,
+    JR_YAW = 70, // deg of heading turned in the JR_YAW_T s before the pass ("a 90 deg yaw spin")
     JR_YAW_T = 2.5,
+    JR_HOP = 1.2, // m above the object at most when only the yaw says it is one
+    JR_SIDE = 0.45, // s either side of the pass that such a one travels sideways, and level at the top: JR_LEVEL
+    JR_LEVEL = 0.85,
+    JR_TURN = 150, // deg of heading in the last second before the top, or after it: more is flying round the object
     JR_DOWN = 0.3, // m lower than at the pass within JR_WAIT s: "descend down the other side"
     JR_WAIT = 1.5,
     JR_AGAIN = 1.5,
@@ -2411,6 +2431,7 @@
     // the object; then an inverted yaw of TB_YAW deg or more (it may run on as the quad comes upright; at least half as much as the roll
     // turned then), and out under the same object the other way within TB_UNDER s. Replaces the readings it was cut into (TB_OVER).
     TB_UNDER = 3,
+    MAVVY_BACK = 0.5, // how squarely backward a Mavvy Roll travels as its roll begins (1 = straight back)
     MAVVY_VIEW = [290, 430], // a Mavvy Roll's roll about the camera's line of sight, deg
     TB_FLICK_P = 20,
     TB_FLICK_R = 100, // the flick's roll, deg
@@ -4257,6 +4278,14 @@
             // a tilted camera splits the top's 360 roll between roll and yaw (RodFPV's on Clappy's footbridge: roll 248 + yaw 175-269):
             // read the turn about the camera's line of sight over that roll instead
             if (!nm && r1 && this.mavvyView && this.mavvyView(r1, part)) nm = 'Mavvy Roll';
+            // a maverick goes over backward, so its roll begins travelling backward (RodFPV's: all -0.98 or lower; the Side Loops and rolled
+            // Split Ss read as one: -0.15 or more; bob's clip answers, 2026-12-23)
+            if (nm === 'Mavvy Roll' && this.fbIn) {
+              const q = this.fbIn(r1.t0 - 0.03, r1.t0 + 0.03)[0];
+              // (hanging still, it is going neither way)
+              const sp = q && Math.hypot(q.v.x, q.v.z);
+              if (sp > 0.3 && (q.f.x * q.v.x + q.f.z * q.v.z) / (Math.hypot(q.f.x, q.f.z) * sp || 1) > -MAVVY_BACK) nm = null;
+            }
             const cand = { name: nm, toks, err: 0.1, obstacle: seq[0].name, obj: +id, clen: 3, part, ct1: part[2].t };
             if (nm && better(cand, best)) best = cand;
           }
@@ -4265,7 +4294,12 @@
         // Only on things you really jump-rope: a bar with room to fly under it (pilot: they triggered on benches, the picnic
         // table and other objects that aren't over/under bars). Not trees, not the pilot, nothing lower than 0.9 m.
         const jo = this.world.objs.find(o => o.id === +id),
-          jumpable = !jo || (jo.obstacle && !jo.round && jo.kind !== 'pilot' && jo.obstacle.under >= 0.9);
+          jumpable =
+            !jo ||
+            (jo.obstacle &&
+              (!jo.round || (jo.round.box && jo.kind === 'overunder')) && // a flat slab (Clappy Bars, a rack shelf) is flown over and under from any side, like a bar; a crown is not
+              jo.kind !== 'pilot' &&
+              jo.obstacle.under >= 0.9);
         if (jumpable) {
           const lat = seq.filter(c => c.latDot > 0.6);
           const lk = lat.map(c => c.kind).join('');
@@ -4294,32 +4328,29 @@
           const rate = x => x.raw / Math.max(0.05, x.t1 - x.t0),
             mine = this.crossLog ? this.crossLog.filter(c => c.obj === +id && c.kind !== 'G') : seq,
             lastC = seq[seq.length - 1];
-          // the roll of a Double Dutch: about a full turn, centred on the pass over, begun after the first part of the climb and
-          // done before the last part of the descent, out of upright flight
-          const ddSide = (t0, tO) => {
-            const pre = this.fbIn(t0 - 0.25, t0 - 0.02),
+          // which way the quad travels sideways over the object, from where the nose points (level right = nose x straight up), so a
+          // quad on its side or its back mid-roll reads the same as an upright one: +1 = toward its right, 0 = not sideways
+          const rideSide = (t0, tO) => {
+            const pre = this.fbIn(t0 - 0.25, t0 + 0.02),
               at = this.fbIn(tO - 0.05, tO + 0.05);
             const q = pre[pre.length - 1],
               v = at.length ? at[0].v : q && q.v;
-            if (!q || !v || !(q.up.y > 0.2)) return 0;
-            const r = cross(q.f, q.up),
-              rh = Math.hypot(r.x, r.z),
+            if (!q || !v) return 0;
+            const fh = Math.hypot(q.f.x, q.f.z),
               vh = Math.hypot(v.x, v.z);
-            if (rh < 0.2 || vh < 0.8) return 0;
-            const l = (r.x * v.x + r.z * v.z) / (rh * vh);
-            return Math.abs(l) < 0.3 ? 0 : Math.sign(l); // +1 = travelling toward the quad's right
+            if (fh < 0.3 || vh < 0.8) return 0;
+            const l = (q.f.x * v.z - q.f.z * v.x) / (fh * vh);
+            return Math.abs(l) < 0.3 ? 0 : Math.sign(l);
           };
+          // the roll of a Double Dutch: about a full turn, centred on the pass over, begun after the first part of the climb and
+          // done before the last part of the descent
           const flickAt = (x, ov) => {
-            if (x.raw < DD_ROLL_MIN || x.raw > 520) return null;
-            // (owner, 2026-12-08: "it should be an opposite roll while moving in that same direction") the site: "a Jump Rope with a
-            // 360 roll in the opposite direction": the roll goes AGAINST the way the quad travels sideways over the object (as a
-            // Burrito's does; a roll WITH the travel, dir === -latS, is a Side Loop's)
-            // the side of travel is read with the quad as it was before the roll began (the over pass itself falls mid-roll, so its
-            // own latS can be the wrong way round)
-            {
-              const s = this.fbIn ? ddSide(x.t0, ov.t) : ov.latS;
-              if (s && Math.sign(x.dir) !== s) return null;
-            }
+            if (x.raw < DD_ROLL || x.raw > 520) return null;
+            // the site: "a Jump Rope with a 360 roll in the opposite direction": the roll goes AGAINST the way the quad travels over
+            // the object (travelling left, it rolls right: dir is +1 for a roll to the right); a roll WITH the travel is a Side Loop's
+            // way round. (From 2026-12-08 to 2026-12-23 this test had its sign the wrong way round and took only rolls with it.)
+            const s = this.fbIn ? rideSide(x.t0, ov.t) : ov.latS;
+            if (this.fbIn ? Math.sign(x.dir) !== -s : s && Math.sign(x.dir) === s) return null;
             if (Math.abs((x.t0 + x.t1) / 2 - ov.t) > DD_PEAK) return null;
             {
               const fr = (ov.t - x.t0) / Math.max(0.05, x.t1 - x.t0); // where in the roll the pass over falls: a roll all but done by then came before the object
@@ -4328,11 +4359,32 @@
             const uA = mine.filter(c => c.kind === 'U' && c.t < ov.t && c.t > ov.t - DD_NEAR).pop(),
               uB = mine.find(c => c.kind === 'U' && c.t > ov.t && c.t < ov.t + DD_NEAR);
             if (uA && x.t0 < uA.t + 0.3 * (ov.t - uA.t)) return null;
+            if (uA && uA.fwdDot < -DD_BACK) return null;
+            // the whole turn is there on the gyro: a half roll helped over by a flip and a yaw reads as one revolution elsewhere, not here
+            const g0 = this.attAt && this.attAt(x.t0),
+              g1 = this.attAt && this.attAt(x.t1);
+            if (g0 && g1 && g0.length > 5 && Math.abs(g1[3] - g0[3]) < DD_ROLL) return null;
+            // every real one swings under the object first. One that does not has to be the hop the site describes: low over it (and back
+            // under it sideways, needAfter); a roll that happens to go by high over something is not one (bob's clips, 2026-12-24)
+            if (!uA && ((ov.hOver ?? 0) > JR_OVER || (uB && !(uB.latDot > 0.6)))) return null;
             if (uB && x.t1 > ov.t + 0.7 * (uB.t - ov.t)) return null;
             if (uA && uB && x.t1 - x.t0 > 0.6 * (uB.t - uA.t)) return null;
             if (this.fbIn) {
-              const w = this.fbIn(x.t0 - 0.25, x.t0 - 0.05);
-              if (w.length && Math.min(...w.map(q => q.up.y)) < 0.2) return null;
+              // it comes out of the roll upright; going in it may lean well over toward the object first (pilots lean 90-140 deg)
+              const w = this.fbIn(x.t1 - 0.05, x.t1 + DD_LEVEL);
+              if (w.length && Math.max(...w.map(q => q.up.y)) < 0.3) return null;
+              // not one of the turns of a trippy going round a pole
+              const inPose = (this.circled || []).reduce((a, c) => a + Math.max(0, Math.min(c.t1, x.t1) - Math.max(c.t0, x.t0)), 0);
+              if (inPose >= 0.4 * (x.t1 - x.t0)) return null;
+              // nor the roll at the top of a loop (a 540 Immelmann): between the pass under and the end of the roll nothing flips
+              if (uA && this.attAt) {
+                const A = this.attAt(uA.t - 0.1);
+                if (A && A.length > 5)
+                  for (const t of [x.t0, ov.t, x.t1]) {
+                    const B = this.attAt(t);
+                    if (B && Math.abs(B[4] - A[4]) >= DD_PITCH) return null;
+                  }
+              }
             }
             return { uA, uB };
           };
@@ -4340,11 +4392,27 @@
             const two = lat.length >= 2 && lat.slice(-2).every(c => (c.spd ?? 9) >= 1.5),
               pp = lat.slice(-3);
             const fast = two && pp[1] && pp[1].kind === 'O' && R.some(x => flickAt(x, pp[1]));
+            // the way down of a Side Loop is the rest of its roll, flown sideways. One that pulls the nose through instead (a Split S or a
+            // half loop out of the roll), or flies nose first both over and back under, is not one (bob's Side Loop clips, 2026-12-23)
+            const sideDown = (o, b) => {
+              if (o.fwdDot > SIDE_NOSE && b.fwdDot > SIDE_NOSE) return false;
+              const A = this.attAt && this.attAt(o.t),
+                B = this.attAt && this.attAt(b.t);
+              if (!A || !B || A.length < 6) return true;
+              const pull = B[4] - A[4];
+              return !(pull > 60 && pull > SIDE_PULL * Math.abs(B[3] - A[3]));
+            };
             const sideLoop =
               two &&
               /UOU$/.test(lk) &&
+              sideDown(pp[1], pp[2]) &&
               (() => {
                 const o = pp[1];
+                if (!(pp[0].upY > JR_UP)) return false; // it starts upright under the object, not tumbling through
+                if (toks.some(k => k.ax === 'Y' && k.raw >= SIDE_SPIN && k.t1 > pp[0].t && k.t0 < pp[2].t)) return false;
+                const A = this.attAt && this.attAt(pp[0].t),
+                  B = this.attAt && this.attAt(pp[2].t);
+                if (A && B && A.length > 5 && Math.abs(B[3] - A[3]) > SIDE_ROLL) return false; // once round the object, not a double roll over it
                 return o.kind === 'O' && topUp(o) < UP_INV && !fast && (!this.sweptBetween || this.sweptBetween(pp[0].t, pp[2].t) >= 240);
               })();
             // Double Dutch: judged as the roll ends
@@ -4374,12 +4442,25 @@
                 const [a, o, b] = p3,
                   T = b.t - a.t;
                 if (T < 1.2 || T > CIN_MAX || !(o.latDot > 0.6) || !(b.latDot > 0.5) || (o.spd ?? 9) < 1.2) return null;
-                if (this.minUpBetween(a.t - 0.3, b.t) <= UP_NEVER) return null; // never an inverted trick (owner, 2026-11-20)
+                // never an inverted trick (owner, 2026-11-20): the picture never goes upside down. The body may lean past its side while
+                // the nose looks down at the object from above it (RodFPV's, on a 35 deg camera)
+                if (Math.max(this.minUpBetween(a.t - 0.3, b.t), this.minCamUpBetween(a.t - 0.3, b.t)) <= UP_NEVER + 0.15) return null;
                 const y = this.yawBetween(a.t - 0.3, b.t),
                   h = this.yawBetween(a.t - 0.3, o.t);
-                if (Math.abs(y.net) < CIN_YAW || Math.abs(y.net) > 450 || Math.abs(y.net) < 0.85 * y.abs) return null;
-                if (Math.sign(h.net) !== Math.sign(y.net) || Math.abs(h.net) < 100 || Math.abs(h.net) > 260) return null; // half way round at the top
-                if (toks.some(x => (x.ax === 'R' || x.ax === 'P') && x.raw >= 150 && x.t1 > a.t && x.t0 < b.t)) return null;
+                const flat =
+                  Math.abs(y.net) >= CIN_YAW &&
+                  Math.abs(y.net) <= 450 &&
+                  Math.abs(y.net) >= 0.85 * y.abs &&
+                  Math.sign(h.net) === Math.sign(y.net) &&
+                  Math.abs(h.net) >= 100 &&
+                  Math.abs(h.net) <= 260 && // half way round at the top
+                  !toks.some(x => (x.ax === 'R' || x.ax === 'P') && x.raw >= 150 && x.t1 > a.t && x.t0 < b.t);
+                // the same orbit flown nose down over the top: part of the turn is then on roll, so the heading says little; the yaw the
+                // gyro turned does (a Side Loop, all roll, has under 180)
+                const A = this.attAt(a.t),
+                  B = this.attAt(b.t),
+                  steep = A && B && A.length > 5 && T <= CIN_STEEP_T && Math.abs(B[5] - A[5]) >= CIN_STEEP && Math.abs(B[4] - A[4]) < 150;
+                if (!flat && !steep) return null;
                 if (this.trackFrac(a.t, b.t) < CINNAMON_VIEW) return null; /* the site: the camera stays on the object */
                 const inPose = (this.circled || []).reduce((s, w) => s + Math.max(0, Math.min(w.t1, b.t) - Math.max(w.t0, a.t)), 0);
                 if (inPose >= 0.4 * T) return null; // a trippy going round its pole
@@ -4392,7 +4473,7 @@
               (() => {
                 const o = lastC;
                 if (o.kind !== 'O' || !(o.latDot > 0.75) || Math.abs(o.fwdDot) >= 0.6 || (o.spd ?? 9) < 1.5) return null;
-                if (!(topUp(o) > JR_UP) || (o.hOver ?? 0) > JR_OVER) return null;
+                if (!(topUp(o) > JR_TOP) || (o.hOver ?? 0) > JR_OVER) return null;
                 if (
                   [...toks, ...(this.toks || [])].some(
                     x => ((x.ax === 'R' && x.raw > 120) || (x.ax === 'P' && x.raw > 110)) && x.t1 > o.t - 1.5
@@ -4401,44 +4482,102 @@
                   return null;
                 if (this.jrLast != null && Math.abs(o.t - this.jrLast) < JR_AGAIN) return null; // one hop over a thing made of several pieces
                 if (this.cur && this.cur.some(c => c && c.ax !== 'Y' && c.raw > 90)) return null;
-                if (!this.fbIn(o.t - 1.2, o.t).some(q => q.v.y > JR_CLIMB)) return null; // it jumped: climbing into the pass
-                if (Math.abs(this.yawBetween(o.t - JR_YAW_T, o.t).net) < JR_YAW) return null; // "initiate a 90 deg yaw spin"
-                return { t: o.t, y: jo && jo.obstacle && o.hOver != null ? jo.obstacle.over + o.hOver : null };
+                // it jumped: still climbing in the last JR_RISE s before the pass. One that crosses while sinking or level is only drifting over
+                // (three such calls bob judged "not a trick", 2026-12-23)
+                if (!this.fbIn(o.t - JR_RISE, o.t).some(q => q.v.y > JR_CLIMB)) return null;
+                if (this.fbIn(o.t - 1, o.t).some(q => q.up.y < JR_UP)) return null; // upright on the way up too, not swinging through its side
+                // "initiate a 90 deg yaw spin", or already going round it sideways: a pass under it, upright, just before
+                const under = mine.some(
+                  c => c.kind === 'U' && c.t < o.t && c.t > o.t - DD_NEAR && c.latDot > 0.75 && topUp(c) > JR_UP && (c.spd ?? 9) >= 1.5
+                );
+                if (Math.abs(this.yawBetween(o.t - 1, o.t).net) > JR_TURN) return null; // still spinning as it goes over: circling it
+                // from the yaw alone it is a small hop after a real quarter turn, as the site describes it: 45 deg and any height let ordinary
+                // flying over cars, racks and decks through (five of five such calls bob judged were no trick, 2026-12-23)
+                if (!under && ((o.hOver ?? 0) > JR_HOP || Math.abs(this.yawBetween(o.t - JR_YAW_T, o.t).net) < JR_YAW)) return null;
+                // and flown sideways from before the pass until after it (checked while it waits), level at the top: all ten such calls bob
+                // judged by 2026-12-24 were a turn that happened to cross something, nose first a moment before or after
+                if (!under && (!(topUp(o) > JR_LEVEL) || !this.sideOn(o.t - JR_SIDE, o.t))) return null;
+                return { yaw: !under, t: o.t, y: jo && jo.obstacle && o.hOver != null ? jo.obstacle.over + o.hOver : null };
               })();
-            if (sideLoop || (two && /UOU$/.test(lk) && !fast && topUp(pp[1]) < 0 && R.some(x => Math.abs(x.raw - 360) < 80)))
+            // Side Loop read from the attitude (two of bob's clip answers, 2026-12-23): the nose may dip at the top, so the pass over does not
+            // read sideways, and it may start low beside the object instead of right under it. Over it upside down, one roll of
+            // SIDE_ATT deg WITH the travel, hardly any pitch, and back under it sideways and upright
+            const sideAtt =
+              !sideLoop &&
+              this.fbIn &&
+              this.attAt &&
+              (() => {
+                const b = mine[mine.length - 1];
+                if (!b || b !== lastC || b.kind !== 'U' || !(b.latDot > 0.6) || !(b.upY > JR_UP) || (b.spd ?? 9) < 1.5) return null;
+                const o = mine.filter(c => c.kind === 'O' && c.t < b.t && c.t > b.t - DD_NEAR).pop();
+                if (!o || !(topUp(o) < UP_INV) || mine.some(c => c.kind === 'U' && c.t > o.t && c.t < b.t - 0.4)) return null;
+                const a = mine.filter(c => c.kind === 'U' && c.t < o.t && c.t > o.t - DD_NEAR).pop();
+                if (a && !(a.latDot > 0.6 && a.upY > JR_UP)) return null;
+                const low =
+                  !a && jo && jo.obstacle && this.fbIn(o.t - 1.5, o.t).find(q => q.p && q.p.y < jo.obstacle.under && q.up.y > JR_UP);
+                if (!a && !low) return null;
+                const t0 = a ? a.t : low.t,
+                  A = this.attAt(t0),
+                  B = this.attAt(b.t);
+                if (!A || !B || A.length < 6 || b.t - t0 > SIDE_ATT_T) return null;
+                const roll = B[3] - A[3];
+                if (Math.abs(roll) < SIDE_ATT || Math.abs(roll) > SIDE_ATT_MAX || Math.abs(B[4] - A[4]) > 0.35 * Math.abs(roll)) return null;
+                if (Math.abs(B[5] - A[5]) > SIDE_ATT_YAW) return null;
+                if (toks.some(k => k.ax === 'Y' && k.raw >= SIDE_SPIN && k.t1 > t0 && k.t0 < b.t)) return null;
+                const x = R.filter(x => x.t0 < o.t + 0.3 && x.t1 > o.t - 0.3).sort((m, n) => n.raw - m.raw)[0];
+                if (!x || rideSide(x.t0, o.t) !== Math.sign(x.dir) || flickAt(x, o)) return null;
+                // nor flipped up and over the object on its pitch (a failed Loop to Matty)
+                const C = this.attAt(o.t);
+                if (!sideDown(o, b) || Math.abs(C[4] - A[4]) > SIDE_PULL * Math.max(60, Math.abs(C[3] - A[3]))) return null;
+                return a ? [a, o, b] : [o, b];
+              })();
+            if (cin) pick('Cinnamon Roll', 3, cin);
+            else if (sideAtt) pick('Side Loop', 3, sideAtt);
+            else if (
+              sideLoop ||
+              (two &&
+                /UOU$/.test(lk) &&
+                !fast &&
+                pp[0].upY > JR_UP &&
+                topUp(pp[1]) < 0 &&
+                sideDown(pp[1], pp[2]) &&
+                R.some(x => Math.abs(x.raw - 360) < 80))
+            )
               pick('Side Loop', 3, pp);
             else if (
               two &&
               /U$/.test(lk) &&
               (() => {
-                // Burrito: big roll before crossing over, rewind down the same side, finish under
-                const rb = R.filter(x => x.raw >= 150).pop();
+                // Burrito Roll, by the site's text and its clip (bob, 2026-12-23): sideways under the object, up the far side, and before it
+                // crosses over, one whole roll AGAINST the way it was about to cross (so on in the way it came under), then back
+                // down the same side and under the object again, travelling the other way. A Side Loop rolls the other way round and goes
+                // over; a roll on the way out keeps travelling. The text asks for a Jump Rope first; the clip has none and it counts without
+                // one (bob, 2026-12-23: "Count it without one").
+                const [u1, u2] = lat.slice(-2);
+                if (u1.kind !== 'U' || !u1.latS || u2.latS !== -u1.latS || u2.t - u1.t > BURRITO_MAX || u2.t - u1.t < BURRITO_MIN) return false;
+                if (mine.some(c => c.kind === 'O' && c.t > u1.t && c.t < u2.t)) return false;
+                // upright at both, and it is the roll that turns it round, not a spin beside it (the turns of a trippy, a Split S flown into
+                // one: bob's clips, 2026-12-23)
+                if (!(u1.upY > BURRITO_UP) || !(u2.upY > BURRITO_UP)) return false;
+                if (toks.some(k => k.ax === 'Y' && k.raw >= BURRITO_YAW && k.t1 > u1.t && k.t0 < u2.t)) return false;
+                const rb = R.find(
+                  x => x.raw >= DD_ROLL_MIN && x.raw <= 520 && x.t0 > u1.t - 0.3 && x.t1 < u2.t + 0.3 && Math.sign(x.dir) === u1.latS
+                );
                 if (!rb) return false;
-                const noOver = !lat.some(c => c.kind === 'O' && c.t > rb.t0 - 0.6); // a Double Dutch rolls at the peak, over the object
-                // (owner, 2026-11-18: trippy spins were called Burrito Rolls) a Burrito is a sideways move on an over/under, not
-                // done while circling a pole and looking up it: a roll made while the quad was going round a pole is the trippy's
-                {
-                  const inPose = (this.circled || []).reduce((a, w) => a + Math.max(0, Math.min(w.t1, rb.t1) - Math.max(w.t0, rb.t0)), 0);
-                  if (inPose >= 0.4 * Math.max(0.1, rb.t1 - rb.t0)) return false;
-                } // the roll was mostly flown in a trippy's pose round a pole
-                // (owner, 2026-11-23, the site's words: "begin with one Jump Rope, then, as you initiate … another … before you cross over
-                // the object, do a roll in the opposite direction and rewind back down the same side") the Jump Rope comes first: over
-                // this object sideways and upright (a Jump Rope already called for it still counts), within BURRITO_JR s before the
-                // roll; and the roll goes AGAINST the way the jump rope went round the object (a roll with it is a Side Loop's)
-                const latAll = mine.filter(c => c.latDot > 0.6),
-                  jO = latAll.filter(c => c.kind === 'O' && c.t < rb.t0 && c.t > rb.t0 - BURRITO_JR).pop();
-                if (!jO || !(topUp(jO) > UP_NEVER)) return false;
-                if (jO.latS && Math.sign(rb.dir) !== jO.latS) return false;
-                return noOver;
+                // not one of the turns of a trippy going round a pole (owner, 2026-11-18)
+                const inPose = (this.circled || []).reduce((a, w) => a + Math.max(0, Math.min(w.t1, rb.t1) - Math.max(w.t0, rb.t0)), 0);
+                if (inPose >= 0.4 * (rb.t1 - rb.t0)) return false;
+                // nor two passes under it while circling in the trippy pose most of the way between them (bob's clip, 2026-12-24)
+                const circ = (this.circled || []).reduce((a, w) => a + Math.max(0, Math.min(w.t1, u2.t) - Math.max(w.t0, u1.t)), 0);
+                return circ < 0.4 * (u2.t - u1.t);
               })()
             )
               pick('Burrito Roll', 2, lat.slice(-2));
             else if (dd) {
               pick('Double Dutch', dd.uA || dd.uB ? 2 : 1, dd.uA ? [dd.uA, dd.ov] : [dd.ov]); // not yet under the object: any other reading of the passes comes first
               if (best && best.name === 'Double Dutch' && !dd.uA && !dd.uB)
-                best.needAfter = { obj: +id, kind: 'U', t: dd.ov.t, by: dd.ov.t + DD_NEAR }; // "fly beneath the object … complete the jump"
-            } else if (cin) pick('Cinnamon Roll', 3, cin);
-            else if (jr) {
+                best.needAfter = { obj: +id, kind: 'U', t: dd.ov.t, by: dd.ov.t + DD_NEAR, side: true }; // "fly beneath the object … complete the jump"
+            } else if (jr) {
               pick('Jump Rope', 1, [lastC]);
               if (best && best.name === 'Jump Rope') best.jr = jr;
             }
@@ -7898,6 +8037,16 @@
         ) || null
       );
     }
+    // travelling sideways (over about 45 deg off the nose) for most of a..b
+    sideOn(a, b) {
+      const W = this.fbIn(a, b).filter(x => Math.hypot(x.v.x, x.v.z) > 0.8);
+      if (W.length < 5) return false;
+      const ok = W.filter(x => {
+        const l = Math.hypot(x.f.x, x.f.z) * Math.hypot(x.v.x, x.v.z);
+        return l > 0 && Math.abs(x.f.x * x.v.x + x.f.z * x.v.z) < 0.7 * l;
+      });
+      return ok.length >= 0.8 * W.length;
+    }
     fbIn(a, b) {
       return this.fb.filter(x => x.t >= a && x.t <= b);
     }
@@ -8639,7 +8788,19 @@
               drop();
               continue;
             }
-            if (t - p.jr.t < JR_CIN && Math.abs(this.yawBetween(p.jr.t, t).net) > 60 && this.nearObstacle(d, 4)) continue;
+            if (p.jr.yaw) {
+              if (t - p.jr.t < JR_SIDE) continue;
+              if (!this.sideOn(p.jr.t, p.jr.t + JR_SIDE)) {
+                drop();
+                continue;
+              }
+            }
+            const turned = Math.abs(this.yawBetween(p.jr.t, t).net);
+            if (t - p.jr.t < JR_CIN && turned > 60 && this.nearObstacle(d, 4)) continue;
+            if (turned > JR_TURN) {
+              drop(); // it kept on round the object and no Cinnamon Roll came of it: circling, not a jump
+              continue;
+            }
             if (p.jr.y != null && !(d.pos.y < p.jr.y - JR_DOWN)) {
               if (t - p.jr.t >= JR_WAIT) drop();
               continue;
@@ -8671,7 +8832,11 @@
           if (p.needAfter) {
             // a Double Dutch that did not start from under the object must finish under it
             const na = p.needAfter;
-            if (!this.crossLog.some(c => (na.fn ? na.fn(c) : c.obj === na.obj && c.kind === na.kind && c.t > na.t))) {
+            if (
+              !this.crossLog.some(c =>
+                na.fn ? na.fn(c) : c.obj === na.obj && c.kind === na.kind && c.t > na.t && (!na.side || c.latDot > 0.6)
+              )
+            ) {
               if (t >= na.by) this.pend = this.pend.filter(x => x !== p);
               continue;
             }
@@ -10568,7 +10733,10 @@
   const CHAIN_BONUS = { Powerloop: 'INFINITY LOOPS', 'Matty Flip': 'BIG BEN' },
     CHAIN_SET = 5,
     CHAIN_PTS = 2000;
-  const BURRITO_JR = 4.0; // s before a Burrito Roll's roll in which its opening Jump Rope's over pass must lie
+  const BURRITO_MIN = 1.2,
+    BURRITO_UP = 0.65,
+    BURRITO_YAW = 120;
+  const BURRITO_MAX = 4.5; // s between a Burrito Roll's pass under and its pass back under
   const SWEEP_LOOK = 3.0; // s either side of a slow flip / roll the sweep witness looks for upright
   const PENDULUM_GAP = 1.6; // s from one Half Matty's end to the next one's start, for the Pendulum
   function pendulumStep(chain, p) {

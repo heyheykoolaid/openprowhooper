@@ -4,6 +4,48 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-23: Jump-rope tricks checked against their clips (bob: "figuring out better logic for the jump rope family of tricks")
+NOT LIVE until bob has seen the before and after. The five clips (Jump Rope, Double Dutch, Side Loop, Cinnamon Roll, Burrito Roll) were read frame by
+frame. A Double Dutch rolls against the travel over the object and a Side Loop with it; the game had the Double Dutch the wrong way round since 2026-12-08, and
+the community floors learned from those wrong calls then vetoed the right ones (both floors taken out). The Burrito clip goes under, rolls against the way it was about
+to cross over, and comes back under the same side without ever crossing over; the old rule asked for the other roll. Rules: CLAUDE.md. Re-flown, all labels, before -> after:
+low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 356 of 569; rejected calls still made 187 -> 180 of 623. Per trick: Side Loop 8 -> 13 of 16, Double
+Dutch 3 -> 4 of 10, Cinnamon Roll 0 -> 3 of 5, Jump Rope 1 -> 3 of 6, Burrito Roll 2 -> 1 of 4. 16 won, 5 lost: three Double Dutches rolled with the travel and two Burritos that
+go over the object or use two objects. Nearly all the family's gains are RodFPV's. Over whole flights 138 Double Dutch calls go (16 new) and 154 Rolls appear, about half of them where a vetoed Double Dutch used to swallow the roll.
+bob then judged twelve blind clips: Side Loop for 6, 9, 10 and 11, a Burrito Roll for 12, and none of the five "lost" labels were what they said (a flip into
+a Split S, rolls the wrong way for the name, Side Loops, plain yawing). What that changed: a Jump Rope must still be climbing just before the pass and be upright on the way up (three
+false ones gone); a Side Loop is also read from the attitude (two missed ones found); a Mavvy Roll must travel backward as its roll begins (45 calls gone, no confirmed one).
+A Burrito Roll counts without a Jump Rope first: bob first said "go with the description", then, shown that clip 12 has none and that no flight has one with it, "Count it
+without one". Final, before -> after: low 139 -> 137, mid 392 -> 392, high 343 -> 356 found; rejected calls still made 187 -> 176. The five lost are the five bob judged.
+Open: 73 new Side Loop calls (14 old ones gone), nearly all unlabelled: watch them. Clip 4 (rolled with the travel) now reads Side Loop; bob only said it is no Double Dutch.
+
+**Second set of clips, same day** (bob: "Check some Side Loops first"). Ten of the 73 new Side Loop calls, picked at random over nine pilots, plus two
+decoys. bob: six are Side Loops (two of them with a bump), four are not (two Split Ss, a failed Loop to Matty, one "something else"). What the
+four share: the way down is a pull of the nose, not the rest of the roll, or they fly nose first both over and back under. Now refused (`sideDown`).
+Of 159 Side Loop calls 18 go, among them all four wrong ones; the six right ones and every confirmed one stay. The Split S that had been
+taken for a Side Loop on the swing set is called Split S again. Re-flown again: found and rejected numbers per camera as above, 64 new Side Loop calls (23 old ones gone).
+
+**Third set, same day** (bob: "Check more clips first"). Twelve of the new calls over five tricks. bob: six right (a Double Dutch, a Cinnamon Roll and
+four Side Loops), six wrong: two Burrito Rolls (trippies; a Split S into a trippy), two Jump Ropes (a Matty Flip out short of a Cinnamon Roll; a Power Swap), one
+Double Dutch (a 540 Immelmann) and one Side Loop ("not a trick in our game"). What stops each: CLAUDE.md. The family's calls over 573 flights: 219 -> 194; every clip bob called right in
+the three rounds is still called. Whole flights re-flown against the live rules, the same
+label counts as before this set: low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 356 of 569; rejected calls still made
+187 -> 176 of 623. 5 labels lost, all five looked at by bob in the first set and not what they were labelled; 2 new calls against a label.
+
+**Fourth set, same day** (bob: "One more clip check"). Twelve random calls nobody had looked at. bob: four right (two Side Loops, a Burrito Roll, a Cinnamon Roll), eight wrong: all three Jump
+Ropes ("just free flying", a crash), all three Double Dutches (a failed Half Mavvy, a crash, a Rollback into the bridge) and two Side Loops (wild movement, a failed trick). What stops
+each: CLAUDE.md. The family's calls over 573 flights: 194 -> 167 (Jump Rope 24 -> 7, Double Dutch 16 -> 11, Side Loop 139 -> 134); every clip bob called right in the
+four rounds is still called. Whole flights against the live rules: low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 355 of 569; rejected calls
+still made 187 -> 176 of 623. One more label lost (happyants' Jump Rope over Moose's Climbing Bars: the turn alone, too high over them). Left open: of the 7 Jump Ropes left,
+five come from a turn alone and nobody has judged them.
+
+**Fifth set, same evening** (its page says "fourth round"). Twelve calls nobody had judged. bob: two right (both RodFPV's Double Dutches), ten wrong: all five Jump Ropes called from a turn
+alone, four Double Dutches (three with no pass under the object first, one a half roll helped over by a flip) and a Burrito Roll that was a Trippy Spin. What stops each: CLAUDE.md. The family's
+calls over 573 flights: 167 -> 157 (Jump Rope 7 -> 2, Double Dutch 11 -> 7, Burrito Roll 5 -> 4; Side Loop 134 and Cinnamon Roll 10 as before); no label changed; all 18 clips bob called
+right in the four random rounds are still called and none of the 30 wrong ones. Against the live rules: low camera 139 -> 137 of 198 found, mid 392 -> 392 of 602, high 343 -> 355 of 569;
+rejected calls still made 187 -> 176 of 623. The cost: every Double Dutch, Jump Rope and Burrito Roll still called in the shared flights is RodFPV's, so other
+pilots' first real ones are what to look for. These last fixes have not had a blind round of their own.
+
 ## 2026-12-23: Drawing less for the same picture (from GPT's performance note; bob: "can you do 1 and 2?", "if it passes all tests, should be good")
 GPT's note asked for a faster game with no loss of quality. Measured first: on every map but Infinite Frequency the sun's shadow map was
 redrawn from the whole map each frame, more triangles than the picture itself; Infinite Frequency is the one map heavy in triangles. So:
