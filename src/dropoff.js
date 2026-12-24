@@ -1104,28 +1104,38 @@ const lbRows = (runs, max, me) =>
         `<tr data-lbrun="${esc(e.id || '')}" class="${me && e.name === me ? 'me' : ''}" title="Click for the scoring sheet and the replay"><td>${i + 1}</td><td>${badgeHtml(e.name)}${esc(e.name)}${bdModeChip(e)}</td><td>${Number(e.score).toLocaleString()}</td><td class="lbPlayC">${e.id ? `<button class="lbPlay" data-lbplay="${esc(e.id)}" data-lbmap="${esc(e.map || '')}" title="Watch this run">▶</button>` : ''}</td></tr>`
     )
     .join('');
+// can this run be posted? `why` = what stops it ('' = nothing), `needName` = only a usable pilot name is missing
+function lbPostState(L) {
+  const M = S.MAPS[L.map],
+    why = M?.privatePreview
+      ? 'Private preview runs stay off the leaderboard.'
+      : !lbBase()
+        ? 'The leaderboard needs the online version of the game.'
+        : M && M.blank
+          ? 'The Empty Lot is a base to build maps on: it has no board.'
+          : MAP_EDITS
+            ? 'This run was flown on a community map. The daily board is for the official maps: pick the official one in Maps to post.'
+            : L.total <= 0
+              ? 'Score something to post a run.'
+              : '',
+    needName = !why && !lbNameOk(pilotName());
+  return {
+    done: LB.posted[L.id],
+    needName,
+    why: needName ? 'Leaderboard names use letters, numbers, spaces and _ . - (2 to 24). Change yours in Options.' : why
+  };
+}
 function lbResultsBox() {
+  finishPostRender(); // the Post button beside the score (session.js)
   const el = $('#lbBox'),
     L = LB.last;
   if (!el || !L) return;
   const runs = (LB.runs || []).filter(e => e.map === L.map),
     name = pilotName(),
-    done = LB.posted[L.id];
-  const can = lbBase() && L.total > 0 && !(S.MAPS[L.map] && S.MAPS[L.map].blank),
-    why = S.MAPS[L.map]?.privatePreview ? 'Private preview runs stay off the leaderboard.' : !lbBase()
-      ? 'The leaderboard needs the online version of the game.'
-      : S.MAPS[L.map] && S.MAPS[L.map].blank
-        ? 'The Empty Lot is a base to build maps on: it has no board.'
-        : MAP_EDITS
-          ? 'This run was flown on a community map. The daily board is for the official maps: pick the official one in Maps to post.'
-          : L.total <= 0
-            ? 'Score something to post a run.'
-            : !lbNameOk(name)
-              ? 'Leaderboard names use letters, numbers, spaces and _ . - (2 to 24). Change yours in Options.'
-              : '';
+    { done, why } = lbPostState(L);
   el.innerHTML = `<h3>TODAY'S LEADERBOARD <small>${esc(lbMapTitle(L.map))} · resets 00:00 UTC</small></h3>
     ${bdBeatNote(L)}${typeof bdEventNote === 'function' ? bdEventNote(L) : ''}${runs.length ? `<table class="lbT">${lbRows(runs, 5, name)}</table>` : `<p class="note">${esc(LB.msg || 'No runs posted on this map yet today. Yours could be first.')}</p>`}
-    <div class="row">${done ? `<span class="note">✓ ${esc(done)}</span>` : can && !why ? `<button data-lb="post" class="primary">Post this run as ${esc(name)}</button>` : ''}<button data-lb="open">Full leaderboard</button></div>
+    <div class="row">${done ? `<span class="note">✓ ${esc(done)}</span>` : !why ? `<button data-lb="post" class="primary" ${LB.busy ? 'disabled' : ''}>Post this run as ${esc(name)}</button>` : ''}<button data-lb="open">Full leaderboard</button></div>
     <p class="note">${done ? '' : why || 'Posting shares your callsign, score, scoring sheet, replay and Pilot Pass showcase publicly.'}</p>`;
 }
 async function lbPost() {
@@ -1133,11 +1143,8 @@ async function lbPost() {
     name = pilotName();
   if (!L || S.MAPS[L.map]?.privatePreview || LB.posted[L.id] || !lbBase() || !lbNameOk(name) || L.total <= 0 || LB.busy || MAP_EDITS) return;
   LB.busy = true;
-  const el = document.querySelector('[data-lb="post"]');
-  if (el) {
-    el.disabled = true;
-    el.textContent = 'Posting…';
-  }
+  LB.err = null;
+  lbResultsBox();
   let msg = '';
   try {
     const trace = L.rows.length > TRACE_HZ ? await FlightLog.pack(L.rows, TRACE_COLS, TRACE_HZ) : undefined;
@@ -1184,6 +1191,7 @@ async function lbPost() {
     msg = 'Could not reach the leaderboard just now.';
   }
   LB.busy = false;
+  if (msg) LB.err = { id: L.id, text: msg };
   lbResultsBox();
   if (msg) {
     const n = document.querySelector('#lbBox p.note:last-child');
@@ -1202,6 +1210,7 @@ document.addEventListener('keydown', e => {
   if ($('#lbScreen').classList.contains('hide') || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
   if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('#music.open,dialog[open]')) {
     e.preventDefault();
+    e.stopPropagation(); // or the flying keys (on window) would take the same Esc as Resume
     if (BD.more || BD.mapOpen || LB.open) {
       BD.more = BD.mapOpen = BD.sheet = false;
       LB.open = null;
@@ -1630,13 +1639,14 @@ document.addEventListener('keydown', e => {
 // pilot has their own layout loaded) asks first, then reloads into the right map and carries on (store 'lbPending').
 async function lbPlay(id, map, d) {
   if (!/^[A-Za-z0-9_-]{10,140}$/.test(id) || !S.MAPS[map]) return;
-  const day = /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : LB.day || lbToday();
+  const day = /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : LB.day || lbToday(),
+    paused = LB.from === 'pause' && mode === 'paused'; // the board was opened over a flight: watching a run ends it
   if (map !== MAP_ID || MAP_EDITS) {
     const q =
       map !== MAP_ID
         ? `Watching this run will change your map to ${S.MAPS[map].title}. Is that okay?`
         : 'Watching this run uses the official map, so the community map you are on is switched off until the next reload. Is that okay?';
-    if (!confirm(q)) return;
+    if (!confirm((paused ? 'Watching a run ends the flight you paused. ' : '') + q)) return;
     store.set('lbPending', { id, day, map });
     if (map !== MAP_ID) store.set('map', map);
     else store.set('layoutOffOnce', true);
@@ -1646,6 +1656,15 @@ async function lbPlay(id, map, d) {
       setTimeout(() => location.reload(), 300);
     });
     return;
+  }
+  if (paused) {
+    if (!confirm('Watching a run ends the flight you paused. Is that okay?')) return;
+    // as Quit to menu does
+    mtLogRun('free');
+    drone.armed = false;
+    await new Promise(done => procFlight(telCapture('menu'), done));
+    mode = 'menu';
+    LB.from = 'menu';
   }
   LB.view = map;
   await lbPick(id, day);
@@ -2509,12 +2528,14 @@ document.addEventListener('click', e => {
   if (b) {
     const a = b.dataset.lb;
     if (a === 'post') lbPost();
+    if (a === 'name') finishNameAsk();
     if (a === 'open') lbOpen();
     if (a === 'refresh') Promise.all([lbLoad(lbToday()), bdLoad(true)]).then(lbRender);
     if (a === 'watch') lbWatch();
     if (a === 'prev' || a === 'next') lbView(a === 'next' ? 1 : -1);
     if (a === 'close') {
       if (LB.from === 'results' && LB.last) show('#resultsScreen');
+      else if (LB.from === 'pause' && mode === 'paused') show('#pause');
       else {
         mode = 'menu';
         show('#mainMenu');
@@ -2538,7 +2559,7 @@ document.addEventListener('click', e => {
     lbPick(row.dataset.lbrun, row.dataset.lbday);
   }
   const act = e.target.closest('[data-act]');
-  if (act && act.dataset.act === 'board') lbOpen('menu');
+  if (act && act.dataset.act === 'board') lbOpen(act.closest('#pause') ? 'pause' : 'menu');
   if (act && act.dataset.act === 'judge') judgeOpen();
   const jg = e.target.closest('[data-jg]'),
     jr = e.target.closest('[data-judge]');

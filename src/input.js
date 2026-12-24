@@ -301,6 +301,8 @@ function onKey(e) {
     if (e.code === 'Escape' && !$('#finishSheet').hidden) $('#finishDetails').click();
     return;
   }
+  // the boards, opened from the pause menu or the results, close by their own Esc
+  if (mode === 'paused' && !($('#lbScreen').classList.contains('hide') && $('#pilotScreen').classList.contains('hide'))) return;
   if (e.code === 'Escape') {
     if (mode === 'fly') pause();
     else if (mode === 'paused') resume();
@@ -463,6 +465,7 @@ function setArmed(on, byThrottle) {
   }
   if (on) {
     if (!byThrottle && !thrArmOk(lastRC.thr)) {
+      if (inputCfg.mode !== 'keyboard') SC.tries++; // twice: offer the stick check (stickcheck.js)
       flash(`<b>THROTTLE HIGH</b><small>${Math.round(lastRC.thr * 100)}% — lower it fully to arm</small>`, 'warn');
       return;
     }

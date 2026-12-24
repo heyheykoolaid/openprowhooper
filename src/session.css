@@ -351,3 +351,8 @@ body:has(#resultsScreen:not(.hide)) #music {
 #recapSide h4 { margin:12px 0 6px; }
 .skAll summary { cursor:pointer; padding:10px 0; color:#ffdb77; }
 .skQueue { max-height: 32vh; overflow:auto; }
+#results .finishActions #finishPost {background:#58d5e8;color:#101624;border-color:#58d5e8;box-shadow:none}
+#results .finishActions #finishPost:is(:hover,:focus-visible) {background:var(--acid);border-color:var(--acid)}
+#finishPostNote {margin:10px 10px 0;color:#c5bfb4;font:14px system-ui}
+#finishPostNote small {display:block;margin-top:6px}
+#finishPostNote b {color:#ff9d8f}

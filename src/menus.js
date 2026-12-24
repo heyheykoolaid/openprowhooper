@@ -277,7 +277,10 @@ function show(id) {
   if (id !== '#garage' && activeBench && !$('#garage').classList.contains('hide')) activeBench.release();
   menuView = id === '#mainMenu' && !MY_MAP && !COMM_MAP ? DESK_VIEWS[MAP_ID] : null;
   cancelRetry();
-  if (id === '#pause') $('#retrySession').classList.toggle('hide', !canRetry());
+  if (id === '#pause') {
+    $('#retrySession').classList.toggle('hide', !canRetry());
+    $('#pauseBoard').classList.toggle('hide', race.on || train.on || coach.on || warm.on || ME.testing);
+  }
   for (const el of document.querySelectorAll('.screen')) el.classList.add('hide');
   if (id) $(id).classList.remove('hide');
   if (id === '#mainMenu' || id === '#pause') {
@@ -1198,6 +1201,7 @@ document.addEventListener('click', e => {
 // ---------------- controls
 let ctlTimer = null;
 function openControls() {
+  SC.W = SC.undo = null;
   show('#controls');
   renderControls();
   clearInterval(ctlTimer);
@@ -1246,7 +1250,7 @@ function renderControls() {
       s
     ) => `<tr><td>${key}</td><td><select data-swt="${key}"><option value="axis" ${s.type === 'axis' ? 'selected' : ''}>${isR ? 'switch (channel)' : 'axis'}</option><option value="button" ${s.type === 'button' ? 'selected' : ''}>button</option></select>
       ${s.type === 'axis' ? `<select data-swi="${key}">${chOpt(s.i)}</select>` : `<input type=number min=0 max=31 data-swi="${key}" value="${s.i}">`}</td><td>${key === 'arm' && !isR ? `<label class="chk"><input type=checkbox data-swtog ${s.toggle ? 'checked' : ''}> toggle</label>` : ''}</td><td><div class="bar"><i id="lv_${key}"></i></div></td><td><button data-detect="${key}">Detect</button></td></tr>`;
-    body = `${deviceCard(d, mode)}${devSel}
+    body = `${deviceCard(d, mode)}${devSel}${cur ? stickBoxHtml() : ''}
       ${isR ? `<p class="note">Defaults follow EdgeTX/OpenTX AETR order: CH1 roll · CH2 pitch · CH3 throttle · CH4 yaw · CH5 arm · CH6 reset. If a stick moves the wrong way, tick Invert.</p>` : `<p class="note">Mode 2 layout: left stick throttle/yaw, right stick pitch/roll. A = arm toggle, Y = respawn.</p>`}
       <table class="tt"><tr><th>Function</th><th>${isR ? 'Channel' : 'Axis'}</th><th>Invert</th><th>Live</th><th></th></tr>
       ${AX4.map(a => `<tr><td>${a}</td><td><select data-ax="${a}">${chOpt(P.axes[a].i)}</select></td><td><input type=checkbox data-inv="${a}" ${P.axes[a].inv ? 'checked' : ''}></td><td><div class="bar"><i id="lv_${a}"></i></div></td><td><button data-detect="${a}">Detect</button></td></tr>`).join('')}
@@ -1275,6 +1279,7 @@ function liveControls() {
   if (!P) return;
   const pad = readPad();
   if (!pad) return;
+  stickLive(pad);
   for (const a of AX4) {
     const el = $('#lv_' + a);
     if (el) el.style.left = ((axisVal(pad, P.axes[a]) + 1) / 2) * 100 + '%';

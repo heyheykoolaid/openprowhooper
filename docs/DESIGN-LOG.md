@@ -4,6 +4,11 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: Scores easier to find and post, and a stick check (from Slackcito's stream; bob: "work on your next set of tasks")
+On stream a top pilot could not find the boards mid-flight, posting hid behind Run details, and mixed-up radio channels kept the quad from arming, which looked like a broken game. Decided: Leaderboards
+in the pause menu, Post score beside Run it back, and an offer to check the sticks when a high throttle keeps a radio from arming (once per visit, never by itself on the keyboard). Setup changes the
+channels only after all four sticks have been pushed, and can be undone. Open: try it with a real radio.
+
 ## 2026-12-23: Jump-rope tricks checked against their clips (bob: "figuring out better logic for the jump rope family of tricks")
 NOT LIVE until bob has seen the before and after. The five clips (Jump Rope, Double Dutch, Side Loop, Cinnamon Roll, Burrito Roll) were read frame by
 frame. A Double Dutch rolls against the travel over the object and a Side Loop with it; the game had the Double Dutch the wrong way round since 2026-12-08, and

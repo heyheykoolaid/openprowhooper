@@ -2088,6 +2088,7 @@ function frame(now) {
   if (lessonStudio.basics()) return lessonStudio.tick(dt);
   lightsAuto(dt);
   gfxOffer();
+  stickOfferTick(dt);
   resAutoTick();
   const pf = PERF.on,
     fT0 = pf ? performance.now() : 0;

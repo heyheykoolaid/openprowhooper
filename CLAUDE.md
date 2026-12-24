@@ -7,7 +7,7 @@ system instead of reading it all. Each map's builder is its own file in `src/map
 Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's Pro Whooper (TPW) trick library.
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
-`menus.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
+`menus.js`, `stickcheck.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
 `mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mebuild.js`, `meshape.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
@@ -3276,3 +3276,11 @@ blocks of 10-20k triangles (`splitBatch`: shared vertices, own index range and s
 blocks outside its opening or behind the far aperture. Checked in a headless browser: 14 whoop positions on 7 maps, pixel for pixel the same,
 0-16 % less time a frame (software renderer);
 Infinite Frequency 10 views, at most 3 pixels different, 0-47 % fewer triangles, 5-65 more draw calls. **Not measured on a real slow GPU.**
+
+## Scores easier to find and post, and the stick check (bob, 2026-12-24, after a top pilot's stream; src/stickcheck.js, `finishPostRender` in session.js, `lbPostState` in dropoff.js; test/stickcheck.js)
+**Leaderboards** is in the pause menu (`#pauseBoard`; hidden while racing, training, in the warm-up and on Map Editor test flights). Back / Esc there return to the pause menu; watching a
+run asks first, because it ends the paused flight (saved as Quit to menu does). **Post score** (`#finishPost`) stands beside Run it back on the results screen: the place it would take today, the points
+to the next pilot, what posting shares, a name box for a pilot with none, errors in place, then "✓ Posted" opening the board. Run details keeps the score sheet and its own Post button (one state, `lbPostState`).
+**The stick check** (`stickOfferTick`): a radio that cannot arm because the throttle reads high (`STICK_TRIES` 2 refused tries, or `STICK_WAIT` 3 s) is offered "Check my sticks", once per page load, never on the
+keyboard. Controls has a live picture of the sticks and "No, set up my sticks": four pushes (throttle up, yaw right, pitch forward, roll right; `stickStep`) find each channel and its direction, with Undo.
+Checked in a headless browser with a made-up radio; **not tried with a real one**.

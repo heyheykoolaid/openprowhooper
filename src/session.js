@@ -162,11 +162,63 @@ function sessionCard(r, previous) {
  <div id="finishPic"></div>${ART.clappy ? `<img class="srClappy" src="${esc(ART.clappy.src)}" alt="">` : ''}</div>
  ${finishPrepare(r,cb)}
   <div class="finishActions"><button class="primary" data-act="session">Run it back<small>Enter · same map &amp; setup</small></button>
+ <button id="finishPost" hidden></button>
  <button data-act="quick" class="hide">Quick check</button>
  ${finishRun.ready?'<button data-sr="all">▶ Replay<small>Chase cam</small></button>':''}
- <button id="finishDetails" aria-expanded="false" aria-controls="finishSheet">Run details<small>Score &amp; post</small></button></div>
+ <button id="finishDetails" aria-expanded="false" aria-controls="finishSheet">Run details<small>Score sheet</small></button></div>
+ <div id="finishPostNote"></div>
  <div class="finishLinks"><button class="ghost" data-act="recap">SKITTLES mode · review</button><button class="ghost" data-act="menu">Menu</button></div>`;
 }
+// Post, beside the score (2026-12-24: it used to be under Run details, where a streaming pilot did not find it)
+function finishPostRender() {
+  const b = $('#finishPost'),
+    note = $('#finishPostNote'),
+    L = LB.last;
+  if (!b || !note || !L) return;
+  const { done, why, needName } = lbPostState(L),
+    me = pilotName().toLowerCase(),
+    runs = LB.runs ? LB.runs.filter(e => e.map === L.map) : null,
+    mine = runs && runs.find(e => e.name.toLowerCase() === me),
+    top = Math.max(L.total, mine ? mine.score : 0),
+    ahead = runs ? runs.filter(e => e !== mine && e.score > top).sort((x, y) => x.score - y.score) : [],
+    place = runs ? ` · #${ahead.length + 1} today` : '';
+  b.hidden = !done && !!why && !needName;
+  b.disabled = !!LB.busy;
+  b.dataset.lb = done ? 'open' : needName ? 'name' : 'post';
+  b.innerHTML = done
+    ? `✓ Posted<small>See the board${place}</small>`
+    : LB.busy
+      ? 'Posting…<small>Hold on</small>'
+      : `Post score<small>${needName ? 'Pick a name first' : 'as ' + esc(pilotName()) + (mine && mine.score >= L.total ? ' · your ' + homeN(mine.score) + ' stays up' : place)}</small>`;
+  const typing = $('#finishName');
+  if (typing && needName) return; // do not wipe a half-typed name when the board loads
+  const rival = ahead[0] ? `${homeN(ahead[0].score - top + 1)} more to pass ${esc(ahead[0].name)} today. ` : '';
+  note.innerHTML =
+    LB.err && LB.err.id === L.id
+      ? `<b role="alert">${esc(LB.err.text)}</b>`
+      : done
+        ? rival
+        : needName || !why
+          ? rival + 'Posting shares your callsign, score, scoring sheet, replay and Pilot Pass showcase publicly.'
+          : L.total > 0
+            ? esc(why)
+            : '';
+}
+function finishNameAsk() {
+  $('#finishPostNote').innerHTML =
+    `<form id="finishNameForm"><label>Pilot name <input id="finishName" maxlength="24" autocomplete="off" value="${esc(pilotName())}"></label> <button class="primary">Post score</button><small>2 to 24 letters, numbers, spaces and _ . - · posted publicly with your score, scoring sheet, replay and Pilot Pass showcase</small></form>`;
+  $('#finishName').focus();
+}
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'finishNameForm') return;
+  e.preventDefault();
+  const n = cleanName($('#finishName').value);
+  if (!lbNameOk(n)) return $('#finishName').focus();
+  store.set('pilotName', n);
+  pilotShowName();
+  e.target.remove();
+  lbPost();
+});
 function setupSessionCard() {
   const shot = $('#finishPic'),
     pic = $('#menuMapPic');

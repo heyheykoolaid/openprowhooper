@@ -42,7 +42,7 @@ The long history of every decision is in CLAUDE.md (search it by name, don't rea
   Trick values and descriptions: `src/tricks.js`.
 - Flying loop, HUD, audio, OSD: `src/play.js`. Input and arming: `src/input.js`. State, renderer, stores: `src/game.js`.
 - Shadows kept between frames: `src/shadowcache.js` (scenery drawn once, the whoop each frame).
-- Menus: `menus.js` (Tricktionary, Maps carousel), `menuhome.js` (main menu), `garage.js`, `ghsync.js` (Options),
+- Menus: `menus.js` (Tricktionary, Maps carousel), `menuhome.js` (main menu), `stickcheck.js` (stick check in Controls), `garage.js`, `ghsync.js` (Options),
   `mapsui.js` (Maps tabs), `boards.js` (leaderboards, profiles), `mytricks.js`.
 - Review: `recap.js` (SKITTLES player), `hub.js` / `hubq.js` (Review Hub), `viewer.js` (Flight Viewer), `dropoff.js` (sharing,
   relay, desk queue). Relay: `tools/dropoff-worker.mjs` (redeploy after changes).
