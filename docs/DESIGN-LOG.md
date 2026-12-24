@@ -7,10 +7,21 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 ## 2026-12-24: Fairer SLOPPY grades (bob: "Yes to sloppy grades")
 Tricks read from the picture got a fixed 70 % SLOPPY, tricks found by their whole shape got a fixed cost of 30 points that was
 only ever meant to rank one reading against another, and a roll on a tilted camera lost points twice for the yaw its tilt asks for. Decided: the 70 % line stays, those grades are now
-measured (hesitating, turning back, too far, cut short, off-axis), names and scoring rules do not change. Not aimed at any share of CLEAN. The before and after goes to bob before it is
+measured (hesitating, turning back, too far, cut short, off-axis), names and scoring rules do not change. Not aimed at any share of CLEAN. On 363 labelled flights (8,366 calls with no bump) SLOPPY goes from
+39 % to 20 % (low camera 31 to 16, mid 42 to 22, high 38 to 19), trick points up 6 %. The before and after goes to bob before it is
 live. Left alone: the tricks with a fixed CLEAN grade (Rollback, the ones read at the pass back under), which are too kind for the same reason.
 Pilots' own grades cannot settle it yet: about 75 of them, mostly from bob, and half of the calls graded SLOPPY by hand are Split Ss from one flight of birdy's that measure no differently
 from the clean ones; nothing was fitted to them. 12 blind clips were made to check the new grades by eye (/mnt/project-files/detection/sloppy-grades/).
+
+## 2026-12-24: No Half Matty Pendulum in empty air (found by GPT)
+Three Half Mattys in a row with nothing near were called a Half Matty Pendulum (1050 points): the chain compares the object each one was
+made on, and "open air" matched "open air". A Pendulum swings back and forth under one object, so a Half Matty in empty air now never
+starts, carries on or finishes one; the third is a third Half Matty. test/pendulum.js, and test/camview.js flies three in empty air at
+20, 30, 40 and 47 deg of camera tilt (and the same three under a bar, still a Pendulum). **Two things of one name are two things** (GPT's
+follow-up): two trees or two gates share a name, so swings on A, B, A counted as one object. Now the same name counts only when the two
+stand within `PENDULUM_APART` 2.5 m of each other. Matching the object's number alone was left out: the Footbridge's and the Catwalk's two
+rails share a name 2.3 and 1.2 m apart and either may be the last one passed; four real Pendulum calls would go. Bar stools 2 m apart still
+count as one. Re-flown on 410 flights: 18 Pendulum calls -> 16 (the two that go were in open air), nothing lost, no new wrong call.
 
 ## 2026-12-24: New highscores in Discord (bob: "a channel where new highscores are posted with the pilots name, and the map")
 The relay does it, so the webhook address stays a Cloudflare secret and no bot is needed. "New highscore" was read as a pilot's new best on a map, with map records headlined: over
