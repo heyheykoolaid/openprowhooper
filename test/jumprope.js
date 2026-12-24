@@ -139,4 +139,15 @@ function tumbleLoop(T = 2.6) { const g = sideLoop(T); return t => { const s = g(
   const a = -1.35 * k; return { pos: s.pos, q: qmul(s.q, qaxis(v3(0, 0, -1), a)) }; }; }
 const tl = fly(W, tumbleLoop(), 6);
 check('a loop round the bar that starts on its side is not a Side Loop', !tl.includes('Side Loop'), tl.join(', ') || 'nothing');
+// bob's fourth set, 2026-12-24. The yaw and the hop, but the nose swings on through as soon as it is over: a turn that crosses the bar, no jump
+function turnOver() { const g = siteJump(); return t => { const s = g(t), k = Math.min(1, Math.max(0, (t - 1.95) / 0.4)), h = Math.PI / 2 * (1 - k); return t < 1.95 ? s : { pos: s.pos, q: basisQ(v3(Math.sin(h), 0, -Math.cos(h)), v3(0, 1, 0)) }; }; }
+const to = fly(W, turnOver(), 6);
+check('a hop whose nose swings round to forward as it crosses is not a Jump Rope', !to.includes('Jump Rope'), to.join(', ') || 'nothing');
+// the flick with no pass under it first: high over the bar, or coming back under it nose first, it is a roll that went by the bar
+function highFlick(up) { const g = jumpRope(true); return t => { const s = g(t), k = Math.min(1, Math.max(0, Math.min((t - 0.8) / 0.5, (2.4 - t) / 0.5))); return { pos: v3(s.pos.x, s.pos.y + up * k, s.pos.z), q: s.q }; }; }
+function noseBack() { const g = jumpRope(true); return t => { const s = g(t), k = Math.min(1, Math.max(0, (t - 2.1) / 0.4)) * Math.PI / 2; return t < 2.1 ? s : { pos: s.pos, q: basisQ(v3(Math.cos(k), 0, Math.sin(k)), v3(0, 1, 0)) }; }; }
+const h0 = fly(W, highFlick(0), 6), h3 = fly(W, highFlick(3), 6), nb = fly(W, noseBack(), 6);
+check('the flick low over the bar, then back under it sideways, is a Double Dutch', h0.includes('Double Dutch'), h0.join(', ') || 'nothing');
+check('the same flick well above the bar is not a Double Dutch', !h3.includes('Double Dutch'), h3.join(', ') || 'nothing');
+check('the same flick coming back under the bar nose first is not a Double Dutch', !nb.includes('Double Dutch'), nb.join(', ') || 'nothing');
 console.log(`\n${ok}/${n} jump-rope checks`); if (ok !== n) process.exit(1);

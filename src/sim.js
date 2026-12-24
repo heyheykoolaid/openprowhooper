@@ -2405,6 +2405,8 @@
     JR_YAW = 70, // deg of heading turned in the JR_YAW_T s before the pass ("a 90 deg yaw spin")
     JR_YAW_T = 2.5,
     JR_HOP = 1.2, // m above the object at most when only the yaw says it is one
+    JR_SIDE = 0.45, // s either side of the pass that such a one travels sideways, and level at the top: JR_LEVEL
+    JR_LEVEL = 0.85,
     JR_TURN = 150, // deg of heading in the last second before the top, or after it: more is flying round the object
     JR_DOWN = 0.3, // m lower than at the pass within JR_WAIT s: "descend down the other side"
     JR_WAIT = 1.5,
@@ -4358,6 +4360,13 @@
               uB = mine.find(c => c.kind === 'U' && c.t > ov.t && c.t < ov.t + DD_NEAR);
             if (uA && x.t0 < uA.t + 0.3 * (ov.t - uA.t)) return null;
             if (uA && uA.fwdDot < -DD_BACK) return null;
+            // the whole turn is there on the gyro: a half roll helped over by a flip and a yaw reads as one revolution elsewhere, not here
+            const g0 = this.attAt && this.attAt(x.t0),
+              g1 = this.attAt && this.attAt(x.t1);
+            if (g0 && g1 && g0.length > 5 && Math.abs(g1[3] - g0[3]) < DD_ROLL) return null;
+            // every real one swings under the object first. One that does not has to be the hop the site describes: low over it (and back
+            // under it sideways, needAfter); a roll that happens to go by high over something is not one (bob's clips, 2026-12-24)
+            if (!uA && ((ov.hOver ?? 0) > JR_OVER || (uB && !(uB.latDot > 0.6)))) return null;
             if (uB && x.t1 > ov.t + 0.7 * (uB.t - ov.t)) return null;
             if (uA && uB && x.t1 - x.t0 > 0.6 * (uB.t - uA.t)) return null;
             if (this.fbIn) {
@@ -4485,7 +4494,10 @@
                 // from the yaw alone it is a small hop after a real quarter turn, as the site describes it: 45 deg and any height let ordinary
                 // flying over cars, racks and decks through (five of five such calls bob judged were no trick, 2026-12-23)
                 if (!under && ((o.hOver ?? 0) > JR_HOP || Math.abs(this.yawBetween(o.t - JR_YAW_T, o.t).net) < JR_YAW)) return null;
-                return { t: o.t, y: jo && jo.obstacle && o.hOver != null ? jo.obstacle.over + o.hOver : null };
+                // and flown sideways from before the pass until after it (checked while it waits), level at the top: all ten such calls bob
+                // judged by 2026-12-24 were a turn that happened to cross something, nose first a moment before or after
+                if (!under && (!(topUp(o) > JR_LEVEL) || !this.sideOn(o.t - JR_SIDE, o.t))) return null;
+                return { yaw: !under, t: o.t, y: jo && jo.obstacle && o.hOver != null ? jo.obstacle.over + o.hOver : null };
               })();
             // Side Loop read from the attitude (two of bob's clip answers, 2026-12-23): the nose may dip at the top, so the pass over does not
             // read sideways, and it may start low beside the object instead of right under it. Over it upside down, one roll of
@@ -4554,14 +4566,17 @@
                 if (!rb) return false;
                 // not one of the turns of a trippy going round a pole (owner, 2026-11-18)
                 const inPose = (this.circled || []).reduce((a, w) => a + Math.max(0, Math.min(w.t1, rb.t1) - Math.max(w.t0, rb.t0)), 0);
-                return inPose < 0.4 * (rb.t1 - rb.t0);
+                if (inPose >= 0.4 * (rb.t1 - rb.t0)) return false;
+                // nor two passes under it while circling in the trippy pose most of the way between them (bob's clip, 2026-12-24)
+                const circ = (this.circled || []).reduce((a, w) => a + Math.max(0, Math.min(w.t1, u2.t) - Math.max(w.t0, u1.t)), 0);
+                return circ < 0.4 * (u2.t - u1.t);
               })()
             )
               pick('Burrito Roll', 2, lat.slice(-2));
             else if (dd) {
               pick('Double Dutch', dd.uA || dd.uB ? 2 : 1, dd.uA ? [dd.uA, dd.ov] : [dd.ov]); // not yet under the object: any other reading of the passes comes first
               if (best && best.name === 'Double Dutch' && !dd.uA && !dd.uB)
-                best.needAfter = { obj: +id, kind: 'U', t: dd.ov.t, by: dd.ov.t + DD_NEAR }; // "fly beneath the object … complete the jump"
+                best.needAfter = { obj: +id, kind: 'U', t: dd.ov.t, by: dd.ov.t + DD_NEAR, side: true }; // "fly beneath the object … complete the jump"
             } else if (jr) {
               pick('Jump Rope', 1, [lastC]);
               if (best && best.name === 'Jump Rope') best.jr = jr;
@@ -8022,6 +8037,16 @@
         ) || null
       );
     }
+    // travelling sideways (over about 45 deg off the nose) for most of a..b
+    sideOn(a, b) {
+      const W = this.fbIn(a, b).filter(x => Math.hypot(x.v.x, x.v.z) > 0.8);
+      if (W.length < 5) return false;
+      const ok = W.filter(x => {
+        const l = Math.hypot(x.f.x, x.f.z) * Math.hypot(x.v.x, x.v.z);
+        return l > 0 && Math.abs(x.f.x * x.v.x + x.f.z * x.v.z) < 0.7 * l;
+      });
+      return ok.length >= 0.8 * W.length;
+    }
     fbIn(a, b) {
       return this.fb.filter(x => x.t >= a && x.t <= b);
     }
@@ -8763,6 +8788,13 @@
               drop();
               continue;
             }
+            if (p.jr.yaw) {
+              if (t - p.jr.t < JR_SIDE) continue;
+              if (!this.sideOn(p.jr.t, p.jr.t + JR_SIDE)) {
+                drop();
+                continue;
+              }
+            }
             const turned = Math.abs(this.yawBetween(p.jr.t, t).net);
             if (t - p.jr.t < JR_CIN && turned > 60 && this.nearObstacle(d, 4)) continue;
             if (turned > JR_TURN) {
@@ -8800,7 +8832,11 @@
           if (p.needAfter) {
             // a Double Dutch that did not start from under the object must finish under it
             const na = p.needAfter;
-            if (!this.crossLog.some(c => (na.fn ? na.fn(c) : c.obj === na.obj && c.kind === na.kind && c.t > na.t))) {
+            if (
+              !this.crossLog.some(c =>
+                na.fn ? na.fn(c) : c.obj === na.obj && c.kind === na.kind && c.t > na.t && (!na.side || c.latDot > 0.6)
+              )
+            ) {
               if (t >= na.by) this.pend = this.pend.filter(x => x !== p);
               continue;
             }

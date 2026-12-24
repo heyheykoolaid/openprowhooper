@@ -388,6 +388,10 @@ Not built: the HUD tidy (the owner left it out).
   turns `JR_YAW` 70 deg (was 45) and hops at most `JR_HOP` 1.2 m over the object (ordinary flying over cars, racks and decks); one that came from a sideways pass under the
   same object is as before. A **Double Dutch**'s roll is `DD_ROLL` 300 deg or more (crashes and failed Half Mavvys had 230-260) and its pass under is not flown backward
   (`DD_BACK` 0.7: a Rollback). A **Side Loop** starts upright under the object, has no yaw turn of `SIDE_SPIN` 300 deg in it and, read from the attitude, takes at most `SIDE_ATT_T` 3.5 s.
+- **bob's fifth round** (page title "fourth round", same day: 2 of 12 right, both RodFPV's Double Dutches; what stops the ten): a **Jump Rope** called from its yaw alone (0 of
+  10 right so far) is level at the top (`JR_LEVEL` 0.85) and travels sideways `JR_SIDE` 0.45 s before and after the pass (`sideOn`). A **Double Dutch** has its `DD_ROLL` 300 deg on the
+  gyro itself (a half roll helped over by a flip reads as one revolution elsewhere), and one with no pass under first is low over the object (`JR_OVER`) and comes back under it
+  sideways: all 7 real ones swing sideways under it first. A **Burrito Roll** is not one when 40 % or more of the time between its passes is circling in the trippy pose.
 - **Mavvy Roll** must be travelling backward (or hanging still) as its roll begins (`MAVVY_BACK` 0.5): RodFPV's confirmed ones all are; Side Loops and rolled Split Ss were read as one.
 - **Burrito Roll** = sideways under, one whole roll (`DD_ROLL_MIN`..520) on in the way it came under (so AGAINST the way it was about to cross over), no pass over,
   back under the same object the other way, upright at both, within `BURRITO_MAX` 4.5 s. The old rule asked for the roll the other way. **It needs no Jump
