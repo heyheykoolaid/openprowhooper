@@ -12,7 +12,8 @@ const QUICK = args.includes('--quick'), N = +(args.find(a => /^\d+$/.test(a)) ||
 // rates from Blackbox were 300-500°/s; the library spans ~300-1100).
 const TILT = +(opt('tilt') || 0), SLOW = +(opt('slow') || 1), AIR = +(opt('air') || 0), HUMAN = +(opt('human') || 0), TQ = S.qaxis(S.v3(1, 0, 0), -TILT * Math.PI / 180);
 const shape = m => SLOW !== 1 ? { ...m, T: m.T * SLOW, at: t => m.at(t / SLOW) } : m; void TQ;
-const fly = m => M.detect(shape(m), world, TILT || 20);
+const CAM = opt('tilt') === undefined ? 20 : TILT;   // no --tilt: a level body under a 20 degree camera, as always; --tilt=0 is a 0 degree camera
+const fly = m => M.detect(shape(m), world, CAM);
 const rows = [], confusion = {};
 let seed = SEED * 100000;
 for (const name of M.tricks) {
