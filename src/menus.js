@@ -473,7 +473,7 @@ document.addEventListener('click', e => {
   if (a === 'resume') resume();
   if (a === 'menu') {
     if (mode === 'fly' || mode === 'paused') mtLogRun('free');
-    procFlight(telCapture('menu'));
+    procFlight(telCapture('menu'), () => setTimeout(pilotWarmAsk, 0)); // once the menu is up
     if (race.on || activeWorld !== world) raceOff();
     if (mode === 'editor') editorClose();
     if (warm.on) stopWarmup();
@@ -1378,17 +1378,33 @@ addEventListener('gamepadconnected', e => {
     saveInput();
   }
   if (!$('#controls').classList.contains('hide')) renderControls();
-  else
+  else if (mode === 'fly')
     flash(
       `<b>${d.kind === 'radio' ? 'RADIO' : 'GAMEPAD'} CONNECTED</b><small>${esc(d.name)}${d.firmware ? ' · ' + esc(d.firmware) : ''}</small>`
     );
+  else flashNote(`${d.kind === 'radio' ? 'Radio' : 'Gamepad'} connected: ${d.name}`); // flash() draws in the HUD, which the menus hide or cover
   updateMenuDevice();
 });
 addEventListener('gamepaddisconnected', () => {
   if (!$('#controls').classList.contains('hide')) renderControls();
   updateMenuDevice();
 });
+// the main menu's footer: what is really plugged in, not only the input that was chosen
+function deskInputRender() {
+  const el = $('#deskInput'),
+    cur = describePad(readPad()),
+    other = describePad(readPad('radio')) || describePad(readPad('gamepad')),
+    word = k => k[0].toUpperCase() + k.slice(1);
+  const t = cur
+    ? word(inputCfg.mode) + ' connected'
+    : other
+      ? word(other.kind) + ' found'
+      : word(inputCfg.mode) + (inputCfg.mode === 'keyboard' ? '' : ' not connected');
+  if (el.textContent !== t + ' · Controls') el.textContent = t + ' · Controls';
+  el.title = (cur || other || { name: '' }).name;
+}
 function updateMenuDevice() {
+  deskInputRender();
   const el = $('#menuDevice');
   if (!el) return;
   if (GPU_SOFT) {

@@ -390,7 +390,7 @@ function pilotDeskRender() {
       })
       .join('') ||
     (!lbBase() ? 'Online standings unavailable' : !ev ? 'No event scheduled' : !BD.data ? esc(BD.msg || 'Loading…') : 'No entries yet');
-  $('#deskInput').textContent = inputCfg.mode + ' · Controls';
+  deskInputRender();
   $('#deskWarning').classList.toggle('hide', !GPU_SOFT);
 }
 $('#desk').addEventListener('click', e => {

@@ -2110,6 +2110,7 @@ function applyPilot() {
   return p;
 }
 function startWarmup() {
+  store.set('warmAsked', true); // found it: no need to offer it again
   train.on = false;
   renderTrain();
   if (race.on || activeWorld !== world) raceOff();

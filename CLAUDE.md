@@ -574,8 +574,10 @@ detection back to the page once `DW_LAG` 1 s of steps waits `DW_LAG_T` 2 s (`dwS
 Every pilot picks a name before the menu (`store 'pilotName'`, editable in Options) and says yes or no to sharing, or
 presses **Continue without a name** (owner, 2026-11-18: `store 'anon'`, `anonOn()`): no name, sharing off, the waiting queue
 cleared, and `telQueue` / `telPump` refuse everything (flights, reviews, votes, bot judging, video, feedback); the board,
-RaceGOW sharing and map sharing need a name anyway. Setting a name or turning sharing on in Options ends it, and it skips the Warm-up prompt. Then
-the Pilot Warm-up is recommended once to anyone without a profile. The name goes with shared flights, labels and
+RaceGOW sharing and map sharing need a name anyway. Setting a name or turning sharing on in Options ends it, and it skips the Warm-up prompt.
+The Pilot Warm-up is recommended once to anyone without a profile, on the main menu **after the first flight** (bob, 2026-12-24; `store 'flown'`
+after `FLOWN_S` 10 s armed, play.js), and is always under Training ▸. A radio or gamepad plugged in outside a flight shows a toast (`flashNote`; `flash`
+draws in the hidden HUD), and the menu's footer (`deskInputRender`) says what is really connected. test/firstflight.js. The name goes with shared flights, labels and
 feedback. Crashes play a thud (`crashThud`), except for the pilot named RidgeRipperFPV (`crashFart`) — on request.
 
 ## Maps (src/maps.js) and their look (src/worldview.js)

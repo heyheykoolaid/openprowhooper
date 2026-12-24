@@ -1622,6 +1622,7 @@ function hud() {
 const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 // ============================================================ loop
+const FLOWN_S = 10; // s armed in one run before it counts as a first flight
 let flightTime = 0,
   acc = 0,
   lastT = performance.now(),
@@ -2155,7 +2156,10 @@ function frame(now) {
       wasArmed = drone.armed;
     }
     autoArmTick();
-    if (drone.armed) flightTime += dt;
+    if (drone.armed) {
+      if (flightTime < FLOWN_S && flightTime + dt >= FLOWN_S) store.set('flown', true); // the Warm-up is offered after this (pilotWarmAsk)
+      flightTime += dt;
+    }
     if (session && session.started) {
       if (!session.buzz) {
         session.timeLeft -= dt;

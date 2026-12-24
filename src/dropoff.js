@@ -775,7 +775,6 @@ function pilotAsk() {
     <p class="note"><button data-pilot="anon" class="ghost">Continue without a name</button> nothing is collected or shared (no flights, reviews, votes or feedback). You can add a name or turn sharing on later in Options.</p></div>`;
   setTimeout(() => $('#pilotNameIn') && $('#pilotNameIn').focus(), 30);
 }
-// then recommend the Pilot Warm-up to anyone who has no profile yet (once; it stays on the main menu)
 // Physics update 2 (2026-11-18): the motors now match BetaFPV's published thrust and spin up 2x faster, so pilots who had
 // lowered Weight (or raised Motor) to make up for it would overshoot. Asked once, only if a feel slider is off 100 %.
 const FEEL_NAMES = {
@@ -821,14 +820,17 @@ document.addEventListener('click', e => {
   store.set('phys2Asked', true);
   $('#pilotModal').classList.add('hide');
 });
+// Recommend the Pilot Warm-up once to anyone without a profile, on the main menu after their first flight (bob, 2026-12-24: it used
+// to come before it). `flown` is set in play.js after FLOWN_S s armed. The Warm-up stays under Training.
 function pilotWarmAsk() {
   if (store.get('pilot', null) || store.get('warmAsked', false) || anonOn()) return; // no name chosen: no Warm-up prompt either (owner)
   const el = $('#pilotModal');
+  if (!store.get('flown', false) || mode !== 'menu' || $('#mainMenu').classList.contains('hide') || !el.classList.contains('hide')) return;
   el.classList.remove('hide');
-  el.innerHTML = `<div class="fbPanel"><h3>Recommended first: Pilot Warm-up</h3>
+  el.innerHTML = `<div class="fbPanel"><h3>Recommended next: Pilot Warm-up</h3>
     <input type="hidden" id="pilotNameIn" value="${esc(pilotName())}">
     <p>About a minute of simple moves. The game measures how fast you flip, roll and spin and how much air you leave between moves, then judges your tricks at <b>your</b> pace instead of a default one. It only ever makes the trick detection more forgiving.</p>
-    <p class="note">You can do it later from the main menu (Pilot Warm-up).</p>
+    <p class="note">You can do it later from the main menu: Training → Pilot Warm-up.</p>
     <div class="row"><button data-pilot="warm" class="primary">Do the warm-up now</button><button data-pilot="later">Later</button></div></div>`;
 }
 document.addEventListener('change', e => {
@@ -898,7 +900,6 @@ document.addEventListener('click', async e => {
       if (tel.on) flashNote('Sharing is on — thank you! (Options to change)');
     }
     if (!store.get('fb.name', '')) store.set('fb.name', n);
-    pilotWarmAsk();
     return;
   }
   if (e.target.id === 'telExport') {
