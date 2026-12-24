@@ -249,26 +249,48 @@ root.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!$(
 root.addEventListener('keyup',e=>e.stopPropagation())
 function modal(title,html){$('heading').textContent=title;$('inside').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
 $('close').onclick=()=>$('modal').close()
-$('info').onclick=()=>modal('Garage','<p>Choose a part to preview it. Fit applies it to the simulator. Oversized props keep the simulator warning. Undo reverses a change and Reset restores the build you opened.</p><p>My builds stores parts and colours. Tune &amp; setups includes rates, camera, tuning and setup codes. Detail affects the garage view only. Some parts use their flight models.</p>')
-let saves=[]
-function write(list){
- if(list.length>40){alert('This garage already has 40 builds. Replace a name or delete a build first.');return false}
- saves=list.sort((a,b)=>a.name.localeCompare(b.name));store.set('builds',saves);return true
-}
+$('info').onclick=()=>modal('Garage','<p>Choose a part to preview it. Fit applies it to the simulator. Oversized props keep the simulator warning. Undo reverses a change and Reset restores the build you opened.</p><p>Save setup keeps fitted parts, colours, rates, camera, tune and feel. My setups also lists older builds. Find saved rates and setup codes in Tune &amp; setups. Detail affects the garage view only. Some parts use their flight models.</p>')
+$('save').textContent='Save setup +'
+$('saved').textContent='My setups'
 $('save').onclick=()=>{
- modal('Save fitted build','<p>Save the fitted parts and colours in this browser. Unfitted previews stay out of the save.</p><form id=saveform><input aria-label="Build name" required maxlength=30 id=buildname><p><button class=hot>Save build</button></p></form>')
- $('buildname').value=title(spec);$('buildname').select()
- $('saveform').onsubmit=e=>{e.preventDefault();const name=$('buildname').value.replace(/[<>"&]/g,'').trim();if(!name)return;if(saves.some(x=>x.name===name)&&!confirm('Replace this saved build?'))return
- if(write([{name,spec},...saves.filter(x=>x.name!==name)])){$('modal').close();toast('Build saved')}}
+ const current=garSetupNow('')
+ if(!current)return toast('Check the fitted parts before saving.')
+ modal('Save setup','<p>Fitted parts, colours, rates, camera, tune and feel. Flight mode stays yours.</p><p class=sub id=summary></p><form id=saveform><input aria-label="Setup name" required maxlength=30 id=setupname><p><button class=hot>Save setup</button></p></form><p id=result role=status></p>')
+ $('summary').textContent=garSetupSummary(current)
+ const field=$('setupname')
+ field.value=title(current.spec).slice(0,30)
+ field.select()
+ $('saveform').onsubmit=e=>{
+  e.preventDefault()
+  const result=garSaveCurrent(field.value)
+  $('result').textContent=result.message
+  if(!result.ok)return field.select()
+  $('summary').hidden=$('saveform').hidden=true
+  $('close').focus()
+ }
 }
-$('saved').onclick=()=>{modal('My builds',saves.length?saves.map((b,i)=>`<div class="saved between"><div><b>${clean(b.name)}</b><div class=sub>${title(b.spec)} · ${getStats(b.spec).w.toFixed(1)} g</div></div><div class=row><button data-load="${i}">Load</button><button data-del="${i}">Delete</button></div></div>`).join(''):'<p>Save a build to keep it here.</p>')}
-$('inside').onclick=e=>{const {load,del}=e.target.dataset;if(load!==undefined){apply(saves[load].spec);$('modal').close()}if(del!==undefined&&confirm('Delete this saved build?')&&write(saves.filter((_,i)=>i!==+del)))$('saved').click()}
+$('saved').onclick=()=>{
+ const setups=garSetups(), builds=myBuilds()
+ const row=(item,i,type,summary)=>`<div class="saved between"><div><b>${clean(item.name)}</b><div class=sub>${clean(summary)}</div></div><button data-${type}="${i}">Load</button></div>`
+ const full=setups.map((s,i)=>row(s,i,'setup',title(s.spec))).join('')
+ const old=builds.map((b,i)=>row(b,i,'build',title(b.spec))).join('')
+ modal('My setups',(full||'<p>Save a setup to keep it here.</p>')+(old?'<h3>Earlier builds · parts and colours only</h3>'+old:''))
+ $('inside').onclick=e=>{
+  const {setup,build}=e.target.dataset
+  if(setup!==undefined){
+   garSetupApply(setups[setup],'')
+   open() // a full setup starts a fresh bench history, including its own tune
+  }else if(build!==undefined)apply(builds[build].spec)
+  else return
+  $('modal').close()
+ }
+}
 
 $('advanced').onclick=advanced;$('back').onclick=leave;
 $('detail').onclick=()=>{detail=!detail;syncDetail();draw()}
 function syncDetail(){$('detail').textContent=detail?'Detail on':'Detail off';$('detail').setAttribute('aria-pressed',detail)}
 function open(){
- initial=live();spec=structuredClone(initial);stack=[];stats.clear();saves=myBuilds();$('search').value='';host.scrollTop=0;
+ initial=live();spec=structuredClone(initial);stack=[];stats.clear();$('search').value='';host.scrollTop=0;
  category='frame';separate(0);render();draw();
 }
 return {open,release(){clearTimeout(wait);cancelAnimationFrame(tween);cancelAnimationFrame(frame);layers=[];cables=[];disposePreview();modelKey='';renderer?.renderLists.dispose()}}

@@ -531,8 +531,7 @@ function applyParts() {
   store.set('spec', spec);
   renderGarage();
 }
-// Named rate profiles (Garage & Tune): saved sets of rates type + roll/pitch/yaw rates, kept in this browser.
-// Whole builds, named and kept like rate profiles: the five parts and the colours.
+// Earlier builds and rate profiles remain loadable. New saves go to My setups.
 const myBuilds = () => {
   const a = store.get('builds', []);
   return Array.isArray(a)
@@ -560,31 +559,6 @@ document.addEventListener('click', e => {
     Object.assign(tune, { rcLinkHz: 0, rcDelayMs: 0, rcSmooth: 'sim', rcSmoothFactor: 30 });
     saveTune();
     renderGarage();
-  }
-  if (e.target.id === 'gBuildSave') {
-    const name = String($('#gBuildName').value || '')
-      .replace(/[<>"&]/g, '')
-      .trim()
-      .slice(0, 30);
-    if (!name) {
-      $('#gBuildName').focus();
-      return;
-    }
-    const all = myBuilds().filter(b => b.name !== name);
-    all.push({ name, spec: JSON.parse(JSON.stringify(spec)) });
-    all.sort((a, b) => a.name.localeCompare(b.name));
-    store.set('builds', all.slice(0, 40));
-    renderGarage();
-  }
-  if (e.target.id === 'gBuildDel') {
-    const name = $('#gMyBuild').value;
-    if (name) {
-      store.set(
-        'builds',
-        myBuilds().filter(b => b.name !== name)
-      );
-      renderGarage();
-    }
   }
   if (e.target.id === 'gLookReset') {
     delete spec.look;
@@ -1010,42 +984,12 @@ function rateEdited() {
     if (!p || p.ratesType !== tune.ratesType || JSON.stringify(p.rates) !== JSON.stringify(tune.rates)) {
       tune.rateProfile = '';
       const m = $('#gRPMsg');
-      if (m) m.textContent = 'Changed since it was saved — press Save to keep these.';
+      if (m) m.textContent = 'Rates changed. Save a setup to keep them.';
       const sel = $('#gRP');
       if (sel) sel.value = '';
     }
   }
 }
-document.addEventListener('click', e => {
-  if (e.target.id === 'gRPSave') {
-    const name = $('#gRPName')
-      .value.replace(/[\u0000-\u001f<>]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 24);
-    if (!name) {
-      $('#gRPMsg').textContent = 'Give the profile a name first.';
-      $('#gRPName').focus();
-      return;
-    }
-    const all = rateProfiles().filter(p => p.name !== name);
-    all.push({ name, ratesType: tune.ratesType, rates: JSON.parse(JSON.stringify(tune.rates)) });
-    all.sort((a, b) => a.name.localeCompare(b.name));
-    store.set('rateProfiles', all.slice(0, 30));
-    tune.rateProfile = name;
-    saveTune();
-    renderGarage();
-  }
-  if (e.target.id === 'gRPDel' && tune.rateProfile) {
-    store.set(
-      'rateProfiles',
-      rateProfiles().filter(p => p.name !== tune.rateProfile)
-    );
-    tune.rateProfile = '';
-    saveTune();
-    renderGarage();
-  }
-});
 function saveTune() {
   detector.camTilt = tune.camTilt;
   drone.setParams(params, tune);

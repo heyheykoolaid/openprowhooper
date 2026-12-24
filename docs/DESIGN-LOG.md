@@ -4,6 +4,11 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24 · One Garage save (proposed)
+Slackcito had to hunt for a second save for rates. Both views now save the fitted parts, colours, rates, camera, tune and feel
+as one named setup in this browser. Flight mode stays with the pilot. Older builds and rates remain available to load.
+Duplicate names and a full list stop the save so pilots keep every entry. Setup codes still use the existing validation.
+
 ## 2026-12-24: The testing tools read a 0 degree camera as 20 (found by GPT; bob: "work on trick detection stuff")
 Fixed in tools/evidence.js, tools/library.js, `libMo`, the Map Editor's "Fly it" and `test/stress.js --tilt=0` (no `--tilt` is still a level body under a
 20 degree camera). Of 1,726 flights 65 have a 0 degree camera, all flown in 3D mode, and the tools leave 3D flights out: no detection number so far was
