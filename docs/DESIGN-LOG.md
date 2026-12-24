@@ -9,6 +9,11 @@ Slackcito had to hunt for a second save for rates. Both views now save the fitte
 as one named setup in this browser. Flight mode stays with the pilot. Older builds and rates remain available to load.
 Duplicate names and a full list stop the save so pilots keep every entry. Setup codes still use the existing validation.
 
+## 2026-12-24: The testing tools read a 0 degree camera as 20 (found by GPT; bob: "work on trick detection stuff")
+Fixed in tools/evidence.js, tools/library.js, `libMo`, the Map Editor's "Fly it" and `test/stress.js --tilt=0` (no `--tilt` is still a level body under a
+20 degree camera). Of 1,726 flights 65 have a 0 degree camera, all flown in 3D mode, and the tools leave 3D flights out: no detection number so far was
+affected. Next: whether the upright-over, half roll, pitch back under moves the game calls Matty Flip are Half Mavvys. bob judges 12 blind clips first.
+
 ## 2026-12-24: Scores easier to find and post, and a stick check (from Slackcito's stream; bob: "work on your next set of tasks")
 On stream a top pilot could not find the boards mid-flight, posting hid behind Run details, and mixed-up radio channels kept the quad from arming, which looked like a broken game. Decided: Leaderboards
 in the pause menu, Post score beside Run it back, and an offer to check the sticks when a high throttle keeps a radio from arming (once per visit, never by itself on the keyboard). Setup changes the

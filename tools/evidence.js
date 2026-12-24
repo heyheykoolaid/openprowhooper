@@ -55,6 +55,8 @@ function consensus(votes) {
     }
   return out;
 }
+// a flight's camera tilt: 0 is a real answer (it used to be read as 20), only a missing one gets the default
+const tiltOf = v => v == null || v === '' || !isFinite(+v) ? 20 : +v;
 // opts.only: a Set of flight ids to unpack and re-fly (the rest are skipped before their traces are unpacked: tools/community.js
 // splits the flights between worker threads); opts.noCap: leave the per-pilot cap to the caller (capEvidence over all runs)
 async function load(files, opts = {}) {
@@ -63,8 +65,8 @@ async function load(files, opts = {}) {
   for (const f of files) { let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8'), globalThis.Sim && globalThis.Sim.canonReviver); } catch { continue; } if (!j || typeof j !== 'object') continue;
     const items = j.format === 'pro-whooper-telemetry-bundle/1' && Array.isArray(j.items) ? j.items.map(x => x && x.payload).filter(Boolean) : [j];
     for (const p of items) {
-      if (p.format === 'pro-whooper-flight/1' && str(p.id) && p.trace && !flights.has(p.id) && p.map !== 'training') flights.set(p.id, { id: p.id, layout: p.summary && typeof p.summary === 'object' ? p.summary.layout || null : null, official: p.summary && typeof p.summary === 'object' && p.summary.official ? p.summary.official : undefined, replica: p.mode === 'replica' ? !!(p.summary && p.summary.replica && p.summary.replica.faithful === true) : null, botSrc: p.summary && p.summary.bot && typeof p.summary.bot.source === 'string' ? p.summary.bot.source : null, pilot: who(p.name, p.pilot), name: str(p.name, 30), map: str(p.map, 20), started: str(p.started, 30), camTilt: +p.camTilt || 20, mode3d: S.flight3d(p), profile: p.profile, trace: p.trace, events: Array.isArray(p.events) ? p.events : [], missed: Array.isArray(p.missed) ? p.missed : [], src: 'flight' });
-      if (p.format === 'pro-whooper-score/1' && str(p.flight) && p.trace && !flights.has(p.flight)) flights.set(p.flight, { id: p.flight, pilot: who(p.name, p.pilot), name: str(p.name, 30), map: S.boardMap(str(p.map, 24)).map, mode3d: S.flight3d(p), camTilt: +p.camTilt || 20, profile: null, trace: p.trace, events: Array.isArray(p.events) ? p.events : [], missed: [], src: 'leaderboard' });
+      if (p.format === 'pro-whooper-flight/1' && str(p.id) && p.trace && !flights.has(p.id) && p.map !== 'training') flights.set(p.id, { id: p.id, layout: p.summary && typeof p.summary === 'object' ? p.summary.layout || null : null, official: p.summary && typeof p.summary === 'object' && p.summary.official ? p.summary.official : undefined, replica: p.mode === 'replica' ? !!(p.summary && p.summary.replica && p.summary.replica.faithful === true) : null, botSrc: p.summary && p.summary.bot && typeof p.summary.bot.source === 'string' ? p.summary.bot.source : null, pilot: who(p.name, p.pilot), name: str(p.name, 30), map: str(p.map, 20), started: str(p.started, 30), camTilt: tiltOf(p.camTilt), mode3d: S.flight3d(p), profile: p.profile, trace: p.trace, events: Array.isArray(p.events) ? p.events : [], missed: Array.isArray(p.missed) ? p.missed : [], src: 'flight' });
+      if (p.format === 'pro-whooper-score/1' && str(p.flight) && p.trace && !flights.has(p.flight)) flights.set(p.flight, { id: p.flight, pilot: who(p.name, p.pilot), name: str(p.name, 30), map: S.boardMap(str(p.map, 24)).map, mode3d: S.flight3d(p), camTilt: tiltOf(p.camTilt), profile: null, trace: p.trace, events: Array.isArray(p.events) ? p.events : [], missed: [], src: 'leaderboard' });
       if (p.format === 'pro-whooper-flight-labels/1' && str(p.flight) && Array.isArray(p.labels)) { const m = /[\\/]inbox[\\/](?:.*[\\/])?(\d{12,14})-[0-9a-f]+\.json$/.exec(f);
         labelFiles.push({ ...p, _inbox: /[\\/]inbox[\\/]/.test(f), _relayAt: m ? +m[1] : null }); }
     } }
@@ -125,4 +127,4 @@ function capEvidence(runs) {
   for (const list of Object.values(per)) { const tot = list.reduce((s, e) => s + e.w, 0); if (tot > W.cap) list.forEach(e => { e.w *= W.cap / tot; }); }
 }
 
-module.exports = { load, capEvidence, W, CONFIRM, consensus, who, str, worldOf, trustedBy };
+module.exports = { load, capEvidence, W, CONFIRM, consensus, who, str, worldOf, trustedBy, tiltOf };
