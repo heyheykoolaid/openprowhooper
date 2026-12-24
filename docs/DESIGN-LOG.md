@@ -5,7 +5,7 @@ decided, what was left open. docs/TODO.md is the ordered list of what to do; CLA
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
 ## 2026-12-24: chained Matty laps (bob: "Lap 1 … Lap 6: Matty Flip … Every lap is its own trick")
-NOT LIVE until bob has seen the before and after. A top pilot flew six laps of Clappy's Race Gate in one unbroken forward flip; bob named them on a
+LIVE 2026-12-24 (PR 95, bob: "Put it live" after seeing the before and after). A top pilot flew six laps of Clappy's Race Gate in one unbroken forward flip; bob named them on a
 review page. The game called an Immelmann, a Half Matty, two Half Mavvys and one Matty Flip there; now six Matty Flips and nothing else. 807 shared
 flights were scanned for places where the rule could speak (44 flights have one) and those were re-flown before and after: 8 flights change. High
 camera: Slackcito's as above, plus a late Matty Flip after the laps gone; MoPenguinz -1. Mid: jesse_fpv +2, one each of jesse_fpv's and mistawintaz's
@@ -14,7 +14,7 @@ other rail). Low: mr.controllers -1 Inverted Rewind, made partly of a Matty Flip
 changes. None of the other pilots' new calls has a label. Rules: CLAUDE.md.
 
 ## 2026-12-23: Jump-rope tricks checked against their clips (bob: "figuring out better logic for the jump rope family of tricks")
-NOT LIVE until bob has seen the before and after. The five clips (Jump Rope, Double Dutch, Side Loop, Cinnamon Roll, Burrito Roll) were read frame by
+LIVE 2026-12-24 (PR 93, bob: "Put it live" after seeing the before and after). The five clips (Jump Rope, Double Dutch, Side Loop, Cinnamon Roll, Burrito Roll) were read frame by
 frame. A Double Dutch rolls against the travel over the object and a Side Loop with it; the game had the Double Dutch the wrong way round since 2026-12-08, and
 the community floors learned from those wrong calls then vetoed the right ones (both floors taken out). The Burrito clip goes under, rolls against the way it was about
 to cross over, and comes back under the same side without ever crossing over; the old rule asked for the other roll. Rules: CLAUDE.md. Re-flown, all labels, before -> after:
