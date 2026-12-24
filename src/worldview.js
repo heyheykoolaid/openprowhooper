@@ -3174,7 +3174,602 @@ function decalMat(mat, lvl) {
   return d;
 }
 let objRoot = null;
+
+// Clappy Park. One static surface sheet shared by all districts.
+function clappySetLow(low) {
+  store.set('clappyLowSheet', low);
+  if (!cpSheet) return;
+  const map = cpSheet.mat.map;
+  if (map.image.width === (low ? 1024 : 2048)) return;
+  // Keep the shared map object for decals and release the previous GPU allocation.
+  const next = clappySurface(low);
+  map.dispose();
+  map.image = next.C;
+  map.needsUpdate = true;
+}
+function clappySurface(low) {
+  const C = document.createElement('canvas');
+  C.width = C.height = low ? 1024 : 2048;
+  const g = C.getContext('2d'),
+    regions = {};
+  if (low) g.scale(0.5, 0.5);
+  let seed = 8903;
+  const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const rect = (x, y, w, h, c) => {
+    g.fillStyle = c;
+    g.fillRect(x, y, w, h);
+  };
+  const circle = (x, y, r, c) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  };
+  const ink = '#183049',
+    warm = '#ffebbc',
+    red = '#f86348',
+    blue = '#299fb5',
+    lime = '#e4ef70',
+    gold = '#ffb434';
+  function tile(name, x, y, w, h, base, fn) {
+    regions[name] = [x + 2, y + 2, w - 4, h - 4];
+    g.save();
+    g.translate(x, y);
+    g.beginPath();
+    g.rect(0, 0, w, h);
+    g.clip();
+    rect(0, 0, w, h, base);
+    fn(w, h);
+    g.restore();
+  }
+  function grit(w, h, n) {
+    for (let i = 0; i < n; i++) rect(rng() * w, rng() * h, rng() * 2 + 1, 1, rng() > 0.45 ? '#fff6ce19' : '#26132c19');
+  }
+  function label(s, x, y, size, col, max) {
+    g.fillStyle = col;
+    g.font = 'italic 1000 ' + size + 'px Arial Black, Arial';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(s, x, y, max);
+  }
+  tile('brick', 0, 0, 1024, 512, '#ba8970', (w, h) => {
+    for (let y = 0; y < h; y += 8)
+      for (let x = y % 16 ? -10.5 : 0; x < w; x += 21) {
+        rect(x, y, 20.5, 7.35, ['#bf6351', '#b85443', '#cc7050', '#bf5842', '#bf6349', '#a74f41'][Math.floor(rng() * 6)]);
+      }
+    grit(w, h, 27000);
+  });
+  tile('stucco', 1024, 0, 1024, 512, '#ffe7ca', (w, h) => {
+    for (let i = 0; i < 16; i++) rect(i * 64, 0, 63, h, i % 3 ? '#fff6e322' : '#80524b0a');
+    for (let y = 0; y < h; y += 128) rect(0, y, w, 1, '#79524940');
+    grit(w, h, 30000);
+  });
+  tile('pave', 0, 512, 1024, 1024, '#95877d', (w, h) => {
+    for (let y = 0; y < h; y += 32)
+      for (let x = 0; x < w; x += 32) {
+        rect(x, y, 31, 31, ['#e9d3b8', '#dac3ad', '#e0c8b1', '#e6cbb0', '#ebd2bb'][Math.floor(rng() * 5)]);
+        rect(x, y, 31, 1, '#fff9e259');
+      }
+    // Inlaid compass around fountain, kept out of the playground pads.
+    for (let r of [104, 116, 207, 212]) {
+      g.beginPath();
+      g.arc(512, 512, r, 0, Math.PI * 2);
+      g.strokeStyle = r === 207 ? '#ba6956' : '#567d82';
+      g.lineWidth = r === 104 ? 6 : 3;
+      g.stroke();
+    }
+    for (let i = 0; i < 32; i++) {
+      g.save();
+      g.translate(512, 512);
+      g.rotate((i * Math.PI) / 16);
+      rect(-2, 189, 4, i % 4 === 0 ? 14 : 6, '#486474');
+      g.restore();
+    }
+    for (let i = 0; i < 4; i++) {
+      g.save();
+      g.translate(512, 512);
+      g.rotate((i * Math.PI) / 2);
+      rect(-480, 474, 960, 5, '#476572');
+      rect(-470, 466, 940, 3, '#c15b41');
+      for (let j = -4; j <= 4; j++) rect(j * 28 - 7, 450, 14, 9, '#456675');
+      g.restore();
+    }
+    for (const x of [64, 960])
+      for (const y of [64, 960]) {
+        const f = g.createRadialGradient(x, y, 0, x, y, 75);
+        f.addColorStop(0, '#3c253dbb');
+        f.addColorStop(1, '#39233700');
+        rect(x - 75, y - 75, 150, 150, f);
+      }
+    grit(w, h, 38000);
+  });
+  tile('plain', 1024, 512, 512, 128, '#fff9ed', (w, h) => grit(w, h, 18000));
+  tile('glass', 1536, 512, 256, 320, ink, (w, h) => {
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#304565');
+    grad.addColorStop(1, '#70b8bf');
+    rect(10, 12, 236, 292, grad);
+    g.save();
+    g.transform(1, 0, -0.65, 1, 0, 0);
+    rect(200, 12, 37, 292, '#fff5de2f');
+    rect(244, 12, 13, 292, '#fff5de32');
+    g.restore();
+    rect(0, 85, 256, 9, ink);
+    rect(124, 85, 8, 230, ink);
+    rect(0, 0, w, 28, '#13223658');
+    rect(0, 310, w, 10, warm);
+  });
+  tile('vent', 1792, 512, 256, 320, '#445162', (w, h) => {
+    for (let y = 16; y < 310; y += 13) {
+      rect(8, y, 240, 10, '#708093');
+      rect(8, y, 240, 2, '#97a4ad');
+    }
+    rect(12, 18, 75, 33, warm);
+    label('AC / 06', 49, 35, 18, ink, 70);
+  });
+  for (let i = 0; i < 4; i++)
+    tile('stripe' + i, 1024, 1024 + i * 64, 1024, 64, [red, blue, gold, '#408675'][i], (w, h) => {
+      for (let j = 0; j < 16; j++) rect(j * 64, 0, 32, h, warm);
+      rect(0, 56, w, 8, '#34193044');
+    });
+  tile('soda', 1536, 832, 256, 192, red, (w, h) => {
+    rect(8, 8, 240, 96, ink);
+    for (let i = 0; i < 8; i++)
+      for (let j = 0; j < 3; j++) {
+        rect(14 + i * 29, 14 + 30 * j, 19, 21, [warm, blue, red, lime][(j + i * 3) % 4]);
+        rect(14 + i * 29, 18 + 30 * j, 19, 4, 'white');
+      }
+    label('POP!', 72, 147, 49, warm, 118);
+    rect(147, 121, 94, 46, ink);
+    rect(154, 153, 80, 5, '#718493');
+  });
+  tile('shutter', 1792, 832, 256, 192, '#45617a', (w, h) => {
+    for (let j = 0; j < h; j += 7) rect(0, j, w, 2, '#172c4244');
+    rect(0, h - 20, w, 20, ink);
+    circle(128, 88, 57, '#23354b');
+    label('OPW', 126, 89, 42, warm, 97);
+    rect(94, 114, 67, 5, red);
+  });
+  tile('mural', 1024, 1280, 1024, 512, ink, (w, h) => {
+    circle(668, 229, 201, gold);
+    circle(668, 229, 154, red);
+    for (let j = 0; j < 8; j++) rect(408, 250 + j * 23, 550, 3 + j * 1.4, ink);
+    for (let j = 0; j < 2; j++) {
+      g.fillStyle = j ? '#284660' : blue;
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let i = 0; i <= 12; i++) g.lineTo(i * 90, 318 + j * 74 - rng() * 145);
+      g.lineTo(w, h);
+      g.fill();
+    }
+
+    for (let i = 0; i < 4; i++) rect(0, 444 + 15 * i, w, 15, [ink, red, gold, warm][i]);
+  });
+  ['EAST   /   CAMPUS', '', 'QUAD   /   03', 'ROOF   ACCESS'].forEach((s, i) =>
+    tile('plate' + i, 1024, 1792 + i * 64, 1024, 64, [ink, '#196776', '#954738', ink][i], (w, h) => {
+      rect(0, 0, 28, h, gold);
+      rect(w - 28, 0, 28, h, gold);
+      label(s, 512, 35, 53, warm, 910);
+    })
+  );
+  tile('edge', 0, 1536, 1024, 128, ink, (w, h) => {
+    rect(0, 0, w, 15, warm);
+    rect(0, 15, w, 6, gold);
+    rect(0, 21, w, 82, '#37767d');
+    for (let j = 0; j < 16; j++) rect(64 * j, 21, 2, 82, '#15374c77');
+    rect(0, 103, w, 8, red);
+  });
+  tile('tar', 0, 1664, 1024, 384, '#67717b', (w, h) => {
+    for (let j = 0; j < w; j += 64) rect(j, 0, 2, h, '#43475d');
+    grit(w, h, 22000);
+  });
+  tile('mat', 1024, 640, 256, 256, '#346f80', (w, h) => {
+    for (let k = 0; k < 8; k++) {
+      g.beginPath();
+      g.arc(128, 128, k * 18, 0, Math.PI * 2);
+      g.strokeStyle = '#9ad3c934';
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    g.strokeStyle = '#72aaa5';
+    g.strokeRect(8, 8, 240, 240);
+    grit(w, h, 4500);
+  });
+  tile('auto', 1280, 640, 256, 128, '#fffcf4', (w, h) => {
+    rect(0, 77, w, 12, '#222238');
+    rect(0, 90, w, 4, '#d2dbd8');
+    rect(0, 110, w, 18, '#35384b');
+    for (let i = 0; i < 2; i++) {
+      rect(58 + i * 69, 0, 2, 96, '#1a273c66');
+      rect(66 + i * 69, 20, 14, 5, ink);
+    }
+    rect(199, 20, 15, 11, gold);
+  });
+  tile('lights', 1280, 768, 256, 128, '#fffcf4', (w, h) => {
+    rect(0, 18, w, 44, ink);
+    rect(8, 24, 49, 31, warm);
+    rect(199, 24, 49, 31, warm);
+    rect(0, 92, w, 36, ink);
+    rect(91, 81, 74, 32, gold);
+    label('OPW', 128, 97, 23, ink, 67);
+  });
+  tile('slat', 1024, 896, 512, 128, '#718491', (w, h) => {
+    for (let k = 0; k < h; k += 7) rect(0, k, w, 2, '#1e2e4080');
+    rect(0, 111, w, 17, ink);
+  });
+  return { C, regions };
+}
+function clappySheet() {
+  const { C, regions } = clappySurface(
+    store.get('clappyLowSheet', store.get('shadows', true) === false && store.get('renderScale', 'auto') === 0.7)
+  );
+  const map = new THREE.CanvasTexture(C);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 2;
+
+  return { regions, mat: new THREE.MeshLambertMaterial({ map, vertexColors: true }) };
+}
+
+let cpSheet, clappyWalls;
+function clappyDress(o, v, m) {
+  if (!m || v.proto) return;
+  if (v.shape === 'sphere' && /^flower/.test(v.mat)) {
+    m.geometry.dispose();
+    m.geometry = new THREE.IcosahedronGeometry(v.r, 0);
+    m.geometry.scale(1.48, 0.85, 1.48);
+    m.rotation.y = v.c.z * 47;
+    if (o.name === 'Planter') {
+      const j = o.vis.indexOf(v) - 2,
+        wide = Math.abs(v.c.z) > 2;
+      m.position[wide ? 'x' : 'z'] = ((j % 8) - 3.5) * 0.325 + Math.sin(j * 17) * 0.06;
+      const axis = wide ? 'z' : 'x';
+      m.position[axis] = Math.sign(v.c[axis]) * 3.7 + (j > 7 ? 0.23 : -0.23) + Math.cos(j * 9) * 0.15;
+    }
+    return;
+  }
+
+  if (v.mat === 'fountainStone' || v.mat === 'pagodaPost' || v.mat === 'metalSlide' || (v.mat === 'fountainWater' && v.shape === 'disc')) {
+    const sheet = cpSheet || (cpSheet = clappySheet()),
+      g = m.geometry,
+      { uv, normal: N, position: p } = g.attributes;
+    const colors = [],
+      isWater = v.mat === 'fountainWater';
+    const [x, y, w, h] = sheet.regions[isWater ? 'mat' : 'plain'];
+    let u0 = Infinity,
+      u1 = -Infinity,
+      v0 = Infinity,
+      v1 = -Infinity;
+    for (let j = 0; j < p.count; j++) {
+      u0 = Math.min(u0, uv.getX(j));
+      u1 = Math.max(u1, uv.getX(j));
+      v0 = Math.min(v0, uv.getY(j));
+      v1 = Math.max(v1, uv.getY(j));
+    }
+    for (let j = 0; j < p.count; j++) {
+      const up = N.getY(j),
+        side = up > 0.7;
+      const c = new THREE.Color(
+        isWater
+          ? 0x96f9ff
+          : v.mat === 'metalSlide'
+            ? 0x98b7c6
+            : v.mat === 'pagodaPost'
+              ? side
+                ? 0xffbb53
+                : 0xc74432
+              : side
+                ? 0xffdda4
+                : v.shape === 'sphere'
+                  ? 0xf89836
+                  : 0x307480
+      );
+      colors.push(c.r, c.g, c.b);
+      uv.setXY(j, (x + w * ((uv.getX(j) - u0) / (u1 - u0 || 1))) / 2048, 1 - (y + h * (1 - (uv.getY(j) - v0) / (v1 - v0 || 1))) / 2048);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    m.material = sheet.mat;
+    return;
+  }
+  if (v.shape !== 'box') return;
+  const { c, h, mat } = v,
+    n = o.name,
+    wall = o.kind === 'building' && h.y > 1,
+    plaza = n === 'Clappy Plaza',
+    finish = mat === 'plazaPave',
+    shop = n === 'Shopfront',
+    glass = mat === 'glass',
+    machine = n === 'Vending Machine';
+  const aw = n === 'Awning Valance' || n === 'Awning',
+    trim =
+      /Parapet|Facade Trim|Balcony|Window|Footbridge|Skywalk|Campus Bridge|Campus Truss|Campus Arch|Twister Tower|Clappy Bars|Clappy Spinner|Campus Wall/.test(
+        n
+      );
+  const pal = {
+    paintRed: 0xff5843,
+    paintBlue: 0x26b6ce,
+    paintOrange: 0xff9b26,
+    paintGreen: 0x208c80,
+    plasticYellow: 0xffc43e,
+    craneYellow: 0xffb529,
+    kerb: 0xb3b4b5,
+    planterStone: 0xbc6952,
+    paveBorder: 0x50868a,
+    stairStone: 0xd3b394,
+    steelPrimer: 0xb44736
+  };
+  const unit = n === 'AC Unit' || n === 'Rooftop Unit';
+  if (
+    n !== 'Parked Car' &&
+    mat !== 'playPad' &&
+    !wall &&
+    !plaza &&
+    !finish &&
+    !glass &&
+    !shop &&
+    !unit &&
+    !machine &&
+    !aw &&
+    !trim &&
+    !pal[mat] &&
+    !['concrete', 'vConcrete', 'brick'].includes(mat)
+  )
+    return;
+  if (v.alpha || v.glow || /Sign|shelterGlass|chainlink|Flag/.test(mat)) return;
+  const sheet = cpSheet || (cpSheet = clappySheet()),
+    g = m.geometry;
+  const { position: p, uv, normal: N } = g.attributes,
+    colors = [];
+  const index = Math.abs(Math.floor(c.x * 17 + c.z * 9)),
+    east = c.x > 50;
+  m.material = sheet.mat;
+  for (let i = 0; i < p.count; i++) {
+    const nx = N.getX(i),
+      ny = N.getY(i),
+      nz = N.getZ(i),
+      px = p.getX(i),
+      py = p.getY(i),
+      pz = p.getZ(i),
+      X = c.x + px,
+      Y = c.y + py,
+      Z = c.z + pz,
+      side = Math.abs(nx) > 0.5,
+      top = Math.abs(ny) > 0.5;
+    let u = side ? 0.5 - (pz * nx) / (2 * h.z) : 0.5 + (px * (top ? 1 : nz)) / (2 * h.x),
+      a = top ? 0.5 + pz / (2 * h.z) : 0.5 - py / (2 * h.y);
+    let tile = 'plain',
+      color = pal[mat] || 0xe7d9c6,
+      shade = 1;
+    if (n === 'Parked Car') {
+      const long = h.x > h.z;
+      if (mat === 'carGlass') {
+        tile = 'glass';
+        color = 0xd0e7ff;
+      } else {
+        color = { carRed: 0xeb5442, carBlack: 0x475060, carBlue: 0x489ebd, carSilver: 0xe5dbc6 }[mat] || 0xe0ddc5;
+        if (!top && h.y > 0.2) tile = side === long ? 'lights' : 'auto';
+      }
+    } else if (mat === 'playPad') {
+      tile = 'mat';
+      color = c.x < 0 ? 0x9cddff : 0xfff9db;
+    } else if (n === 'Footbridge Stairs' || n === 'Campus Stairs') {
+      color = top ? 0xf8dbab : 0x446175;
+      if (!top && h.y < 0.52 && (n === 'Footbridge Stairs' ? side : !side)) {
+        tile = 'edge';
+        a = Math.min(1, (h.y - py) / 0.375);
+        color = 0xffffff;
+      }
+    } else if (wall) {
+      if (top) {
+        tile = 'tar';
+        color = 0xffffff;
+      } else {
+        tile = mat === 'brick' ? 'brick' : 'stucco';
+        color = east ? 0xe9e3e4 : [0xfff6e5, 0xf7dad3, 0x93c5ce, 0xf8c899, 0xb3d2ba][index % 5];
+        // 40 texels/metre, campus pieces share a common origin
+        const long = side ? Z : X,
+          half = side ? h.z : h.x;
+        u = (long - (side ? c.z : c.x) + half + 0.25) / 25.5;
+        if (n === 'Campus Hall' && side) u = (Z + 18.2) / 34;
+        else if (half < 10) u += (index % 5) * 0.04;
+        a = 1 - (Y + 0.15) / 12.7;
+        shade = 0.61 + 0.39 * Math.min(1, Y / 6);
+      }
+    } else if (glass) {
+      tile = 'glass';
+      color = [0xfff9ed, 0xdce7fa, 0xa4b4cd, 0xffd3ad][index % 4];
+    } else if (aw) {
+      tile = 'stripe' + (Math.round((Math.abs(c.z) > Math.abs(c.x) ? c.x : c.z) * 0.2 + 20) % 4);
+      color = 0xffffff;
+      if (top) a = 0.5 + pz / (2 * h.z);
+    } else if (shop) {
+      tile = mat === 'metal' ? (index % 3 ? 'slat' : 'shutter') : 'plain';
+      color = mat === 'metal' ? [0xfff6eb, 0x87cad0, 0xf6b496][index % 3] : 0x253349;
+    } else if (unit || machine) {
+      tile = top ? 'plain' : machine ? 'soda' : 'vent';
+      color = top ? 0x87949e : 0xffffff;
+    } else if (finish) {
+      tile = n === 'Plaza Paving' ? 'pave' : 'plain';
+      color = tile === 'pave' ? 0xffffff : 0xd6ad80;
+    } else if (plaza) {
+      tile = top ? 'plain' : 'edge';
+      color = top ? 0xf2d4af : 0xffffff;
+      if (!top && h.y < 0.26) u *= 0.25;
+    } else if (n === 'Parapet' || n === 'Facade Trim') {
+      color = ny > 0 ? 0xffe8c5 : 0x445568;
+    } else if (/Footbridge|Skywalk|Campus Bridge|Campus Arch|Campus Truss/.test(n)) {
+      color = mat === 'concrete' ? 0xe3d9c3 : /Post|Mast|Tower|Portal/.test(n) ? 0xf46c3d : 0x244760;
+      if (!top && h.x >= 4 && h.y >= 0.09) {
+        tile = 'edge';
+        color = 0xffffff;
+      }
+    } else if (n === 'Window') color = 0xffe1b9;
+    else if (mat === 'concrete') color = ny > 0 ? 0xe5d6c6 : 0xbeb6b0;
+    if (tile === 'plain' && !top) shade *= 0.78 + 0.22 * (0.5 + py / (2 * h.y));
+    const [x, y, w, d] = sheet.regions[tile];
+    uv.setXY(i, (x + Math.min(1, Math.max(0, u)) * w) / 2048, 1 - (y + Math.min(1, Math.max(0, a)) * d) / 2048);
+    const col = new THREE.Color(color).multiplyScalar(shade);
+    colors.push(col.r, col.g, col.b);
+  }
+
+  // Remove only faces buried in the wall. Keep the top, bottom and outward edges.
+  if (glass && g.index && (Math.abs(h.x - 0.02) < 0.001 || Math.abs(h.z - 0.02) < 0.001)) {
+    let f = -1;
+    for (const wall of clappyWalls) {
+      const ax = h.x < h.z ? 'x' : 'z',
+        along = ax === 'x' ? 'z' : 'x';
+      if (
+        Math.abs(c[along] - wall.c[along]) + h[along] > wall.h[along] ||
+        c.y + h.y > wall.c.y + wall.h.y ||
+        c.y - h.y < wall.c.y - wall.h.y
+      )
+        continue;
+      if (Math.abs(Math.abs(c[ax] - wall.c[ax]) - wall.h[ax]) < 0.031) {
+        f = (ax === 'x' ? 0 : 4) + (c[ax] > wall.c[ax] ? 1 : 0);
+        break;
+      }
+    }
+    if (f >= 0) g.setIndex([...g.index.array].filter((_, k) => Math.floor(k / 6) !== f));
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+}
+function clappyTrim() {
+  const sheet = cpSheet || (cpSheet = clappySheet());
+  function part(x, y, z, w, h, d, ry, id, col = 0xffffff) {
+    const g = d ? new THREE.BoxGeometry(w, h, d) : new THREE.PlaneGeometry(w, h),
+      uv = g.attributes.uv,
+      cols = [];
+    const [a, b, W, H] = sheet.regions[id],
+      c = new THREE.Color(col);
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (a + uv.getX(i) * W) / 2048, 1 - (b + (1 - uv.getY(i)) * H) / 2048);
+      cols.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    const m = new THREE.Mesh(g, sheet.mat);
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    m.castShadow = m.receiveShadow = true;
+    staticAdd(m, { c: m.position });
+  }
+  const half = Math.PI / 2;
+  // Keep shopfronts out of the mural bays and leave full alley width.
+  part(-23.982, 3.16, 11.56, 4.66, 2.48, 0, half, 'mural');
+  part(51.98, 9.58, -3, 6.7, 0.88, 0, -half, 'plate0');
+  part(66.02, 9.58, -3, 6.7, 0.88, 0, half, 'plate2');
+  for (const z of [-18.5, 18.5]) part(63, 1.72, z < 0 ? -21.986 : 18.986, 6, 0.79, 0, z < 0 ? 0 : Math.PI, z < 0 ? 'plate0' : 'plate2');
+
+  for (const o of world.objs) {
+    if (o.name === 'Awning')
+      for (const v of o.vis) {
+        const { c, h } = v;
+        if (!h) continue;
+        const ax = h.x > h.z,
+          dir = Math.sign(ax ? c.z : c.x),
+          along = ax ? c.x : c.z;
+        if (Math.abs(along) > 22) continue;
+        for (const t of [-1, 1]) {
+          const a = along + t * 1.668,
+            b = dir * 23.926;
+          part(ax ? a : b, 1.4, ax ? b : a, 0.115, 2.79, 0.13, 0, 'plain', 0x27384a);
+        }
+      }
+    if (o.name === 'Campus Hall')
+      for (const v of o.vis)
+        if (v.h && v.h.y > 5) {
+          for (const x of [51.96, 66.04]) {
+            part(x, 11.8, v.c.z, 0.12, 0.32, v.h.z * 2, 0, 'plain', 0xffdfa6);
+            part(x, 0.29, v.c.z, 0.105, 0.56, v.h.z * 2, 0, 'plain', 0x3d5164);
+          }
+        }
+  }
+  for (const x of [51.96, 66.04]) part(x, 11.8, -3, 0.12, 0.32, 3, 0, 'plain', 0xffdfa6);
+}
+
+let cpLeaves, cpWood;
+function clappyTrees(o) {
+  if (!['Sakura Tree', 'Street Tree', 'Quad Tree'].includes(o.name)) return o.vis;
+  const t = o.vis.find(v => v.mat === 'bark' && v.shape === 'pipe');
+  if (!t || !o.round) return o.vis;
+  const { x, y, z } = t.a,
+    H = t.b.y - y,
+    R = o.round.r,
+    r = t.r,
+    P = THREE.Vector3;
+  const out = o.vis.filter(v => v !== t && v.shape !== 'sphere'),
+    pink = o.name === 'Sakura Tree';
+  let seed = 1 + Math.abs(Math.round(x * 17823 + z * 343));
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const spin = rand() * 6.28,
+    lower = o.round.under,
+    upper = o.round.over;
+  cpLeaves ??= new THREE.MeshLambertMaterial({ vertexColors: true });
+  cpWood ??= new THREE.MeshLambertMaterial({ color: 0x724237 });
+  function pos(a, d, h) {
+    return new P(x + R * d * Math.cos(a), y + H * h, z + R * d * Math.sin(a));
+  }
+  function wood(a, b, w, u) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r * u, r * w, a.distanceTo(b) + 0.035, 5, 1, true), cpWood);
+    m.position.lerpVectors(a, b, 0.5);
+    m.quaternion.setFromUnitVectors(new P(0, 1, 0), b.clone().sub(a).normalize());
+    out.push({ proto: m, c: m.position, mat: 'bark' });
+  }
+  const hues = pink ? [0xe85a86, 0xff88a3, 0xffb4c4, 0xffd3cb] : [0x297259, 0x579747, 0x92b840, 0xc5d958];
+  function leaves(c, w, h, i) {
+    const g = new THREE.IcosahedronGeometry(1, 0);
+    g.rotateZ(rand() * 2);
+    g.rotateY(rand() * 6);
+    const p = g.attributes.position,
+      n = g.attributes.normal,
+      cols = [],
+      tone = rand() * 0.23 + 0.84;
+    for (let j = 0; j < p.count; j++) {
+      const q = new P().fromBufferAttribute(p, j),
+        jitter = 1 + 0.12 * Math.sin(q.x * 6 + q.z * 3 + i);
+      const normal = new P().fromBufferAttribute(n, j).lerp(q, 0.54).normalize();
+      n.setXYZ(j, normal.x, normal.y, normal.z);
+      const xx = c.x - x + R * w * q.x * jitter,
+        zz = c.z - z + R * w * q.z * jitter,
+        amount = Math.min(1, (R * 1.035) / Math.hypot(xx, zz));
+      p.setXYZ(
+        j,
+        x + xx * amount - c.x,
+        Math.min(upper, Math.max(lower, c.y + R * h * (q.y + 0.16 * q.x) * jitter)) - c.y,
+        z + zz * amount - c.z
+      );
+      const color = new THREE.Color(hues[i])
+        .lerp(new THREE.Color(hues[Math.min(3, i + 1)]), 0.5 + 0.5 * q.y)
+        .multiplyScalar(tone * (0.83 + 0.2 * q.y));
+      cols.push(color.r, color.g, color.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    const m = new THREE.Mesh(g, cpLeaves);
+    m.position.copy(c);
+    out.push({ proto: m, c: m.position, mat: 'streetLeaf' });
+  }
+  const base = pos(0, 0, 0),
+    ankle = pos(spin, 0.014, 0.12),
+    fork = pos(spin, 0.04, 0.61),
+    high = pos(spin + 2, 0.12, 1.24);
+  wood(base, ankle, 1.76, 1);
+  wood(ankle, fork, 1, 0.89);
+  wood(fork, high, 0.79, 0.32);
+  for (let i = 0; i < 4; i++) {
+    const a = spin + i * 1.571 + rand() * 0.54,
+      c = pos(a, 0.43 + 0.23 * rand(), 1.035 + rand() * 0.19);
+    const knee = pos(a - 0.22, 0.22 + rand() * 0.11, 0.83 + i * 0.05);
+    wood(fork.clone().lerp(high, i * 0.079), knee, 0.57, 0.39);
+    wood(knee, c, 0.405, 0.15);
+    leaves(c, 0.49 + rand() * 0.16, 0.26 + 0.08 * rand(), i % 2);
+    if (i % 2 === 0) leaves(pos(a + 0.44, 0.76, 1.09 + rand() * 0.11), 0.29, 0.185, (i % 2) + 1);
+  }
+  for (let i = 0; i < 2; i++) leaves(pos(spin + 3.14 * i, 0.32, 1.28 + rand() * 0.1), 0.63, 0.37, i + 1);
+  leaves(pos(spin + 0.95, 0.17, 1.44), 0.54, 0.31, 2);
+  return out;
+}
+
 function buildObjects(merge = MERGE_STATIC) {
+  const dress = world.id === 'clappy';
+  clappyWalls = dress ? world.objs.filter(o => o.kind === 'building').flatMap(o => o.vis.filter(v => v.shape === 'box')) : [];
   if (objRoot) {
     playRoot.remove(objRoot);
     objRoot.traverse(o => {
@@ -3184,8 +3779,9 @@ function buildObjects(merge = MERGE_STATIC) {
   objRoot = new THREE.Group();
   playRoot.add(objRoot);
   for (const o of world.objs)
-    for (const v of o.vis) {
-      const m = visMesh(v, true);
+    for (const v of dress ? clappyTrees(o) : o.vis) {
+      const m = (dress && v.proto) || visMesh(v, true);
+      if (dress) clappyDress(o, v, m);
       if (!m) continue;
       m.castShadow = v.mat !== 'chainlink' && !v.glow && !v.alpha && !v.decal && !v.noShadow;
       m.receiveShadow = !v.glow;
@@ -3196,6 +3792,7 @@ function buildObjects(merge = MERGE_STATIC) {
       if (!merge) objRoot.add(m);
       else staticAdd(m, v);
     }
+  if (dress && merge) clappyTrim();
   staticFlush();
   mapLightsBuild();
 }
@@ -7921,7 +8518,19 @@ function buildScene() {
   }
   if (PARK_) {
     scene.fog = new THREE.Fog(0xcad8f1, 34, 233);
+
     parkBackdrop();
+    if(world.id==='clappy'){
+      // Draw after the sky (-4000), before the skyline (0). The clouds
+      // rotate through the tower radius, so keep them out of the depth buffer.
+      PARK.clouds.renderOrder=0;
+      PARK.clouds.children[0].material.depthWrite=false;
+      scene.fog=new THREE.Fog(0xd8deeb,38,228);
+      for(const l of playRoot.children){
+       if(l.isHemisphereLight){l.color.setHex(0xc6dafa);l.groundColor.setHex(0xdfbba2);l.intensity=1.56}
+       if(l.isDirectionalLight){l.color.setHex(0xffe8c4);l.intensity*=1.04}
+      }
+    }
   } // Clappy: a clear blue haze, so the city round the block reads
   // lamp lights are made with the objects (buildObjects)
   if (world.id !== 'playground') return; // the skyline and power lines are the playground's own surroundings
