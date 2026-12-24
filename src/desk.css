@@ -912,8 +912,7 @@ body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.mini, .open) .mBar {
   flex: 1;
   min-width: 0;
 }
-body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.open) .mSeek,
-body:has(#mainMenu:not(.hide) #desk:not(.hide)) #nowPlaying {
+body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.open) .mSeek {
   display: none;
 }
 body:has(#mainMenu:not(.hide) #desk:not(.hide)) #music:not(.open) #mArt {
@@ -1039,9 +1038,6 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
   border: 0;
 }
 body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:not(.hide)) #music:not(.open) :is(.mSeek, .mBtns) {
-  display: none;
-}
-body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:not(.hide)) #nowPlaying {
   display: none;
 }
 #menuBulletin .pinTop,
@@ -1576,7 +1572,7 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
 }
 
 /* Freestyle standings and Pilot Pass. Keep menus outside the clipped banner. */
-#lbScreen #lbPanel {max-width:1140px!important;background:#10111c;border:1px solid #343549;border-radius:17px;scrollbar-color:#62567c #161722}
+#lbScreen #lbPanel {scrollbar-gutter:stable;height:100%;max-width:1140px!important;background:#10111c;border:1px solid #343549;border-radius:17px;scrollbar-color:#62567c #161722}
 #lbPanel .cbTop {position:relative;isolation:isolate;padding:19px;min-height:158px;align-content:center;justify-content:flex-start;gap:10px}
 #lbPanel .bdSkyBox {position:absolute;inset:0;overflow:hidden;border-radius:15px;z-index:-1;background:#211b37}
 #lbPanel .bdSkyBox:after {content:'';position:absolute;inset:0;background:linear-gradient(100deg,#19192c 24%,transparent 68%)}

@@ -1,0 +1,983 @@
+/* Pilot dashboard. The frozen FPV view remains the only scene render. */
+body.pdPaused
+  :is(
+    #hud,
+    #scan,
+    #music:not(.open),
+    #fbTab,
+    #fps,
+    #perfHud,
+    #warmBox,
+    #train,
+    #coachBox,
+    #coachCue,
+    #trackHud,
+    #demoRadio,
+    #demoArrows,
+    #tripHud,
+    #mtHudManage,
+    #stickOffer,
+    #flash
+  ) {
+  display: none !important;
+}
+#pause {
+  --pd-line: #ffffff26;
+  --pd-muted: #c3bdaf;
+  --pd-gold: #ffcd66;
+  --pd-black: #141313;
+  --pd-font: 'Bungee', Impact, sans-serif;
+  padding: clamp(8px, 2.4vh, 28px) 12px;
+  background: linear-gradient(105deg, #08070ad9, #110e1261 70%, #100d12a6);
+  z-index: 90;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  text-align: left;
+  font: 16px var(--mono);
+}
+#pause [hidden] {
+  display: none !important;
+}
+#pdShell {
+  margin: auto;
+  isolation: isolate;
+  width: min(970px, 100%);
+  background: #141313f7;
+  border: 1px solid #4b4642;
+  box-shadow: 9px 10px 0 #09070a8a;
+  position: relative;
+}
+#pdShell::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(100deg, var(--hot) 0 31%, #423d38 31% 99%, var(--acid) 99%);
+}
+#pdShell header,
+#pdShell footer,
+#pdDeck,
+.pdCamera,
+.pdActions,
+.pdReview,
+.pdRecord,
+.pdLap,
+.pdTransport,
+.pdVol,
+#pdPlayback {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#pdShell header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--pd-line);
+  padding: 18px 26px;
+  gap: 20px;
+  background: linear-gradient(115deg, #2b2825 0 32%, #211f1d 32% 33%, #1b1918 33%);
+}
+#pause h2,
+#pause h3,
+#pause b,
+#pause button,
+#pdPractice {
+  font-family: var(--pd-font);
+  font-weight: 400;
+}
+#pause h2,
+#pause h3 {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.2;
+  text-align: left;
+  letter-spacing: 0;
+}
+#pause h2 {
+  font-size: clamp(28px, 5vh, 46px);
+  transform: skew(-9deg);
+  text-shadow: 3px 3px #000;
+}
+#pause h2::before {
+  content: '';
+  display: inline-block;
+  height: 0.78em;
+  width: 0.26em;
+  border-inline: 0.17em solid var(--hot);
+  vertical-align: baseline;
+  margin-right: 14px;
+}
+#pause small,
+#pause h3,
+#pdShell footer,
+#pdPlayback span {
+  font: 700 13px/1.25 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--pd-muted);
+}
+#pause small {
+  display: block;
+}
+#pdShell .pdLocation {
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#pdShell .pdLocation small {
+  color: var(--acid);
+  margin-bottom: 4px;
+}
+#pdShell .pdLocation b {
+  font-size: clamp(16px, 2vw, 22px);
+  line-height: 1.15;
+}
+.pdMain {
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+}
+#pause nav {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  gap: 5px;
+  border-right: 1px solid var(--pd-line);
+  background: #0d0c0c9e;
+}
+#pause button,
+#pause select,
+#pause #pdName,
+#pause input[type='number'] {
+  border: 1px solid #ffffff35;
+  color: var(--ink);
+  background: #292624;
+  box-shadow: none;
+  text-shadow: none;
+  transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  min-height: 36px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  border-radius: 2px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+#pause select,
+#pause #pdName,
+#pause input[type='number'] {
+  font: 16px var(--mono);
+  padding: 4px 8px;
+  color-scheme: dark;
+}
+#pause input[type='range'] {
+  cursor: pointer;
+  min-width: 0;
+  accent-color: var(--acid);
+  margin: 0;
+}
+#pause button:hover:not(:disabled),
+#pause button:focus-visible {
+  color: #151311;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#pause :is(button, select, input, [data-kwt]):focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 2px;
+}
+#pause button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+#pause nav button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  gap: 13px;
+  min-height: clamp(38px, 5vh, 48px);
+  font-size: clamp(14px, 1.45vw, 16px);
+  border-color: transparent;
+  background: none;
+}
+#pause nav svg,
+#pdDeck svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+#pause nav .primary {
+  background: var(--hot);
+  color: #120e0b;
+  font-size: 19px;
+  min-height: 52px;
+  margin-bottom: 3px;
+  transform: skew(-4deg);
+  box-shadow: 0 3px 0 #090808;
+}
+#pause nav .primary svg {
+  fill: currentColor;
+}
+#pause nav kbd {
+  margin-left: auto;
+  font: 13px var(--mono);
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  opacity: 0.8;
+  padding: 2px 5px;
+}
+#pause nav [data-act='map'] {
+  border-top: 1px solid var(--pd-line);
+  margin-top: auto;
+}
+#pause nav [data-act='menu'] {
+  color: var(--pd-muted);
+}
+#pause nav [data-act='menu']:hover,
+#pause nav [data-act='menu']:focus-visible {
+  color: #171414;
+}
+.pdRight {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pdTabs {
+  display: flex;
+  padding: 10px 16px 0;
+  gap: 6px;
+}
+#pause .pdTabs button {
+  padding: 11px 4px;
+  flex: auto;
+  text-align: center;
+  border: 1px solid #635e57;
+  background: #292624;
+  color: var(--ink);
+  font-size: clamp(12px, 1.26vw, 15px);
+}
+#pause .pdTabs button:hover,
+#pause .pdTabs button:focus-visible {
+  background: #393630;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+#pause .pdTabs button[aria-selected='true'] {
+  color: var(--acid);
+  border-color: var(--acid);
+  box-shadow:
+    inset 0 0 0 1px currentColor,
+    inset 0 -3px currentColor;
+  background: #303219;
+}
+#pause .pdTabs button:focus-visible {
+  outline-color: var(--ink);
+}
+.pdPage {
+  padding: 18px 24px;
+  overflow-y: auto;
+  max-height: clamp(350px, 52vh, 515px);
+  scrollbar-width: thin;
+  scrollbar-color: #655f55 transparent;
+  overscroll-behavior: contain;
+}
+.pdGrid {
+  display: grid;
+  grid-template-columns: 1.24fr 1.16fr 0.8fr 1fr;
+  gap: 8px;
+  padding: 2px 0 12px;
+}
+.pdGrid > div {
+  min-width: 0;
+}
+#pause .pdGrid b {
+  font-size: clamp(20px, 2.35vw, 30px);
+  display: block;
+  line-height: 1.12;
+  margin-top: 5px;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+#pause .pdGrid .pdPoints b {
+  color: var(--acid);
+}
+#pause .gold,
+.pdGold {
+  color: var(--pd-gold);
+}
+.pdGold {
+  display: inline-block;
+  padding: 4px 7px;
+  background: #ffcd6614;
+  border: 1px solid #ffcd6680;
+  text-transform: uppercase;
+  font-size: 14px;
+}
+.pdRecord,
+.pdLap {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-block: 1px solid var(--pd-line);
+  padding: 9px 0;
+  font-size: 15px;
+  color: var(--pd-muted);
+}
+#pause .pdRecord b {
+  font-size: 13px;
+  margin-left: 4px;
+}
+.pdShortcuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0;
+}
+#pause .pdShortcuts button {
+  text-align: left;
+  background: #262421;
+  border: none;
+  border-left: 3px solid var(--hot);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  padding: 11px 14px;
+}
+#pause .pdShortcuts button + button {
+  border-color: var(--cyan);
+}
+#pause .pdShortcuts button:hover,
+#pause .pdShortcuts button:focus-visible {
+  color: white;
+  background: #393532;
+}
+#pause .pdShortcuts small {
+  margin-bottom: 4px;
+}
+#pause h3 {
+  color: var(--acid);
+  font-size: 15px;
+  display: flex;
+  justify-content: space-between;
+}
+#pause h3 em {
+  font: 15px var(--pd-font);
+  color: var(--ink);
+}
+#pause p {
+  margin: 6px 0 12px;
+  font-size: 16px;
+  color: var(--pd-muted);
+  line-height: 1.35;
+}
+#pdLine {
+  border: 1px solid var(--pd-line);
+  padding: 14px 16px;
+  background: repeating-linear-gradient(115deg, #ffffff04 0 1px, transparent 1px 9px), #0f0e0d;
+}
+#pdLine p {
+  margin-bottom: 0;
+}
+.pdChain {
+  margin: 8px 0 12px;
+  font: 16px/1.45 var(--pd-font);
+  overflow-wrap: anywhere;
+}
+.pdChain i {
+  color: var(--hot);
+  font: 700 22px/1 var(--mono);
+}
+.pdActions,
+.pdReview {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#pause [data-pd='watch'],
+#pause [data-pd='practice'],
+#pause [data-pd='view'] {
+  color: var(--acid);
+  background: #d7f23a12;
+  border-color: #d7f23a73;
+}
+#pause [data-pd='stop'] {
+  margin-top: 10px;
+}
+.pdActions select {
+  flex: 1;
+  max-width: 45%;
+}
+.pdReview {
+  margin-top: 12px;
+}
+#pause .pdReview button {
+  background: none;
+  font-size: 13px;
+}
+#pause .pdReview small {
+  font-size: 11px;
+  color: inherit;
+}
+.pdLetters {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.pdLetters b {
+  flex: 1;
+  text-align: center;
+  font-size: 22px;
+  color: #ada393;
+  background: #38332e;
+  padding: 5px;
+  transform: skew(-7deg);
+}
+.pdLetters b.hit {
+  background: var(--acid);
+  color: #161412;
+}
+#pause .kwadBox {
+  margin: 12px 0;
+  padding: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+#pause .kwadBox small {
+  color: var(--acid);
+  margin-bottom: 6px;
+}
+#pause .kwRow {
+  cursor: pointer;
+  padding: 2px 0;
+}
+#pause .kwRow small {
+  display: inline;
+  color: var(--pd-muted);
+}
+#pause .kwRow.got::after {
+  content: ' ✓';
+  color: var(--acid);
+}
+#pause .kwRow:hover {
+  color: var(--acid);
+}
+#pauseMt .mtPz {
+  padding: 6px;
+  border: 1px solid transparent;
+}
+#pauseMt .mtPz:hover {
+  border-color: #d7f23a80;
+  background: #d7f23a0a;
+}
+#pause #pauseMt [data-mtmanage]::after {
+  display: none;
+}
+#pauseMt .mtPzN {
+  font-size: 16px;
+}
+#pauseMt .mtPzM {
+  font-size: 14px;
+}
+#pdNext b {
+  display: block;
+  font-size: 16px;
+  color: var(--pd-gold);
+  margin: 6px 0;
+}
+.pdLesson {
+  padding: 12px;
+  background: #272320;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+#pdPractice {
+  background: var(--acid);
+  font-size: 13px;
+  color: #181612;
+  padding: 5px 9px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #pause .mtBar i {
+    transform-origin: left;
+    animation: pdGrow 0.35s ease-out;
+  }
+  #pause .kwRow.got b,
+  #pause .pdGold,
+  #pause .pdLetters .hit {
+    animation: pdStamp 0.22s ease-out;
+  }
+}
+@keyframes pdGrow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pdStamp {
+  from {
+    transform: scale(1.12) rotate(-4deg);
+    opacity: 0.3;
+  }
+}
+.pdCamera {
+  padding: 12px;
+  background: #09090985;
+  flex-wrap: wrap;
+}
+.pdCamera label,
+.pdVol {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pdCamera label {
+  flex: 1;
+  min-width: 132px;
+}
+.pdCamera input {
+  flex: 1;
+  width: 70px;
+}
+.pdCamera output {
+  min-width: 39px;
+  color: var(--acid);
+}
+#pause #pdName {
+  cursor: text;
+}
+#pause #pdName::placeholder {
+  color: #bdb4a7;
+}
+.pdSetups,
+.pdSetups > * {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pdSetups {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+#pause .pdSetups button:not(:hover):not(:focus-visible) {
+  color: var(--acid);
+  border-color: #778036;
+}
+#pause #pdSaved {
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
+#pause #pdSaved.pdError {
+  color: #ff9b76;
+}
+@media (max-width: 990px) {
+  .pdSetups {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+.pdFields {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin-top: 12px;
+}
+.pdFields label {
+  min-width: 0;
+}
+.pdFields select,
+.pdFields button {
+  display: block;
+  width: 100%;
+}
+#pause .pdFields button[aria-pressed='true'] {
+  color: var(--acid);
+}
+#pause .pdFields button[aria-pressed='false'] {
+  color: var(--pd-gold);
+}
+#pause .pdFields button:hover,
+#pause .pdFields button:focus-visible {
+  color: #151311;
+}
+.pdRates {
+  display: grid;
+  grid-template-columns: 74px repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.pdRates b {
+  font-size: 13px;
+}
+#pause .pdRates input {
+  width: 100%;
+  min-height: 31px;
+}
+#pdDeck {
+  padding: 13px 24px;
+  gap: 16px;
+  position: relative;
+  background: #24211e;
+  border-top: 1px solid #554d42;
+}
+.pdFrequency #pdDeck::before {
+  position: absolute;
+  content: '';
+  inset: -2px 0 auto;
+  height: 2px;
+  background: linear-gradient(to right, #ff5e50, #ffbf48, #d3f437, #4ae7bb, #49b5f7, #9745ea, #ec61cd);
+}
+#pdArt {
+  width: 49px;
+  aspect-ratio: 1;
+  flex: none;
+  background: radial-gradient(
+      circle,
+      #171615 6%,
+      var(--hot) 7% 24%,
+      #090908 25% 38%,
+      #333 39% 41%,
+      #111 42% 52%,
+      #393631 53% 55%,
+      #111 56% 69%,
+      transparent 70%
+    )
+    center/cover;
+}
+#pause .pdTrack {
+  text-align: left;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  min-width: 0;
+  flex: 1;
+}
+.pdTrack > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#pause .pdTrack:hover,
+#pause .pdTrack:focus-visible {
+  color: var(--ink);
+  border-color: var(--acid);
+  background: #34312a;
+}
+#pause .pdTrack small {
+  font-size: 11px;
+  color: var(--hot);
+}
+#pdSong {
+  font-size: 14px;
+}
+#pdArtist {
+  font-size: 13px;
+  color: var(--pd-muted);
+}
+#pdMeter {
+  height: 28px;
+  display: flex;
+  gap: 3px;
+  align-items: stretch;
+}
+#pdMeter i {
+  width: 4px;
+  background: var(--acid);
+  transform-origin: bottom;
+  transform: scaleY(0.12);
+  transition: transform 0.1s;
+}
+.pdTransport {
+  gap: 5px;
+}
+#pause .pdTransport button {
+  padding: 0;
+  width: 36px;
+  display: grid;
+  place-items: center;
+}
+#pause [data-pdm='play'] {
+  background: var(--acid);
+  color: #151311;
+}
+#pause [data-pdm='fav'][aria-pressed='true'] svg {
+  fill: var(--hot);
+  stroke: var(--hot);
+}
+.pdVol {
+  font-size: 14px;
+  text-transform: uppercase;
+}
+#pdVolume {
+  width: 88px;
+}
+#pause #shipSignal {
+  font-size: 12px;
+}
+#pdShell footer {
+  background: #100f0e;
+  letter-spacing: 0.04em;
+  font-size: 13px;
+  padding: 11px 24px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#pdDevice::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--acid);
+  border-radius: 50%;
+  margin-right: 8px;
+}
+#pdDevice.pdLost::before {
+  background: var(--hot);
+}
+#pdSetup {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 30%;
+}
+#pause:is(.pdView, .pdReplay) {
+  background: transparent;
+  align-items: flex-end;
+}
+#pause.pdView #pdShell {
+  margin: 0;
+  max-width: 720px;
+}
+#pause.pdView #pdShell :is(header, nav, footer, .pdTabs, #pdDeck),
+#pause.pdView #pdTune > :not(.pdCamera),
+#pause.pdReplay #pdShell {
+  display: none;
+}
+#pause.pdView .pdMain {
+  display: block;
+}
+#pause.pdView #pdTune {
+  padding: 0;
+}
+#pdPlayback {
+  width: min(720px, 100%);
+  flex-wrap: wrap;
+  background: #121110f5;
+  border-top: 3px solid var(--hot);
+  padding: 12px;
+}
+#pdPlayback input {
+  flex: 1;
+  min-width: 100px;
+}
+@media (max-height: 800px) {
+  #pdShell header {
+    padding: 10px 20px;
+  }
+  #pause nav {
+    padding: 10px 14px;
+    gap: 3px;
+  }
+  #pause nav button {
+    min-height: 36px;
+    padding-block: 6px;
+  }
+  #pause .pdTabs button {
+    padding-block: 10px;
+  }
+  .pdPage {
+    padding: 12px 18px;
+  }
+  .pdShortcuts {
+    margin: 10px 0;
+  }
+  #pdDeck {
+    padding: 9px 18px;
+  }
+}
+@media (max-width: 900px) {
+  #pdDeck {
+    gap: 10px;
+  }
+  #pdVolume {
+    width: 60px;
+  }
+  #pause nav {
+    padding: 12px;
+  }
+  #pause nav button {
+    gap: 8px;
+    padding-inline: 7px;
+  }
+  .pdPage {
+    padding: 12px;
+  }
+  .pdTabs {
+    padding: 6px 8px 0;
+    gap: 3px;
+  }
+  #pdMeter {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  #pause {
+    padding: 10px 6px;
+  }
+  #pdShell header {
+    padding: 12px 15px;
+  }
+  #pdShell .pdLocation b {
+    font-size: 14px;
+  }
+  .pdMain {
+    display: flex;
+    flex-direction: column;
+  }
+  #pause nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px;
+    border: 0;
+  }
+  #pause nav button {
+    background: #292623;
+    font-size: 13px;
+    min-height: 38px;
+    padding: 6px 9px;
+  }
+  #pause nav .primary {
+    grid-column: 1/-1;
+    min-height: 44px;
+  }
+  #pause nav button svg {
+    width: 16px;
+  }
+  #pause nav [data-act='map'] {
+    margin-top: 0;
+    border: none;
+  }
+  #pause .pdTabs button {
+    font-size: clamp(10px, 2.6vw, 13px);
+    padding: 12px 1px;
+  }
+  #pause .pdPage {
+    max-height: none;
+    overflow: visible;
+  }
+  .pdGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  #pdDeck {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 10px;
+  }
+  #pdArt {
+    width: 43px;
+  }
+  #pause .pdTrack {
+    flex: 1 0 calc(100% - 60px);
+  }
+  #pdShell footer {
+    padding: 12px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  #pdSetup {
+    max-width: 50%;
+  }
+  #pause .pdActions select {
+    max-width: 100%;
+    flex: 1 0 110px;
+  }
+  #pause .pdCamera {
+    gap: 10px;
+  }
+  #pause .pdCamera label {
+    flex: 1 1 145px;
+  }
+  .pdFields {
+    gap: 6px;
+  }
+  .pdRates {
+    grid-template-columns: 54px repeat(3, minmax(0, 1fr));
+  }
+  .pdReview {
+    align-items: stretch;
+  }
+}
+@media (max-width: 430px) {
+  #pause nav kbd {
+    display: none;
+  }
+  #pause nav button {
+    gap: 6px;
+    font-size: 12px;
+  }
+  #pause .pdReview button {
+    flex: 1;
+  }
+  #pause .pdTabs button {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: bold;
+  }
+  #pause .pdTabs {
+    padding: 6px 3px 0;
+  }
+  #pause .pdShortcuts button {
+    padding: 10px 7px;
+    font-size: 13px;
+  }
+  #pause .pdFields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+#pause h2 {
+  white-space: nowrap;
+}
+@media (min-width: 761px) {
+  .pdRight {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .pdPage {
+    height: clamp(355px, 51vh, 440px);
+  }
+  .pdView .pdRight {
+    display: block;
+  }
+  .pdView .pdPage {
+    height: auto;
+  }
+}
+@media (max-width: 760px) {
+  #pause h2 {
+    font-size: clamp(20px, 6.6vw, 32px);
+  }
+  #pdShell header {
+    gap: 8px;
+  }
+  #pause h2::before {
+    margin-right: 8px;
+  }
+  #pdShell .pdLocation b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  #pause .pdTabs button {
+    font-size: 11px;
+  }
+}

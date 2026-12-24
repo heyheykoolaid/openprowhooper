@@ -4,6 +4,22 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24 · Pause dashboard (review build)
+The pilot wanted one place to resume, check a line, see objectives and adjust the whoop. Pause hides the flying HUD
+and mirrors the existing player in a single strip. Challenges and Progression use the existing K.W.A.D. and My tricks data.
+RaceGOW shows lap history and split information. Timed runs retain their restart action. Free Fly can set a temporary
+goal of three clean repetitions on the current map. A new flight clears the goal.
+
+Last Line reads recorded poses into the existing camera and visual model while the real quad remains paused.
+The full SKITTLES editor is still available separately. Quick Tune saves named setups in the same device library
+as Garage. Selecting a name only previews the choice. Load asks before replacing adjustments and respawning.
+Flight mode stays put. The selected tab keeps its lime frame as focus moves into the panel.
+
+Music Library and Playlists open the existing player from Pause. The flight HUD has compact controls again.
+A pilot who shrinks the HUD player gets that layout back after leaving the library. Track changes no longer
+show the large banner. Tricktionary keeps a filtered list alongside a single trick guide, including personal
+and weekly filters. Leaderboard updates leave Clappy’s animation running. Scoring and recognition are unchanged.
+
 ## 2026-12-24: Garage parts fit on one click, SKRCH takes 45 mm props (PR 69; bob: "push pr 69 live")
 Selecting a part card now fits it at once; hovering still compares stats and Undo takes it back. The separate Fit button is gone (it stays as
 "Stock colours" on Colours). The SKRCH frame keeps its stock 40 mm props and also takes 45 mm ones. Written before One Garage save, so the two
