@@ -80,5 +80,91 @@ ok('a new object every lap is not a chain', fly({ obj: i => (i % 2 ? other : gat
   d.commit({ name: 'Matty Flip', t0: u.t, tDone: u.t + 0.5, part: [o, u], spans: [{ tok, a: u.t, b: u.t + 0.5 }], toks: [tok] }, u.t + 0.8);
   ok('the tail of the flip with the last lap\'s own passes is not one more lap', d.drain().length === 0 && tok.usedUntil > u.t);
 }
+// The outer overpass precedes the inner one by more than the crossing buffer.
+// The second rail can arrive after the first award. Test the actual commit path.
+{
+  const d = new S.TrickDetector(W);
+  const award = (obj, start, end, name = 'Matty Flip', spans = []) => {
+    const part = [{ t: start, kind: 'O', obj: obj.id }, { t: end, kind: 'U', obj: obj.id }];
+    d.crossLog.push(...part);
+    d.time = end + 0.08;
+    d.commit({ name, obstacle: obj.name, obj: obj.id, part, t0: start, tDone: end, err: 0, spans, toks: [] }, d.time);
+    return d.drain().filter(e => e.name !== 'near').length;
+  };
+  ok('a real flip over the first rail scores', award(gate, 1.64, 3.01) === 1);
+  ok('the outer rail shares the descent', award(other, 1.27, 3.23) === 0);
+  ok('a new overpass immediately starts a separate arc', award(other, 3.24, 4.01) === 1);
+  d.reset();
+  ok('reset allows the same crossings again', award(gate, 1.64, 3.01) === 1);
+  const tok = { usedUntil: -9 };
+  ok('the same descent cannot also pay a Split Yaw', award(other, 1.27, 3.23, 'Split Yaw', [{ tok, a: 2.8, b: 3.2 }]) === 0);
+  ok('the shared tail is consumed exactly once', tok.usedUntil === 3.2);
+}
+// Derived motion only. After the roll token is gone, a roll onto the back and
+// short pitch out can look like a forward flip to the swept-angle fallback.
+{
+  const d = new S.TrickDetector(W);
+  d.watcher = null;
+  const cross = (kind, t, dir) => ({ kind, t, dir, obj: gate.id, name: gate.name, fwdDot: dir * 0.94, spd: 4, upY: -dir * 0.9, latDot: 0.1 });
+  const ou = [cross('O', 1.64, 1), cross('U', 3.01, -1)];
+  d.sweptBetween = () => 357;
+  d.fwdSweptBetween = () => 237;
+  const read = (roll, entry, exit, yaw = 0, upright = false) => {
+    d.attLog = [
+      [1.14, 0.9, 0, 0, 0, 0],
+      [1.4, -0.4, 0, roll, entry, 0],
+      [2.1, upright ? 0.9 : -0.9, 0, roll, entry, yaw],
+      [3.11, 0.9, 0, roll, exit, yaw]
+    ];
+    return d.matchObstacle([], ou)?.name;
+  };
+  ok('roll in with only a short pitch out is no Matty', read(100, -18, -135) !== 'Matty Flip');
+  ok('the mirrored entry is no Matty either', read(-100, -18, -135) !== 'Matty Flip');
+  ok('roll then inverted yaw and a short pitch out is a Split Yaw', read(100, -18, -135, -253) === 'Split Yaw');
+  ok('mirroring does not change the trick', read(-100, -18, -135, 180) === 'Split Yaw');
+  ok('an upright yaw does not qualify', read(100, -18, -135, 180, true) !== 'Split Yaw');
+  ok('a forward flip in pieces still counts', read(10, -110, -307) === 'Matty Flip');
+  ok('a full forward pitch is preserved even with a roll', read(100, -18, -310) === 'Matty Flip');
+}
+// M03. The first flip is read in open air before the bridge reader gets a
+// second chance at the same crossings, with pitch from the following lap.
+{
+  const d = new S.TrickDetector(W);
+  const passAt = (kind, t, dir) => ({ kind, t, dir, obj: gate.id, name: gate.name, fwdDot: -0.95, upY: -dir * 0.9, hOver: 1 });
+  const first = [passAt('O', 1.3, 1), passAt('U', 2.9, -1)];
+  d.crossLog.push(...first);
+  const commit = (t, props) => {
+    d.time = t;
+    d.commit({ name: 'Matty Flip', err: 0, spans: [], toks: [], ...props }, t);
+    return d.drain().filter(e => e.name !== 'near').map(e => e.name).join();
+  };
+  ok('open Matty with a delayed underpass counts once', commit(3.8, { openAir: true, obstacle: 'open air', t0: 1, tDone: 2 }) === 'Matty Flip');
+  ok('the completed descent releases the exit for the next lap', first[0].used && !first[1].used);
+  const approach = { usedUntil: -1 };
+  const stale = { part: first, t0: 3, tDone: 4.5, spans: [{ tok: approach, a: 3, b: 4.5 }] };
+  ok('old passes cannot claim the approach to the next trick', !commit(5, stale) && approach.usedUntil === -1);
+  const next = [passAt('O', 4.5, 1), passAt('U', 6.5, -1)];
+  d.crossLog.push(...next);
+  const read = (lead, turn, tail, usedUntil = -1, yaw = 0) => {
+    const tok = (ax, raw, t0, t1) => ({ ax, dir: -1, raw, t0, t1, n: 100 });
+    const pieces = [tok('P', lead, 3, 4.5), tok('R', turn, 4.5, 5.3), tok('P', tail, 5, 5.5)];
+    pieces[0].usedUntil = usedUntil;
+    if (yaw) pieces.splice(2, 0, tok('Y', yaw, 4.5, 5.3));
+    return d.twisterWitness({ [gate.id]: next }, pieces)?.name;
+  };
+  ok('pitch into and out of a full twist over the bridge', read(159, 310, 117) === 'Matty Twister');
+  ok('a small pitch in does not rescue a short pitch out', !read(30, 310, 117));
+  ok('a half twist does not qualify', !read(159, 160, 117));
+  ok('a previous trick cannot donate its pitch', !read(159, 310, 117, 4.5));
+  ok('yaw and a partial roll need evidence of a full camera turn', !read(159, 144, 117, -1, 275));
+  d.attLog = Array.from({ length: 101 }, (_, i) => [4.5 + i / 100, -0.8, 0, 0, 0, 0, -3.15 * i, 3.5 * i]);
+  ok('a full camera turn confirms the tilted entry', read(159, 144, 117, -1, 275) === 'Matty Twister');
+  ok('a complete Twister keeps its own new overpass', commit(6.58, { name: 'Matty Twister', part: next, t0: 3, tDone: 6.5 }) === 'Matty Twister');
+  const score = new S.ScoreKeeper();
+  for (const name of ['Matty Flip', 'Matty Twister']) score.add({ name, exec: 'CLEAN', obstacle: gate.name });
+  const earned = score.trickScore;
+  score.add({ name: 'Crash', exec: 'CRASH' });
+  ok('crash after the exit preserves the awards and breaks the streak', earned > 0 && score.trickScore === earned && score.streakCount === 0 && !score.chain);
+}
 console.log(`${pass}/${pass + fail} chained Matty lap checks`);
 process.exit(fail ? 1 : 0);
