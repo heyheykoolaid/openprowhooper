@@ -23,6 +23,7 @@ const checks = [
       const got = o.trim().split('\n').map(l => (l.split('-> ')[1] || '').split(' [')[0]); return want.every((w, i) => got[i] === w) ? null : 'got: ' + got.join(', '); }],
   ['obstacle timing', () => { const o = run('t4.js'); return /fake matty[^\n]*Flip \[/.test(o) && (o.match(/Powerloop \[CLEAN/g) || []).length === 3 && /matty flip \(forward[^\n]*Matty Flip/.test(o) ? null : o; }],
   ['gap points (by size, repeats halved, own line), low gaps under furniture, proper names per map', () => { const o = run('gaps.js'); return /12\/12 gap checks/.test(o) ? null : o; }],
+  ['Garage saves full setups and preserves earlier saves', () => run('garage-save.js').trim() === 'Garage save passed' ? null : 'Unexpected Garage save output'],
   ['knife edge only through narrow gaps', () => { const o = run('knife.js'); return /(\d+)\/\1 knife edge checks/.test(o) ? null : o; }],
   ['fast combos', () => { const o = run('combo.js'); return /15\/15 combos correct/.test(o) ? null : o; }],
   ['powerloop vs maverick', () => { const o = run('loops.js'); return /\n6\/6/.test(o) ? null : o; }],
