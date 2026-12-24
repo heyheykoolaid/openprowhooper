@@ -14,6 +14,24 @@ stand within `PENDULUM_APART` 2.5 m of each other. Matching the object's number 
 rails share a name 2.3 and 1.2 m apart and either may be the last one passed; four real Pendulum calls would go. Bar stools 2 m apart still
 count as one. Re-flown on 410 flights: 18 Pendulum calls -> 16 (the two that go were in open air), nothing lost, no new wrong call.
 
+## 2026-12-24 · One Matty award per descent
+
+On Clappy a single descent scored on both rails of the bridge, 219 ms apart. The pilot had labelled both calls Split Yaw.
+The detector now checks whether a Matty Flip or Split Yaw already used the same over-to-under interval. A fresh overpass can
+start another lap immediately. When the original roll is missing from the remaining rotation segments, the fallback checks
+how the quad entered inversion and whether it yawed while inverted before pitching out backward.
+
+Bob's blind review caught another double award. In M03 the open-air reader credited the first Matty and left the bridge
+crossings available. A later call reused those crossings with pitch from the next trick. At award time, check for a matching
+backward return and retire the overpass. Keep the pitch into the next lap. For a short pitch out of a Twister, check for
+unused pitch directly into a full twist, with a full flip across both parts. A yaw-heavy turn needs camera rotation evidence.
+M03 earns a Matty Flip and a Matty Twister. The pilot cleared the rail before hitting the pole. The later crash breaks the
+combo and keeps both awards under the existing scoring rules.
+
+In the six affected full replays, three more pilot labels matched and three rejected Matty windows went quiet for that name.
+All previously matched labels still matched. A separate True Barani and Matty Twister ambiguity remains on the same flight.
+See test/mattylaps.js. IGOW challenge rules have no role in the award.
+
 ## 2026-12-24: New highscores in Discord (bob: "a channel where new highscores are posted with the pilots name, and the map")
 The relay does it, so the webhook address stays a Cloudflare secret and no bot is needed. "New highscore" was read as a pilot's new best on a map, with map records headlined: over
 the first five weeks that is about five messages on a day with posts, against six for every post and under two for map records alone. `DISCORD_SCORES=records` narrows it.
