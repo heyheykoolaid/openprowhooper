@@ -13,13 +13,32 @@ const saved = new Map([
 const earlier = [...saved];
 let code;
 const ctx = {
-  S, spec, tune, window: {}, document: { addEventListener() {} }, addEventListener() {},
+  S,
+  spec,
+  tune,
+  window: {},
+  document: { addEventListener() {} },
+  addEventListener() {},
   ADV_SL: { wobble: [], filters: [], extras: [] },
   localStorage: { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) },
   store: { get: (k, d) => JSON.parse(saved.get('pw.' + k) || 'null') ?? d },
-  $: () => ({ value: 'Shared' }), saveTune() {}, applyParts() {},
-  TextDecoder, TextEncoder, atob, btoa, CompressionStream, DecompressionStream,
-  navigator: { clipboard: { writeText: text => { code = text; }, readText: () => code } }
+  $: () => ({ value: 'Shared' }),
+  saveTune() {},
+  applyParts() {},
+  TextDecoder,
+  TextEncoder,
+  atob,
+  btoa,
+  CompressionStream,
+  DecompressionStream,
+  navigator: {
+    clipboard: {
+      writeText: text => {
+        code = text;
+      },
+      readText: () => code
+    }
+  }
 };
 const read = name => fs.readFileSync(require.resolve('../src/' + name + '.js'), 'utf8');
 vm.runInNewContext(read('garage'), ctx);
@@ -58,9 +77,11 @@ saved.set('pw.setups', first);
   assert.match(code, /^PWSETUP1-/);
   const original = await ctx.garSetupRead(code);
   assert.equal(original.tune.camTilt, 47);
-  const makeCode = async data => 'PWSETUP1-' + Buffer.from(
-    await ctx.meZip(new TextEncoder().encode(JSON.stringify({ format: 'pro-whooper-setup/1', ...data })), CompressionStream)
-  ).toString('base64url');
+  const makeCode = async data =>
+    'PWSETUP1-' +
+    Buffer.from(
+      await ctx.meZip(new TextEncoder().encode(JSON.stringify({ format: 'pro-whooper-setup/1', ...data })), CompressionStream)
+    ).toString('base64url');
   original.tune = { ...original.tune, camTilt: 900, flightMode: '3d', junk: 1 };
   code = await makeCode(original);
   await ctx.garSetupPaste();

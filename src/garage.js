@@ -865,7 +865,12 @@ function garSetupClean(j) {
 }
 function garSetups() {
   const a = store.get('setups', []);
-  return Array.isArray(a) ? a.map(garSetupClean).filter(x => x && x.name).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  return Array.isArray(a)
+    ? a
+        .map(garSetupClean)
+        .filter(x => x && x.name)
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : [];
 }
 const garSetupNow = name => garSetupClean({ name, spec, tune });
 const garSetupSig = s => JSON.stringify([s.spec, s.tune]);
