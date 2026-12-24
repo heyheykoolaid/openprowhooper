@@ -34,6 +34,12 @@ for (const tilt of [20, 35, 47]) {
   is(`${tilt} deg, hanging on its back`, fly(tilt, [still(1), rollCam(180, 0.5), still(0.7), pull(-180, 0.6), still(2.5)], 5, true), 'Half Matty', 'SLOPPY', 'hesitated');
 }
 is('47 deg, turned back twice on the way', fly(47, [still(1), rollCam(180, 0.5), pull(-90, 0.3), pull(60, 0.25), pull(-70, 0.25), pull(60, 0.25), pull(-140, 0.4), still(2.5)], 5, true), 'Half Matty', 'SLOPPY', 'went back on itself');
+// bob's blind clips (2026-12-24): a slow pull that never stops turning is not hesitating; a flick whose flip is then half undone is SLOPPY; a trick the
+// rotation tables find is graded by its shape like any other
+is('20 deg, a slow pull that keeps turning', fly(20, [still(1), rollCam(180, 0.5), pull(45, 1), pull(135, 0.6), still(2.5)]), 'Split S', 'CLEAN');
+{ const d = fly(30, [still(0.5), pull(-180, 0.3), rollCam(90, 0.3), pull(95, 0.3), rollCam(90, 0.3), still(1)]).det, g = d.moveGrade('Juicy Flick', 0.5, 1.7); ok(`a flick whose flip is half undone as it rolls out is SLOPPY (${JSON.stringify(g)})`, g && g.exec === 'SLOPPY' && g.notes.includes('went back on itself')); }
+for (const way of [-1, 1]) { const g = fly(20, [still(0.5), pull(180 * way, 0.35), rollCam(360, 0.7), pull(180 * way, 0.35), still(1)]).det.moveGrade("Rubik's Cube", 0.5, 1.9); ok(`a cube flipped ${way < 0 ? 'forward' : 'backward'} is CLEAN (${JSON.stringify(g)})`, g && g.exec === 'CLEAN'); }
+{ const E = fly(25, [still(1), pull(-180, 0.3), rollCam(180, 0.3), still(2.5)]), e = E.find(e => e.name === 'Juicy Flick'); ok(`a Juicy Flick from the tables is not marked off-axis for its own flip (got ${show(E)})`, e && e.exec === 'CLEAN' && !e.notes.includes('off-axis')); }
 is('47 deg', fly(47, [still(1), pull(90, 0.5), rollCam(720, 2.2), pull(-90, 0.5), still(2)], 1.5), 'Trippy Spin', 'CLEAN');
 is('47 deg, in fits and starts', fly(47, [still(1), pull(90, 0.5), ...[0, 1, 2, 3, 4, 5].flatMap(() => [rollCam(120, 0.15), rollCam(8, 0.35)]), pull(-90, 0.5), still(2)], 1.5), 'Trippy Spin', 'SLOPPY');
 // a whole roll round the camera's line of sight is the same roll at any tilt; one that wobbles is off-axis at any tilt

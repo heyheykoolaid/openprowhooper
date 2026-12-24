@@ -3430,18 +3430,19 @@
   // Grading a move by its whole shape (moveRead): the turn round the line of sight and the pitch each is made of, in degrees
   const EXEC_SHAPE = {
       'Split S': { turn: 180, pitch: 180 },
-      "Rubik's Cube": { turn: 360, pitch: -360 },
+      "Rubik's Cube": { turn: 360, pitch: -360, either: true }, // either: the flip may go forward or back, as long as it keeps going
       'Juicy Flick': { turn: 180, pitch: -180 },
-      'Half Matty': { turn: 180, pitch: -180 },
+      'Half Matty': { turn: 180, pitch: -180, either: true },
       'Matty Twister': { turn: 360, pitch: -360 },
       'Power Roll': { turn: 360, pitch: 360 },
       Immelmann: { turn: 180, pitch: 180 },
       'True Barani': { all: 540 } // flown several ways round (the book's flick, a rolled one), each with a yaw on its back: only its turning in all is told
     },
-    EXEC_QUIET = 60, // deg/s: slower than this in the middle of a move is hesitating
+    EXEC_QUIET = 30, // deg/s: slower than this in the middle of a move is hesitating (a slow turn that keeps going is not: bob's clip of his own Split S)
     EXEC_SHORT = 0.72, // the least of the shape's whole turning that is not cut short
     EXEC_OVER = 40, // deg past the shape on either part before it is turned too far
-    EXEC_BACK = 30; // deg of turning the wrong way that any hand makes
+    EXEC_BACK = 30, // deg of turning the wrong way that any hand makes
+    EXEC_UNDO = 0.6; // % off for each degree past it
   const SPLIT_LOOK = 4; // s from the half roll's start to the pass under (the attitude Split-S)
   // Split S read from what the camera sees (owner, 2026-12-09: "with higher camera angle, it's less about the position of the drone, and more
   // about what's happening on the screen"): the picture rolls upside down (SV_ROLL deg about the camera's line of sight), the view swings
@@ -5217,7 +5218,7 @@
         R = sum(3),
         P = sum(4),
         sv = Math.sign(V) || 1,
-        sp = Math.sign(shape.pitch) || 1;
+        sp = Math.sign(shape.either ? P : shape.pitch) || 1;
       return {
         turn: Math.max(Math.abs(V), Math.abs(R)),
         pitch: P * sp,
@@ -5245,7 +5246,7 @@
         ['cut short', Math.min(40, short * 120)],
         ['turned too far', Math.min(40, over * 120)],
         ['hesitated', Math.min(50, m.pause * 90)],
-        ['went back on itself', shape.all ? 0 : Math.min(40, Math.max(0, m.backV + m.backP - EXEC_BACK) * 0.5)],
+        ['went back on itself', shape.all ? 0 : Math.min(40, Math.max(0, m.backV + m.backP - EXEC_BACK) * EXEC_UNDO)],
         ['off-axis', shape.all ? 0 : Math.min(20, Math.max(0, m.side / Math.max(90, m.turn) - 0.2) * 60)]
       ].filter(x => x[1] >= 1);
       const clean = Math.round(
@@ -5261,8 +5262,8 @@
       let clean = 100;
       const notes = [];
       const used = r.toks;
-      if (r.whole) {
-        // found by its whole shape: graded by its whole shape, not by the pieces of rotation it happened to break into
+      if (used.length && (r.whole || EXEC_SHAPE[r.name])) {
+        // a trick with a known shape is graded by that shape however it was found, not by the pieces of rotation it happened to break into
         const g = this.moveGrade(r.name, used[0].t0, Math.max(r.ct1 || 0, ...used.map(k => k.t1)));
         if (g) {
           if (contacts.some(c => !c.tap)) {

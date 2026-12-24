@@ -13,6 +13,12 @@ live. Left alone: the tricks with a fixed CLEAN grade (Rollback, the ones read a
 Pilots' own grades cannot settle it yet: about 75 of them, mostly from bob: of 31 graded SLOPPY by hand the old grade agreed on 11, the new on 2, and 7 are Split Ss from one flight of birdy's that measure no differently
 from the clean ones; nothing was fitted to them. 12 blind clips were made to check the new grades by eye (/mnt/project-files/detection/sloppy-grades/).
 
+**bob's answers, same day**: 7 of the 10 real tricks agreed with the new grades (2 of 10 with the live ones); clips 2 and 12 were the wrong
+trick. The three misses were fixed: a Juicy Flick found by the tables is graded by its shape too, a slow pull that never stops is not
+hesitating (30 deg/s, was 60), and undoing half a flick costs more (0.6, was 0.5). Re-flown on 363 flights: SLOPPY 39 -> 18 % (first try 20),
+low 31 -> 14, mid 42 -> 19, high 38 -> 17; 1,833 calls up, 36 down; points +6.9 %; no BUMP lost. The three were fitted to the clips, so they are not
+a fresh test. Still weak: of 30 calls pilots graded SLOPPY by hand, 2 are SLOPPY here (11 live). Left: why those two clips got the wrong name.
+
 ## 2026-12-24: No Half Matty Pendulum in empty air (found by GPT)
 Three Half Mattys in a row with nothing near were called a Half Matty Pendulum (1050 points): the chain compares the object each one was
 made on, and "open air" matched "open air". A Pendulum swings back and forth under one object, so a Half Matty in empty air now never
