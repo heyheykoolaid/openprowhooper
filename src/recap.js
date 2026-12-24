@@ -634,6 +634,7 @@ const recapSel = () => {
 // into view (nothing moves while the next row is already fully visible)
 function recapAutoScroll(key) {
   if (!document.querySelector('.skAll[open]')) return;
+  const row = document.querySelector(`.rvItem[data-rvkey="${key}"]`),
     box = row && row.closest('.rvSide');
   if (!row || !box) return;
   let next = row.nextElementSibling;

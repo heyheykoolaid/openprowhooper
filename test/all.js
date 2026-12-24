@@ -58,6 +58,7 @@ const checks = [
   ['More Warehouse: the conveyor carries a quad, every gap open, nothing floating', () => { const o = run('belt.js'); return /all passed/.test(o) ? null : o; }],
   ['every map (builds, spawn clear, bot tricks on its own objects)', () => { const o = run('maps.js'); const m = o.match(/(\d+)\/(\d+) map checks/); return m && m[1] === m[2] ? null : o; }],
   ['trick library (signatures, Watcher vote, maybe calls)', () => { const o = run('library.js'); const m = o.match(/(\d+)\/(\d+) library checks/); return m && m[1] === m[2] ? null : o; }],
+  ['the low graphics offer counts only unbroken flying', () => { const o = run('gfxoffer.js'); return (o.match(/^PASS/gm) || []).length === 4 ? null : o; }],
   ['review queue asks a second pilot about one-pilot tricks', () => { const o = run('secondpilot.js'); const m = o.match(/(\d+)\/(\d+) second-pilot checks/); return m && m[1] === m[2] ? null : o; }],
   ['labels pooled by consensus (full weight at 3 people)', () => { const o = run('consensus.js'); const m = o.match(/(\d+)\/(\d+) consensus checks/); return m && m[1] === m[2] ? null : o; }],
   ['community profile (every pilot\'s flying, under the pilot\'s own)', () => { const o = run('community.js'); const m = o.match(/(\d+)\/(\d+) community checks/); return m && m[1] === m[2] ? null : o; }],
