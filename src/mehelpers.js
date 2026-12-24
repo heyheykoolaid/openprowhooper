@@ -671,7 +671,7 @@ async function meXFlyIt(it) {
       await new Promise(r => setTimeout(r, 20));
       o.name = tag;
       try {
-        const ev = MV.detect(MV.make(t, world, seed, { object: tag }), world, tune.camTilt || 20);
+        const ev = MV.detect(MV.make(t, world, seed, { object: tag }), world, tune.camTilt ?? 20);
         tried++;
         if (ev.some(x => x.name === t && x.obstacle === tag) && !ev.some(x => x.name === 'Crash' || x.exec === 'CRASH')) n++;
         else if (!got) got = ev.map(x => x.name + (x.obstacle && x.obstacle !== tag ? ' on ' + x.obstacle : '')).join(', ') || 'nothing';

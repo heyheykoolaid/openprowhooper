@@ -2989,7 +2989,7 @@
       un,
       ov,
       hz: 25,
-      ct: clamp(+m.ct || 20, -10, 60),
+      ct: clamp(m.ct == null || isNaN(+m.ct) ? 20 : +m.ct, -10, 60),
       hit: m.hit === 1,
       map: s(m.map, 24, /^[a-z0-9_-]+$/),
       o,

@@ -38,4 +38,7 @@ check('labels 10 s apart are two moments', apart.length === 2 && apart.every(x =
   check('RodFPV reviews count like the owner\'s inside the window', trustedBy('RodFPV', 'p5zg3g0dbrp2', t) === true);
   check('the name alone does not', trustedBy('RodFPV', 'pXXXXXXXXXXX', t) === false && trustedBy('someone', 'p5zg3g0dbrp2', t) === false);
   check('nor after the window, or with no relay time', trustedBy('RodFPV', 'p5zg3g0dbrp2', Date.parse('2026-12-08T00:00:00Z')) === false && trustedBy('RodFPV', 'p5zg3g0dbrp2', null) === false); }
+{ // a flight's camera tilt: 0 degrees is a real camera (it was read as 20 until 2026-12-24), only a missing one gets the default
+  const { tiltOf } = require('../tools/evidence.js');
+  check('a 0 degree camera stays 0, a missing one is 20', tiltOf(0) === 0 && tiltOf('0') === 0 && tiltOf(47) === 47 && tiltOf(undefined) === 20 && tiltOf(null) === 20 && tiltOf('x') === 20); }
 console.log(`\n${ok}/${n} consensus checks`);
