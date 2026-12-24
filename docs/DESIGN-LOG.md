@@ -4,6 +4,12 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: What is not a Roll (bob judged 40 blind clips of the new Roll calls)
+19 were Rolls, 10 a piece of a bigger trick, 10 something else (mostly plain movement), 1 not finished. bob's "they didn't invert" can be measured, and so can a roll that ends on its
+back and runs into a forward flip. Both were built and tried. "Never inverted" was dropped: rolls round a tilted camera's view never get the body onto its back, and three confirmed Rolls went. "Ends upside
+down" now needs the forward flip to follow (GPT's point: one reading at one moment is too fragile). The before and after goes to bob before it is live. Open: plain movement called a Roll, naming the bigger
+trick, and rolls round the camera's view that get no call at 20-35 deg.
+
 ## 2026-12-24: Half Mavvys called Matty Flip (bob judged 12 blind clips)
 bob named ten of the twelve Half Mavvy, eight of which the game called Matty Flip or Half Matty; the other two were an Immelmatt and "not a trick" (which the game called Half
 Mavvy). What tells them apart: a Half Mavvy is upright and flying backward over the object as the half roll starts. Built to that; the before and after goes to bob before it is live.

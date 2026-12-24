@@ -3296,3 +3296,9 @@ to the next pilot, what posting shares, a name box for a pilot with none, errors
 **The stick check** (`stickOfferTick`): a radio that cannot arm because the throttle reads high (`STICK_TRIES` 2 refused tries, or `STICK_WAIT` 3 s) is offered "Check my sticks", once per page load, never on the
 keyboard. Controls has a live picture of the sticks and "No, set up my sticks": four pushes (throttle up, yaw right, pitch forward, roll right; `stickStep`) find each channel and its direction, with Undo.
 Checked in a headless browser with a made-up radio; **not tried with a real one**.
+
+## A Roll is not the front of a forward flip (bob, 2026-12-24, from 40 blind clips of new Roll calls; `WATCH.Roll`, `rolledIntoFlip`, `ROLL_OUT` -0.4, `ROLL_BACK` 0.6, `ROLL_FLIP` 200, `ROLL_AFTER` 0.8 in sim.js; test/rollcheck.js)
+One hard Watcher check: a Roll that ends on its back without having come upright in between, and pitches forward 200 deg or more from its start to 0.8 s past its end, is a piece of a Matty Twister or
+Dolphin Dive 360 and is refused (the detector takes its next-best reading). The flip has to follow: one reading at the end moved with 10-20 ms of timing (GPT's check) and took real Rolls that only ended low.
+**Tried and left out**: "never got onto its back". A roll round what a tilted camera sees never does (at 40 deg the body gets to up.y -0.17), and it took 3 confirmed Rolls. A scripted roll round the camera's
+line of sight gets no call at all at 20-35 deg of tilt (in the live game before this too): open.
