@@ -14,6 +14,21 @@ way), one that spins a whole turn (an Inverted Yaw Spin), two Half Matty shapes,
 nothing lost, no new wrong call; two more unlabelled Baranis, both toasty.fpv's, both the whole move in the trace. **Open**: whether a Barani in empty
 air counts, as open-air Powerloops, Matty Flips and Split Ss do.
 
+## 2026-12-24: Fairer SLOPPY grades (bob: "Yes to sloppy grades")
+Tricks read from the picture got a fixed 70 % SLOPPY, tricks found by their whole shape got a fixed cost of 30 points that was
+only ever meant to rank one reading against another, and a roll on a tilted camera lost points twice for the yaw its tilt asks for. Decided: the 70 % line stays, those grades are now
+measured (hesitating, turning back, too far, cut short, off-axis), names and scoring rules do not change. Not aimed at any share of CLEAN. On 363 labelled flights (8,366 calls with no bump) SLOPPY goes from
+39 % to 20 % (low camera 31 to 16, mid 42 to 22, high 38 to 19), trick points up 6 %. The before and after goes to bob before it is
+live. Left alone: the tricks with a fixed CLEAN grade (Rollback, the ones read at the pass back under), which are too kind for the same reason.
+Pilots' own grades cannot settle it yet: about 75 of them, mostly from bob: of 31 graded SLOPPY by hand the old grade agreed on 11, the new on 2, and 7 are Split Ss from one flight of birdy's that measure no differently
+from the clean ones; nothing was fitted to them. 12 blind clips were made to check the new grades by eye (/mnt/project-files/detection/sloppy-grades/).
+
+**bob's answers, same day**: 7 of the 10 real tricks agreed with the new grades (2 of 10 with the live ones); clips 2 and 12 were the wrong
+trick. The three misses were fixed: a Juicy Flick found by the tables is graded by its shape too, a slow pull that never stops is not
+hesitating (30 deg/s, was 60), and undoing half a flick costs more (0.6, was 0.5). Re-flown on 363 flights: SLOPPY 39 -> 18 % (first try 20),
+low 31 -> 14, mid 42 -> 19, high 38 -> 17; 1,833 calls up, 36 down; points +6.9 %; no BUMP lost. The three were fitted to the clips, so they are not
+a fresh test. Still weak: of 30 calls pilots graded SLOPPY by hand, 2 are SLOPPY here (11 live). Left: why those two clips got the wrong name.
+
 ## 2026-12-24: No Half Matty Pendulum in empty air (found by GPT)
 Three Half Mattys in a row with nothing near were called a Half Matty Pendulum (1050 points): the chain compares the object each one was
 made on, and "open air" matched "open air". A Pendulum swings back and forth under one object, so a Half Matty in empty air now never
@@ -23,6 +38,24 @@ follow-up): two trees or two gates share a name, so swings on A, B, A counted as
 stand within `PENDULUM_APART` 2.5 m of each other. Matching the object's number alone was left out: the Footbridge's and the Catwalk's two
 rails share a name 2.3 and 1.2 m apart and either may be the last one passed; four real Pendulum calls would go. Bar stools 2 m apart still
 count as one. Re-flown on 410 flights: 18 Pendulum calls -> 16 (the two that go were in open air), nothing lost, no new wrong call.
+
+## 2026-12-24 · One Matty award per descent
+
+On Clappy a single descent scored on both rails of the bridge, 219 ms apart. The pilot had labelled both calls Split Yaw.
+The detector now checks whether a Matty Flip or Split Yaw already used the same over-to-under interval. A fresh overpass can
+start another lap immediately. When the original roll is missing from the remaining rotation segments, the fallback checks
+how the quad entered inversion and whether it yawed while inverted before pitching out backward.
+
+Bob's blind review caught another double award. In M03 the open-air reader credited the first Matty and left the bridge
+crossings available. A later call reused those crossings with pitch from the next trick. At award time, check for a matching
+backward return and retire the overpass. Keep the pitch into the next lap. For a short pitch out of a Twister, check for
+unused pitch directly into a full twist, with a full flip across both parts. A yaw-heavy turn needs camera rotation evidence.
+M03 earns a Matty Flip and a Matty Twister. The pilot cleared the rail before hitting the pole. The later crash breaks the
+combo and keeps both awards under the existing scoring rules.
+
+In the six affected full replays, three more pilot labels matched and three rejected Matty windows went quiet for that name.
+All previously matched labels still matched. A separate True Barani and Matty Twister ambiguity remains on the same flight.
+See test/mattylaps.js. IGOW challenge rules have no role in the award.
 
 ## 2026-12-24: New highscores in Discord (bob: "a channel where new highscores are posted with the pilots name, and the map")
 The relay does it, so the webhook address stays a Cloudflare secret and no bot is needed. "New highscore" was read as a pilot's new best on a map, with map records headlined: over

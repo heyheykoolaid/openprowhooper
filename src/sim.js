@@ -3433,6 +3433,22 @@
     IMMEL_ROLL = [130, 240], // its half roll about the camera's line of sight
     IMMEL_SPAN = 2.5, // s from the pass under to the pass over
     POWER_ROLL_OVER = new Set(['Immelmann', 'Split S', "Rubik's Cube", 'Roll']); // s from the first pass under to the last; what a Power Roll replaces
+  // Grading a move by its whole shape (moveRead): the turn round the line of sight and the pitch each is made of, in degrees
+  const EXEC_SHAPE = {
+      'Split S': { turn: 180, pitch: 180 },
+      "Rubik's Cube": { turn: 360, pitch: -360, either: true }, // either: the flip may go forward or back, as long as it keeps going
+      'Juicy Flick': { turn: 180, pitch: -180 },
+      'Half Matty': { turn: 180, pitch: -180, either: true },
+      'Matty Twister': { turn: 360, pitch: -360 },
+      'Power Roll': { turn: 360, pitch: 360 },
+      Immelmann: { turn: 180, pitch: 180 },
+      'True Barani': { all: 540 } // flown several ways round (the book's flick, a rolled one), each with a yaw on its back: only its turning in all is told
+    },
+    EXEC_QUIET = 30, // deg/s: slower than this in the middle of a move is hesitating (a slow turn that keeps going is not: bob's clip of his own Split S)
+    EXEC_SHORT = 0.72, // the least of the shape's whole turning that is not cut short
+    EXEC_OVER = 40, // deg past the shape on either part before it is turned too far
+    EXEC_BACK = 30, // deg of turning the wrong way that any hand makes
+    EXEC_UNDO = 0.6; // % off for each degree past it
   const SPLIT_LOOK = 4; // s from the half roll's start to the pass under (the attitude Split-S)
   // Split S read from what the camera sees (owner, 2026-12-09: "with higher camera angle, it's less about the position of the drone, and more
   // about what's happening on the screen"): the picture rolls upside down (SV_ROLL deg about the camera's line of sight), the view swings
@@ -3785,6 +3801,7 @@
       this.deadPend = null;
       this.deadMute = null;
       this.siteHold = this.siteMute = this.siteLast = this.siteTok = this.mattyLap = this.mattyWait = null;
+      this.lastMattyArc = null;
       this.yHist = [];
       this.lastTap = -10;
       this.time = 0;
@@ -4648,17 +4665,20 @@
           // owner, 2026-12-05 (the site's text is the law): a Beginner Matty needs the climb back up and over (the OUO branch below);
           // over then under alone is only read here when it tumbled (a Matty Flip)
           void gentle;
-          if (!big.length && brisk && flipped && p2[0].dir !== p2[1].dir && endOK({ end: 'back' }, p2[1]))
-            best = {
-              name: 'Matty Flip',
-              toks,
-              err: 0.1,
-              obstacle: seq[0].name,
-              obj: +id,
-              clen: 2,
-              part: p2,
-              ct1: p2[1].t
-            };
+          if (!big.length && brisk && flipped && p2[0].dir !== p2[1].dir && endOK({ end: 'back' }, p2[1])) {
+            const name = this.mattyFallback(p2[0], p2[1]);
+            if (name)
+              best = {
+                name,
+                toks,
+                err: 0.1,
+                obstacle: seq[0].name,
+                obj: +id,
+                clen: 2,
+                part: p2,
+                ct1: p2[1].t
+              };
+          }
         }
         if (!best && this.crossLog && seq[seq.length - 1].kind === 'O') {
           // Beginner Matty by the site's text (owner, 2026-12-05): over the object flying forward, back under it flying BACKWARD and
@@ -4747,7 +4767,7 @@
           if (this.watcher && (this.vetoedFor('Split S', r.t0) || !this.watcher.pre('Split S', { toks, part, obj: +id, t0: r.t0 })))
             continue;
           const tv = big.filter(x => x === r || x.ax === 'P');
-          best = { name: 'Split S', toks: tv, err: 0.4, obstacle: seq[0].name, obj: +id, clen: 2, part, ct1: u.t, splitWitness: true };
+          best = { name: 'Split S', toks: tv, err: 0.4, obstacle: seq[0].name, obj: +id, clen: 2, part, ct1: u.t, splitWitness: true, whole: true };
           break;
         }
       const pr = this.powerRollWitness && this.powerRollWitness(byObj, toks);
@@ -4887,6 +4907,7 @@
           part: [O, U],
           ct1: U.t,
           trueBaraniWitness: true,
+          whole: true,
           notes: [book ? 'the book version: a pitch flick, a half yaw on its back, a powerloop half out' : 'the rolled flick']
         };
       }
@@ -4941,7 +4962,19 @@
               : [],
           FF = [...F, ...cp],
           fSum = FF.reduce((s, k) => s + k.raw, 0);
-        if (!FF.length || fSum < TWIST_FLIP || Math.min(...FF.map(k => k.t0)) > r1 + TWIST_FLOW) continue; // the flip follows at once
+        if (!FF.length || Math.min(...FF.map(k => k.t0)) > r1 + TWIST_FLOW) continue; // the flip follows at once
+        // A Matty into a Twister can pitch onto its back before the roll, then
+        // finish the flip after it. Count that entry only if it runs right
+        // into the turn, with real pitch on both sides and a full flip in all.
+        if (fSum < TWIST_FLIP) {
+          const lead = T.find(
+            k => k.ax === 'P' && k.dir < 0 && !FF.includes(k) && !(k.usedUntil > k.t0) && Math.abs(k.t1 - r0) <= 0.1
+          );
+          if (!lead || lead.raw < 90 || fSum < 90 || lead.raw + fSum < ML_PITCH[0] || lead.raw + fSum > ML_PITCH[1]) continue;
+          // With a tilted camera a roll can look like yaw. Check the actual
+          // camera rotation before accepting a yaw-heavy turn with short pitch.
+          if (!viewed && rs < TWIST_TURN[0] && !this.viewTurn(O.t - TWIST_BEFORE, O.t + TWIST_AFTER, U.t)) continue;
+        }
         if (U.t - r1 > TWIST_UNDER) continue; // and comes out under the object
         if (T.some(k => k.ax === 'P' && k.dir > 0 && k.raw > 120 && k.t1 > r0 && k.t0 < U.t)) continue;
         if (
@@ -4961,7 +4994,8 @@
           clen: 2,
           part: [O, U],
           ct1: U.t,
-          twisterWitness: true
+          twisterWitness: true,
+          whole: true
         };
       }
       return null;
@@ -5014,7 +5048,8 @@
           clen: 3,
           part: [u0, o, u1],
           ct1: u1.t,
-          powerRollWitness: true
+          powerRollWitness: true,
+          whole: true
         };
       }
       return null;
@@ -5079,7 +5114,8 @@
             clen: 2,
             part: [u, o],
             ct1: o.t,
-            immelWitness: true
+            immelWitness: true,
+          whole: true
           };
         }
       }
@@ -5147,12 +5183,120 @@
           : 'nothing'
       }`;
     }
+    // the part of a roll's off-axis reading that is only the camera's tilt, as a share of the roll (see camOff)
+    camSpare(t) {
+      if (t.ax !== 'R' || !this.camTilt) return 0;
+      const m = this.camOff(t.t0, t.t1);
+      return m ? Math.max(0, (t.offBody != null ? t.offBody : m.body) - m.cam) / Math.max(1, t.raw) : 0;
+    }
+    // What turned across a roll, two ways: round the quad's own axes (`body`: the flip and the yaw), and round the camera's line of sight
+    // (`cam`: the flip, and the yaw as the picture shows it). A pilot who rolls round what he sees yaws as he rolls, as his tilt asks for
+    camOff(t0, t1) {
+      const H = this.attLog;
+      if (!H || !H.length || H[0].length < 8) return null;
+      const c = Math.cos((this.camTilt || 0) * D2R),
+        s = Math.sin((this.camTilt || 0) * D2R);
+      let body = 0,
+        cam = 0,
+        l = null;
+      for (const h of H) {
+        if (h[0] < t0 || h[0] > t1) continue;
+        if (l) {
+          const R = h[3] - l[3],
+            P = Math.abs(h[4] - l[4]),
+            Y = h[5] - l[5];
+          body += P + Math.abs(Y);
+          cam += P + Math.abs(R * s + Y * c);
+        }
+        l = h;
+      }
+      return { body, cam };
+    }
+    // How a move was flown, read from the attitude log between two moments: for the tricks that are found by their whole shape and have
+    // no clean rotations to grade. `shape` (EXEC_SHAPE) is the turn round the line of sight and the signed pitch it is made of
+    moveRead(t0, t1, shape) {
+      const H = (this.attLog || []).filter(h => h[0] >= t0 - 0.02 && h[0] <= t1 + 0.02 && h.length >= 8);
+      if (H.length < 6) return null;
+      const st = []; // steps of about 0.04 s
+      for (let i = 0, j = 1; j < H.length; j++)
+        if (H[j][0] - H[i][0] >= 0.04) {
+          st.push(H[j].map((v, k) => v - H[i][k]));
+          i = j;
+        }
+      const slow = x => x[2] / x[0] < EXEC_QUIET;
+      while (st.length && slow(st[0])) st.shift();
+      while (st.length && slow(st[st.length - 1])) st.pop();
+      if (!st.length) return null;
+      let pause = 0,
+        run = 0,
+        rest = 0;
+      for (const x of st) {
+        run = slow(x) ? run + x[0] : 0;
+        if (run > rest) rest = run;
+        if (run > 0.22) pause += Math.min(x[0], run - 0.22);
+      }
+      const sum = (k, f = v => v) => st.reduce((a, x) => a + f(x[k]), 0),
+        V = sum(6),
+        R = sum(3),
+        P = sum(4),
+        sv = Math.sign(V) || 1,
+        sp = Math.sign(shape.either ? P : shape.pitch) || 1;
+      return {
+        turn: Math.max(Math.abs(V), Math.abs(R)),
+        pitch: P * sp,
+        pause,
+        rest,
+        backV: sum(6, v => Math.max(0, -v * sv)),
+        backP: sum(4, v => Math.max(0, -v * sp)),
+        side: Math.max(0, sum(7) - Math.max(sum(6, Math.abs), sum(3, Math.abs))),
+        total: sum(2),
+        dur: sum(0)
+      };
+    }
+    // the grade of a move read that way: 100, less what was really wrong with it. Each fault is counted once, at the rates `grade` uses for
+    // the same fault in a clean rotation; one bad enough fault is SLOPPY on its own. null = too little was recorded to say
+    moveGrade(name, t0, t1) {
+      const shape = EXEC_SHAPE[name],
+        m = shape && this.moveRead(t0, t1, shape);
+      if (!m) return null;
+      const all = shape.all || shape.turn + Math.abs(shape.pitch),
+        past = (v, want) => (shape.all ? 0 : Math.max(0, v - want - EXEC_OVER) / want),
+        // a half roll and a half pitch flown into each other turn less in all than one after the other: only a move well short of that is cut
+        short = Math.max(0, EXEC_SHORT - m.total / all),
+        over = Math.max(0, m.total / all - 1, past(m.turn, shape.turn) + past(m.pitch, Math.abs(shape.pitch)));
+      const cut = [
+        ['cut short', Math.min(40, short * 120)],
+        ['turned too far', Math.min(40, over * 120)],
+        ['hesitated', Math.min(50, m.pause * 90)],
+        ['went back on itself', shape.all ? 0 : Math.min(40, Math.max(0, m.backV + m.backP - EXEC_BACK) * EXEC_UNDO)],
+        ['off-axis', shape.all ? 0 : Math.min(20, Math.max(0, m.side / Math.max(90, m.turn) - 0.2) * 60)]
+      ].filter(x => x[1] >= 1);
+      const clean = Math.round(
+        clamp(
+          cut.reduce((c, x) => c - x[1], 100),
+          0,
+          100
+        )
+      );
+      return { exec: clean >= 70 ? 'CLEAN' : 'SLOPPY', clean, notes: cut.map(x => x[0]) };
+    }
     grade(r, contacts, allToks) {
       let clean = 100;
       const notes = [];
       const used = r.toks;
-      // rotation accuracy
-      clean -= Math.min(30, (r.err || 0) * 120);
+      if (used.length && (r.whole || EXEC_SHAPE[r.name])) {
+        // a trick with a known shape is graded by that shape however it was found, not by the pieces of rotation it happened to break into
+        const g = this.moveGrade(r.name, used[0].t0, Math.max(r.ct1 || 0, ...used.map(k => k.t1)));
+        if (g) {
+          if (contacts.some(c => !c.tap)) {
+            g.exec = 'BUMP';
+            g.notes.push('contact');
+          }
+          return g;
+        }
+      }
+      // rotation accuracy (`gradeErr`: measured, where `err` is a fixed cost that only ranks this reading against others)
+      clean -= Math.min(30, (r.gradeErr ?? r.err ?? 0) * 120);
       // pauses / segmentation inside the trick
       const pauseOK = (OBSTACLE_TRICKS.find(x => x.name === r.name) || {}).pauseOK || 0; // a level-out hover that is part of the trick
       for (let i = 0; i < used.length - 1 && !r.segmentedOK; i++) {
@@ -5169,11 +5313,13 @@
             notes.push('stalled mid-rotation');
           }
       // off-axis wobble
-      for (const t of used)
-        if (t.offRatio > 0.35) {
-          clean -= Math.min(20, (t.offRatio - 0.35) * 60);
+      for (const t of used) {
+        const off = t.offRatio - this.camSpare(t);
+        if (off > 0.35) {
+          clean -= Math.min(20, (off - 0.35) * 60);
           notes.push('off-axis');
         }
+      }
       // leftover rotation tokens not part of the trick
       const extra = allToks.length - used.length;
       if (extra > 0 && r.obstacle) {
@@ -5369,6 +5515,30 @@
         if (d.crashed || t - sl.t > 10 || (sl.stopT != null && t - sl.stopT > 1.0)) this.slide = null; // came to rest: the moment has passed
       }
     }
+    // The tumble fallback sees roll as well as pitch. A roll onto the back followed by
+    // a short pitch out can look like a whole forward flip once the roll token is gone.
+    mattyFallback(over, under) {
+      const a = this.attAt(over.t - 0.5),
+        b = this.attAt(under.t + 0.1);
+      if (!a || !b || a[1] < UP_UPRIGHT || a[4] - b[4] >= ML_PITCH[0]) return 'Matty Flip';
+      let entry, last;
+      for (const h of this.attLog) {
+        if (h[0] < a[0]) continue;
+        if (h[0] > under.t) break;
+        if (!entry) {
+          if (Math.abs(h[4] - a[4]) > HM_IN_PITCH) break;
+          if (h[1] < UP_INV && Math.abs(h[3] - a[3]) >= HM_ROLL) entry = h;
+        }
+        if (entry) {
+          if (h[1] >= UP_INV) break;
+          last = h;
+        }
+      }
+      if (!entry) return 'Matty Flip';
+      // Pilot-labelled Split Yaws: a half roll, a distinct inverted half yaw, then pitch out backward.
+      const yaw = Math.abs(last[5] - entry[5]);
+      return yaw >= 120 && yaw <= TB_YAW_MAX && yaw > Math.abs(last[3] - entry[3]) && entry[4] - b[4] >= 90 ? 'Split Yaw' : null;
+    }
     // the attitude log's row at (or just after) time t
     attAt(t) {
       const H = this.attLog;
@@ -5392,6 +5562,12 @@
       const c = Math.cos(this.camTilt * D2R),
         s = Math.sin(this.camTilt * D2R);
       return v3(x.f.x * c + x.up.x * s, x.f.y * c + x.up.y * s, x.f.z * c + x.up.z * s);
+    }
+    // the grade of a trick read from the picture: how it was flown (moveGrade), or `bump` % after a knock on the way
+    viewGrade(name, t0, t1, bump, note) {
+      if (bump) return { exec: 'BUMP', clean: bump, notes: [note] };
+      const g = this.moveGrade(name, t0, t1) || { exec: 'SLOPPY', clean: 69, notes: ['too little recorded to grade it'] };
+      return { ...g, notes: [note, ...g.notes] };
     }
     // Split S by the picture (SV_* above): a candidate opens when the picture turns upside down having rolled there, and is judged
     // each tick until the picture is upright and the travel has come round (SPLIT_WAIT), or it runs out of time
@@ -5545,13 +5721,17 @@
       const near = this.crossLog.filter(c => c.kind === 'U' && c.t >= S.mT - 0.3 && c.t <= S.ready).pop();
       this.emit({
         name: 'Split S',
-        exec: 'SLOPPY',
-        clean: 70,
+        ...this.viewGrade(
+          'Split S',
+          a,
+          S.ready,
+          false,
+          'read from the picture: rolled upside down, looked down through the ground, came out the other way'
+        ),
         toks: [],
         dur: +(S.ready - a).toFixed(2),
         obstacle: near ? near.name : 'open air',
-        openAir: !near,
-        notes: ['read from the picture: rolled upside down, looked down through the ground, came out the other way']
+        openAir: !near
       });
     }
     // a call of one of a Split S's pieces waits while the picture is upside down after a roll (splitViewTick decides)
@@ -5634,13 +5814,17 @@
       this.pend = (this.pend || []).filter(p => !(p.tDone > a + 0.2 && p.t0 < C.ready && CV_OVER.has(p.name)));
       this.emit({
         name: "Rubik's Cube",
-        exec: C.bump ? 'BUMP' : 'SLOPPY',
-        clean: C.bump ? 40 : 70,
+        ...this.viewGrade(
+          "Rubik's Cube",
+          a,
+          C.ready,
+          C.bump && 40,
+          'read from the picture: over by a pitch, a whole roll round the line of sight, back up by a pitch'
+        ),
         toks: [],
         dur: +(C.ready - a).toFixed(2),
         obstacle: 'open air',
-        openAir: true,
-        notes: ['read from the picture: over by a pitch, a whole roll round the line of sight, back up by a pitch']
+        openAir: true
       });
     }
     // Juicy Flick by the picture (JV_* above): opens when the picture turns upside down by a forward pitch, judged JV_AFTER after it is upright
@@ -5705,13 +5889,17 @@
       if (this.cv && !this.cv.said && this.cv.a.t <= e && this.cv.a.t >= a - 0.3) this.cv = null;
       this.emit({
         name: 'Juicy Flick',
-        exec: 'SLOPPY',
-        clean: 70,
+        ...this.viewGrade(
+          'Juicy Flick',
+          a,
+          e,
+          false,
+          'read from the picture: over by a forward pitch, a half roll back upright'
+        ),
         toks: [],
         dur: +(e - a).toFixed(2),
         obstacle: 'open air',
-        openAir: true,
-        notes: ['read from the picture: over by a forward pitch, a half roll back upright']
+        openAir: true
       });
     }
     juicyViewComing(p) {
@@ -5797,13 +5985,17 @@
       this.emit({
         name: pd.name,
         draft: pd.name === 'Half Matty Pendulum',
-        exec: bump ? 'BUMP' : 'SLOPPY',
-        clean: bump ? 30 : 70,
+        ...this.viewGrade(
+          'Half Matty',
+          a,
+          e,
+          bump && 30,
+          'read from the picture: a half roll onto its back, a forward half flip out, flying backward'
+        ),
         toks: [],
         dur: +(e - a).toFixed(2),
         obstacle: u ? u.name : 'open air',
-        openAir: !u,
-        notes: ['read from the picture: a half roll onto its back, a forward half flip out, flying backward']
+        openAir: !u
       });
     }
     // where the object of a logged pass stands: its line on the ground (a crown: its centre), for pendulumStep; null when it is not known
@@ -5887,12 +6079,28 @@
       }
       this.trippyViewSay(T);
     }
+    // how unevenly the picture turned between two moments: the spread of its speed over its mean
+    viewPace(a, b) {
+      const H = (this.attLog || []).filter(h => h[0] >= a && h[0] <= b),
+        v = [];
+      for (let i = 0, j = 1; j < H.length; j++)
+        if (H[j][0] - H[i][0] >= 0.05) {
+          v.push(Math.abs(H[j][6] - H[i][6]) / (H[j][0] - H[i][0]));
+          i = j;
+        }
+      const m = v.reduce((s, x) => s + x, 0) / (v.length || 1);
+      return m ? Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / v.length) / m : 0;
+    }
     trippyViewSay(T) {
       const a = T.t0,
         b = T.t1,
         turned = Math.abs(T.vr);
       if ((this.lapSpans || []).some(c => c.t1 > a - TV_NEAR && c.t0 < b + TV_NEAR)) return;
       const laps = Math.floor((turned + 40) / 180) / 2;
+      // graded as a trippy round a pole is (finishLive), by what the picture shows: an even pace, and the view held all the way round
+      const hold = Math.min(1, T.dur / Math.max(0.05, b - a)),
+        uneven = this.viewPace(a, b),
+        clean = Math.round(Math.max(40, 100 - Math.max(0, uneven - 0.2) * 40 - (1 - hold) * 60));
       for (const k of this.toks) if (k.t1 > a - 0.1 && k.t0 <= b) k.usedUntil = Math.max(k.usedUntil, k.t1);
       for (const c of this.cur) if (c && c.t0 >= a - 0.1) c.usedUntil = this.time;
       this.pend = (this.pend || []).filter(p => !(p.tDone > a + 0.1 && p.t0 < b && TV_OVER.has(p.name)));
@@ -5920,9 +6128,13 @@
         });
       this.emit({
         name: 'Trippy Spin',
-        exec: 'SLOPPY',
-        clean: 75,
-        notes: ['read from the picture: looking up, the picture turning round its centre'],
+        exec: clean < 70 ? 'SLOPPY' : 'CLEAN',
+        clean,
+        notes: [
+          'read from the picture: looking up, the picture turning round its centre',
+          ...(uneven > 0.4 ? ['uneven pace'] : []),
+          ...(hold < 0.8 ? ['lost the view at times'] : [])
+        ],
         obstacle: pole ? pole.name : 'open air',
         ...(pole ? {} : { openAir: true }),
         basePts: Math.round((trickPoints('Trippy Spin') * laps) / 2),
@@ -8122,6 +8334,7 @@
         name: 'Split S',
         toks: toks.filter(x => x === r || P.includes(x)),
         err: 0.3,
+        whole: true,
         clen: 0.5,
         obstacle: 'open air',
         openAir: true
@@ -8550,6 +8763,7 @@
             name: 'Inverted Yaw Spin',
             toks: N.slice(yi - 1),
             err: 0.3,
+            gradeErr: (Math.abs(e.raw - 180) / 180 + Math.abs(y.raw - 360 * Math.max(1, Math.round(y.raw / 360))) / 360) / 2,
             clen: 0,
             draft: false,
             claims: ['iys' + y.t0.toFixed(2)],
@@ -9125,6 +9339,7 @@
               n: Math.max(a.n, b.n),
               inv: Math.max(a.inv, b.inv),
               off: b.off + a.off,
+              offBody: b.off + a.off,
               rateSum: b.rateSum,
               rateSq: b.rateSq,
               base: null,
@@ -9789,8 +10004,31 @@
     vetoedFor(name, t0) {
       return (this.vetoes || []).some(v => v.name === name && Math.abs(v.t0 - t0) < 0.35);
     }
+    // The open-air reader can finish a Matty while its underpass is still
+    // arriving. At award time retire only the overpasses of that same descent.
+    claimOpenMatty(p) {
+      for (const o of this.crossLog) {
+        if (o.used || o.kind !== 'O' || o.t < p.t0 || o.t > p.tDone) continue;
+        const u = this.crossLog.find(c => c.obj === o.obj && c.t > o.t && (c.kind === 'O' || c.kind === 'U'));
+        if (!u || u.kind !== 'U' || u.dir === o.dir || !(u.fwdDot < -ML_BACK)) continue;
+        o.used = true;
+        this.lastMattyArc = { start: o.t, end: u.t };
+      }
+    }
     commit(p, t) {
       this.pend = this.pend.filter(x => x !== p);
+      // One descent can cross both rails and the deck. A later rail can still have
+      // an unused overpass, or be queued already. A new lap has its own overpass.
+      const matty =
+        (p.name === 'Matty Flip' || p.name === 'Split Yaw') && p.part && p.part.length === 2 && p.part[0].kind === 'O' && p.part[1].kind === 'U';
+      const prev = this.lastMattyArc;
+      if (matty && prev && p.part[0].t < prev.end && p.part[1].t > prev.start) {
+        p.part[0].used = true;
+        // A stale crossing can borrow the next lap's pitch. Only consume
+        // segments that actually started during the credited descent.
+        for (const sp of p.spans || []) if (sp.a < prev.end) sp.tok.usedUntil = Math.max(sp.tok.usedUntil, sp.b);
+        return;
+      }
       // a rotation carried with the motors off is a disarm trick's (deadTick), never also a Flip / Roll / Yaw Spin / Powerloop
       {
         const D = this.dead,
@@ -9844,6 +10082,8 @@
         return;
       }
       for (const s of p.spans) s.tok.usedUntil = Math.max(s.tok.usedUntil, s.b);
+      if (matty) this.lastMattyArc = { start: p.part[0].t, end: p.part[1].t };
+      else if (p.openAir && p.name === 'Matty Flip') this.claimOpenMatty(p);
       if (p.trueBaraniWitness) this.tbLast = p.t0;
       if (p.part && p.part.length && (p.name === 'Side Loop' || p.name === 'Double Dutch' || p.name === 'Cinnamon Roll')) {
         // the roll of a Side Loop / Double Dutch and the yaw of a Cinnamon Roll are the trick's own: no Roll or Yaw Spin beside it
@@ -9880,7 +10120,7 @@
         c => c.t >= p.t0 - 0.05 && (c.t <= p.tDone + 0.05 || (c.t <= t + 1e-6 && (c.impact || 0) >= BUMP_AFTER))
       );
       const g = this.grade(p, contacts, p.toks);
-      for (const k of p.toks) {
+      for (const k of p.whole ? [] : p.toks) {
         const m = k.rateSum / k.n,
           v = Math.sqrt(Math.max(0, k.rateSq / k.n - m * m));
         const cv = v / (m || 1);
@@ -12336,6 +12576,7 @@
     buildPlayground,
     primDist,
     inflowRatio,
+    EXEC_SHAPE,
     TrickDetector: StreamDetector,
     LegacyTrickDetector: TrickDetector,
     ScoreKeeper,

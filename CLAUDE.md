@@ -3312,6 +3312,17 @@ Dolphin Dive 360 and is refused (the detector takes its next-best reading). The 
 **Tried and left out**: "never got onto its back". A roll round what a tilted camera sees never does (at 40 deg the body gets to up.y -0.17), and it took 3 confirmed Rolls. A scripted roll round the camera's
 line of sight gets no call at all at 20-35 deg of tilt (in the live game before this too): open.
 
+## Grades measured, not fixed (bob, 2026-12-24: "Yes to sloppy grades"; `EXEC_SHAPE`, `EXEC_*`, `moveRead`, `moveGrade`, `viewGrade`, `viewPace`, `camOff`, `camSpare`, `whole`, `gradeErr` in sim.js; test/gradeparity.js)
+The 70 % line, the names of tricks and the payouts are unchanged. A trick found by its whole shape (`whole: true`: the Split S, Immelmann, Matty Twister, Power Roll and True Barani witnesses, the open-air Split S) or read
+from the picture (Split S, Rubik's Cube, Juicy Flick, Half Matty) is graded by `moveGrade` from the attitude log: 100 less hesitating, turning back, turning too far, being cut short, off-axis, each counted once; one bad
+enough fault is SLOPPY on its own. `EXEC_SHAPE` says what each is made of. **`err` on a candidate only ranks readings (`better`, the Watcher); never grade by a constant `err`**: give `whole` or a measured `gradeErr`
+(the loose Inverted Yaw Spin). The picture's Trippy Spin is graded as one round a pole is (even pace, view held). **Rolls**: `camSpare` takes out of a roll's off-axis share what is only the camera's tilt (the yaw of a roll
+round the line of sight; a camera fold had counted the roll itself as off-axis). Knocks stay BUMP as before. Still fixed at CLEAN: Rollback 88, `siteSay` 86.
+**After bob's 12 blind clips** (same day; blind, 7 of the 10 real ones agreed, and the three misses were then fitted, so those clips prove nothing more): any trick with an entry in `EXEC_SHAPE` is
+graded by its shape however it was found, the rotation tables included; `EXEC_QUIET` 30 deg/s (was 60: a slow turn that keeps going is not hesitating); `EXEC_UNDO` 0.6 a degree of turning back (was 0.5).
+`either: true` (Rubik's Cube, Half Matty) = the flip may go forward or back; without it table cubes flown backward all read as turning back. Two clips were the wrong trick (a Half Matty with 1.6 s upright
+between its halves, an Immelmann whose pitch was undone before its roll): not changed here.
+
 ## Barani read from what the camera sees (bob, 2026-12-24: "the mixed axis baranis"; `baraniAt`, `BV_*` in sim.js; test/sitemoves.js)
 The table wants a yaw of about 180 on its back; at a high camera tilt that half turn is flown on roll and yaw together. In `siteBack`: over the object on its back, one inverted stretch that starts and ends
 nose up (`BV_IN`, `BV_OUT`), 100-270 deg in it about the camera's up axis (yaw cos tilt + roll sin tilt) or the body's, at most 0.6 of that the other way, then forward pitch back under tail first. A maverick's
