@@ -294,8 +294,6 @@ function show(id) {
     try {
       kwadMenus();
       mtPauseRender();
-      const pi = $('#pause .pauseInfo'); // the left box only when something is in it
-      if (pi) pi.classList.toggle('hide', !pi.querySelector('.kwadBox:not(.hide)'));
     } catch {
       /* not ready at start-up */
     }
@@ -314,6 +312,7 @@ function show(id) {
     }
   }
   if (id === '#mainMenu') ownerMenus();
+  pauseDashboard.screen(id);
 } // Judge the community, Tools & labs and RaceGOW: the project owner's for now
 // owner-only buttons (owner, 2026-11-18): shown only when the pilot name is heyheykoolaid
 function ownerMenus() {
@@ -365,6 +364,7 @@ function startFlyGo(withSession, restarting = false) {
   if (actx && actx.state === 'suspended') actx.resume();
   if (race.on || activeWorld !== world) raceOff();
   score = newScore();
+  pauseDashboard.reset();
   sess3d = tune.flightMode === '3d';
   kwadShow();
   detector.reset();
@@ -391,6 +391,7 @@ function startFlyGo(withSession, restarting = false) {
 function pause() {
   if (lessonStudio.trick()) return lessonStudio.pause();
   mode = 'paused';
+  pauseDashboard.reset();
   show('#pause');
 }
 function resume() {

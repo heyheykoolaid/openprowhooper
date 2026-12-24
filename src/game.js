@@ -288,7 +288,7 @@ document.addEventListener('click', e => {
     // owner, 2026-12-02: a click on a trick in the in-flight list pauses and opens it in the pause menu's K.W.A.D. list
     if (mode !== 'fly') return;
     pause();
-    kwadMenus();
+    pauseDashboard.tab('pdChallenges');
     const row = [...document.querySelectorAll('#pauseKwad .kwRow[data-kwt]')].find(x => x.dataset.kwt === r.dataset.kwt);
     if (row) {
       kwadDef(row);

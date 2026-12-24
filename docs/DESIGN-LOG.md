@@ -4,6 +4,16 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24 · Pause dashboard (review build)
+The pilot wanted one place to resume, check a line, see objectives and adjust the whoop. Pause hides the flying HUD
+and mirrors the existing player in a single strip. Challenges and Progression use the existing K.W.A.D. and My tricks data.
+RaceGOW shows lap history and split information. Timed runs retain their restart action. Free Fly can set a temporary
+goal of three clean repetitions on the current map. A new flight clears the goal.
+
+Last Line reads recorded poses into the existing camera and visual model while the real quad remains paused.
+The full SKITTLES editor is still available separately. Quick Tune changes the current tune. Selecting a saved setup
+asks before replacing current adjustments and respawning. This work changes neither scoring nor trick recognition.
+
 ## 2026-12-24 · One Garage save (proposed)
 Slackcito had to hunt for a second save for rates. Both views now save the fitted parts, colours, rates, camera, tune and feel
 as one named setup in this browser. Flight mode stays with the pilot. Older builds and rates remain available to load.
