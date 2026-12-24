@@ -4,6 +4,12 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: Garage parts fit on one click, SKRCH takes 45 mm props (PR 69; bob: "push pr 69 live")
+Selecting a part card now fits it at once; hovering still compares stats and Undo takes it back. The separate Fit button is gone (it stays as
+"Stock colours" on Colours). The SKRCH frame keeps its stock 40 mm props and also takes 45 mm ones. Written before One Garage save, so the two
+were joined here: Save setup keeps whatever is fitted, 45 mm props included. Fixed on the way: after a save in the bench its
+parts panel was wiped (two elements called `summary`) and the Garage stopped answering until a reload.
+
 ## 2026-12-24 · One Garage save (proposed)
 Slackcito had to hunt for a second save for rates. Both views now save the fitted parts, colours, rates, camera, tune and feel
 as one named setup in this browser. Flight mode stays with the pilot. Older builds and rates remain available to load.

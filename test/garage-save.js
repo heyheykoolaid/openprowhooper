@@ -93,3 +93,11 @@ saved.set('pw.setups', first);
   assert.equal(raw(), first);
   console.log('Garage save passed');
 })();
+
+// The bench's dialogs share its page: an id used twice let the save receipt wipe the parts panel (2026-12-24).
+{
+  const text = require('fs').readFileSync(require('path').join(__dirname, '../src/garage-bench.js'), 'utf8');
+  const seen = {};
+  for (const m of text.matchAll(/ id=\\?"?([\w-]+)/g)) seen[m[1]] = (seen[m[1]] || 0) + 1;
+  require('assert').deepEqual(Object.keys(seen).filter(k => seen[k] > 1), []);
+}
