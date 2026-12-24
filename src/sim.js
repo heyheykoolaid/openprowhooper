@@ -2362,6 +2362,12 @@
     HMV_V = -1, // m/s along the nose then: travelling backward
     HMV_LEAN = 70, // deg nose-up from the pass under then at most: a loop's half is 100 or more
     HMV_DOWN = [90, 300], // deg of pitch forward from there to the pass back under
+    BV_TURN = [100, 270], // a Barani as the camera sees it (`baraniAt`): deg turned on its back, about the camera's or the quad's own up axis
+    BV_SIDE = 0.6, // and at most this share of it about the other axis (a roll in the picture, or on the gyro)
+    BV_IN = 0.6, // the nose this far up as it goes onto its back: from a loop, not over a dropped nose (a Mavani, a Juicy Flick)
+    BV_OUT = 0.5, // and still up as it comes off it: down again by a Matty's forward pitch
+    BV_UP = 60, // deg of nose-up pitch before that
+    BV_DOWN = [30, 300], // deg of forward pitch from there to the pass back under: more is a flip as well
     SITE_HOLD = 0.12, // s the table rules get to name the same move more exactly
     SITE_YIELD = new Set([
       'Barani',
@@ -6301,6 +6307,8 @@
       for (const q of this.toks) if (q.t1 > e.start && q.t0 <= t) q.usedUntil = Math.max(q.usedUntil, q.t1);
       for (const c of this.cur) if (c && c.t1 > e.start) c.usedUntil = t;
       this.pend = (this.pend || []).filter(q => !(q.tDone > e.start));
+      // what was left over from before it would otherwise be read with its last pass, as the tail of an older move
+      if (e.name === 'Barani') for (const q of this.toks) if (q.t1 <= e.start) q.usedUntil = Math.max(q.usedUntil, q.t1);
       const hit = this.contacts.some(c => c.t > e.start && c.t <= t && c.impact >= BUMP_AFTER);
       this.emit({
         name: e.name,
@@ -6309,7 +6317,7 @@
         obstacle: u2.name,
         toks: [],
         dur: +(u2.t - e.start).toFixed(2),
-        draft: e.name !== 'Matty Flip'
+        draft: e.name !== 'Matty Flip' && e.name !== 'Barani'
       });
     }
     // the pass under the same object the move began with: { u1, O: the passes over it in between }
@@ -6360,6 +6368,8 @@
         // Half Matty's or a Half Mavvy's (GPT's lead, 2026-12-23)
         const half = R && R.net >= SITE_HALF[0] && R.net <= SITE_HALF[1] && R.p[1] < SITE_ROLL_UP;
         if (O.length && this.halfMavvyAt(R, a, z)) return say('Half Mavvy');
+        const bv = this.baraniAt(u2, i, z);
+        if (bv) return bv;
         if (O.length && half && low < UP_INV && up >= SITE_UP[0] && up <= SITE_UP[1]) {
           const lv = W.filter(r => r[0] >= R.t0 && r[0] <= R.t1 + 0.5);
           if (down >= SITE_DOWN[0] && down <= SITE_DOWN[1]) return say('Immelmatt');
@@ -6375,6 +6385,8 @@
           if (pit < 110 && R.p[1] > UP_UPRIGHT && R.q[1] > 0.2) return say('Stall 360 Rewind');
         }
       }
+      const B = F ? null : this.baraniAt(u2, i, z); // it may start in front of the object, with no pass under first
+      if (B) return B;
       // 540 Half Matty: no pass is needed before the roll
       const R = this.siteTurn(u2.t - 3.6, u2.t, 0.6);
       if (
@@ -6389,6 +6401,40 @@
       )
         return { name: '540 Half Matty', start: R.t0 - 0.05 };
       return null;
+    }
+    // Barani by what the camera sees (bob, 2026-12-24, "the mixed axis baranis"): with the camera tilted up, its half yaw on the
+    // quad's back is flown on roll and yaw together, which the table reads as a roll and a yaw and calls something else. In the
+    // picture it is one turn about the camera's up axis. Half a loop up over the object, that turn, then a Matty's forward pitch
+    // back under it (siteBack: tail first). z: the attitude at the pass back under
+    baraniAt(u2, i, z) {
+      if (this.live) return null; // a spin round a pole
+      const L = this.crossLog;
+      let O = null;
+      for (let j = i - 1; j >= 0 && !O && u2.t - L[j].t <= TB_UNDER; j--) {
+        if (L[j].obj !== u2.obj || L[j].kind === 'G') continue;
+        if (L[j].kind !== 'O') return null;
+        O = L[j];
+      }
+      if (!O || O.dir === u2.dir || topUp(O) > UP_INV || tbMavEntry(L, O)) return null;
+      // the one stretch on its back
+      const W = (this.attLog || []).filter(r => r[0] >= O.t - 1.2 && r[0] <= u2.t),
+        on = W.findIndex((r, k) => r[1] < 0 && W.slice(k).find(q => q[1] >= 0)?.[0] > O.t - 0.1);
+      if (on < 1) return null;
+      let off = on;
+      while (off < W.length - 1 && W[off][1] < 0) off++;
+      const a = W[on],
+        b = W[off],
+        p = this.attAt(a[0] - 0.9);
+      if (b[1] < 0 || a[0] > O.t + 0.3 || W.slice(off).some(r => r[1] < UP_INV)) return null;
+      const nose = t => this.fbIn(t - 0.03, t + 0.03)[0]?.f.y ?? -1;
+      if (nose(a[0]) < BV_IN || nose(b[0]) < BV_OUT || a[4] - p[4] < BV_UP) return null;
+      const down = b[4] - z[4];
+      if (down < BV_DOWN[0] || down > BV_DOWN[1]) return null;
+      const roll = b[3] - a[3],
+        yaw = b[5] - a[5],
+        seen = yaw * Math.cos(this.camTilt * D2R) + roll * Math.sin(this.camTilt * D2R),
+        half = (turn, side) => Math.abs(turn) >= BV_TURN[0] && Math.abs(turn) <= BV_TURN[1] && Math.abs(side) <= BV_SIDE * Math.abs(turn);
+      return half(seen, b[6] - a[6]) || half(yaw, roll) ? { name: 'Barani', start: p[0] } : null;
     }
     // Half Mavvy (bob, 2026-12-24, ten of twelve blind clips; the site: "a Maverick loop, swiftly perform a 180 roll and finish with a Half
     // Matty to go back under"): up and back over the object the right way up, however far it leaned back on the way; travelling backward a half
