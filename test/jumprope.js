@@ -122,4 +122,21 @@ check('half a loop up, then a long roll over the bar (a 540 Immelmann), is not a
 function besideRoll(T = 2) { const g = besideLoop(T); return t => { const ph = Math.min(1, Math.max(0, (t - 0.8) / T)) * 2.4 * Math.PI; return { pos: g(t).pos, q: basisQ(v3(1, 0, 0), v3(0, Math.cos(ph), Math.sin(ph))) }; }; }
 const br = fly(W, besideRoll(), 6);
 check('a roll that carries on past once round, begun beside the bar, is not a Side Loop', !br.includes('Side Loop'), br.join(', ') || 'nothing');
+// bob's fourth round, 2026-12-23. The yaw, then over the bar well above it, or after only half a quarter turn: ordinary flying past it, no jump
+function highHop() { const g = siteJump(); return t => { const s = g(t); return { pos: v3(s.pos.x, s.pos.y + 0.8, s.pos.z), q: s.q }; }; }
+function crabHop() { const g = siteJump(); return t => { const s = g(t), ya = (35 + 55 * Math.min(1, Math.max(0, (t - 0.9) / 0.5))) * Math.PI / 180; return { pos: s.pos, q: basisQ(v3(Math.sin(ya), 0, -Math.cos(ya)), v3(0, 1, 0)) }; }; }
+const hh = fly(W, highHop(), 6), ch = fly(W, crabHop(), 6);
+check('a yaw, then sideways over the bar well above it, is not a Jump Rope', !hh.includes('Jump Rope'), hh.join(', ') || 'nothing');
+check('sideways over the bar after a 55 deg turn is not a Jump Rope', !ch.includes('Jump Rope'), ch.join(', ') || 'nothing');
+// under the bar tail first (30 deg off straight back), up, and a whole roll as it goes over sideways: a Rollback's way in, not a Double Dutch's
+function backFlick(back) { const g = underThenOver(), I0 = Math.PI / 180; return t => { const k = Math.min(1, Math.max(0, (t - 1.0) / 0.35)), h = (back ? -60 : 0) * (1 - k) * I0, r = Math.min(1, Math.max(0, (t - 1.35) / 0.5)) * 2 * Math.PI;
+  return { pos: g(t).pos, q: qmul(basisQ(v3(Math.cos(h), 0, Math.sin(h)), v3(0, 1, 0)), qaxis(v3(0, 0, -1), r)) }; }; }
+const bf = fly(W, backFlick(true), 6), ff = fly(W, backFlick(false), 6);
+check('under the bar sideways and a whole roll against the travel at the top is a Double Dutch', ff.includes('Double Dutch'), ff.join(', ') || 'nothing');
+check('the same begun tail first under the bar is not a Double Dutch', !bf.includes('Double Dutch'), bf.join(', ') || 'nothing');
+// a slow loop round the bar, on its side as it goes under it the first time: tumbling past, not a Side Loop
+function tumbleLoop(T = 2.6) { const g = sideLoop(T); return t => { const s = g(t), k = Math.min(1, Math.max(0, (t - 0.4) / 0.35)) * Math.min(1, Math.max(0, (1.25 - t) / 0.35)); if (k <= 0) return s;
+  const a = -1.35 * k; return { pos: s.pos, q: qmul(s.q, qaxis(v3(0, 0, -1), a)) }; }; }
+const tl = fly(W, tumbleLoop(), 6);
+check('a loop round the bar that starts on its side is not a Side Loop', !tl.includes('Side Loop'), tl.join(', ') || 'nothing');
 console.log(`\n${ok}/${n} jump-rope checks`); if (ok !== n) process.exit(1);
