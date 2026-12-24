@@ -3309,3 +3309,10 @@ One hard Watcher check: a Roll that ends on its back without having come upright
 Dolphin Dive 360 and is refused (the detector takes its next-best reading). The flip has to follow: one reading at the end moved with 10-20 ms of timing (GPT's check) and took real Rolls that only ended low.
 **Tried and left out**: "never got onto its back". A roll round what a tilted camera sees never does (at 40 deg the body gets to up.y -0.17), and it took 3 confirmed Rolls. A scripted roll round the camera's
 line of sight gets no call at all at 20-35 deg of tilt (in the live game before this too): open.
+
+## Grades measured, not fixed (bob, 2026-12-24: "Yes to sloppy grades"; `EXEC_SHAPE`, `EXEC_*`, `moveRead`, `moveGrade`, `viewGrade`, `viewPace`, `camOff`, `camSpare`, `whole`, `gradeErr` in sim.js; test/gradeparity.js)
+The 70 % line, the names of tricks and the payouts are unchanged. A trick found by its whole shape (`whole: true`: the Split S, Immelmann, Matty Twister, Power Roll and True Barani witnesses, the open-air Split S) or read
+from the picture (Split S, Rubik's Cube, Juicy Flick, Half Matty) is graded by `moveGrade` from the attitude log: 100 less hesitating, turning back, turning too far, being cut short, off-axis, each counted once; one bad
+enough fault is SLOPPY on its own. `EXEC_SHAPE` says what each is made of. **`err` on a candidate only ranks readings (`better`, the Watcher); never grade by a constant `err`**: give `whole` or a measured `gradeErr`
+(the loose Inverted Yaw Spin). The picture's Trippy Spin is graded as one round a pole is (even pace, view held). **Rolls**: `camSpare` takes out of a roll's off-axis share what is only the camera's tilt (the yaw of a roll
+round the line of sight; a camera fold had counted the roll itself as off-axis). Knocks stay BUMP as before. Still fixed at CLEAN: Rollback 88, `siteSay` 86.

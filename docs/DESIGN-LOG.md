@@ -4,6 +4,14 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: Fairer SLOPPY grades (bob: "Yes to sloppy grades")
+Tricks read from the picture got a fixed 70 % SLOPPY, tricks found by their whole shape got a fixed cost of 30 points that was
+only ever meant to rank one reading against another, and a roll on a tilted camera lost points twice for the yaw its tilt asks for. Decided: the 70 % line stays, those grades are now
+measured (hesitating, turning back, too far, cut short, off-axis), names and scoring rules do not change. Not aimed at any share of CLEAN. The before and after goes to bob before it is
+live. Left alone: the tricks with a fixed CLEAN grade (Rollback, the ones read at the pass back under), which are too kind for the same reason.
+Pilots' own grades cannot settle it yet: about 75 of them, mostly from bob, and half of the calls graded SLOPPY by hand are Split Ss from one flight of birdy's that measure no differently
+from the clean ones; nothing was fitted to them. 12 blind clips were made to check the new grades by eye (/mnt/project-files/detection/sloppy-grades/).
+
 ## 2026-12-24: New highscores in Discord (bob: "a channel where new highscores are posted with the pilots name, and the map")
 The relay does it, so the webhook address stays a Cloudflare secret and no bot is needed. "New highscore" was read as a pilot's new best on a map, with map records headlined: over
 the first five weeks that is about five messages on a day with posts, against six for every post and under two for map records alone. `DISCORD_SCORES=records` narrows it.
