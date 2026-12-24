@@ -98,6 +98,91 @@ ok('a whole roll: not a Half Mavvy', mavvy([MUP, MLEVEL, ['R', 360, 1.85, 2.4], 
 ok('never over the object: not a Half Mavvy', mavvy(MV, ontoUp, [IN, BACK]) !== 'Half Mavvy');
 ok('half a loop first (an Immelmatt): not a Half Mavvy', mavvy([LOOP, ROLL, ['P', -300, 2.45, 3.4]], immelUp, [IN, TOP, BACK]) === 'Immelmatt');
 ok('no pitch forward after the roll: not a Half Mavvy', mavvy([MUP, MLEVEL, ROLL], ontoUp, [IN, MOVER, BACK]) !== 'Half Mavvy');
+// Barani by what the camera sees (bob, 2026-12-24, "the mixed axis baranis"): half a loop up over it, half a turn about the CAMERA's up axis
+// while on its back, a Matty's forward pitch back under. The higher the camera, the more of that turn is flown on roll
+const bvUp = [
+    [0, 0.95],
+    [1, 0.9],
+    [1.55, 0.1],
+    [1.65, -0.5],
+    [1.9, -0.95],
+    [2.1, -0.4],
+    [2.2, 0.3],
+    [2.8, 0.9],
+    [7, 0.9]
+  ],
+  bvX = [IN, ['O', 1.75, -1, 0.6, -0.9], ['U', 2.9, 1, -0.9, 0.9]],
+  // tilt, deg in the picture, noses going onto its back and coming off it, deg of forward pitch out, the passes
+  barani = ({ tilt = 25, turn = 180, side = 0, nose = [0.95, 0.75], out = 150, X = bvX, segs = null } = {}) => {
+    const c = Math.cos((tilt * Math.PI) / 180),
+      s = Math.sin((tilt * Math.PI) / 180);
+    const d = det(
+      segs || [
+        ['P', 180, 1.0, 1.6],
+        ['Y', turn * c - side * s, 1.6, 2.15],
+        ['R', turn * s + side * c, 1.6, 2.15],
+        ['P', -out, 2.2, 2.85]
+      ],
+      bvUp,
+      X
+    );
+    for (const r of d.attLog) r[6] = r[3] * c - r[5] * s; // the turn about the line of sight
+    d.camTilt = tilt;
+    const ny = t => (t < 1.9 ? nose[0] : nose[1]);
+    d.fb = d.attLog.map(r => ({
+      t: r[0],
+      f: { x: 0, y: ny(r[0]), z: -0.3 },
+      up: { x: 0, y: r[1], z: 0 },
+      p: { x: 0, y: 2, z: 0 },
+      v: { x: 0, y: 0, z: 0 }
+    }));
+    const u = d.crossLog.length - 1,
+      r = d.siteBack(d.crossLog[u], u);
+    return { d, name: r ? r.name : null };
+  };
+for (const tilt of [0, 15, 25, 35, 50]) {
+  ok(`half a turn in the picture, camera ${tilt} deg: Barani`, barani({ tilt }).name === 'Barani');
+  ok(`the same the other way round, camera ${tilt} deg: Barani`, barani({ tilt, turn: -180 }).name === 'Barani');
+  ok(`half a roll in the picture, camera ${tilt} deg: not a Barani`, barani({ tilt, turn: 0, side: 180 }).name !== 'Barani');
+}
+ok(
+  'a flat yaw of the body, camera 35 deg: Barani too',
+  barani({
+    tilt: 35,
+    segs: [
+      ['P', 180, 1, 1.6],
+      ['Y', 180, 1.6, 2.15],
+      ['P', -150, 2.2, 2.85]
+    ]
+  }).name === 'Barani'
+);
+ok('it may start in front of the object, with no pass under first', barani({ tilt: 50, X: bvX.slice(1) }).name === 'Barani');
+ok('never over the object: not a Barani', barani({ X: [bvX[0], bvX[2]] }).name !== 'Barani');
+ok('out over a dropped nose (a Mavani): not a Barani', barani({ nose: [-0.8, 0.75] }).name !== 'Barani');
+ok('nose down as it comes off its back: not a Barani', barani({ nose: [0.95, -0.6] }).name !== 'Barani');
+ok('a whole spin on its back: not a Barani', barani({ turn: 360 }).name !== 'Barani');
+ok('a front flip on the way out (a Flipani): not a Barani', barani({ out: 370 }).name !== 'Barani');
+ok(
+  'up like a Maverick (under forward, over backward): not a Barani',
+  barani({ X: [IN, ['O', 1.75, -1, -0.8, -0.9], bvX[2]] }).name !== 'Barani'
+);
+ok('out flying forward: not a Barani', (d => ((d.crossLog[2].fwdDot = 0.9), d.siteOn(d.crossLog[2], 2)?.name))(barani().d) !== 'Barani');
+{
+  const { d } = barani({ tilt: 50 });
+  d.toks.unshift({ ax: 'R', dir: -1, raw: 216, t0: 0.1, t1: 0.5, inv: 0, n: 100, usedUntil: -9 });
+  d.siteTick({}, 2.92, 2);
+  d.siteTick({}, 3.1, 3);
+  const got = d.drain().filter(e => e.name === 'Barani');
+  ok(
+    'said once as a finished trick, with what was left from before it used up',
+    got.length === 1 && !got[0].draft && d.toks.every(k => k.usedUntil > 0)
+  );
+  const h = barani({ tilt: 50 }).d;
+  h.contacts = [{ t: 2.3, impact: 1.8 }];
+  h.siteTick({}, 2.92, 2);
+  h.siteTick({}, 3.1, 3);
+  ok('a knock on the way: a bumped Barani', h.drain().find(e => e.name === 'Barani')?.exec === 'BUMP');
+}
 // Power Switch Tap: up the first half of the loop, the bottom taps the object, the pitch goes back
 const tapUp = [
     [0, 0.95],

@@ -3311,3 +3311,8 @@ One hard Watcher check: a Roll that ends on its back without having come upright
 Dolphin Dive 360 and is refused (the detector takes its next-best reading). The flip has to follow: one reading at the end moved with 10-20 ms of timing (GPT's check) and took real Rolls that only ended low.
 **Tried and left out**: "never got onto its back". A roll round what a tilted camera sees never does (at 40 deg the body gets to up.y -0.17), and it took 3 confirmed Rolls. A scripted roll round the camera's
 line of sight gets no call at all at 20-35 deg of tilt (in the live game before this too): open.
+
+## Barani read from what the camera sees (bob, 2026-12-24: "the mixed axis baranis"; `baraniAt`, `BV_*` in sim.js; test/sitemoves.js)
+The table wants a yaw of about 180 on its back; at a high camera tilt that half turn is flown on roll and yaw together. In `siteBack`: over the object on its back, one inverted stretch that starts and ends
+nose up (`BV_IN`, `BV_OUT`), 100-270 deg in it about the camera's up axis (yaw cos tilt + roll sin tilt) or the body's, at most 0.6 of that the other way, then forward pitch back under tail first. A maverick's
+way up, a front flip on the way out and a dropped nose going in are not one. The table's readings in `SITE_YIELD` still come first. A Barani with no object near is not called.

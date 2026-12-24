@@ -4,6 +4,16 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: Baranis flown on roll and yaw together (bob: "wanna tackle the mixed axis baranis?")
+A Barani's half yaw on its back follows the camera, so with the camera tilted up it is flown on roll and yaw together: at 50 deg a
+missed one read 121 of roll and 138 of yaw on the gyro and was called Split Stall Matty Rewind, while the picture turned 181 deg about
+its own up axis and hardly rolled. The game now also reads a Barani that way at the pass back under. What sets it apart from the
+look-alikes is the nose: up as it goes onto its back and still up as it comes off. Only 2 of the 11 missed Baranis were of this kind
+or loosened by it; the others: three flown with no object near (the book wants one), two that go in over a dropped nose (a Mavani's
+way), one that spins a whole turn (an Inverted Yaw Spin), two Half Matty shapes, one ending after its label. Re-flown on 390 flights: 2 more found,
+nothing lost, no new wrong call; two more unlabelled Baranis, both toasty.fpv's, both the whole move in the trace. **Open**: whether a Barani in empty
+air counts, as open-air Powerloops, Matty Flips and Split Ss do.
+
 ## 2026-12-24: No Half Matty Pendulum in empty air (found by GPT)
 Three Half Mattys in a row with nothing near were called a Half Matty Pendulum (1050 points): the chain compares the object each one was
 made on, and "open air" matched "open air". A Pendulum swings back and forth under one object, so a Half Matty in empty air now never
