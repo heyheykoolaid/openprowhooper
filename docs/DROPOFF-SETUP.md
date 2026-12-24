@@ -111,3 +111,12 @@ browser (store 'ownerKey'). If it ever leaks, change the secret in Cloudflare (o
 `POST /review` is the desk's reading without a key, for any pilot's Review Hub: shared flights (not those of a pilot who opted out in Options:
 `summary.reviewOk: false`) and review labels, only the last 7 days, 240 requests an hour per address, never feedback, never writing.
 Nothing to set up: redeploy the worker. To close it, add the variable `REVIEW` = `0`.
+
+## New highscores in Discord (2026-12-24)
+The relay can announce a new highscore in a Discord channel: a posted 2:00 Session score that beats the pilot's own best on that map,
+with the pilot's name, the map, the score and a link to watch it. A new map record gets its own headline.
+1. Discord: the channel's **Edit Channel → Integrations → Webhooks → New Webhook**, name it, **Copy Webhook URL**. (You need Manage Webhooks.)
+2. Cloudflare → Workers & Pages → `prowhooper-dropoff` → Settings → Variables and Secrets → **Add** → type **Secret**, name
+   `DISCORD_WEBHOOK`, value: that address. Deploy.
+Anyone with the address can post in the channel, so paste it only there: not in the repo or a chat. If it leaks, delete the webhook in Discord.
+Map records only: add the text variable `DISCORD_SCORES` = `records`. To stop, delete the secret or the webhook.
