@@ -194,6 +194,19 @@ body:has(#tricksScreen:not(.hide)) :is(#music:not(.open), #fbTab, #hud, #fps, #s
   margin: 0 0 12px;
   line-height: 1.55;
 }
+#tDetail .tPractice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+#tDetail .tPractice a {
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+#tDetail .tPractice a:hover {
+  color: var(--acid);
+}
 #tDetail .tellApart {
   padding: 12px 16px;
   font-size: 15px;

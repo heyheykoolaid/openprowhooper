@@ -1550,9 +1550,9 @@ function pwSiteUrl(name, cat) {
 }
 function pwSiteLink(name, cat) {
   const u = pwSiteUrl(name, cat);
-  return u
-    ? ` <a class="watch pwSite" href="${u}" target="_blank" rel="noopener" title="${PW_SITE_URL[name] ? 'See ' + esc(name) + " in Tyrantt's Tricktionary" : 'Find ' + esc(name) + " in Tyrantt's Tricktionary (opens its category on prowhooper.com)"}">↗ prowhooper.com</a>`
-    : '';
+  if (!u) return '';
+  const label = PW_SITE_URL[name] ? 'Watch demo in the Tricktionary' : 'Browse this Tricktionary category';
+  return `<a href="${u}" target="_blank" rel="noopener" aria-label="${label} for ${esc(name)} (opens in a new tab)">${label} ↗</a>`;
 }
 // Keep quick links from the K.W.A.D. HUD on the same search path as typing.
 const trickBook = (() => {
@@ -1613,10 +1613,11 @@ const trickBook = (() => {
       ${w >= 0 ? '<p class="tBonus">Trick of the Week · ×2, ×2, ×1.5, ×1 · resets Monday 00:00 UTC</p>' : ''}
       <h4>How to fly it</h4><p>${esc(t.desc || '')}</p>
       ${tellApart([n])}
-      <h4>Where to practise</h4><p>${esc(spot.on.join(', '))}${spot.demo ? ` · Demo on ${esc(spot.demo)}` : ''}</p>
+      <h4>Where to practise</h4>
+      <p class="tPractice"><span>${esc(spot.on.join(', '))}</span>${pwSiteLink(n, t.cat)}</p>
       ${S.DRAFT.has(n) ? '<p>Draft detection based on the TPW description. Try it in Trick Training to help confirm it.</p>' : ''}
       ${train ? coachLadderHtml() : ''}
-      <footer>Tricks, points and demos from <a href="${PW_SITE}/" target="_blank" rel="noopener">Tyrantt’s Pro Whooper</a> ${pwSiteLink(n, t.cat)}</footer>`;
+      <footer>Tricks, points and demos from <a href="${PW_SITE}/" target="_blank" rel="noopener">Tyrantt’s Pro Whooper</a></footer>`;
     detail.scrollTop = 0;
   }
   function filter(prefer) {

@@ -66,23 +66,28 @@ const context = {
   window: {
     TPW_TRICKS: ['Double Flip', 'Flip', 'Matty Flip'].map((name, i) => ({ name, cat: i === 2 ? 'Gap' : 'Air', diff: 'Beginner', pts: 50 }))
   },
-  S: { DETECTABLE: ['Flip'], DRAFT: new Set(), trickSpots: () => ({ on: ['air'] }) },
+  S: { DETECTABLE: ['Flip'], DRAFT: new Set(), trickSpots: () => ({ on: ['air'], demo: 'backyard' }) },
   totwNow: () => ({ tricks: ['Double Flip'] }),
   mtOn: n => n === 'Matty Flip',
   mtRec: () => ({ n: 0 }),
   esc: x => x,
-  tellApart: () => '',
-  pwSiteLink: () => '',
-  PW_SITE: ''
+  tellApart: () => ''
 };
-vm.runInNewContext(menus.slice(menus.indexOf('const trickBook ='), menus.indexOf('// the on-screen pause button')), context);
+vm.runInNewContext(menus.slice(menus.indexOf('const PW_SITE ='), menus.indexOf('// the on-screen pause button')), context);
 context.openTricks();
+const practice = () => $('#tDetail').innerHTML.match(/<p class="tPractice">(.+?)<\/p>/)[1];
+assert.match(practice(), /air.*href="https:\/\/prowhooper\.com\/double-flip\/" target="_blank" rel="noopener".*Watch demo in the Tricktionary/);
+assert.doesNotMatch($('#tDetail').innerHTML, /Demo on|backyard/);
+assert.equal(context.pwSiteLink('Wall Stick', 'Wall Tricks'), '');
+assert.match(context.pwSiteLink('Future trick', 'Gaps'), /Browse this Tricktionary category/);
 $('#tSearch').value = 'flip';
 context.trickFilter();
 assert.match($('#tDetail').innerHTML, /<h3>Flip<\/h3>/);
+assert(practice().includes('href="https://prowhooper.com/flip/"'));
 $('#tCategory').value = 'Gap';
 context.trickFilter();
 assert.match($('#tDetail').innerHTML, /Matty Flip/);
+assert(practice().includes('href="https://prowhooper.com/matty-flip/"'));
 $('#tWeek').setAttribute('aria-pressed', 'true');
 context.trickFilter();
 assert.equal($('#tCount').textContent, '0 / 3');
