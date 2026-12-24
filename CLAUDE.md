@@ -577,7 +577,7 @@ cleared, and `telQueue` / `telPump` refuse everything (flights, reviews, votes, 
 RaceGOW sharing and map sharing need a name anyway. Setting a name or turning sharing on in Options ends it, and it skips the Warm-up prompt.
 The Pilot Warm-up is recommended once to anyone without a profile, on the main menu **after the first flight** (bob, 2026-12-24; `store 'flown'`
 after `FLOWN_S` 10 s armed, play.js), and is always under Training ▸. A radio or gamepad plugged in outside a flight shows a toast (`flashNote`; `flash`
-draws in the hidden HUD), and the menu's footer (`deskInputRender`) says what is really connected. test/firstflight.js. The name goes with shared flights, labels and
+draws in the hidden HUD), and the menu's footer (`deskInputRender`) says what is really connected ("Radio: move a stick" until the browser has shown one). test/firstflight.js. The name goes with shared flights, labels and
 feedback. Crashes play a thud (`crashThud`), except for the pilot named RidgeRipperFPV (`crashFart`) — on request.
 
 ## Maps (src/maps.js) and their look (src/worldview.js)

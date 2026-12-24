@@ -1389,17 +1389,20 @@ addEventListener('gamepaddisconnected', () => {
   if (!$('#controls').classList.contains('hide')) renderControls();
   updateMenuDevice();
 });
-// the main menu's footer: what is really plugged in, not only the input that was chosen
+// the main menu's footer: what is really plugged in, not only the input that was chosen. A browser hides a radio that is plugged
+// in until a stick moves, so until one has been seen the footer asks for that instead of saying it is not connected.
+let padSeen = false;
 function deskInputRender() {
   const el = $('#deskInput'),
     cur = describePad(readPad()),
     other = describePad(readPad('radio')) || describePad(readPad('gamepad')),
     word = k => k[0].toUpperCase() + k.slice(1);
+  if (cur || other) padSeen = true;
   const t = cur
     ? word(inputCfg.mode) + ' connected'
     : other
       ? word(other.kind) + ' found'
-      : word(inputCfg.mode) + (inputCfg.mode === 'keyboard' ? '' : ' not connected');
+      : word(inputCfg.mode) + (inputCfg.mode === 'keyboard' ? '' : padSeen ? ' not connected' : ': move a stick');
   if (el.textContent !== t + ' · Controls') el.textContent = t + ' · Controls';
   el.title = (cur || other || { name: '' }).name;
 }

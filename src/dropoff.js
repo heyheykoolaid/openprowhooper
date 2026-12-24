@@ -900,6 +900,7 @@ document.addEventListener('click', async e => {
       if (tel.on) flashNote('Sharing is on — thank you! (Options to change)');
     }
     if (!store.get('fb.name', '')) store.set('fb.name', n);
+    pilotDeskRender(); // the pilot pass said "Guest pilot" until the next visit to the menu
     return;
   }
   if (e.target.id === 'telExport') {

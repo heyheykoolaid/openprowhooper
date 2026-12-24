@@ -59,6 +59,9 @@ const footer = () => {
 // the radio
 const radio = { id: 'EdgeTX Radiomaster Boxer Joystick (Vendor: 1209 Product: 4f54)', index: 0, axes: [0, 0, 0, 0], buttons: [], mapping: '' };
 assert.equal(footer(), 'Keyboard · Controls');
+vm.runInContext("inputCfg.mode = 'radio'", env);
+assert.equal(footer(), 'Radio: move a stick · Controls', 'plugged in or not, the browser hides it until a stick moves');
+vm.runInContext("inputCfg.mode = 'keyboard'", env);
 pads = [radio];
 on.gamepadconnected({ gamepad: radio });
 assert.match(toasts[0], /^Radio connected: .*Boxer/);
@@ -121,4 +124,5 @@ assert(!asked(), 'already done');
 assert(read('menus.js').includes("procFlight(telCapture('menu'), () => setTimeout(pilotWarmAsk, 0))"));
 assert(!section('dropoff.js', "if (pb.dataset.pilot !== 'go')", "if (e.target.id === 'telExport')").includes('pilotWarmAsk'));
 assert(section('index.template.html', 'id="menuTraining"', 'id="menuSettings"').includes('data-act="warmup"'));
+assert(section('dropoff.js', "if (pb.dataset.pilot !== 'go')", "if (e.target.id === 'telExport')").includes('pilotDeskRender()'), 'the pilot pass takes the new name');
 console.log('First flight passed');
