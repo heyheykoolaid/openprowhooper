@@ -11,6 +11,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['Airmode steering guidance and switch state', () => run('airmode.js').trim() === 'Airmode passed' ? null : 'Unexpected Airmode output'],
   ['kept shadows and off-camera scenery', () => run('shadowcache.js').trim() === 'shadow cache and scenery blocks passed' ? null : 'Unexpected result'],
   ['Infinite Frequency public access and wormholes', () => run('frequency.js').trim() === 'Infinite Frequency passed' ? null : 'Unexpected portal result'],
   ['Flight School gym, demo flights and missed objectives', () => run('academy.js').includes('12 demos, 12 idle controls') ? null : 'Unexpected Flight School result'],
