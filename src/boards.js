@@ -607,7 +607,9 @@ function bdPage() {
   const el = $('#lbPanel');
   if (!el) return;
   const V = S.MAPS[LB.view] ? LB.view : MAP_ID;
-  el.innerHTML = `<div class="cbWrap"><div class="cbTop"><div class="bdSkyBox"><svg class="bdSun" aria-hidden="true" viewBox="0 0 800 200" preserveAspectRatio="xMaxYMid slice"><defs><linearGradient id=bdSky x2="0" y2="1"><stop stop-color="#6732ba"/><stop offset=".55" stop-color="#ff526e"/><stop offset="1" stop-color="#ffbd58"/></linearGradient><pattern id=bdDots width="6" height="6" patternUnits="userSpaceOnUse"><circle r="1.4" fill="#250840" opacity=".35"/></pattern></defs><path fill="url(#bdSky)" d="M0 0H800V200H0Z"/><path fill="url(#bdDots)" d="M0 0H800V200H0Z"/><circle cx="610" cy="103" r="81" fill="#ffdf80"/><path fill="#a64165" transform="translate(0 21)" d="M300 200V82h42v39h62V70h32v89h49v-31h22v12h45v15h65v-40h16v-15h24v42h45V80h20v65h80v55"/><path fill="#18152d" d="M290 200V97Q375 101 394 143T530 178L657 168Q720 168 735 77H800V200"/><path id="bdRamp" d="M290 97Q375 101 394 143T530 178L657 168Q720 168 735 77" fill="none"/>
+  // Keep the ramp, rider and observer alive through tab changes and async refreshes.
+  if (!el.querySelector('#bdResults')) {
+    el.innerHTML = `<div class="cbWrap"><div class="cbTop"><div class="bdSkyBox"><svg class="bdSun" aria-hidden="true" viewBox="0 0 800 200" preserveAspectRatio="xMaxYMid slice"><defs><linearGradient id=bdSky x2="0" y2="1"><stop stop-color="#6732ba"/><stop offset=".55" stop-color="#ff526e"/><stop offset="1" stop-color="#ffbd58"/></linearGradient><pattern id=bdDots width="6" height="6" patternUnits="userSpaceOnUse"><circle r="1.4" fill="#250840" opacity=".35"/></pattern></defs><path fill="url(#bdSky)" d="M0 0H800V200H0Z"/><path fill="url(#bdDots)" d="M0 0H800V200H0Z"/><circle cx="610" cy="103" r="81" fill="#ffdf80"/><path fill="#a64165" transform="translate(0 21)" d="M300 200V82h42v39h62V70h32v89h49v-31h22v12h45v15h65v-40h16v-15h24v42h45V80h20v65h80v55"/><path fill="#18152d" d="M290 200V97Q375 101 394 143T530 178L657 168Q720 168 735 77H800V200"/><path id="bdRamp" d="M290 97Q375 101 394 143T530 178L657 168Q720 168 735 77" fill="none"/>
 <g id="bdRider" fill="#000" transform="translate(612 171.6) rotate(-4.5)" aria-hidden="true">
 <path d="M-29-10Q-25-6-18-6H19Q25-6 29-10L30-7Q26-3 19-3H-19Q-26-3-30-7Z"/>
 <circle cx="-16" cy="-2.5" r="2.6"/><circle cx="16" cy="-2.5" r="2.6"/>
@@ -618,9 +620,15 @@ function bdPage() {
 <path d="M-3-53Q-10-53-12-42M15-26L28-30" stroke="#000" stroke-width="4" fill="none"/>
 <path d="M24-29L25-34Q26-39 28-37L29-33Q36-34 34-31L33-27Q30-24 25-26Z"/>
 </g></g>
-</svg></div><div class="bdMark"><small>OPW &nbsp; / &nbsp; FREESTYLE</small><h2>LEADERBOARDS</h2></div>${BD_TIME.includes(BD.tab) || BD.tab === 'records' ? bdMapsHtml(V) : ''}<span class="sp"></span><button class="cbRef" data-lb="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/></svg></button><button class="bdBack" data-lb="close">Back</button></div>
-    ${bdTabsHtml()}${bdYouHtml(V)}${bdBoardHtml(V)}${bdFootHtml(V)}</div>`;
-  bdSkate(el);
+</svg></div><div class="bdMark"><small>OPW &nbsp; / &nbsp; FREESTYLE</small><h2>LEADERBOARDS</h2></div><div id="bdPicker" style="display:contents"></div><span class="sp"></span><button class="cbRef" data-lb="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/></svg></button><button class="bdBack" data-lb="close">Back</button></div>
+    <div id="bdResults"></div></div>`;
+    bdSkate(el);
+  }
+  const tab = el.contains(document.activeElement) && document.activeElement.dataset.bdtab;
+  el.querySelector('#bdPicker').innerHTML = BD_TIME.includes(BD.tab) || BD.tab === 'records' ? bdMapsHtml(V) : '';
+  const results = el.querySelector('#bdResults');
+  results.innerHTML = bdTabsHtml() + bdYouHtml(V) + bdBoardHtml(V) + bdFootHtml(V);
+  if (tab) results.querySelector(`[data-bdtab="${tab}"]`)?.focus({ preventScroll: true });
 }
 document.addEventListener(
   'click',

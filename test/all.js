@@ -11,11 +11,14 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['Tricktionary and leaderboard navigation', () => run('tricktionary.js').trim() === 'Menu checks passed' ? null : 'Unexpected menu output'],
+  ['pause dashboard, last line replay and practice', () => run('pause-dashboard.js').trim() === 'Pause dashboard passed' ? null : 'Unexpected pause output'],
+  ['Airmode steering guidance and switch state', () => run('airmode.js').trim() === 'Airmode passed' ? null : 'Unexpected Airmode output'],
   ['kept shadows and off-camera scenery', () => run('shadowcache.js').trim() === 'shadow cache and scenery blocks passed' ? null : 'Unexpected result'],
   ['Infinite Frequency public access and wormholes', () => run('frequency.js').trim() === 'Infinite Frequency passed' ? null : 'Unexpected portal result'],
   ['Flight School gym, demo flights and missed objectives', () => run('academy.js').includes('12 demos, 12 idle controls') ? null : 'Unexpected Flight School result'],
   ['timed session retry, sharing handoff and score card', () => run('session-flow.js').trim() === 'Session flow passed' ? null : 'Unexpected session flow output'],
-  ['stick check: channels found, offered only when the throttle blocks arming', () => run('stickcheck.js').trim() === 'Stick check passed' ? null : 'Unexpected stick check output'],
+  ['stick check: radio offers, sticks, arm switch, cancel and undo', () => run('stickcheck.js').trim() === 'Stick check passed' ? null : 'Unexpected stick check output'],
   ['selective Cube and adaptive Split S timing', () => run('exit-timing.js').trim() === 'Exit timing passed' ? null : 'Unexpected timing output'],
   ['upload retention, retries, race records and test failures', () => run('reliability.js').trim() === 'Reliability checks passed' ? null : 'Unexpected reliability test output'],
   ['the page as a browser gets it (no Node globals; every script runs, every map builds, the game module compiles)', () => { const o = run('browser.js'); const m = o.match(/(\d+)\/(\d+) browser checks/); return m && m[1] === m[2] ? null : o.split('\n').filter(l => l.startsWith('✗')).join('\n') || o; }],
@@ -23,6 +26,7 @@ const checks = [
       const got = o.trim().split('\n').map(l => (l.split('-> ')[1] || '').split(' [')[0]); return want.every((w, i) => got[i] === w) ? null : 'got: ' + got.join(', '); }],
   ['obstacle timing', () => { const o = run('t4.js'); return /fake matty[^\n]*Flip \[/.test(o) && (o.match(/Powerloop \[CLEAN/g) || []).length === 3 && /matty flip \(forward[^\n]*Matty Flip/.test(o) ? null : o; }],
   ['gap points (by size, repeats halved, own line), low gaps under furniture, proper names per map', () => { const o = run('gaps.js'); return /12\/12 gap checks/.test(o) ? null : o; }],
+  ['Garage saves full setups and preserves earlier saves', () => run('garage-save.js').trim() === 'Garage save passed' ? null : 'Unexpected Garage save output'],
   ['knife edge only through narrow gaps', () => { const o = run('knife.js'); return /(\d+)\/\1 knife edge checks/.test(o) ? null : o; }],
   ['fast combos', () => { const o = run('combo.js'); return /15\/15 combos correct/.test(o) ? null : o; }],
   ['powerloop vs maverick', () => { const o = run('loops.js'); return /\n6\/6/.test(o) ? null : o; }],

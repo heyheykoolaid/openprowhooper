@@ -261,7 +261,6 @@ const music = (() => {
     setTrack(t);
     mRender();
     if (autoplay) play();
-    nowPlaying(t);
   }
   // next / previous in a queue: favorites shuffle when the order is Shuffle; back goes to what played before
   function qStep(dir, autoplay = true) {
@@ -511,7 +510,22 @@ const music = (() => {
     radioNote(j >= 0 ? `Taken off ${p.name}` : `Added to ${p.name}`);
     mRender();
   }
-  function openSet(o) {
+  // Pause can open the library even if the pilot keeps a tiny player in flight.
+  let restoreMini = false;
+  function openSet(o, tab) {
+    if (tab) {
+      MQ.tab = tab;
+      store.set('musicTab', tab);
+      if (tab === 'lists') MQ.pl = -1;
+      MQ.add = null;
+    }
+    if (o && ui.classList.contains('mini')) {
+      restoreMini = true;
+      ui.classList.remove('mini');
+    } else if (!o && restoreMini) {
+      ui.classList.add('mini');
+      restoreMini = false;
+    }
     ui.classList.toggle('open', o);
     if (!o) MQ.add = null;
     if (o && !RADIO.list && !RADIO.loading && (MQ.tab === 'radio' || MQ.find)) radioList().then(mRender);
@@ -598,7 +612,6 @@ const music = (() => {
     setTrack(t);
     mRender();
     play();
-    nowPlaying(t);
   }
   function radioSet(on) {
     RADIO.on = on;
@@ -666,14 +679,6 @@ const music = (() => {
     $('#mPlay').title = el.paused ? 'Play (M)' : 'Pause (M)';
     ui.classList.toggle('playing', !el.paused);
     $('#mVol').value = el.volume;
-  }
-  function nowPlaying(t) {
-    if (ui.classList.contains('mini') || ui.classList.contains('open')) return;
-    const n = $('#nowPlaying');
-    n.innerHTML = `<small>NOW PLAYING</small><b>${hesc(t.title)}</b><span>${hesc(t.artist || '')}</span>`;
-    /* remote / file-name text: always escaped */ n.classList.remove('show');
-    void n.offsetWidth;
-    n.classList.add('show');
   }
   const mmss = s => (isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
   function progress() {
@@ -753,11 +758,7 @@ const music = (() => {
     const tab = T.closest('[data-mtab]');
     if (tab) {
       e.stopPropagation();
-      MQ.tab = tab.dataset.mtab;
-      store.set('musicTab', MQ.tab);
-      if (MQ.tab === 'lists') MQ.pl = -1;
-      MQ.add = null;
-      openSet(true);
+      openSet(true, tab.dataset.mtab);
       return;
     }
     const g = T.closest('[data-mgenre]');
@@ -994,6 +995,16 @@ const music = (() => {
     else if (e.code === 'KeyM') togglePlay();
     if (e.code === 'KeyN' && !e.shiftKey) step(1);
   });
+  // Close the library before Escape can resume the flight underneath it.
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !ui.classList.contains('open')) return;
+    if (e.target.tagName === 'INPUT' && (e.target.id !== 'mFind' || e.target.value)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    openSet(false);
+    if (document.body.classList.contains('pdPaused')) $('#pause [data-pd=library]').focus();
+  }, true);
   // the panel's text boxes: typing never reaches the game
   $('#mFind').addEventListener('input', e => {
     MQ.find = e.target.value.trim();

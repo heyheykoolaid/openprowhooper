@@ -8,7 +8,8 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..');
 let ok = 0, n = 0; const check = (name, pass, extra = '') => { n++; if (pass) ok++; console.log(`${pass ? '✓' : '✗'} ${name}${extra ? '  ' + extra : ''}`); };
-execFileSync('python3', [path.join(root, 'build.py')], { cwd: root, stdio: 'pipe' });
+// On Windows 'python3' is often only the Microsoft Store's placeholder.
+execFileSync(process.platform === 'win32' ? 'python' : 'python3', [path.join(root, 'build.py')], { cwd: root, stdio: 'pipe' });
 const html = fs.readFileSync(path.join(root, 'dist', 'standalone.html'), 'utf8');
 const scripts = []; const re = /<script([^>]*)>([\s\S]*?)<\/script>/g; let m;
 while ((m = re.exec(html))) { if (/\bsrc=/.test(m[1])) continue; scripts.push({ attrs: m[1], code: m[2], module: /type="module"/.test(m[1]), line: html.slice(0, m.index).split('\n').length }); }

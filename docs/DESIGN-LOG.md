@@ -8,6 +8,33 @@ the reasoning so it is not lost between sessions. **Add an entry whenever a desi
 bob named ten of the twelve Half Mavvy, eight of which the game called Matty Flip or Half Matty; the other two were an Immelmatt and "not a trick" (which the game called Half
 Mavvy). What tells them apart: a Half Mavvy is upright and flying backward over the object as the half roll starts. Built to that; the before and after goes to bob before it is live.
 
+## 2026-12-24 · Pause dashboard (review build)
+The pilot wanted one place to resume, check a line, see objectives and adjust the whoop. Pause hides the flying HUD
+and mirrors the existing player in a single strip. Challenges and Progression use the existing K.W.A.D. and My tricks data.
+RaceGOW shows lap history and split information. Timed runs retain their restart action. Free Fly can set a temporary
+goal of three clean repetitions on the current map. A new flight clears the goal.
+
+Last Line reads recorded poses into the existing camera and visual model while the real quad remains paused.
+The full SKITTLES editor is still available separately. Quick Tune saves named setups in the same device library
+as Garage. Selecting a name only previews the choice. Load asks before replacing adjustments and respawning.
+Flight mode stays put. The selected tab keeps its lime frame as focus moves into the panel.
+
+Music Library and Playlists open the existing player from Pause. The flight HUD has compact controls again.
+A pilot who shrinks the HUD player gets that layout back after leaving the library. Track changes no longer
+show the large banner. Tricktionary keeps a filtered list alongside a single trick guide, including personal
+and weekly filters. Leaderboard updates leave Clappy’s animation running. Scoring and recognition are unchanged.
+
+## 2026-12-24: Garage parts fit on one click, SKRCH takes 45 mm props (PR 69; bob: "push pr 69 live")
+Selecting a part card now fits it at once; hovering still compares stats and Undo takes it back. The separate Fit button is gone (it stays as
+"Stock colours" on Colours). The SKRCH frame keeps its stock 40 mm props and also takes 45 mm ones. Written before One Garage save, so the two
+were joined here: Save setup keeps whatever is fitted, 45 mm props included. Fixed on the way: after a save in the bench its
+parts panel was wiped (two elements called `summary`) and the Garage stopped answering until a reload.
+
+## 2026-12-24 · One Garage save (proposed)
+Slackcito had to hunt for a second save for rates. Both views now save the fitted parts, colours, rates, camera, tune and feel
+as one named setup in this browser. Flight mode stays with the pilot. Older builds and rates remain available to load.
+Duplicate names and a full list stop the save so pilots keep every entry. Setup codes still use the existing validation.
+
 ## 2026-12-24: The testing tools read a 0 degree camera as 20 (found by GPT; bob: "work on trick detection stuff")
 Fixed in tools/evidence.js, tools/library.js, `libMo`, the Map Editor's "Fly it" and `test/stress.js --tilt=0` (no `--tilt` is still a level body under a
 20 degree camera). Of 1,726 flights 65 have a 0 degree camera, all flown in 3D mode, and the tools leave 3D flights out: no detection number so far was
@@ -17,6 +44,11 @@ affected. Next: whether the upright-over, half roll, pitch back under moves the 
 On stream a top pilot could not find the boards mid-flight, posting hid behind Run details, and mixed-up radio channels kept the quad from arming, which looked like a broken game. Decided: Leaderboards
 in the pause menu, Post score beside Run it back, and an offer to check the sticks when a high throttle keeps a radio from arming (once per visit, never by itself on the keyboard). Setup changes the
 channels only after all four sticks have been pushed, and can be undone. Open: try it with a real radio.
+
+Follow-up for review, 2026-12-24. Offer the check once per browser radio ID. Keep the separate high-throttle help available
+after Skip. The four sticks and arm switch form one draft. Pilots release the switch and confirm before saving, and Undo
+restores the old axes and arm mapping together. Two radios reporting the same browser ID share a first-use prompt.
+Simulated input only so far. Check the switch, cancellation, reconnect and Undo on a physical transmitter before release.
 
 ## 2026-12-24: chained Matty laps (bob: "Lap 1 … Lap 6: Matty Flip … Every lap is its own trick")
 LIVE 2026-12-24 (PR 95, bob: "Put it live" after seeing the before and after). A top pilot flew six laps of Clappy's Race Gate in one unbroken forward flip; bob named them on a

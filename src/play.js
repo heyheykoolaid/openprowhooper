@@ -879,6 +879,7 @@ function comboEnd(bailed) {
   if (!combo.active) return;
   const el = $('#comboBank');
   const n = combo.names.length;
+  pauseDashboard.bank(bailed);
   flightHUD.finish(bailed, n, combo.pts);
   if (!bailed && n >= 2) rewardSound(n >= 5 ? 'big' : 'bank');
   el.innerHTML = bailed
@@ -897,6 +898,7 @@ function comboEnd(bailed) {
   if (score && score.chainBreak) score.chainBreak();
 }
 function renderCombo() {
+  if (combo.active) pauseDashboard.line();
   if (flightHUD.render()) return;
   const el = $('#combo');
   const prov = mode === 'fly' ? detector.provisional() : [],
@@ -1293,6 +1295,7 @@ function onTrick(ev) {
   if (!r) return;
   mtCount(r); // My tricks: clean calls toward the trick's badge (mytricks.js)
   if (!held) comboAdd(r);
+  pauseDashboard.scored(r, recap.events[callIndex]);
   if (mapEffects && world.id === mapEffects.entry.id && !race.on && r.exec === 'CLEAN')
     mapEffects.trick(r, combo.names.length, drone.pos);
   if (r.exec === 'BUMP') comboEnd(true); // a bump ends the combo and the streak (official rules)
@@ -2190,11 +2193,13 @@ function frame(now) {
   if (mode === 'fly' && warm.on) warmTick();
   if (race.on) raceVisuals(dt);
   if (mode === 'fly' || mode === 'paused') ghostStep(mode === 'fly' ? dt : 0);
-  // drone visual
-  droneMesh.position.set(drone.pos.x, drone.pos.y, drone.pos.z);
-  droneMesh.quaternion.set(drone.q.x, drone.q.y, drone.q.z, drone.q.w);
+  // Scrubbing a paused line moves the picture only. The live drone stays at its exact pause pose.
+  const preview = mode === 'paused' && pauseDashboard.pose(dt);
+  const visual = preview || drone;
+  droneMesh.position.set(visual.pos.x, visual.pos.y, visual.pos.z);
+  droneMesh.quaternion.set(visual.q.x, visual.q.y, visual.q.z, visual.q.w);
   droneMesh.scale.setScalar(mode === 'judge' && judge.cam !== 'fpv' ? 2.5 : 1);
-  droneMesh.visible = showFrame || mode === 'menu' || (mode === 'judge' ? judge.cam : camMode) !== 'fpv'; // H / Garage: hide the frame in the FPV view   // big only for Judge the Bot's spectator view; real size everywhere else
+  droneMesh.visible = showFrame || mode === 'menu' || (!preview && (mode === 'judge' ? judge.cam : camMode) !== 'fpv'); // H / Garage: hide the frame in the FPV view   // big only for Judge the Bot's spectator view; real size everywhere else
   for (let i = 0; i < 4; i++) {
     const w = drone.motorW[i];
     propGroups[i].rotation.y += params.motors[i].spin * Math.max(-0.9, Math.min(w * dt, 0.9));
@@ -2234,11 +2239,11 @@ function frame(now) {
     chaseCam.lookAt(judge.lookS);
   } else if (rcamOn()) {
     cam = rcamApply(dt); // the replay cameras (replaycam.js): smooth FPV, cine, tripod, orbit
-  } else if ((mode === 'judge' ? judge.cam : camMode) === 'fpv') {
+  } else if (preview || (mode === 'judge' ? judge.cam : camMode) === 'fpv') {
     cam = fpvCam;
-    const cp = S.add(drone.pos, S.qrot(drone.q, droneLens || params.camPos));
+    const cp = S.add(visual.pos, S.qrot(visual.q, droneLens || params.camPos));
     fpvCam.position.set(cp.x, cp.y, cp.z);
-    tmpQ.set(drone.q.x, drone.q.y, drone.q.z, drone.q.w);
+    tmpQ.set(visual.q.x, visual.q.y, visual.q.z, visual.q.w);
     tiltQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), (tune.camTilt * Math.PI) / 180);
     fpvCam.quaternion.copy(tmpQ).multiply(tiltQ);
     // the fine buzz a real FPV picture has (frame and motor vibration, 40 Hz and up in the owner's logs): seen, not flown
@@ -2282,7 +2287,7 @@ function frame(now) {
     meXFlyTick(Math.min(0.1, dt || 0.016)); // test-flying a layout: the helper overlay (mehelpers.js)
   else if (HV) HV.grp.visible = false;
   if (mapEffects && !race.on && world.id === mapEffects.entry.id)
-    mapEffects.beforeRender(cam, cam === fpvCam ? drone.pos : null);
+    mapEffects.beforeRender(cam, cam === fpvCam ? visual.pos : null);
   renderer.render(scene, cam);
   if (BLOOM.on && (race.on || world.theme === 'vapor' || world.theme === 'vice' || world.theme === 'dusk' || world.theme === 'nyc'))
     bloomRender(cam); // racing: the gates' LEDs glow

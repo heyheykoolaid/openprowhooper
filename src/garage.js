@@ -118,11 +118,11 @@ function garSideHtml() {
     ${garCmpHtml()}
     <div class="gMini"><span><b>${Math.round(st.thrust)} g</b> max thrust</span><span><b>${(st.rpm / 1000).toFixed(0)}k</b> max rpm</span><span><b>${st.amps.toFixed(1)} A</b> max current</span><span><b>${st.min.toFixed(1)} min</b> hover time</span></div>
     ${params.warnings.map(w => `<p class="warn">⚠ ${w}</p>`).join('')}
-    <div class="gSetups"><h3>My setups</h3><p class="oNote">One name for everything: whoop, colours, rates, camera, tune and feel.</p>
+    <div class="gSetups"><h3>My setups</h3><p class="oNote">Save parts, colours, rates, camera, tune and feel together. Flight mode stays yours.</p>
       <select id="gSetup"><option value="">${setups.length ? '— pick a saved setup —' : '— none saved yet —'}</option>${setups.map(x => `<option ${x.name === cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-      <div class="row"><input id="gSetupName" maxlength="30" placeholder="name this setup" value="${esc(cur)}" onkeydown="event.stopPropagation()"><button id="gSetupSave">Save</button><button id="gSetupDel" class="ghost" ${cur ? '' : 'disabled'}>Delete</button></div>
+      <div class="row"><input id="gSetupName" maxlength="30" placeholder="name this setup" value="${esc(cur)}" onkeydown="event.stopPropagation()"><button id="gSetupSave">Save setup</button><button id="gSetupDel" class="ghost" ${cur ? '' : 'disabled'}>Delete</button></div>
       <div class="row"><button id="gSetupCopy" class="ghost" title="This setup as one line of text to paste anywhere (Discord, a message)">Copy setup code</button><button id="gSetupPaste" class="ghost" title="Load a setup from a code another pilot sent you (PWSETUP1-…)">Paste setup code</button></div>
-      <p class="oNote" id="gSetupMsg"></p></div>`;
+      <p class="oNote" id="gSetupMsg" role="status"></p></div>`;
 }
 // ---------------------------------------------------------------- the Whoop tab: part cards
 function garIcon(cat, p) {
@@ -173,7 +173,7 @@ function garIcon(cat, p) {
 }
 function garFacts(cat, p) {
   const g = x => (Math.round(x * 100) / 100).toString() + ' g';
-  if (cat === 'frame' && p.openProp) return p.propMax+' mm props · '+p.cells+'S · '+(p.plate<2 || p.plate===3?'~':'')+g(p.mass);
+  if (cat === 'frame' && p.openProp) return (p.propSizes?.join('/') || p.propMax)+' mm props · '+p.cells+'S · '+(p.plate<2 || p.plate===3?'~':'')+g(p.mass);
   if (cat === 'frame') return `${p.size} mm · ${p.cells || 1}S · ${g(p.mass)}`;
   if (cat === 'motor') return `${p.kv.toLocaleString('en-US')} KV · ${g(p.mass)} each`;
   if (cat === 'prop') return `${p.d} mm · ${p.blades} blades · ${g(p.mass)} each`;
@@ -247,8 +247,8 @@ function garWhoopHtml() {
   )}
     ${optRow(
       'My builds',
-      'Parts and colours you saved under a name (a setup, on the left, keeps rates and tune too)',
-      `<div class="gStack"><select id="gMyBuild"><option value="">${builds.length ? '— pick a saved build —' : '— none saved yet —'}</option>${builds.map(b => `<option ${b.name === buildName ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select><div class="row"><input id="gBuildName" maxlength="30" placeholder="name this build" value="${esc(buildName)}" onkeydown="event.stopPropagation()"><button id="gBuildSave">Save</button><button id="gBuildDel" class="ghost" ${buildName ? '' : 'disabled'}>Delete</button></div></div>`
+      'Load parts and colours from an older build. Save a setup to keep your rates with them.',
+      `<select id="gMyBuild"><option value="">${builds.length ? '— pick a saved build —' : '— none saved yet —'}</option>${builds.map(b => `<option ${b.name === buildName ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>`
     )}
     ${GAR_PARTK.map(garCards).join('')}
     ${canopy}
@@ -511,8 +511,8 @@ function garRatesHtml() {
     ${optRow('Rates type', 'Which three numbers describe the curve. Use the one your real quad uses', `<select id="gRT"><option ${isA ? 'selected' : ''}>ACTUAL</option><option ${!isA && !isK ? 'selected' : ''}>BETAFLIGHT</option><option ${isK ? 'selected' : ''}>KISS</option></select>`)}
     ${optRow(
       'Saved rates',
-      `<span id="gRPMsg">${cur ? `Flying "${esc(cur)}".` : 'Name your rates to keep them and switch between sets.'}</span>`,
-      `<div class="gStack"><select id="gRP"><option value="">${cur ? '— pick —' : '— unsaved rates —'}</option>${profs.map(p => `<option value="${esc(p.name)}" ${p.name === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="__default__">Game default (150 / 680 / 0.5)</option></select><div class="row rpRow"><input id="gRPName" maxlength="24" placeholder="name these rates" value="${esc(cur)}" onkeydown="event.stopPropagation()"><button id="gRPSave">Save</button><button id="gRPDel" class="ghost" ${cur ? '' : 'disabled'}>Delete</button></div></div>`
+      `<span id="gRPMsg">${cur ? `Flying "${esc(cur)}".` : 'Load earlier rates here. Save a setup to keep your current rates.'}</span>`,
+      `<select id="gRP"><option value="">${cur ? '— pick —' : '— unsaved rates —'}</option>${profs.map(p => `<option value="${esc(p.name)}" ${p.name === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="__default__">Game default (150 / 680 / 0.5)</option></select>`
     )}
     ${optRow(
       'Take these rates to your real quad',
@@ -542,13 +542,23 @@ const LPF_TYPES = [
   ['PT3', 'PT3'],
   ['BIQUAD', 'BIQUAD']
 ];
+function garAirmodeRow(on) {
+  const status = `<strong aria-hidden="true" style="color:${on ? 'inherit' : 'var(--warn, #ffc66a)'}">${on ? 'On' : 'Off'}</strong>`;
+  const toggle = garSw('data-tb="airmode" aria-label="Airmode"', on);
+  return optRow(
+    'Airmode',
+    'On keeps full steering when you cut the throttle. With Airmode off, you get just 5% steering at zero throttle and full steering again at about 24% throttle.',
+    status + toggle,
+    { chk: true }
+  );
+}
 function garTuneHtml() {
   const pidRow = ax =>
     `<tr><td>${ax}</td>${['p', 'i', 'd', 'f'].map(k => `<td><input type=number data-pid="${ax}.${k}" value="${tune.pid[ax][k]}"></td>`).join('')}</tr>`;
   return `<h3>Flying</h3>
     ${optRow('3D mode', 'Reversible motors: the throttle’s middle is zero thrust and below it the motors push the other way, so the whoop can fly upside down. Same as the 3 key while flying (1 acro, 2 angle)', garSw('data-t3d', tune.flightMode === '3d'), { chk: true })}
     ${optRow('Battery life', 'On: the pack runs down as you fly and sags near the end; when it browns out the quad drops (B for a fresh pack). Off: it never runs down', garSw('data-tb="batteryLife"', tune.batteryLife === true), { chk: true })}
-    ${optRow('Airmode', 'Keeps full control with the throttle at zero, as in flips and dives. Nearly every whoop flies with it on', garSw('data-tb="airmode"', tune.airmode), { chk: true })}
+    ${garAirmodeRow(tune.airmode)}
     <h3>Throttle</h3>
     ${optRow('Motor idle', 'How fast the props turn at zero throttle, in percent. Higher holds the quad steadier in drops; too high and it floats', `<input type=number step=0.1 data-t="idle" data-scale="100" value="${(tune.idle * 100).toFixed(1)}">`)}
     ${optRow('Throttle mid', 'Where on the stick the soft part of the throttle curve sits (0 to 1). Set it to your hover', `<input type=number step=0.01 data-t="thrMid" value="${tune.thrMid}">`)}
@@ -698,6 +708,11 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (!t || !t.closest || !t.closest('#garage')) return;
+  if (t.dataset.tb === 'airmode') {
+    const status = t.previousElementSibling;
+    status.textContent = t.checked ? 'On' : 'Off';
+    status.style.color = t.checked ? 'inherit' : 'var(--warn, #ffc66a)';
+  }
   if (t.dataset.look || t.dataset.t === 'camTilt') garagePreviewRefresh(); // the picture follows colours and the camera's tilt
   if (t.dataset.feel || t.dataset.adv === 'propCt' || t.dataset.adv === 'propCq') $('#gSideInfo').innerHTML = garSideHtml(); // the bars follow the feel
   if (t.id === 'gSetup' && t.value) {
@@ -755,12 +770,10 @@ document.addEventListener('click', e => {
   if (t.id === 'gSetupSave') garSetupSave();
   if (t.id === 'gSetupDel') {
     const name = $('#gSetup').value;
-    if (name) {
-      store.set(
-        'setups',
-        garSetups().filter(x => x.name !== name)
-      );
-      renderGarage();
+    if (name && confirm(`Delete the saved setup "${name}"?`)) {
+      const result = garWriteSetups(null, name);
+      if (result.ok) renderGarage();
+      garSetupMsg(result.message);
     }
   }
   if (t.id === 'gSetupCopy') garSetupCopy();
@@ -867,7 +880,12 @@ function garSetupClean(j) {
 }
 function garSetups() {
   const a = store.get('setups', []);
-  return Array.isArray(a) ? a.map(garSetupClean).filter(x => x && x.name) : [];
+  return Array.isArray(a)
+    ? a
+        .map(garSetupClean)
+        .filter(x => x && x.name)
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : [];
 }
 const garSetupNow = name => garSetupClean({ name, spec, tune });
 const garSetupSig = s => JSON.stringify([s.spec, s.tune]);
@@ -881,24 +899,51 @@ function garSetupMsg(txt) {
   const m = $('#gSetupMsg');
   if (m) m.textContent = txt;
 }
-function garSetupSave() {
-  const name = String($('#gSetupName').value || '')
-    .replace(/[\u0000-\u001f<>"&]/g, '')
-    .trim()
-    .slice(0, 30);
-  if (!name) {
-    $('#gSetupName').focus();
-    garSetupMsg('Give the setup a name first.');
-    return;
+function garSetupSummary(s) {
+  const parts = GAR_PARTK.map(k => S.PARTS[GAR_GROUP[k]][s.spec[k]].name).join(' · ');
+  const t = s.tune;
+  const rates = AX3.map(ax => {
+    const r = t.rates[ax];
+    return ax + ' ' + (t.ratesType === 'ACTUAL' ? [r.center, r.max, r.expo] : [r.rcRate, r.superRate, r.rcExpo]).join('/');
+  });
+  return `${parts}. ${t.ratesType} rates · ${rates.join(' · ')}. Tilt ${t.camTilt}° · FOV ${t.camFov}° · Airmode ${t.airmode ? 'on' : 'off'}.`;
+}
+// Read the original list before writing. The picker intentionally filters entries
+// this version cannot load, and saving must preserve them and any additional fields.
+function garWriteSetups(setup, removeName) {
+  const failed = { ok: false, message: 'Could not update setups. Check browser storage and try again.' };
+  try {
+    const raw = localStorage.getItem('pw.setups');
+    const list = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(list)) return failed;
+    if (setup) {
+      if (list.some(x => x?.name === setup.name || garSetupClean(x)?.name === setup.name))
+        return { ok: false, message: 'That name is already saved. Choose a new name to keep both.' };
+      if (list.length >= 30) return { ok: false, message: 'All 30 slots are full. Copy a setup code or free a slot in My setups.' };
+      list.push(setup);
+    } else {
+      const index = list.findIndex(x => garSetupClean(x)?.name === removeName);
+      if (index < 0) return failed;
+      list.splice(index, 1);
+    }
+    localStorage.setItem('pw.setups', JSON.stringify(list));
+  } catch {
+    return failed;
   }
-  const s = garSetupNow(name);
-  if (!s) return;
-  const all = garSetups().filter(x => x.name !== name);
-  all.push(s);
-  all.sort((a, b) => a.name.localeCompare(b.name));
-  store.set('setups', all.slice(0, 30));
-  renderGarage();
-  garSetupMsg(`Saved "${name}".`);
+  return { ok: true, message: setup ? `Saved "${setup.name}". ${garSetupSummary(setup)}` : `Deleted "${removeName}".` };
+}
+function garSaveCurrent(name) {
+  const setup = garSetupNow(name);
+  if (!setup) return { ok: false, message: 'Check the fitted parts before saving.' };
+  if (!setup.name) return { ok: false, message: 'Give the setup a name first.' };
+  return garWriteSetups(setup);
+}
+function garSetupSave() {
+  const field = $('#gSetupName');
+  const result = garSaveCurrent(field.value);
+  if (result.ok) renderGarage();
+  else field.select();
+  garSetupMsg(result.message);
 }
 function garSetupApply(s, msg) {
   const mode = tune.flightMode;
