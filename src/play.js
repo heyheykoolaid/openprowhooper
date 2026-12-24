@@ -2418,10 +2418,17 @@ function gfxPreset(kind) {
   perfApply();
   flash(low ? '<b>LOW GRAPHICS</b><small>Options → Graphics to change it back</small>' : '<b>NORMAL GRAPHICS</b>', 'near');
 }
-const GO = { t0: 0, n: 0, done: store.get('gfxAsked', false) };
+const GO = { t0: 0, n: 0, last: 0, done: store.get('gfxAsked', false) };
 function gfxOffer() {
-  if (GO.done || mode !== 'fly' || !drone.armed) return;
-  const now = performance.now() / 1000;
+  if (GO.done) return;
+  const now = performance.now() / 1000,
+    gap = now - GO.last;
+  GO.last = now;
+  if (mode !== 'fly' || !drone.armed || gap > 1) {
+    // start over: time in a menu, in the Garage, disarmed or in another tab has no flying frames in it, and used to read as 0 fps
+    GO.t0 = GO.n = 0;
+    return;
+  }
   if (!GO.t0) GO.t0 = now;
   const t = now - GO.t0;
   if (t < 3) return;
