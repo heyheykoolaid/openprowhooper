@@ -9307,6 +9307,26 @@
       if (c.raw < 45) return;
       this.toks.push(c);
     }
+    // Only recover an uninterrupted revolution about the camera axis. A pause,
+    // reversal, tumble or second bank must not complete a short Roll.
+    continuedRoll(head, tail) {
+      const gap = tail.t0 - head.t1;
+      if (gap < 0 || gap >= 0.2 || this.crashSeen || this.contacts.some(c => c.t >= head.t0 && c.t <= tail.t1)) return 0;
+      const start = this.attAt(head.t0), end = this.attAt(tail.t1);
+      if (!start || !end || start[1] < UP_UPRIGHT || end[1] < UP_UPRIGHT) return 0;
+      const turn = head.dir * (end[6] - start[6]);
+      if (!(turn >= 330 && turn <= 390) || end[2] - start[2] > turn + 30) return 0;
+      let low = 1, prev = end;
+      for (let i = this.attLog.length - 1; i >= 0; i--) {
+        const h = this.attLog[i];
+        if (h[0] > end[0]) continue;
+        if (h[0] < start[0]) break;
+        if (prev[0] - h[0] > 0.05 || head.dir * (prev[6] - h[6]) < 0) return 0;
+        low = Math.min(low, h[1]);
+        prev = h;
+      }
+      return low < UP_INV && head.dir * (this.attAt(tail.t0)[6] - this.attAt(head.t1)[6]) > 0 ? turn : 0;
+    }
     // unclaimed rotation as tidy tokens: trimmed to what's left, wobble removed, nested moves split out, pauses merged
     normalized(opts = {}) {
       const now = this.time;
@@ -9404,6 +9424,20 @@
           .concat([p1, p2].filter(x => x.raw >= 45))
           .sort((a, b) => a.t0 - b.t0);
         B.off += Math.max(0, during) * 0;
+      }
+      // A slowing camera roll can dip below the rate threshold and restart
+      // with a small continuation. Check that pair before removing small inputs.
+      for (let i = 1; i < L.length; i++) {
+        const tail = L[i], head = L[i - 1];
+        if (tail.ax !== 'R' || tail.raw >= 60 || !head.camFold || head.raw >= 310 || head.dir !== tail.dir) continue;
+        const turn = this.continuedRoll(head, tail);
+        if (!turn) continue;
+        head.rollFinish = {
+          ...head, raw: turn, deg: 360, t1: tail.t1, n: head.n + tail.n,
+          inv: head.inv + tail.inv > (head.n + tail.n) * 0.5, offRatio: (head.off + tail.off) / turn,
+          off: head.off + tail.off, rateSum: head.rateSum + tail.rateSum, rateSq: head.rateSq + tail.rateSq,
+          spans: [...head.spans, ...tail.spans]
+        };
       }
       L = L.filter(a => a.raw >= 60);
       // A half roll (or half flip) flown with some of the other axis mixed in is still one move: with a steep camera the
@@ -9675,15 +9709,20 @@
           if (fast && !orbit && airOK)
             for (const tr of OPEN_TRICKS) {
               if (tr.name === 'Yaw Spin' && suf[0].inv) continue;
+              // Offer the extended reading only to a standalone Roll. Obstacle and
+              // combination rules must see the original unmodified rotations.
+              const finish = k === 1 && tr.name === 'Roll' && suf[0].rollFinish;
+              const reading = finish && finish.t1 > suf[0].t1 && suf[0].raw < 310 &&
+                finish.rateSum / finish.n >= this.minRate('R', 180) ? [finish] : suf;
               /* a yaw spin flown upside-down is the Inverted Yaw Spin's middle, never the beginner trick */ if (
                 this.vetoedFor(tr.name, suf[0].t0) ||
-                !this.watcher.pre(tr.name, { toks: suf })
+                !this.watcher.pre(tr.name, { toks: reading })
               )
                 continue;
               for (const pp of tr.parsed) {
-                const m = matchTokens(pp, suf);
+                const m = matchTokens(pp, reading);
                 if (m) {
-                  out.push({ name: tr.name, toks: suf, err: m.err, clen: 0 });
+                  out.push({ name: tr.name, toks: reading, err: m.err, clen: 0 });
                   break;
                 }
               }
