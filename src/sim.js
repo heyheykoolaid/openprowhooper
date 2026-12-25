@@ -4301,6 +4301,16 @@
             for (const pp of tr.parsed) {
               const m = matchTokens(pp, tv);
               if (!m) continue;
+              // A bank followed by an upright pass can borrow the pull of the
+              // next loop. Only use inversion evidence up to the underpass.
+              if (
+                tr.name === 'Split S' &&
+                tv[1].t0 > tv[0].t1 &&
+                tv[1].t1 > part[1].t &&
+                this.fb?.[0]?.t <= tv[0].t0 &&
+                !this.fb.some(x => x.t >= tv[0].t0 && x.t <= part[1].t && x.up.y < 0)
+              )
+                continue;
               if (tr.name === 'Mavvelmann' && this.mavvelOK && !this.mavvelOK(tv, part)) continue;
               if (MAV_FIRST.has(tr.name) && this.mavFirstOK && !this.mavFirstOK(tv, part)) continue;
               if (tr.name === 'Half Mavvy' && this.noseSpeed && this.noseSpeed(tv[0].t0) > 0) continue; // it rolls while flying backward

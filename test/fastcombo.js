@@ -88,3 +88,26 @@ checkQueue(pitchTail(), false);
 checkQueue(pitchTail({age: 4.5}), false);
 checkQueue(pitchTail({start: 0}), true); // old pitch outside this sweep
 checkQueue(pitchTail({axis: 'Y'}), true); // unrelated yaw does not invalidate a sweep
+
+// A pull that starts at the underpass belongs to the next loop if the
+// preceding bank never took the quad upside down. A real Split S can
+// still finish its pull past the opening.
+function bankThenPull(inverted, partial = false) {
+  const d = new S.TrickDetector(world);
+  d.watcher = null;
+  d.time = 3;
+  d.fb = Array.from({length: 301}, (_, i) => ({
+    t: i / 100, up: {y: i > 270 || (inverted && i >= 140 && i < 210) ? -1 : 0.7}, f: {x: 1, y: 0, z: 0}
+  })).slice(partial ? 150 : 0);
+  const toks = [
+    {ax: 'R', raw: 140, dir: 1, t0: 1, t1: 1.5},
+    {ax: 'P', raw: 185, dir: 1, t0: 2.45, t1: 3}
+  ];
+  const crosses = ['O', 'U'].map((kind, i) => ({
+    kind, obj: 1, name: 'Beam', dir: i ? -1 : 1, t: i ? 2.5 : 0.9, fwdDot: 1, latDot: 0, upY: 1
+  }));
+  return d.matchObstacle(toks, crosses)?.name;
+}
+checkQueue(bankThenPull(false), undefined);
+checkQueue(bankThenPull(true), 'Split S');
+checkQueue(bankThenPull(false, true), 'Split S'); // missing history is inconclusive
