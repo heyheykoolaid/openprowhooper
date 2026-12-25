@@ -4,6 +4,15 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-25: AIO boards, cameras and canopies (bob: "our aios and cameras could use some work, plus, we only have one camera … what about canopies?")
+The three boards were all the same four-pointed star. Built: each in its real outline (BETAFPV's Air triangle on three posts, the F4 1S 5A
+plus shape, the 2S 12A diamond) with its own plugs, chips and pads; the C03 redrawn and six more cameras (C02, Air Camera, Caddx Ant Lite,
+HDZero Nano V3, Walksnail 1S Lite, DJI O4 Lite); three more canopies (Air II, Micro Canopy 2022, Micro Canopy Lite) beside the Air canopy, Beast
+Brain and 8BiT strap. The same models fly: in flight the Air canopy had been two plain hoops. **Decided**: a camera changes only its look and its
+published weight. The picture, field of view and Camera look stay the pilot's own settings, so nobody's view jumps when they try a camera.
+Every existing build weighs exactly what it did. HD kits add 5 to 8.5 g, which a 65 mm feels (Air65 on an O4: hover 39 to 46 %).
+**Open**: whether picking an HD camera should offer to switch Camera look to HD.
+
 ## 2026-12-25: Garage parts that look like the real ones (bob: "see where we can improve our in game models", "What about motor bell appearance", "Yup!")
 Every part was compared with its maker's page and photos (numbers and links: /mnt/project-files/parts-review/). Decided and built: motor
 bells with the real tops (arms, holes, spiders, a second colour on the cut faces) and the real can colours, the same in the Garage and in

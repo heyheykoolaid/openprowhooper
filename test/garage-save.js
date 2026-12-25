@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 require('../src/sim.js');
 const S = global.Sim;
-const spec = { ...S.PRESETS['Air65 Racing'], look: { frame: '#ff8000', clear: true } };
+const spec = { ...S.PRESETS['Air65 Racing'], look: { frame: '#ff8000', clear: true }, camera: 'o4', canopy: 'micro' };
 const tune = { ...S.defaultTune(), camTilt: 47, camFov: 132, flightMode: '3d', airmode: false, wallPull: 1.2 };
 tune.rates.pitch.max = 895;
 const saved = new Map([
@@ -41,6 +41,7 @@ const ctx = {
   }
 };
 const read = name => fs.readFileSync(require.resolve('../src/' + name + '.js'), 'utf8');
+vm.runInNewContext(read('whoopkit'), ctx);
 vm.runInNewContext(read('garage'), ctx);
 vm.runInNewContext(read('mapedit').match(/async function meZip[\s\S]*?\n}/)[0], ctx);
 ctx.garTuneDefaults = S.defaultTune;
@@ -59,6 +60,10 @@ for (const name of ['My quad', ' My <quad> ', '', 'Unknown parts']) {
 }
 const setup = ctx.garSetups()[0];
 assert.equal(setup.spec.look.frame, '#ff8000');
+assert.deepEqual([setup.spec.camera, setup.spec.canopy], ['o4', 'micro']);
+assert.match(result.message, /DJI O4 Lite/);
+const odd = ctx.garSetupClean({ spec: { ...spec, camera: 'toString', canopy: '<b>' }, tune });
+assert.deepEqual([odd.spec.camera, odd.spec.canopy], [undefined, undefined]);
 assert.equal(setup.tune.wallPull, 1.2);
 assert.equal(setup.tune.flightMode, undefined);
 ctx.tune = { ...S.defaultTune(), flightMode: 'angle' };

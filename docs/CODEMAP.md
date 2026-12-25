@@ -22,6 +22,8 @@ The long history of every decision is in CLAUDE.md (search it by name, don't rea
 - A map's look (materials, sky, ticking effects) is in `src/worldview.js` by theme: `parkMats` (clappy), `pnwBackdrop`
   (moose, haunt), `houseMats` / `houseTick`, `machineMats` / `machineTick` (mainframe), `facilityMats` (impossible),
   `viceMats` (ship), `duskMats` (murderdome), `nycMats` (slackvegan), `vaporMats` (school), the `tc*` block (tcwarehouse).
+- The whoop: parts in `PARTS` (sim.js); boards, cameras, canopies in `src/whoopkit.js`; the rest of the model in `makeWhoopMesh` (worldview.js)
+  and `src/garage-models.js` (Garage detail); the Garage's screen in `src/garage-bench.js`.
 - New map: a file in `src/maps/`, an entry in `S.MAPS` (maps.js), a theme in worldview.js, a view in `tools/map_thumbs.py`,
   checks in `test/maps.js`, gap names in `GAP_NAMES` (sim.js).
 - **Owner-only map** = `hidden: true, owner: true` in `S.MAPS`. `hidden` alone keeps it out of the rotation but it still builds

@@ -303,10 +303,30 @@
       b2s550: { name: '2S 550mAh LiHV', cap: 550, mass: 29.5, r: 0.09, hv: true, cells: 2 }
     },
     electronics: {
-      // AIO + VTX + RX + canopy + camera
-      air: { name: 'Air AIO 5-in-1 + C03 cam + Air canopy', mass: 7.8, cells: 1 },
-      std: { name: 'Standard AIO + micro cam + canopy', mass: 8.8, cells: 1 },
-      aio2s: { name: '2S 12A AIO + micro cam + canopy', mass: 8.6, cells: 2 }
+      // everything on the quad but frame, motors, props and pack: AIO, VTX, RX, wires, screws, the stock C03 camera and an Air canopy
+      air: { name: 'Air AIO 5-in-1', mass: 7.8, cells: 1 },
+      std: { name: 'F4 1S 5A AIO', mass: 8.8, cells: 1 },
+      aio2s: { name: '2S 12A AIO', mass: 8.6, cells: 2 }
+    },
+    // cameras (spec.camera; none = the C03 every build came with). `mass` (g) as published, digital ones (`vtx`) with their transmitter.
+    // Only the weight and the look follow the camera; `fov` (published, degrees) is a fact on the card, the game's picture is the pilot's own setting.
+    cameras: {
+      c03: { name: 'BETAFPV C03', mass: 1.45, fov: 160, type: 'Analog' },
+      c02: { name: 'BETAFPV C02', mass: 1.4, fov: 160, type: 'Analog' },
+      air: { name: 'BETAFPV Air Camera', mass: 1.48, fov: 173, type: 'Analog' },
+      ant: { name: 'Caddx Ant Lite', mass: 1.7, type: 'Analog' },
+      hdzero: { name: 'HDZero Nano V3', mass: 6.7, fov: 155, type: 'HD', vtx: true },
+      walksnail: { name: 'Walksnail 1S Lite', mass: 8.7, fov: 170, type: 'HD', vtx: true },
+      o4: { name: 'DJI O4 Lite', mass: 9.9, fov: 118, type: 'HD', vtx: true }
+    },
+    // canopies (spec.canopy; none = the frame's own). No published weight for the two printed ones: counted like the Air canopy's 0.74 g.
+    canopies: {
+      bridge: { name: 'Air canopy', mass: 0.74 },
+      air2: { name: 'Air II canopy', mass: 0.5 },
+      micro: { name: 'Micro Canopy 2022', mass: 1.93 },
+      lite: { name: 'Micro Canopy Lite', mass: 1.12 },
+      beastbrain: { name: 'Beast Brain', mass: 0.74 },
+      strap: { name: '8BiT TPU strap', mass: 0.74 }
     }
   };
 
@@ -361,6 +381,12 @@
   }
 
   // ================================================================= BUILD → physical params
+  // what the chosen camera and canopy add to the electronics' weight (grams): 0 for the C03 and the Air canopy
+  function topMass(spec) {
+    const c = PARTS.cameras[spec.camera] || PARTS.cameras.c03,
+      k = /^fractal/.test(spec.frame) ? null : PARTS.canopies[spec.canopy];
+    return c.mass - PARTS.cameras.c03.mass + (k ? k.mass - PARTS.canopies.bridge.mass : 0);
+  }
   function buildDrone(spec) {
     const fr = PARTS.frames[spec.frame],
       mo = PARTS.motors[spec.motor],
@@ -379,7 +405,7 @@
       armZ = arm * sq; // motor offset on x (and z: squished X frames sit closer front to back)
     const mMotor = (mo.mass + pr.mass) / 1000,
       mFrame = fr.mass / 1000,
-      mEl = el.mass / 1000,
+      mEl = (el.mass + topMass(spec)) / 1000,
       mBat = ba.mass / 1000;
     const mass = 4 * mMotor + mFrame + mEl + mBat;
     const rDuct = pr.d / 2000 + (fr.openProp ? 0 : 0.0025);

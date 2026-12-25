@@ -10114,16 +10114,19 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     g.add(mesh);
     return mesh;
   };
-  const pcb = std(0x101114, { roughness: 0.55 }),
-    chip = (x, z, w, d, c = 0x1b1d22, h = 0.001) => {
-      const b = add(
-        new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(c, { metalness: 0.35, roughness: 0.5 })),
-        x,
-        (FM ? FT + 0.001 : 0.0052) + h / 2,
-        z
-      );
-      return b;
-    };
+  const pcb = std(0x101114, { roughness: 0.55 });
+  // the flight controller at height y (mm), with a digital camera's transmitter on spacers above it
+  let boardY = 0;
+  const vtxGap = kitLift(sp) ? (FL.fractal ? 8.2 : 4) : 0; // Fractal's camera sits in front, under the transmitter's corner
+  const boards = y => {
+    boardY = y;
+    const k = post / 0.01838 / 1000,
+      cam = fittedCamera(sp);
+    for (const [m, up] of [[kitBoard(sp.electronics), 0], ...(vtxGap ? [[kitVtx(cam, vtxGap), vtxGap]] : [])]) {
+      m.scale.set(k, 0.001, k);
+      add(m, 0, (y + up) / 1000, 0);
+    }
+  };
   if (preview) preview.begin(g);
   if (FM)
     add(
@@ -10174,8 +10177,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     }
     if (preview) preview.end(g,'frame');
     if (preview) preview.begin(g);
-    add(new THREE.Mesh(new THREE.BoxGeometry(.026,.0009,.026),pcb),0,.0045,0).rotation.y=Math.PI/4;
-    chip(0,0,.006,.006);
+    boards(4.5);
     if (preview) preview.end(g,'board');
     if (preview) preview.begin(g);
     for (const {pos} of p.motors) {
@@ -10269,16 +10271,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
         ); // the X under the board
     if (preview) preview.end(g, 'frame');
     if (preview) preview.begin(g);
-    const bd = add(new THREE.Mesh(new THREE.BoxGeometry(0.0262, 0.001, 0.0262), pcb), 0, (FM ? FT + 0.001 : 0.0052) - 0.0005, 0);
-    bd.rotation.y = Math.PI / 4; // the board, a diamond
-    if (FL.fcSq) bd.scale.set(FL.fcSq / 0.026, 1, FL.fcSq / 0.026);
-    chip(0, 0.002, 0.0062, 0.0062);
-    chip(-0.0062, -0.0018, 0.0034, 0.0044, 0x23262c);
-    chip(0.006, -0.002, 0.0036, 0.003, 0x8a8f98, 0.0013);
-    chip(0.0005, -0.0075, 0.0042, 0.0026, 0x23262c);
-    chip(0.0, 0.0095, 0.0052, 0.003, 0xe9e3d2, 0.0022);
-    chip(-0.0088, 0.0052, 0.002, 0.002, 0xb87333);
-    chip(0.0086, 0.0058, 0.002, 0.002, 0xb87333); // battery plug socket, pads
+    boards(FM ? 4.5 : 4.7); // corner forward, on the frame's posts
     if (preview) preview.end(g, 'board');
     if (preview) preview.begin(g);
     for (const m of p.motors) {
@@ -10291,7 +10284,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       ])
         g.add(
           pipeMesh(
-            { x: sx * 0.0085 + o, y: FM ? FT + 0.001 : 0.0052, z: sz * 0.0085 },
+            { x: sx * (sp.electronics === 'air' ? 0.0112 : 0.0085) + o, y: 0.0041, z: sz > 0 ? 0.005 : sp.electronics === 'air' ? -0.0015 : -0.0085 },
             { x: m.pos.x - sx * 0.003 + o, y: yM + 0.0005, z: m.pos.z - sz * 0.003 },
             0.0003,
             new THREE.MeshBasicMaterial({ color: c })
@@ -10313,8 +10306,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     rail(0.008, 0.007, 0, -mz - 0.0035); // the nose
     if (preview) preview.end(g, 'frame');
     if (preview) preview.begin(g);
-    const bd = add(new THREE.Mesh(new THREE.BoxGeometry(0.0255, 0.001, 0.0255), pcb), 0, 0.0032, 0);
-    bd.rotation.y = Math.PI / 4;
+    boards(3.2);
     for (const [x, z] of [
       [1, 0],
       [-1, 0],
@@ -10329,57 +10321,39 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       );
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 0.0008, 8), steel), x * 0.0163, 0.0041, z * 0.0163);
     }
-    for (const [x, z, w, d, c] of [
-      [0, 0.001, 0.007, 0.007, 0x16181c],
-      [-0.006, -0.003, 0.003, 0.004, 0x16181c],
-      [0.006, -0.003, 0.0035, 0.003, 0x8a8f98],
-      [0, 0.009, 0.005, 0.003, 0xe9e3d2],
-      [0.005, 0.005, 0.0025, 0.0025, 0xb87333]
-    ])
-      add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.0011, d), std(c, { metalness: 0.4 })), x, 0.0042, z);
     if (preview) preview.end(g, 'board');
   } else {
     if (preview) preview.begin(g);
     add(new THREE.Mesh(new THREE.BoxGeometry(0.029, 0.0024, 0.029), frameMat), 0, -0.0012, 0);
     if (preview) preview.end(g, 'frame');
     if (preview) preview.begin(g);
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.0012, 0.026), pcb), 0, 0.003, 0);
+    boards(3);
     for (const [x, z] of [
-      [1, 1],
-      [1, -1],
-      [-1, 1],
-      [-1, -1]
-    ]) {
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0012, 8), steel), x * 0.0118, 0.0042, z * 0.0118);
-      add(
-        new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.004, 8), std(0xd9c9a3, { roughness: 0.8 })),
-        x * 0.0118,
-        0.002,
-        z * 0.0118
-      );
-    }
-    for (const [x, z, w, d, c] of [
-      [-0.006, 0.006, 0.006, 0.006, 0x16181c],
-      [0.007, 0.004, 0.004, 0.003, 0x16181c],
-      [0.006, -0.007, 0.003, 0.005, 0x8a8f98],
-      [-0.008, -0.006, 0.0025, 0.0025, 0xb87333]
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
     ])
-      add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.0012, d), std(c, { metalness: 0.4 })), x, 0.0042, z);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.004, 8), std(0xd9c9a3, { roughness: 0.8 })), x * 0.01838, 0.001, z * 0.01838);
     if (preview) preview.end(g, 'board');
   }
-  const useStrap = FL.openProp && fittedCanopy(sp) === 'strap';
-  const canC = lookHex(L.canopy, useStrap ? FL.strap : CL.c),
+  const useStrap = !!FL.openProp && fittedCanopy(sp) === 'strap',
+    camId = fittedCamera(sp),
+    lift = FL.fractal ? 0 : kitLift(sp); // a digital transmitter under the canopy lifts it and the camera
+  const canKind = fittedCanopy(sp),
+    KC0 = KIT_CANOPY[canKind],
+    canC = lookHex(L.canopy, useStrap ? FL.strap : KC0 ? KC0.c : CL.c),
     canMat = std(canC, {
-      roughness: 0.3,
+      roughness: 0.42,
       emissive: canC,
       emissiveIntensity: 0.05,
-      transparent: !!CL.bridge,
-      opacity: CL.bridge ? 0.78 : 1,
+      transparent: !!KC0?.clear,
+      opacity: KC0?.clear || 1,
       side: THREE.DoubleSide
     });
   // the optional printed "Beast Brain" by _tcmore (from the STL the pilot sent): three tabs that sit on
   // the side and front posts, and a hood the camera looks out of. Air builds default to the stock canopy.
-  const printed = !FL.fractal && fittedCanopy(sp) === 'beastbrain' ? meshGeometry('beastbrain') : null,
+  const printed = !FL.fractal && canKind === 'beastbrain' ? meshGeometry('beastbrain') : null,
     baseY = FM ? FT + 0.001 : 0.0062;
   let tiltR = (tn.camTilt * Math.PI) / 180,
     camY = ((ring || FL.openProp) && CL.bridge ? 0.0066 : 0.0045) + CL.h * 0.62,
@@ -10396,6 +10370,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     camZ = (-0.0112 * post) / 0.0178;
   } // the hood holds the camera level, its lens 14 mm above the tabs
   if (preview) preview.begin(g);
+  const canFrom = g.children.length;
   if (useStrap) {
     camY=.0164;
     camZ=-.00885;
@@ -10424,64 +10399,32 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   } else if (fr) {
     // a purple TPU camera mount: two side cheeks and a base on the frame's nose, the camera held between them
     const tpu = std(0x7b2fbf, { roughness: 0.7 });
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.0108, 0.0012, 0.009), tpu), 0, -0.0002, camZ + 0.001);
+    const half = Math.max(5.2, KIT_BOX[camId].w / 2 - 0.3) / 1000;
+    add(new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 0.0004, 0.0012, 0.009), tpu), 0, -0.0002, camZ + 0.001);
     for (const sx of [-1, 1]) {
-      const ch = add(new THREE.Mesh(new THREE.BoxGeometry(0.0013, 0.0078, 0.0085), tpu), sx * 0.0052, camY - 0.0002, camZ + 0.001);
+      const ch = add(new THREE.Mesh(new THREE.BoxGeometry(0.0013, 0.0078, 0.0085), tpu), sx * half, camY - 0.0002, camZ + 0.001);
       ch.rotation.x = tiltR * 0.5;
     }
-  } else if (CL.bridge) {
-    // the Air canopy: a see-through hoop from side post to side post, a spine from the tail post over the top to the camera cradle
-    const pr0 = ring || FL.openProp ? post : CL.w * 0.95,
-      base = ring || FL.openProp ? 0.0066 : 0.0042,
-      top = base + CL.h;
-    const arch = add(new THREE.Mesh(new THREE.TorusGeometry(pr0, 0.0012, 8, 24, Math.PI), canMat), 0, base, 0);
-    arch.scale.y = CL.h / pr0;
-    g.add(pipeMesh({ x: 0, y: base, z: pr0 }, { x: 0, y: top * 0.96, z: 0.003 }, 0.0011, canMat));
-    g.add(pipeMesh({ x: 0, y: top * 0.96, z: 0.003 }, { x: 0, y: camY + 0.0052, z: camZ + 0.003 }, 0.0011, canMat));
-    for (const sx of [-1, 1]) {
-      g.add(
-        pipeMesh({ x: sx * 0.0052, y: camY, z: camZ + 0.0015 }, { x: sx * pr0 * 0.72, y: base + CL.h * 0.62, z: -0.001 }, 0.001, canMat)
-      );
-      g.add(pipeMesh({ x: sx * 0.0048, y: camY - 0.0042, z: camZ + 0.002 }, { x: 0, y: base, z: -pr0 }, 0.0009, canMat));
-    }
-    const cradle = add(new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.001, 8, 20), canMat), 0, camY, camZ + 0.0015);
-    cradle.rotation.x = tiltR;
   } else {
-    const can = add(new THREE.Mesh(new THREE.SphereGeometry(CL.w, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), canMat), 0, 0.0045, 0.001);
-    can.scale.set(0.92, CL.h / CL.w, 1.18);
-    const hood = add(new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0058, 0.006, 14, 1, true), canMat), 0, camY, camZ);
-    hood.rotation.x = -(Math.PI / 2 - tiltR);
+    // the makers' canopies (src/whoopkit.js), on the board's posts
+    const can = new THREE.Group();
+    can.scale.set(post / 0.01838 / 1000, 0.001, post / 0.01838 / 1000);
+    for (const q of kitCanopy(canKind, tn.camTilt)) can.add(new THREE.Mesh(q, canMat));
+    add(can, 0, 0, 0);
   }
+  if (lift) for (const o of g.children.slice(canFrom)) o.position.y += lift / 1000;
   if (preview) preview.end(g, 'canopy');
   if (preview) preview.begin(g);
-  // the camera: a fat black barrel with a glass dome looking forward (-z), tilted up by the pilot's camera angle, on its little board
-  const cam = add(
-    new THREE.Mesh(new THREE.CylinderGeometry(0.0044, 0.0046, 0.0072, 18), std(0x0c0c0e, { metalness: 0.4, roughness: 0.35 })),
-    0,
-    camY,
-    camZ
-  );
-  cam.rotation.x = -(Math.PI / 2 - tiltR);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0041, 0.0007, 6, 18), std(0x1c1c20, { metalness: 0.6, roughness: 0.3 }));
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = 0.0036;
-  cam.add(rim);
-  const lens = new THREE.Mesh(
-    new THREE.SphereGeometry(0.0036, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.4),
-    new THREE.MeshStandardMaterial({ color: 0x16284f, metalness: 0.95, roughness: 0.04 })
-  );
-  lens.position.y = 0.0028;
-  cam.add(lens);
-  const cb = new THREE.Mesh(new THREE.BoxGeometry(0.0095, 0.0009, 0.0095), std(0x101114));
-  cb.position.y = -0.004;
-  if (!printed) cam.add(cb); // (the printed canopy has its own camera plate)
-  // antenna: a thick black base rising at the back with a thin whip
-  const az = fr ? 0.017 : (ring || FL.openProp) && CL.bridge ? post * 0.8 : CL.w * 0.55,
-    a0 = { x: 0, y: fr ? 0.004 : 0.0045 + CL.h * 0.5, z: az },
-    a1 = { x: 0, y: 0.0045 + CL.h * 1.3, z: az + 0.011 },
-    a2 = { x: 0, y: 0.0045 + CL.h * 1.95, z: az + 0.021 };
-  g.add(pipeMesh(a0, a1, 0.0013, std(0x0c0c0e)));
-  g.add(pipeMesh(a1, a2, 0.0004, std(0x0c0c0e)));
+  // the camera (src/whoopkit.js) about its tilt pivot. The view itself (`lens` below) stays where it always was, whatever camera is fitted.
+  const camZ0 = canKind === 'lite' && vtxGap ? -0.0074 : -0.00885; // HD cameras are wider: back inside the Lite's shell
+  const eye = fr ? [0, camY, camZ] : printed ? [0, camY + lift / 1000, camZ] : [0, 0.0164 + lift / 1000, camZ0],
+    cam = kitCamera(camId, !!printed);
+  cam.scale.setScalar(0.001);
+  cam.rotation.x = tiltR;
+  add(cam, ...eye);
+  const whip = kitAntenna(fr ? 'fractal' : canKind, sp.electronics, boardY, vtxGap);
+  whip.scale.setScalar(0.001);
+  add(whip, 0, 0, 0);
   if (preview) preview.end(g, 'lens');
   if (preview) preview.begin(g);
   for (const [c, x] of [
@@ -10492,7 +10435,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     g.add(
       pipeMesh(
         { x, y: 0.0045, z: -0.004 },
-        { x: x * 0.4, y: camY - 0.002, z: camZ + 0.005 },
+        { x: x * 0.4, y: eye[1] - 0.002, z: eye[2] + 0.0058 },
         0.00035,
         new THREE.MeshBasicMaterial({ color: c })
       )
@@ -10643,7 +10586,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   g.traverse(o => {
     if (o.isMesh) o.castShadow = true;
   });
-  if (preview) Object.assign(preview, { yM, by, FM, propC, smoky, frameC, canC, printed });
+  if (preview) Object.assign(preview, { yM, by, FM, propC, smoky, frameC, canC, canKind, camId, lift, eye, boardY, vtxGap, printed });
   // the FPV view: just in front of the lens of the camera drawn on the model, so the picture comes from where the camera is
   return { g, pgs, discs, lens: { x: 0, y: camY + 0.0081 * Math.sin(tiltR), z: camZ - 0.0081 * Math.cos(tiltR) } }; // the barrel points forward and up by the camera tilt
 }

@@ -188,7 +188,7 @@ function garCards(cat) {
   const cards = Object.entries(grp)
     .filter(([k]) => fits(k))
     .map(([k, p]) => {
-      const name = cat === 'electronics' ? p.name.split(' + ').slice(0, 2).join(' + ') : p.name,
+      const name = p.name,
         on = k === spec[cat],
         dm = (p.mass - (cur.mass || 0)) * n;
       const tag = on
@@ -210,7 +210,7 @@ function garCards(cat) {
     cat === 'battery'
       ? 'Only packs that fit this frame: its cell count and size'
       : cat === 'electronics'
-        ? 'Flight controller and camera, for this frame’s cell count'
+        ? 'Flight controller board, for this frame’s cell count'
         : cat === 'motor'
           ? 'Higher KV spins faster and pulls more current'
           : cat === 'prop'
@@ -219,7 +219,7 @@ function garCards(cat) {
   return `<div class="gPartSec" data-q="${q}"><h3>${GAR_CAT[cat]} <small>${why}</small></h3><div class="gCards">${cards}</div></div>`;
 }
 function garWhoopHtml() {
-  const sameParts = (a, b) => GAR_PARTK.every(k => a[k] === b[k]) && fittedCanopy(a) === fittedCanopy(b);
+  const sameParts = (a, b) => GAR_PARTK.every(k => a[k] === b[k]) && fittedCanopy(a) === fittedCanopy(b) && fittedCamera(a) === fittedCamera(b);
   const presetName = Object.keys(S.PRESETS).find(k => sameParts(S.PRESETS[k], spec)) || '';
   const builds = myBuilds(),
     look = spec.look || {},
@@ -235,7 +235,10 @@ function garWhoopHtml() {
       ? optRow(
           'Canopy',
           'What covers the camera and the board',
-          `<select id="gCanopy">${S.PARTS.frames[spec.frame].openProp ? '<option value="">8BiT TPU strap</option>' : ''}<option value="beastbrain" ${fittedCanopy(spec) === 'beastbrain' ? 'selected' : ''}>Beast Brain (printed)</option><option value="bridge" ${fittedCanopy(spec) === 'bridge' ? 'selected' : ''}>Air canopy</option></select>`
+          `<select id="gCanopy">${Object.entries(S.PARTS.canopies)
+            .filter(([k]) => k !== 'strap' || S.PARTS.frames[spec.frame].openProp)
+            .map(([k, p]) => `<option value="${k === 'strap' ? '' : k}" ${fittedCanopy(spec) === k ? 'selected' : ''}>${p.name}</option>`)
+            .join('')}</select>`
         )
       : '';
   return `${optRow(
@@ -251,6 +254,13 @@ function garWhoopHtml() {
       `<select id="gMyBuild"><option value="">${builds.length ? '— pick a saved build —' : '— none saved yet —'}</option>${builds.map(b => `<option ${b.name === buildName ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>`
     )}
     ${GAR_PARTK.map(garCards).join('')}
+    ${optRow(
+      'Camera',
+      'Looks and weight only. HD kits bring their own video transmitter.',
+      `<select id="gCamera">${Object.entries(S.PARTS.cameras)
+        .map(([k, p]) => `<option value="${k}" ${fittedCamera(spec) === k ? 'selected' : ''}>${p.name} · ${p.type} · ${p.mass} g</option>`)
+        .join('')}</select>`
+    )}
     ${canopy}
     ${optRow(
       'Colours',
@@ -829,7 +839,8 @@ function garSetupClean(j) {
     if (typeof j.spec[k] !== 'string' || !has(S.PARTS[GAR_GROUP[k]], j.spec[k])) return null;
     sp[k] = j.spec[k];
   }
-  if (j.spec.canopy === 'beastbrain' || j.spec.canopy === 'bridge') sp.canopy = j.spec.canopy;
+  if (j.spec.canopy !== 'strap' && has(S.PARTS.canopies, j.spec.canopy)) sp.canopy = j.spec.canopy;
+  if (has(S.PARTS.cameras, j.spec.camera)) sp.camera = j.spec.camera;
   if (j.spec.look && typeof j.spec.look === 'object') {
     const l = {};
     for (const k of ['frame', 'canopy', 'props'])
@@ -900,7 +911,9 @@ function garSetupMsg(txt) {
   if (m) m.textContent = txt;
 }
 function garSetupSummary(s) {
-  const parts = GAR_PARTK.map(k => S.PARTS[GAR_GROUP[k]][s.spec[k]].name).join(' · ');
+  const parts = GAR_PARTK.map(k => S.PARTS[GAR_GROUP[k]][s.spec[k]].name)
+    .concat(S.PARTS.cameras[fittedCamera(s.spec)].name)
+    .join(' · ');
   const t = s.tune;
   const rates = AX3.map(ax => {
     const r = t.rates[ax];
