@@ -107,12 +107,14 @@ finish(i,c,k,hue,t)
 return '<svg viewBox="'+(c?'-11 -8 122 121':'0 0 100 103')+'">'+grad(k,'#fff',metal,'#91512b')+grad(k+'e','#fff','hsl('+ (hue||0)+' 95% 53%)','hsl('+(hue||0)+' 95% 21%)')+body+'</svg>'}
 
 const catalogue = new Map(data.map(([family,name,code])=>[name,[families.indexOf(family),code]]));
-return (tier,name,compact=false)=>{
+const enamel = (tier,name,compact=false)=>{
   const entry = name == null ? null : catalogue.get(String(name).trim());
   if (name != null && !entry) return '';
   const svg = entry ? art(entry[0],entry[1],tier-1) : art(14-tier);
   return svg.replace('<svg ', '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" '+(compact ? 'style="display:block;width:100%;height:100%" ' : 'class="psCup" width="180" height="180" '));
 };
+enamel.of = name => catalogue.get(String(name).trim()); // [family, letters]
+return enamel;
 })();
 function psMedal(tier, kind='race', name='') {
   if (kind==='race') return opwEnamel(tier);
@@ -132,29 +134,40 @@ function psMedal(tier, kind='race', name='') {
 
 function passAwards(name, runs, pins, publicPicks = null) {
   const k = name.toLowerCase(), out = [];
-  const add = (id,icon,label,detail,how) => out.push({id,icon,label,detail,how});
-  for (const x of bdTrophies()[k] || [])
-    add('s/'+x.mo+'/'+x.map,psMedal(4-x.place),lbMapTitle(x.map),'#'+x.place+' · '+x.mo,'Finish in the top three on this map for the month.');
-  for (const x of bdEventMedals()[k] || [])
-    add('e/'+x.week,psCup(['','weekly/gold','weekly/silver','weekly/bronze'][x.place]),x.name,'#'+x.place+' · '+x.week,'Finish in the top three in this weekly event.');
-  for (const [n,i,l] of S.badgeClean(pins))
-    add('b/'+n,psMedal(i,'trick',n),n,S.badgeLabel(i,l),([0,10,30,60,110,160][i]+Math.max(0,l-1)*50)+' clean landings on official maps in Free Fly or Sessions.');
-  if (runs.some(c=>c.k>=4)) add('kw','✦','K.W.A.D.','Complete','Collect all four letters in a posted session.');
-  if (runs.some(c=>bdVerified(c.id))) add('verified','✓','Verified','Session','Post a session that passes replay verification.');
-  if (runs.length) add('debut','⚑','On the board','First session','Post a scored two-minute session.');
-  const best = publicPicks === null && typeof rgMedals === 'function'
+  const own = k === String(pilotName() || '').toLowerCase();
+  // tro: the trophy to draw (trophies.js); without it the award keeps its own drawing
+  const add = (id,icon,label,detail,how,tro) => {
+    const a = {id,icon,label,detail,how,own};
+    if (tro && typeof trArt === 'function') Object.assign(a,{tro,old:icon,icon:trArt(tro,icon)});
+    out.push(a);
+  };
+  // the best first, then the newest: the first three fill a cabinet nobody has arranged
+  const best = L => [...(L || [])].sort((a,b) => a.place-b.place || String(b.mo || b.week).localeCompare(String(a.mo || a.week)));
+  const cut = (kind,head,line,by=name) => ({kind,head,line,by});
+  for (const x of best(bdTrophies()[k]))
+    add('s/'+x.mo+'/'+x.map,psMedal(4-x.place),lbMapTitle(x.map),'#'+x.place+' · '+x.mo,'Finish in the top three on this map for the month.',typeof trSeason === 'function' && trSeason(x,name));
+  for (const x of best(bdEventMedals()[k]))
+    add('e/'+x.week,psCup(['','weekly/gold','weekly/silver','weekly/bronze'][x.place]),x.name,'#'+x.place+' · '+x.week,'Finish in the top three in this weekly event.',typeof trEvent === 'function' && trEvent(x,name));
+  for (const [n,i,l] of S.badgeClean(pins)) {
+    const badge = typeof trBadge === 'function' && trBadge(n,i,l);
+    add('b/'+n,psMedal(i,'trick',n),n,S.badgeLabel(i,l),([0,10,30,60,110,160][i]+Math.max(0,l-1)*50)+' clean landings on official maps in Free Fly or Sessions.',badge && {...badge,by:name});
+  }
+  if (runs.some(c=>c.k>=4)) add('kw','✦','K.W.A.D.','Complete','Collect all four letters in a posted session.',cut('kwad','K.W.A.D.','ALL FOUR LETTERS'));
+  if (runs.some(c=>bdVerified(c.id))) add('verified','✓','Verified','Session','Post a session that passes replay verification.',cut('verified','VERIFIED','EVERY TRICK CHECKED'));
+  if (runs.length) add('debut','⚑','On the board','First session','Post a scored two-minute session.',cut('debut','ON THE BOARD','FIRST POSTED SESSION'));
+  const medal = publicPicks === null && typeof rgMedals === 'function'
     ? Math.max(0,...Object.values(store.get(rgMedals(),{}))) : 0;
   for (let tier = 3; tier >= 1; --tier) {
     const id = 'race/'+tier;
-    if (publicPicks ? publicPicks.includes(id) : best >= tier)
+    if (publicPicks ? publicPicks.includes(id) : medal >= tier)
       add(id, psMedal(tier), 'RaceGOW', ['', 'Bronze','Silver','Gold'][tier],
-        ['','Complete a clean lap.','Beat the silver lap target.','Beat the gold lap target.'][tier]);
+        ['','Complete a clean lap.','Beat the silver lap target.','Beat the gold lap target.'][tier],{kind:'medal',place:4-tier});
   }
   if (typeof rgCollection === 'function' && (publicPicks !== null || raceOk())) {
     const medals = publicPicks === null ? store.get(rgMedals(), {}) : {};
     for (const cup of rgCollection(medals).cups)
       if (publicPicks === null ? cup.won : publicPicks.includes(cup.id))
-        add(cup.id, psCup(cup.id), cup.label, 'RaceGOW', cup.how);
+        add(cup.id, psCup(cup.id), cup.label, 'RaceGOW', cup.how, typeof trCup === 'function' && trCup(cup.id,cup.label,name));
   }
   return out;
 }
@@ -167,14 +180,14 @@ function passHero(name, runs, v, awards, edit) {
   const frame = Object.hasOwn(S.PARTS.frames,v.frame) ? S.PARTS.frames[v.frame].name : '';
   const title = FS_LESSONS.find(l=>l.name===v.title)?.name;
   const thumb = run && Object.hasOwn(window.PW_MAPTHUMBS || {},run.m) && window.PW_MAPTHUMBS[run.m];
-  const cabinet = slots.map(a=>'<details><summary><span>'+a.icon+'</span><b>'+esc(a.label)+'</b><small>'+esc(a.detail)+'</small></summary><p>'+esc(a.how)+'</p></details>').join('');
+  const cabinet = slots.map(a=>a.tro ? trTile(a) : '<details><summary><span>'+a.icon+'</span><b>'+esc(a.label)+'</b><small>'+esc(a.detail)+'</small></summary><p>'+esc(a.how)+'</p></details>').join('');
   return `<section class="psHero ps${v.color}">
     <div class="psBand">${thumb ? `<img alt="" src="${esc(thumb)}">` : ''}
     <div class="psIdentity"><small>OPW &nbsp; / &nbsp; ${title ? 'FLIGHT SCHOOL · '+esc(title)+' ★' : 'FREESTYLE PILOT'}</small>
     <strong>${esc(name)}</strong>${favorite?'<span>Favourite trick · '+esc(favorite)+'</span>':''}${frame ? '<span>Signature frame · '+esc(frame)+'</span>' : ''}</div>
     ${run ? `<div class="psFeature"><small>${run===best?'PERSONAL BEST':'PILOT PICK'}</small><b>${bdNum(run.s)}</b><span>${esc(lbMapTitle(run.m))}</span>
     ${edit?'':`<button data-lbplay="${esc(run.id)}" data-lbmap="${esc(run.m)}" data-lbday="${esc(run.d)}">▶ Watch run</button>`}</div>`:''}</div>
-    ${cabinet ? '<div class="psLegend">Trophy cabinet <span>Open an award to see how to earn it</span></div><div class="psSlots">'+cabinet+'</div>' : edit?'<p>Choose up to three awards below.</p>':''}
+    ${cabinet ? '<div class="psLegend">Trophy cabinet <span>Open one for a closer look and how to earn it</span></div><div class="psSlots">'+cabinet+'</div>' : edit?'<p>Choose up to three awards below.</p>':''}
     </section>`;
 }
 async function passPublic(name) {
@@ -215,7 +228,7 @@ function passEditor() {
     ${select('favorite','Favourite trick',[['','Hidden'],...[...new Set(runs.flatMap(c=>Array.isArray(c.tr)?c.tr:[]).filter(t=>typeof t==='string' && t))].sort().map(t=>[t,t])])}
     ${select('run','Featured session',[['','Personal best'],...runs.map(c=>[c.id,lbMapTitle(c.m)+' · '+bdNum(c.s)+' · '+c.d])])}</div>
     <h2>Choose three highlights</h2><p>Pick in display order. Pin earned badges in My tricks to add them here.</p>
-    <div class="psChoices">${awards.map(a=>`<button data-pspick="${esc(a.id)}" aria-pressed="${picked.includes(a.id)}" class="${picked.includes(a.id)?'active':''}">${picked.includes(a.id)?(picked.indexOf(a.id)+1)+' · ':''}${esc(a.label)} · ${esc(a.detail)}</button>`).join('')}
+    <div class="psChoices">${awards.map(a=>`<button data-pspick="${esc(a.id)}" aria-pressed="${picked.includes(a.id)}" class="${picked.includes(a.id)?'active':''}${a.tro?' psPic':''}">${a.tro?'<i>'+a.icon+'</i>':''}${picked.includes(a.id)?(picked.indexOf(a.id)+1)+' · ':''}${esc(a.label)} · ${esc(a.detail)}</button>`).join('')}
     <button data-psauto>Auto-select</button>${mtLink('tricks','My tricks')}</div>
     ${!runs.length?'<p>Post a session to unlock your first board trophy and featured replay.</p>':''}
     ${BD.msg?'<p>'+esc(BD.msg)+'</p>':''}`}</div>`;

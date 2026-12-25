@@ -8,6 +8,9 @@ Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `whoopkit.js` (boards, cameras, canopies), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `stickcheck.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
+
+built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
+`menus.js`, `stickcheck.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `trophies.js`, `trickbadges.js`, `showcase.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
 `mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mebuild.js`, `meshape.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
@@ -3343,3 +3346,18 @@ the AIO and lift canopy and camera by `kitLift`. Garage tab "AIO + cam" has thre
 **Canopies follow the camera angle** (bob, same day; `kitTail`, `kitAirBend`, `kitDome`, `KIT_DOME`, `kitEye`, `kitLean`): both Micro canopies redrawn from BETAFPV's drawings (three feet, no front one), `meteor` added (three too: its front toe is shell). The Micro shells' lower edge (`HEM`) and rear arch (`ARCH`) are tables read from those drawings: a window must stay ~1.8 mm above the edge or the shell opens. Every canopy and camera is drawn at
 `tune.camTilt`: the Air canopies' tail strap has four holes and the rear screw sits in the one nearest the angle (`KIT_TAIL.at`: Air 25-50, Air II 15 / 25 / 35 / 45, steeper = nearer the ring), the strap bending in between; the antenna leaves
 through the strap's own opening. Drawn only: `lens` (the view) never follows any of it. `kitCanopy` keeps the last geometry of each kind, by angle and camera width.
+
+## Trophies in 3D (bob, 2026-12-25: "I want the trophies to feel more meaningful and people to be stoked to earn one"; src/trophies.js before showcase.js, `TR`, `TR_KIND`; test/showcase.js)
+Who wins what is unchanged (`bdTrophies`, `bdEventMedals`, `passAwards`, `rgCollection`); this is how it looks and how it is handed over. Fifteen models built from code (no files): `season` (a month's top three on
+a map: a medallion with the map's picture, laurels for first), `event`, `medal` (RaceGOW lap medals), `five` / `gold5` / `tour`, `kwad`, `verified`, `debut`, each lit in `TrStudio` and engraved (`trPlaque`: canvas
+text, so a name is never markup) with place, what for, pilot and date. An award with `tro` has one; trick badges have one too (below). **Pictures** (`trArt(o, old)`): the old SVG (`psCup` / `psMedal`) until the picture is
+drawn by a small renderer of its own, one at a time, only those in sight, never while `mode === 'fly'`; the renderer closes after 5 s idle; without WebGL the SVGs stay. **Close-up** (`trOpen`, any `trTile`): a dialog to
+turn it round, Put it in my cabinet, Save picture (1080 x 1350 PNG). **Unveiling** (`trCheck` from `homeRefresh` on the main menu, and on RaceGOW results for a new cup; `trNew`, `store 'trophySeen'` per pilot name): new ones come out
+of the dark with confetti and a fanfare, once; a first visit is quiet unless there is a board trophy, cup or K.W.A.D. The Event and Season tabs show the three up for grabs (`trPrizes`). An unarranged cabinet
+starts with the best places. Checked in a headless browser with a mocked relay; **fanfare not heard, not used by hand**.
+**Trick badges are 3D pins** (bob, same day: "jazz up the trick badges"; src/trickbadges.js, `TR_KIND.badge`, `trBadge(name, tier, lvl, small)`): one shape and colour per trick family (`TB_SHAPES`, `TB_HUE`), a whoop on the
+trick's own path (`TB_FAM` name -> motif, `TB_ART`), the name on a ribbon, and more on the frame per tier: Bronze plain, Silver a star, Gold a laurel and three stars, Hall of Fame wings, Legend rainbow metal with
+a crown (its level under it). `small` (lists, pins, HUD: 36 / 54 px) draws the trick's letters instead of the path. `opwEnamel` is the drawing shown until the picture is ready and gives a name's family and letters
+(`opwEnamel.of`); our own tricks are in `TB_OURS`: **a new trick needs a line there** (test/showcase.js says so). A new tier is unveiled on the main menu like a trophy; badges earned before the first visit are not.
+Pictures of badges up to 4 landings away are made on the menu (`trBadgesSoon`), because none are drawn in flight and the call-out needs one. Counting and tiers are unchanged. In trophies.js `trCentre` puts a
+model's middle at a point and `trClear` brings it in front of a plane: use them for a whoop on a coin or in a ring.

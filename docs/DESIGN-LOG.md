@@ -3240,3 +3240,9 @@ the shop photos: blue can, five arms with bright edges.
 Measured again from BETAFPV's own drawings. The Micro shells were egg-shaped: now a wide flat roof with near upright walls, the lower edge at
 its real height (it had been 3 mm too high and met the side window: the gap), the window's own shape with plastic all round it. Micro 2022:
 short blunt horns on a band, a low visor, a mostly closed roof. Meteor: low saddle, wide arms, plain front toe with no screw. Air canopies kept.
+
+## 2026-12-25: Trophies worth earning (bob: "feel more meaningful and people to be stoked to earn one")
+The season trophy (a month in a map's top three, the hardest to win) had been drawn as the same coin as a RaceGOW lap medal, and K.W.A.D., Verified and On the board were a text symbol. Now each is its own 3D
+trophy engraved with the pilot, what for and when; it can be turned round, saved as a picture to post, and is unveiled with confetti the next time its pilot is on the main menu. The Event and Season tabs show the
+three to be won. Who wins what did not change. Pilots who already have trophies get them unveiled once, together. Later the same day (bob: "jazz up the trick badges", a duct cutting through the lap medal, the
+quad off centre in the event trophy's ring): both fixed, and trick badges became 3D pins that show the trick being flown and gain more on the frame with every tier. What earns them did not change. Open: a trophy for more things (map records, streaks of weeks).

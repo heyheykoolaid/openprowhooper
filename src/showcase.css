@@ -35,3 +35,55 @@
 #mtPanel .mtCup .psCup{width:90px;height:90px}
 #mtPanel .mtCup.locked .psCup{filter:grayscale(1);opacity:.36}
 @media(max-width:620px){.psHero .psSlots{grid-template-columns:1fr}.psHero .psSlots summary>span{height:172px}}
+
+/* Trophies in 3D (trophies.js): a picture you can press, a shelf of them, the prizes, and the close-up. */
+.trWait{display:contents}
+.trTile{display:grid;justify-items:center;align-content:start;gap:3px;width:100%;min-width:0;margin:0;padding:0 0 12px;border:0;border-radius:8px;background:none;box-shadow:none;transform:none;color:#fff3cc;text-align:center;font:14px system-ui;cursor:zoom-in;overflow-wrap:anywhere}
+.trTile:hover,.trTile:focus-visible{background:none;transform:none;color:#fff}
+.trTile>span{display:grid;grid-template:100%/100%;place-items:center;width:100%;height:clamp(96px,13vw,132px);color:#dcff36;font-size:40px}
+.trTile .psCup{height:100%;transition:transform .18s}
+.trTile:hover .psCup,.trTile:focus-visible .psCup{transform:translateY(-3px) scale(1.05)}
+.trTile b{font:bold 14px/1.25 system-ui}
+.trTile small{font:11px monospace;letter-spacing:.08em;text-transform:uppercase;color:#a9b8ca}
+.psHero .psSlots .trTile{background:radial-gradient(ellipse at 50% 0,#f4ead532,transparent 72%);border-radius:0;gap:0}
+.psHero .psSlots .trTile>span{height:clamp(150px,23vw,216px);margin-bottom:12px;background:linear-gradient(transparent 95%,#928777 95%,#292838 97%,#12131a);font-size:60px;position:relative}
+.psHero .psSlots .trTile>span:before{content:"";position:absolute;top:0;width:36%;height:2px;background:#fff5d5;box-shadow:0 4px 14px #ffe3a1}
+.psHero .psSlots .trTile>b{font-size:16px}
+.psHero .psSlots .trTile>small{letter-spacing:.14em;margin-top:5px;font-weight:400}
+#mtPanel .trTile,#mtPanel .trTile:is(:hover,:focus-visible){min-height:0;padding:0 0 12px;border:0;background-color:transparent;color:#fff3cc}
+.trTile:focus-visible,#mtPanel .trTile:focus-visible{outline:2px solid #dcff36;outline-offset:-2px}
+.trShelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.trPrizes{min-width:0}
+.trPrizes>small{display:block;text-align:center;font:700 12px monospace;letter-spacing:1px;color:#dafe48}
+.trPrizes .trShelf{display:flex;justify-content:center;align-items:flex-end;gap:0}
+.trPrizes .trTile{width:94px;padding:0}
+.trPrizes .trTile>span{height:96px}
+.trPrizes .trTile.p1{width:118px}
+.trPrizes .trTile.p1>span{height:128px}
+#lbPanel .cbWrap #bdResults>.trPrizes{padding:12px;margin:10px 0;border:1px solid #514572;border-radius:14px;background:linear-gradient(118deg,#392c61,#191a2b 67%)}
+#lbPanel .bdPodium .trTile{padding:0}
+#lbPanel .bdPodium .trTile>span{height:112px}
+#mtPanel .mtCup .trTile{padding:0}
+#mtPanel .mtCup .trTile>span{height:96px}
+#mtPanel .mtCup .trTile .psCup{width:auto;height:96px}
+.psChoices button.psPic{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 6px}
+.psChoices button.psPic i{display:grid;grid-template:100%/100%;place-items:center;width:38px;height:44px;font-style:normal}
+.trView{--glow:#ffcf5a;width:min(620px,96vw);max-width:none;max-height:96vh;padding:0;border:1px solid #4a4a60;border-radius:20px;overflow:hidden auto;background:radial-gradient(ellipse 70% 52% at 50% 36%,color-mix(in srgb,var(--glow) 34%,transparent),transparent),#10111b;color:#fff8e8;text-align:center;outline:none}
+.trView::backdrop{background:#05060ce0}
+.trStage{position:relative;height:min(58vh,560px);cursor:grab;touch-action:none}
+.trStage:active{cursor:grabbing}
+.trStage canvas{position:absolute;inset:0;width:100%;height:100%}
+.trStage .trConf{pointer-events:none}
+.trOld{display:grid;place-items:center;height:100%}
+.trText{padding:0 22px}
+.trText small{font:700 12px monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--glow)}
+.trText h2{margin:4px 0;font:italic 950 clamp(24px,4.4vw,36px)/1.08 system-ui;letter-spacing:-.03em;color:#fff}
+.trText p{margin:4px 0;font:15px/1.4 system-ui;color:#fff3cc}
+.trText .how{color:#b6b9ca}
+.trBtns{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:14px 18px 20px;font:13px monospace;color:#b6b9ca}
+.trBtns button{font:bold 14px system-ui;padding:10px 15px;min-width:0;margin:0}
+.mtLook,#mtPanel .mtLook,.mtLook:hover,#mtPanel .mtLook:hover{padding:0;margin:0;border:0;background:none;box-shadow:none;min-height:0;line-height:0;cursor:zoom-in}
+.mtLook:focus-visible{outline:2px solid #dcff36}
+.mtPic{display:inline-block;position:relative;vertical-align:middle;flex:none}
+.mtPic>.trPic{width:100%;height:100%;filter:none}
+.mtPic .mtLvl{position:absolute;bottom:-2px;right:0;padding:1px 3px;border-radius:5px;background:#10132e;color:#fff;font:bold 10px sans-serif}
