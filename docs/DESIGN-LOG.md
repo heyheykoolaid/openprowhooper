@@ -3252,3 +3252,11 @@ The season trophy (a month in a map's top three, the hardest to win) had been dr
 trophy engraved with the pilot, what for and when; it can be turned round, saved as a picture to post, and is unveiled with confetti the next time its pilot is on the main menu. The Event and Season tabs show the
 three to be won. Who wins what did not change. Pilots who already have trophies get them unveiled once, together. Later the same day (bob: "jazz up the trick badges", a duct cutting through the lap medal, the
 quad off centre in the event trophy's ring): both fixed, and trick badges became 3D pins that show the trick being flown and gain more on the frame with every tier. What earns them did not change. Open: a trophy for more things (map records, streaks of weeks).
+
+## 2026-12-25: bob's own SLRRRP motors
+bob: his own branded motors, purple and black, "SLRRRP in cool laser engraved writing, 0702, 29,666 kv", not "heyheykoolaid". Built as a
+Garage part, `slrrrp`. The top is a whirlpool (Claude's suggestion; the others offered were a mouth and a splash crown): six black arms
+spiral down a drain to a purple straw round the shaft, purple edges, drips over the rim, three small 6s round the straw. Half of the four
+bells are mirrored so every whirlpool pulls inward with its motor, and in flight the bell is seen turning, slowed down for the eye.
+It is not a real product, so there is no bench data: weight, idle current and inertia are the 0702 II 30000KV's, the winding taken to
+29,666 KV (0.265 to 0.271 ohm). On an Air65 it makes about 2 % less thrust than that motor. bob would like RCinPower to make them; no maker's name is on it.
