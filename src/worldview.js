@@ -10589,7 +10589,7 @@ const WHOOP_LOOK = {
     m0702ii_30k: { R: 4.5, lift: 0.75, top: 'spider', can: 0x242428, face: 0x26262b, cut: 0xd62425, ring: 0xe03434, base: 0x25252a },
     m0702ii_36k: { R: 4.5, lift: 0.75, top: 'spider', can: 0xc9ccd2, face: 0xd9532a, cut: 0xc7431c, ring: 0xe0602f, base: 0xcf4a20 },
     // bob's own design: a drink going down the drain. whirl = `n` arms spiralling into the middle, against the motor's spin so it pulls
-    // inward; straw = the collar round the shaft; drips = what runs down the can, [place 0..1, width, length] twice round; its bell is seen turning
+    // inward; straw = the collar round the shaft; shaft = its colour (steel without one); drips = what runs down the can, [place 0..1, width, length] twice round; its bell is seen turning
     slrrrp: {
       R: 4.5,
       lift: 0.75,
@@ -10602,6 +10602,7 @@ const WHOOP_LOOK = {
       cut: 0x9a35ff,
       ring: 0x8f2bf2,
       straw: 0xb05cff,
+      shaft: 0x17161c,
       base: 0x6a1fc0,
       drips: [
         [0.03, 0.42, 0.62],
@@ -11058,7 +11059,8 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     // a whirlpool pulls inward whichever way its motor turns
     bellGeo2 = BELL.top === 'whirl' ? bellFlight({ ...BELL, hand: -1 }, (0.001 + bellH * 1.18) * 1000) : bellGeo,
     bells = [],
-    steel = std(0xc8ccd2, { metalness: 0.9, roughness: 0.25 });
+    steel = std(0xc8ccd2, { metalness: 0.9, roughness: 0.25 }),
+    shaftMat = BELL.shaft == null ? steel : std(BELL.shaft, { metalness: 0.55, roughness: 0.3 });
   const pr = S.PARTS.props[sp.prop] || { blades: 3 },
     R = p.D / 2,
     ductH = 0.011 + (p.rDuct - 0.018) * 0.25,
@@ -11244,14 +11246,14 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     if (FM) {
       const s0 = yM + 0.0012 + bellH * 1.08,
         s1 = FT - 0.001;
-      at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, s1 - s0, 6), steel), (s0 + s1) / 2);
+      at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, s1 - s0, 6), shaftMat), (s0 + s1) / 2);
     } // shaft up to the prop
     else if (ring) {
       const s0 = yM + 0.0012 + bellH * 1.08,
         s1 = ringY + 0.0006;
-      if (s1 > s0 + 0.0002) at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, s1 - s0, 6), steel), (s0 + s1) / 2);
+      if (s1 > s0 + 0.0002) at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, s1 - s0, 6), shaftMat), (s0 + s1) / 2);
     } // the 1 mm shaft, from the bell to the prop's hub
-    else at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.004, 6), steel), yM + 0.0012 + bellH * 1.3); // shaft
+    else at(new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.004, 6), shaftMat), yM + 0.0012 + bellH * 1.3); // shaft
     if (preview) preview.end(g, 'motor');
     const pg = new THREE.Group();
     pg.position.set(m.pos.x, FM ? FT - 0.0022 : ring ? ringY - 0.0006 : 0.0018 + bellH * 1.22, m.pos.z);

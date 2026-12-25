@@ -513,8 +513,9 @@ function oneMotor(index,hand=1){
  }
  if(whirl)strawTop(g,B,top+.08,H)
  else cyl(g,evo?body:metal,0,H-.28,0,evo?.72:.83,.54,evo?.81:1.01)
- cyl(g,steel,0,H+shaft/2-.045,0,.5,shaft-.05,.5,32)
- cyl(g,metal,0,H+shaft-.035,0,.42,.07,.5,32)
+ const rod=B.shaft==null?null:M(B.shaft,.55,.3)
+ cyl(g,rod||steel,0,H+shaft/2-.045,0,.5,shaft-.05,.5,32)
+ cyl(g,rod||metal,0,H+shaft-.035,0,.42,.07,.5,32)
  batch(g);g.name="rotor";const unit=new T.Group();unit.add(stator,g);return unit
 }
 
