@@ -1769,7 +1769,6 @@
         for (let z of [62, 74]) pipe(support, P(x, 4.85, z), P(x, 7.7, z + (z < 68 ? 2.8 : -2.8)), 0.13, 'coasterWood', opts);
       for (let z of [19, 24, 32, 37])
         for (let s of [-1, 1]) pipe(support, P(28 + s * 2.28, 2.45, z), P(28 + s * 1.36, 3.51, z), 0.08, 'coasterWood', opts);
-      for (let z of [11.71, 22.29]) solid(78, 5.52, z, 4.16, 1.45, 0.22);
 
       for (let [x, z] of [
         [-48, 42],

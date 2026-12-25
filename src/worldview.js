@@ -5232,24 +5232,14 @@ const winter = (() => {
       }
       cube(x, 3.18, z + 3.22, 2.67, 0.14, 0.12, 0xffebce);
     }
-    // Monster face sits above the train tunnel. The jaws trace the sides of the opening.
-    for (let z of [11.71, 22.29]) {
-      cube(78, 5.52, z, 4.16, 1.45, 0.22, 0x5a1c48);
-      cube(78, 4.97, z, 3.84, 0.29, 0.28, 0xd32942);
-      for (let d of [-1, 1]) {
-        cube(78 + d * 0.9, 5.44, z, 1.12, 0.32, 0.29, amber, 0, true, 0, d * 0.34);
-        cube(78 + d * 1.8, 3.2, z, 0.28, 3.21, 0.27, red);
-        for (let k = 0; k < 5; k++) dot(78 + d * 1.81, 2 + k * 0.56, z, amber, 0.175);
+    // Keep the daily loop over the tunnel clear. Trim hugs the existing roof and pillars.
+    for (const z of [11.71, 22.29]) {
+      cube(78, 4.82, z, 3.84, 0.22, 0.11, 0xd32942);
+      for (const d of [-1, 1]) {
+        cube(78 + d * 1.75, 3.15, z, 0.28, 3.08, 0.11, red);
+        for (let k = 0; k < 5; k++) dot(78 + d * 1.75, 2 + k * 0.56, z + (z < 17 ? -0.07 : 0.07), amber, 0.15);
+        cube(78 + d * 0.91, 4.82, z, 0.78, 0.095, 0.135, amber, 0, true, 0, d * 0.12);
       }
-      for (let i = 0; i < 9; i++)
-        stick(
-          [76.22 + i * 0.44, 5.05, z + (z < 17 ? -0.15 : 0.15)],
-          [76.22 + i * 0.44, 4.66 + (i % 2) * 0.13, z + (z < 17 ? -0.15 : 0.15)],
-          0.19,
-          ice,
-          false,
-          0.01
-        );
     }
 
     for (let y of [2.3, 6.95])
