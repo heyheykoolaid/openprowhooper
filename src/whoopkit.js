@@ -333,7 +333,7 @@ const KIT_BOARDS = {
       low.chip(...at(-4.8, 2), 3.6, 3.6, 5);
       box(0x55585e, ...[at(5.1, 3.8)].flatMap(([x, z]) => [x, -1.45, z]), 3.6, 2, 3.6);
       box(0xd6b02a, ...[at(-10, -10)].flatMap(([x, z]) => [x, -1, z]), 1.8, 1, 1.8);
-      usb(-1, 13.4, 4.6);
+      usb(0, 13.4, 4.6, KC.gold);
     },
     labels: a => [
       { t: 'STM32F411', x: at45(-0.8, -1.9)[0], z: at45(-0.8, -1.9)[1], w: 5.6, h: 1.4, up: 1.3, c: '#17191d', f: '#9a9fa3' },
@@ -469,12 +469,28 @@ function kitBoard(id) {
         K.put('metal', new THREE.TorusGeometry(0.95, 0.22, 6, 16), KC.gold, x, half + 0.8, z, 0, Math.PI / 2);
         K.disc(KC.gold, x, half + 0.55, z, 0.3, 0.9, 8, 'metal');
       },
-      // a USB-C socket under the board, h tall, its opening looking down (or back, when it lies flat)
-      usb(x, z, h) {
-        const flat = h < 4;
-        K.box(KC.tin, x, -half - h / 2, z, 9, h, flat ? 6 : 3.2, 0, 'metal');
-        if (flat) K.box(KC.rubber, x, -half - h / 2, z + 3, 7.6, 1.8, 0.1);
-        else K.box(KC.rubber, x, -half - h, z, 7.6, 0.1, 1.8);
+      // an upright USB-C socket under the board, h tall and opening downward: a thin shell with round ends, the tongue inside,
+      // solder pins on its front side and a mounting tab at each corner
+      usb(x, z, h, color = KC.tin) {
+        const oval = (w, d, S = THREE.Shape) => {
+            const o = new S(),
+              r = d / 2,
+              c = w / 2 - r;
+            o.absarc(c, 0, r, -Math.PI / 2, Math.PI / 2, false);
+            o.absarc(-c, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+            return o;
+          },
+          put = (shape, bucket, c, from, to) => {
+            const g = new THREE.ExtrudeGeometry(shape, { depth: to - from, bevelEnabled: false, curveSegments: 8 });
+            K.put(bucket, g, c, x, -half - to, z, 0, -Math.PI / 2);
+          },
+          shell = oval(8.9, 3.3);
+        shell.holes.push(oval(8.3, 2.7, THREE.Path));
+        put(shell, 'metal', color, 0, h);
+        put(oval(8.3, 2.7), 'mask', KC.rubber, 0, h * 0.4);
+        K.box(0x33353b, x, -half - h * 0.65, z, 6.4, h * 0.5, 0.7);
+        for (let i = 0; i < 8; i++) K.box(KC.tin, x - 2.8 + i * 0.8, -half - 0.1, z - 2, 0.3, 0.2, 0.9, 0, 'metal');
+        for (const s of [-1, 1]) for (const f of [-1, 1]) K.box(color, x + s * 3.1, -half - 0.15, z + f * 2, 1.1, 0.3, 1, 0, 'metal');
       }
     });
     labels.push(...b.labels(a));
