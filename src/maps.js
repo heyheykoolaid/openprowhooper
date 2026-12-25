@@ -1985,7 +1985,7 @@
     murderdome: {
       id: 'murderdome',
       title: 'The Murderdome',
-      blurb: 'A ruined dome at dusk: scrap, fire, chain-link and a bowl. Witness me!',
+      blurb: 'Dirtbag FPV Club • Thread the spider, drop through the crown and loop the broken highway.',
       build: () => closeIn(S.surveyObstacles(edited('murderdome', S.buildMurderdome())))
     },
     haunt: {
