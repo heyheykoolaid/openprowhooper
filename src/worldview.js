@@ -11184,6 +11184,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     boards(FM ? 4.5 : 4.7); // corner forward, on the frame's posts
     if (preview) preview.end(g, 'board');
     if (preview) preview.begin(g);
+    const wire = kitSpots(sp.electronics).wire.map(v => v / 1000);
     for (const m of p.motors) {
       const sx = Math.sign(m.pos.x),
         sz = Math.sign(m.pos.z);
@@ -11194,7 +11195,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       ])
         g.add(
           pipeMesh(
-            { x: sx * (sp.electronics === 'air' ? 0.0112 : 0.0085) + o, y: 0.0041, z: sz > 0 ? 0.005 : sp.electronics === 'air' ? -0.0015 : -0.0085 },
+            { x: sx * wire[0] + o, y: 0.0041, z: sz > 0 ? wire[2] : wire[1] },
             { x: m.pos.x - sx * 0.003 + o, y: yM + 0.0005, z: m.pos.z - sz * 0.003 },
             0.0003,
             new THREE.MeshBasicMaterial({ color: c })

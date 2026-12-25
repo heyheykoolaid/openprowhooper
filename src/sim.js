@@ -306,7 +306,14 @@
       // everything on the quad but frame, motors, props and pack: AIO, VTX, RX, wires, screws, the stock C03 camera and an Air canopy
       air: { name: 'Air AIO 5-in-1', mass: 7.8, cells: 1 },
       std: { name: 'F4 1S 5A AIO', mass: 8.8, cells: 1 },
-      aio2s: { name: '2S 12A AIO', mass: 8.6, cells: 2 }
+      aio2s: { name: '2S 12A AIO', mass: 8.6, cells: 2 },
+      // bob, 2026-12-25: the popular boards. Weight = the Air's fittings with this board in its place (7.8 g + the published board weight
+      // over the Air's 3.6 g; the HummingBird's published figure already has its antennas and battery plug in). `minCells`: also flies on less
+      matrix2: { name: 'Matrix 2', mass: 8.3, cells: 1, note: 'BETAFPV 5IN1 II' },
+      matrixhd: { name: 'Matrix HD', mass: 8, cells: 1, note: 'BETAFPV 3IN1, digital video' },
+      hummingbird: { name: 'HummingBird V4', mass: 7.8, cells: 1, note: 'NewBeeDrone' },
+      x12: { name: 'X12', mass: 9.3, cells: 2, minCells: 1, note: 'Happymodel' },
+      gokuhd: { name: 'GOKU F405 HD', mass: 9.1, cells: 2, minCells: 1, note: 'Flywoo, digital video' }
     },
     // cameras (spec.camera; none = the C03 every build came with). `mass` (g) as published, digital ones (`vtx`) with their transmitter.
     // Only the weight and the look follow the camera; `fov` (published, degrees) is a fact on the card, the game's picture is the pilot's own setting.
@@ -492,8 +499,8 @@
   }
 
   // What fits a frame (pilot, 2026-11-17: "restrict battery sizes to the appropriate whoop"): its cell count and a pack size
-  // range (65 mm whoops 1S 250-380 mAh, 75 mm 1S 300-550, 75 mm 2S 300-450, 85 mm 2S 450-650), and electronics of the same
-  // cell count. fitParts swaps anything that does not fit for the nearest that does (the Garage calls it on every change).
+  // range (65 mm whoops 1S 250-380 mAh, 75 mm 1S 300-550, 75 mm 2S 300-450, 85 mm 2S 450-650), and electronics made
+  // for that cell count. fitParts swaps anything that does not fit for the nearest that does (the Garage calls it on every change).
   function batteryFits(frameKey, batKey) {
     const f = PARTS.frames[frameKey],
       b = PARTS.batteries[batKey];
@@ -502,8 +509,9 @@
   }
   function electronicsFit(frameKey, eKey) {
     const f = PARTS.frames[frameKey],
-      e = PARTS.electronics[eKey];
-    return !!f && !!e && (e.cells || 1) === (f.cells || 1);
+      e = PARTS.electronics[eKey],
+      n = (f && f.cells) || 1;
+    return !!f && !!e && n <= (e.cells || 1) && n >= (e.minCells || e.cells || 1);
   }
   function fitParts(spec) {
     const out = { ...spec },
