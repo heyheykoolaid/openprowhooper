@@ -3663,6 +3663,8 @@ const mooseArt = (() => {
   function visuals(o) {
     if (!active() || !o.vis.length) return o.vis;
     if ((o.name === 'Cedar' || o.name === 'Hemlock') && o.round) return forest(o);
+    // The two tilted wall boxes are collision fill. Their ends overlap the siding.
+    if (o.name === 'House') return o.vis.filter(v => v.mat !== o.vis[0].mat || !v.euler?.[0]);
     if (o.name === 'Power Lines') {
       const out = [],
         xs = [-62, -40, -12, 16, 44, 62];
@@ -3677,6 +3679,39 @@ const mooseArt = (() => {
       return out;
     }
     return o.vis;
+  }
+  // One continuous siding projection across both end walls and the long sides.
+  function houseWalls(o, wall) {
+    const roof = o.vis.find(v => v.mat === 'roofDark' && v.euler?.[0]);
+    const { x: w, y: h, z: d } = wall.h;
+    if (!roof) return new T.BoxGeometry(2 * w, 2 * h, 2 * d);
+    const peak = h + d * Math.tan(Math.abs(roof.euler[0])) + 0.03;
+    const points = [], uv = [], faces = [];
+    for (const side of [-1, 1]) {
+      for (const end of [false, true]) {
+        const k = points.length / 3;
+        const vertex = (u, y) => {
+          if (end) points.push(side * w, y, -side * u * d);
+          else points.push(side * u * w, y, side * d);
+          uv.push((u + 1) / 2, (y + h) / (peak + h));
+        };
+        vertex(-1, -h);
+        vertex(1, -h);
+        vertex(1, h);
+        vertex(-1, h);
+        faces.push(k, k + 1, k + 2, k, k + 2, k + 3);
+        if (end) {
+          vertex(0, peak);
+          faces.push(k + 3, k + 2, k + 4);
+        }
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(faces);
+    g.computeVertexNormals();
+    return g;
   }
   function dress(o, v, m) {
     if (!active() || !m || v.rev) return;
@@ -3728,7 +3763,7 @@ const mooseArt = (() => {
     }
     if (v.shape !== 'box') return;
     m.geometry.dispose();
-    m.geometry = new T.BoxGeometry(v.h.x * 2, v.h.y * 2, v.h.z * 2);
+    m.geometry = n === 'House' && v === o.vis[0] ? houseWalls(o, v) : new T.BoxGeometry(v.h.x * 2, v.h.y * 2, v.h.z * 2);
     if (n === 'House') {
       const c = o.vis[0].c,
         id = Math.abs(Math.floor(c.x * 15 + c.z * 9)),
@@ -3737,7 +3772,7 @@ const mooseArt = (() => {
       else if (mat === 'oldWood') paint(m, v.h.y > 0.5 ? 'door' : 'timber', 0xe7dcc9);
       else if (mat === 'roofDark') paint(m, 'roof', [0xbac3d4, 0x877368, 0xa1ae9d][id % 3]);
       else if (mat === 'brick') paint(m, 'plain', 0x824c3b);
-      else paint(m, v.euler?.[0] ? 'plain' : 'siding', hues[id % hues.length], 0.2);
+      else paint(m, 'siding', hues[id % hues.length], 0.2);
       return;
     }
     if (n === 'Pickup') {
@@ -3822,7 +3857,7 @@ const mooseArt = (() => {
       for (const side of [-1, 1]) {
         box(0, 2.78, side * (D + 0.48), W * 2 + 0.74, 0.16, 0.095, trim);
         for (const sign of [-1, 1]) {
-          box(sign * (W - 0.078), 1.4, side * (D + 0.025), 0.156, 2.8, 0.07, trim);
+          box(sign * (W - 0.058), 1.4, side * (D + 0.025), 0.156, 2.8, 0.07, trim);
           box((sign * W) / 2, 1.01, side * (D + 0.062), 1.31, 0.084, 0.13, trim);
         }
       }
