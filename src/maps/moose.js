@@ -80,7 +80,7 @@
     ])
       conifer(x, z, rr(20, 28), rr(0.2, 0.42), rnd() < 0.6 ? 'cedar' : 'hemlock');
     // the groves: dense, but with room to fly between trunks
-    for (let k = 0; k < 2400 && trees.length < 150; k++) {
+    for (let k = 0; k < 2400 && trees.length < 29; k++) {
       const x = rr(-PX + 1.5, PX - 1.5),
         z = rr(-PZ + 1.5, PZ - 1.5);
       if (inLane(x, z, -0.5) || !free(x, z)) continue;
@@ -102,7 +102,7 @@
       });
     // understory: low shrubs, rusty bracken in the east, mossy logs and a few stumps
     {
-      for (let k = 0; k < 70; k++) {
+      for (let k = 0; k < 26; k++) {
         const x = rr(-PX + 1, PX - 1),
           z = rr(-PZ + 1, PZ - 1);
         if (inLane(x, z, 1) || !free(x, z)) continue;
@@ -260,10 +260,17 @@
     // ---- round the edges: Arrow Dr and Park Dr with houses across them, back fences and houses east and south, wooden
     // power poles, a few parked pickups
     const colors = ['houseSage', 'houseTan', 'houseBlue', 'houseCream', 'houseRed'];
-    for (let x = -66; x <= 66; x += 17) house(x + rr(-2, 2), -42, rr(9, 12), rr(7.5, 9), Math.PI, colors[(rnd() * 5) | 0]); // across Arrow Dr, facing the park
-    for (let z = -16; z <= 42; z += 16) house(-63, z + rr(-2, 2), rr(9, 11), rr(7.5, 9), -Math.PI / 2, colors[(rnd() * 5) | 0]); // across Park Dr
-    for (let z = -16; z <= 18; z += 15) house(60, z, rr(9, 11), rr(8, 9), Math.PI / 2, colors[(rnd() * 5) | 0]); // east, backing onto the park
-    for (let x = -30; x <= 40; x += 16) house(x, 37, rr(9, 12), rr(8, 9), 0, colors[(rnd() * 5) | 0]); // south
+    for (const [x, z, w, d, angle] of [
+      [43, -47, 9, 12, Math.PI],
+      [-8, -48, 11, 10, Math.PI],
+      [-36, -45, 11, 12, Math.PI],
+      [62, -45, 10, 10, Math.PI],
+      [7, -41, 13, 9, Math.PI],
+      [-70, -40, 11, 14, -Math.PI / 2],
+      [-67, 20, 12, 12, -Math.PI / 2],
+      [59, -1, 12, 12, Math.PI / 2]
+    ])
+      house(x, z, w, d, angle, colors[(rnd() * 5) | 0]);
     {
       const f = O('Back Fence', 'deco');
       box(f, v3(PX + 2, 0.9, 0), v3(0.03, 0.9, PZ), 'fenceWood');
@@ -379,7 +386,7 @@
         },
         g3 = (a, b) => a + (b - a) * r3();
       const row = natureKit(K, g3, r3, trees, houses, {}); // full, low crowns: the roadside cedars' boughs come down to 4-6 m
-      for (let x = -34; x <= 44; x += g3(5.2, 6.2)) {
+      for (let x = -34; x <= 44; x += g3(8.1, 10.8)) {
         const z = -22.2 + g3(-0.4, 0.4);
         if (trees.some(t => Math.hypot(t.x - x, t.z - z) < 2.4)) continue;
         row.conifer(x, z, g3(26, 33), g3(0.45, 0.6), 'cedar');
