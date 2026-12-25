@@ -78,6 +78,7 @@ const checks = [
   ['Rare tricks read by the site\'s words at the pass back under (Immelmatt, Immelloop, Power Switch Tap, Stall 360 Rewind, 540 Half Matty, Power Flips)', () => { const o = run('sitemoves.js'); const m = o.match(/(\d+)\/(\d+) site move checks/); return m && m[1] === m[2] ? null : o; }],
   ['Matty Flips lap after lap round one object without stopping (every lap is its own trick; single ones, Twisters and 360s left alone)', () => { const o = run('mattylaps.js'); const m = o.match(/(\d+)\/(\d+) chained Matty lap checks/); return m && m[1] === m[2] ? null : o; }],
   ['A Roll gets inverted and comes back from it', () => { const o = run('rollcheck.js'); return /rollcheck: \d+ passed, 0 failed/.test(o) ? null : o; }],
+  ['Half Matty and Immelmann start the right way up', () => { const o = run('wayup.js'); return /wayup: \d+ passed, 0 failed/.test(o) ? null : o; }],
   ['Corner Climb (a trippy on a building corner: swings each way, climbing; not flat with the sticks together, not in front of one face)', () => { const o = run('corner.js'); const m = o.match(/(\d+)\/(\d+) corner checks/); return m && m[1] === m[2] ? null : o; }],
   ['Orbits vs trippies round real trees (fast nose-down orbits, thick trunks)', () => { const o = run('orbits.js'); const m = o.match(/(\d+)\/(\d+) orbit checks/); return m && m[1] === m[2] ? null : o; }],
   ['Slackvegan City\'s subway: down the stairs, platforms, through the train', () => { const o = run('subway.js'); const m = o.match(/(\d+)\/(\d+) subway checks/); return m && m[1] === m[2] ? null : o; }],

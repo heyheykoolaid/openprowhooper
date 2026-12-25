@@ -4,6 +4,19 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-24: Half Matty and Immelmann need the right way up
+
+- bob on two of his 12 blind clips (called Half Matty and Immelmann): "they are not movements that match a trick in our game", then "the common
+  thing missing between those two is the pilot didn't regain a meaningful horizon … Which way the whoop is facing is important with those tricks."
+- Built (`rightWayUp`): a Half Matty's roll starts upright with a horizon in the picture and its flip starts on its back; an Immelmann's roll starts
+  upside down with a horizon. Otherwise the move gets no name and its pieces are used up. Tried first as a Watcher veto: the pieces came back as other
+  wrong names (nine Split Ss, three Power Switches), so the check sits in `commit`.
+- Every labelled flight with one of these calls re-flown (153): confirmed tricks found low 27 -> 27 of 44, mid 211 -> 210 of 332, high 234 -> 233 of
+  342; rejected calls still made low 6 -> 6, mid 48 -> 46, high 24 -> 23. 39 of 331 Half Matty, Pendulum and Immelmann calls lose their name; no new
+  call of any name. The two lost: a tcmore Half Matty (30 deg) flown the same way round as the first clip, and an Immelmann (50 deg) in a stretch
+  its pilot also labelled Double Dutch, Trippy Spin and Orbits.
+- Open: bob decides whether it goes live.
+
 ## 2026-12-24: Baranis flown on roll and yaw together (bob: "wanna tackle the mixed axis baranis?")
 A Barani's half yaw on its back follows the camera, so with the camera tilted up it is flown on roll and yaw together: at 50 deg a
 missed one read 121 of roll and 138 of yaw on the gyro and was called Split Stall Matty Rewind, while the picture turned 181 deg about

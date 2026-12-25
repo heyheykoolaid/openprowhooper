@@ -3549,6 +3549,12 @@
     HM_UNDER = 1.5,
     HM_WAIT = 0.4,
     HM_UP = 0.25;
+  // Which way up the whoop is when each half of a Half Matty or an Immelmann starts (bob, 2026-12-24, on two moves he judged "not
+  // movements that match a trick in our game": "the common thing missing between those two is the pilot didn't regain a meaningful
+  // horizon"). The rotation tables only count degrees. A half roll has to start with a horizon in the picture, within 60 deg of level
+  // (WAY_LEVEL): the right way up for a Half Matty, upside down for an Immelmann; a Half Matty's flip starts on its back (WAY_BACK).
+  const WAY_LEVEL = 0.5,
+    WAY_BACK = 0.3;
   const HM_OVER = new Set([
     'Roll',
     'Flip',
@@ -5115,7 +5121,8 @@
             part: [u, o],
             ct1: o.t,
             immelWitness: true,
-          whole: true
+            rollTok: R, // the half roll itself (toks are the detector's own pieces of the move)
+            whole: true
           };
         }
       }
@@ -7046,15 +7053,31 @@
       }
       return null;
     }
+    // did the move start the right way up for its name (WAY_*)? true when there is nothing recorded to tell
+    rightWayUp(p) {
+      if (p.name !== 'Half Matty' && p.name !== 'Immelmann') return true;
+      const at = k => {
+        const F = k ? this.fbIn(k.t0 - 0.03, k.t0 + 0.03) : [];
+        return F.length ? F[F.length >> 1] : null;
+      };
+      const rolls = (p.toks || []).filter(k => k.ax === 'R').sort((a, b) => b.raw - a.raw),
+        roll = at(p.rollTok || rolls[0]);
+      if (!roll) return true;
+      if (p.name === 'Immelmann') return this.camUpY(roll) < -WAY_LEVEL;
+      const flip = at((p.toks || []).find(k => k.ax === 'P'));
+      return this.camUpY(roll) > WAY_LEVEL && (!flip || flip.up.y < WAY_BACK);
+    }
+    // calls made: the readings from the picture, the library and the community tricks leave these stretches alone
+    logCall(ev) {
+      const tk = ev.toks && ev.toks.length ? Math.min(...ev.toks.map(k => k.t0)) : this.time - 2;
+      (this.callLog || (this.callLog = [])).push({ t0: Math.min(tk, this.time - 0.3), t1: this.time, name: ev.name });
+      if (this.callLog.length > 40) this.callLog.shift();
+    }
     emit(ev) {
       ev.t = this.time;
       if (this.m3 && this.m3.on && ev.name !== 'Crash' && ev.name !== 'near') ev.inv3d = true; // read in the mirrored frame (3D mode, flown from inverted)
       this.out.push(ev);
-      if (ev.name !== 'near') {
-        const tk = ev.toks && ev.toks.length ? Math.min(...ev.toks.map(k => k.t0)) : this.time - 2;
-        (this.callLog || (this.callLog = [])).push({ t0: Math.min(tk, this.time - 0.3), t1: this.time, name: ev.name });
-        if (this.callLog.length > 40) this.callLog.shift();
-      }
+      if (ev.name !== 'near') this.logCall(ev);
     }
     drainMaybes() {
       const o = this.maybes || [];
@@ -10112,6 +10135,13 @@
           a1 = Math.max(...p.part.map(c => c.t)) + 0.35,
           own = p.part[0].obj;
         for (const c of this.crossLog) if (c.obj !== own && c.t >= a0 && c.t <= a1) c.used = true;
+      }
+      // the right degrees the wrong way up: no trick, and no other name for its pieces either (they are used up just above)
+      if (!this.rightWayUp(p)) {
+        this.logCall(p);
+        this.hmChain = [];
+        this.pushDebug({ t: +t.toFixed(2), toks: '', cross: '', result: ['not ' + p.name + ' (started the wrong way up)'], near: null });
+        return;
       }
       // a hit on the way out is a bump too (owner, 2026-11-21, from pilots' grades: 11 calls the game graded clean were graded bump,
       // and in four the quad hit something between the end of the move and the call, which is made a little later): any contact

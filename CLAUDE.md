@@ -3327,3 +3327,8 @@ between its halves, an Immelmann whose pitch was undone before its roll): not ch
 The table wants a yaw of about 180 on its back; at a high camera tilt that half turn is flown on roll and yaw together. In `siteBack`: over the object on its back, one inverted stretch that starts and ends
 nose up (`BV_IN`, `BV_OUT`), 100-270 deg in it about the camera's up axis (yaw cos tilt + roll sin tilt) or the body's, at most 0.6 of that the other way, then forward pitch back under tail first. A maverick's
 way up, a front flip on the way out and a dropped nose going in are not one. The table's readings in `SITE_YIELD` still come first. A Barani with no object near is not called.
+
+## Half Matty and Immelmann need the right way up (bob, 2026-12-24, on two of his 12 clips: "not movements that match a trick in our game"; `rightWayUp`, `logCall`, `WAY_LEVEL`, `WAY_BACK` in sim.js; test/wayup.js)
+The rotation tables only count degrees, so a roll from its back to upright and then a flip onto its back read as a Half Matty, and a roll while stood on its tail looking at the sky as an Immelmann.
+Checked in `commit`: the half roll starts with a horizon in the picture (within 60 deg of level, by the camera): upright for a Half Matty, upside down for an Immelmann; a Half Matty's flip starts on its back.
+**A refused call gets no name at all**: its rotations and passes are used up as before. As a Watcher veto the pieces came back as other wrong names (Split S, Power Switch, Donkey Loop). Half Mattys read from the picture already ask for this.
