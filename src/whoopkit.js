@@ -797,26 +797,33 @@ function kitAirBend(pos, tilt) {
 const KIT_DOME = {
   micro: {
     z0: -4,
-    top: 29.5,
+    top: 28.7,
     rows: [
-      [0, [20.4, 6.6], [19.4, 14.5], [15.6, 20.5], [10.6, 25.3], [4.2, 28.6]],
-      [14, [18.8, 6.8], [17.6, 14], [14.6, 20], [10.2, 25.3], [4.2, 28.7]],
-      [42, [15, 6.8], [14.2, 14], [12.4, 20.5], [9.4, 25.8], [4.2, 28.9]],
-      [78, [16.2, 6.2], [12.6, 13.4], [11.2, 20.6], [8.8, 26.4], [4.3, 29.1]],
-      [109, [13.6, 6.6], [12.2, 14], [11.2, 21.4], [9.2, 27.2], [4.6, 29.5]],
-      [150, [15.6, 4.6], [13.8, 14], [12.2, 22.4], [10.6, 27.8], [5.4, 29.9]],
-      [180, [18.8, 2.4], [15.6, 14.6], [13, 24], [11.4, 28.4], [5.8, 30]]
+      [0, [22.6, 6.6], [19.2, 14.8], [15.2, 20], [11, 24.4], [5.4, 27.4]],
+      [9, [21.6, 6.8], [18.8, 14.4], [15.2, 19.8], [11.1, 24.2], [5.4, 27.4]],
+      [26, [17.6, 7.2], [16.7, 14.6], [14.8, 20], [11.6, 23.9], [5.6, 27.5]],
+      [48, [15.2, 7.2], [14.3, 14.2], [13.5, 20.6], [11.3, 24.7], [5.6, 27.8]],
+      [78, [17.4, 6.2], [13.3, 12.6], [12.3, 20.8], [10.6, 25.5], [5.4, 28.3]],
+      [104, [17, 5.6], [13.2, 12.8], [12.2, 21.2], [10.6, 26.2], [5.4, 28.7]],
+      [130, [14.4, 4.6], [13.2, 13.2], [12.5, 21.4], [11, 26.8], [5.6, 28.9]],
+      [156, [16.8, 2.6], [15.6, 13.4], [13.7, 22.4], [11.8, 27.6], [6, 29.1]],
+      [180, [19, 1.6], [17.5, 13.6], [14, 23], [11.9, 27.9], [6, 29.2]]
     ]
   },
+  // The first Meteor canopy: low and broad, a saddle running out to every foot. The front toe is part of the shell and has no screw.
   meteor: {
     z0: -2,
-    top: 25.9,
+    top: 25,
     rows: [
-      [0, [18, 6.4], [13.6, 10], [10, 16.4], [7, 22], [3.6, 25.2]],
-      [42, [12.8, 8], [11.6, 11.6], [10, 17], [7.6, 22.4], [3.9, 25.3]],
-      [84, [16.2, 6.4], [12.4, 10.2], [10.6, 16.8], [8.2, 22.4], [4.1, 25.4]],
-      [130, [13.8, 7.6], [13.1, 11.6], [12, 17.2], [9, 22.8], [4.4, 25.6]],
-      [180, [15.2, 6.4], [12.8, 11], [11.8, 17], [9.2, 22.8], [4.6, 25.7]]
+      [0, [21, 6.2], [17.2, 9.4], [13, 14.4], [9, 20.2], [4.4, 24]],
+      [14, [18.4, 6.4], [15.6, 9.6], [12.4, 14.4], [8.9, 20.2], [4.4, 24]],
+      [45, [12.4, 9.4], [11.6, 12.2], [10.6, 16], [8.7, 20.7], [4.5, 24.2]],
+      [70, [15.6, 6.4], [13.2, 9.4], [11.4, 14.2], [9.7, 20.8], [4.7, 24.4]],
+      [84, [17.6, 5.9], [14, 9], [11.7, 14], [10, 20.9], [4.8, 24.5]],
+      [100, [15.6, 6.6], [13.4, 9.6], [11.8, 14.4], [10.3, 21], [4.9, 24.6]],
+      [132, [13.2, 9.2], [12.7, 12], [12, 16.2], [10.7, 21.3], [5, 24.8]],
+      [164, [17.2, 6], [16, 9.6], [13.9, 14.8], [10.6, 21.6], [5.2, 24.9]],
+      [180, [18.2, 5.6], [16.9, 9.4], [14.3, 14.8], [11, 21.7], [5.3, 24.9]]
     ]
   }
 };
@@ -977,77 +984,95 @@ function kitCanopy(id, tilt, wide = 6.8) {
         d = y * Math.sin(a) - z * Math.cos(a);
       return d < 2 ? -1 : kitOval(p.x, y * Math.cos(a) + z * Math.sin(a), r, r);
     };
-    const edge = z => {
-      // the lower edge from the tip to the side feet
-      const T = [
-        [-24, 1],
-        [-22.6, 2.4],
-        [-18.6, 6.6],
-        [-14, 9.2],
-        [-9, 10.8],
-        [-5.4, 8.8],
-        [-3.6, 5]
+    // along the side: a height for a z, from a table, with its corners rounded
+    const line = (T, z) =>
+      [-1, -0.5, 0, 0.5, 1].reduce((h, d) => {
+        const q = z + d;
+        if (q <= T[0][0]) return h + T[0][1] / 5;
+        for (let i = 1; i < T.length; i++)
+          if (q < T[i][0]) return h + (T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (q - T[i - 1][0])) / (T[i][0] - T[i - 1][0])) / 5;
+        return h + T[T.length - 1][1] / 5;
+      }, 0);
+    // the lower edge from the chin to the side feet, and the arch between a side foot and the rear one (BETAFPV's side view)
+    const HEM = [
+        [-23, 1.4],
+        [-19.6, 3],
+        [-16, 5.2],
+        [-12.7, 7.2],
+        [-9, 8],
+        [-6, 7.4],
+        [-3.4, 5]
+      ],
+      ARCH = [
+        [-4.4, 8],
+        [-3.8, 11.6],
+        [-2, 15.2],
+        [1, 17.4],
+        [4, 18.3],
+        [7, 18.3],
+        [10, 17.5],
+        [12, 16.3],
+        [14, 13.9],
+        [16, 11],
+        [18, 8],
+        [20, 4]
       ];
-      for (let i = 1; i < T.length; i++)
-        if (z < T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (z - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
-      return 0;
-    };
-    const hem = z => [-1.8, -0.9, 0, 0.9, 1.8].reduce((h, d) => h + edge(z + d) / 5, 0);
     const cut = smooth
       ? p => sight(p, 5.5) // one round hole for the lens, made for the camera's angle
       : p => {
           const s = Math.abs(p.x);
           let f = -1;
-          if (p.z < -4) f = Math.max(f, (hem(p.z) - p.y) * 0.3);
-          if (p.z > 0 && s > 1.7) f = Math.max(f, kitOval(p.z - 7.4, p.y - 6, 7.2, 12.4)); // the big arch between side and rear foot
-          if (p.z < -11) {
-            const m = micro ? 15.6 : 17.4;
-            f = Math.max(f, kitOval(p.x, p.y - m, 5.4 + 0.07 * (p.y - m), micro ? 6.8 : 8.3));
-          }
+          if (p.z < -3) f = Math.max(f, (line(HEM, p.z) - p.y) * 0.3);
+          if (p.z > -4.4)
+            f = Math.max(
+              f,
+              Math.min((line(ARCH, p.z) - p.y) * 0.3, (p.z + 4.4 - 0.26 * Math.max(0, 10.5 - p.y) ** 2) * 0.3, (s - 2.3) * 0.5)
+            );
+          if (p.z < -11) f = Math.max(f, kitOval(p.x, p.y - 17.4, 5.2 + 0.09 * (p.y - 17.4), micro ? 7 : 7.6));
           f = Math.max(f, sight(p, 5.2)); // and room for the lens at a steep angle
           if (s > 5) {
             if (micro) {
               const c = 0.8,
                 k = 0.6,
-                z = p.z + 9.4,
-                y = p.y - 16;
-              f = Math.max(f, kitOval(z * k - y * c, z * c + y * k, 5.2, 2.5)); // the leaf-shaped window
-            } else f = Math.max(f, kitOval(p.z + 10.4, p.y - 16.2, 4.4, 5.8));
-            f = Math.max(f, 0.6 * (1.7 - Math.hypot(p.z + 1.4, p.y - 21)));
+                z = p.z + 10.6,
+                y = p.y - 14.8;
+              f = Math.max(f, kitOval(z * k - y * c, z * c + y * k, 5, 2.7)); // the leaf-shaped window
+            } else {
+              const y = p.y - 15.8;
+              f = Math.max(f, kitSlot(p.z + 11.6 - 0.16 * y, y, 4.4, 5.9) * 0.8);
+            }
+            f = Math.max(f, 0.6 * (1.7 - Math.hypot(p.z + 1.6, p.y - 20.1)));
           }
-          if (p.y > 21) {
-            f = Math.max(f, kitSlot(p.x, p.z + 2.6, 2.7, 5.6));
-            f = Math.max(f, kitSlot(s - 6, p.z + 1.6, 1.35, 5.2));
+          if (p.y > 22) {
+            if (micro) {
+              for (const z of [-11.6, 1.8]) f = Math.max(f, kitSlot(s - 7, p.z - z, 0.8, 1.9)); // four slots for the parts that clip on
+            } else {
+              f = Math.max(f, kitSlot(p.x, p.z + 2.8, 3, 6.5));
+              f = Math.max(f, kitSlot(s - 6.6, p.z + 1.6, 1.4, 5.7));
+            }
           }
-          if (p.z > 5 && p.y > 12) f = Math.max(f, kitSlot(p.x, p.z - 10.6, 3.9 - 0.25 * (p.z - 7), 3.4));
+          if (p.z > 5 && p.y > 12) f = Math.max(f, kitSlot(p.x, p.z - 11, 4.1 - 0.3 * (p.z - 11), 3.9));
           return f;
         };
     out.push(kitShell(dome.at, cut, 1, { nu: 112, nv: 44, z0: dome.z0 }));
-    for (const [x, z] of smooth
-      ? [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1]
-        ]
-      : [
-          [1, 0],
-          [-1, 0],
-          [0, 1]
-        ]) {
-      const from = x ? 14 : z > 0 ? 14.6 : 15;
+    for (const [x, z] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1]
+    ]) {
+      const from = x ? (smooth ? 16.4 : 15) : smooth ? 18 : 16.4;
       out.push(
         kitBar(
           [
             [x * from, 6.5, z * from, x ? [0, 0, 1] : [1, 0, 0]],
             [x * (P - 1), 5.95, z * (P - 1)]
           ],
-          smooth ? 5.6 : 4.4,
+          smooth ? 7.6 : 4.4,
           1.2,
           4
         )
       );
-      foot(x * P, z * P, 6.1, smooth ? 2.9 : 2.5);
+      foot(x * P, z * P, 6.1, smooth ? 3.8 : 2.7);
     }
     // the holder the camera is screwed into: a cheek each side and a floor, turned with the camera
     if (!smooth)
@@ -1059,37 +1084,54 @@ function kitCanopy(id, tilt, wide = 6.8) {
       }
     if (micro) {
       // the visor: a curved shield down and forward over the lens, ribs from front to back between two rims. Steep cameras lift it.
-      const up = Math.max(0, a - 0.5),
+      const up = Math.max(0, a - 0.5) * 0.6,
         lift = (x, y, z) => eye(x, y - ey, z - ez, up),
-        front = t => lift(11 * Math.sin(t * 1.45), 20 + 4.2 * Math.cos(t * 1.45), -9.6 - 11.4 * Math.cos(t * 1.45)),
-        rear = t => lift(11.2 * Math.sin(t * 1.5), 23.6 + 6.9 * Math.cos(t * 1.5), -5.6 - 6.6 * Math.cos(t * 1.5)),
+        front = t => lift(11.2 * Math.sin(t * 1.3), 21 + 5.4 * Math.cos(t * 1.3), -9.4 - 10.2 * Math.cos(t * 1.3)),
+        rear = t => lift(10.8 * Math.sin(t * 1.3), 21.6 + 8 * Math.cos(t * 1.3), -9.4 - 2.4 * Math.cos(t * 1.3)),
         rim = f => [-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map((t, i) => (i ? f(t) : [...f(t), [0, 0.45, 0.9]]));
-      out.push(kitBar(rim(front), 2.4, 1.1, 24), kitBar(rim(rear), 2.2, 1.1, 24));
-      for (let i = -4; i <= 4; i++) {
-        const t = i / 4.4,
+      out.push(kitBar(rim(front), 1.9, 1.1, 24), kitBar(rim(rear), 1.7, 1.1, 24));
+      for (let i = -2; i <= 2; i++) {
+        const t = i / 3,
           f = front(t),
           r = rear(t);
         out.push(
           kitBar(
-            [[...f, [Math.cos(t * 1.4), -0.4 * Math.sin(t * 1.4), 0]], [(f[0] + r[0]) / 2, (f[1] + r[1]) / 2 + 0.9, (f[2] + r[2]) / 2], r],
-            1.5,
+            [[...f, [Math.cos(t * 1.3), -0.4 * Math.sin(t * 1.3), 0]], [(f[0] + r[0]) / 2, (f[1] + r[1]) / 2 + 0.7, (f[2] + r[2]) / 2], r],
+            1.3,
             1,
             6
           )
         );
       }
-      // the ears: long, flat, tapering, up and back from the sides of the roof
+      // the horns: a band across the roof, and on each end of it a blunt blade leaning out and back
+      out.push(
+        kitBar(
+          [
+            [-10.4, 25.6, -2.4, [0, 0, 1]],
+            [-7.4, 28.2, -2.6],
+            [0, 29.5, -2.8],
+            [7.4, 28.2, -2.6],
+            [10.4, 25.6, -2.4]
+          ],
+          4,
+          1.3,
+          20
+        )
+      );
       for (const s of [-1, 1]) {
         const e = new THREE.Shape();
-        e.moveTo(-3.4, 0);
-        e.bezierCurveTo(-3.6, 5, -1.6, 10, 0.2, 14.6);
-        e.bezierCurveTo(1.8, 10, 3.4, 5, 3.2, 0);
-        const g = new THREE.ExtrudeGeometry(e, { depth: 1, bevelEnabled: false, curveSegments: 10 });
-        g.translate(0, 0, -0.5);
+        e.moveTo(-2.6, 0);
+        e.lineTo(-2, 3.6);
+        e.lineTo(-0.9, 11.4);
+        e.quadraticCurveTo(0, 12.2, 0.9, 11.4);
+        e.lineTo(1.7, 3.6);
+        e.lineTo(2.6, 0);
+        const g = new THREE.ExtrudeGeometry(e, { depth: 1.5, bevelEnabled: false, curveSegments: 6 });
+        g.translate(0, 0, -0.75);
         g.rotateY(Math.PI / 2);
-        g.rotateX(0.5);
-        g.rotateZ(-s * 0.24);
-        g.translate(s * 8.4, 25.6, -2.4);
+        g.rotateX(0.42);
+        g.rotateZ(-s * 0.38);
+        g.translate(s * 9.8, 25.6, -2.4);
         out.push(g);
       }
     }

@@ -3235,3 +3235,8 @@ The T-Motor (T-Hobby) M0802 KV27000: the only 0802 at that KV found with a maker
 6.1 (3.2 with the 0802SE 19500KV); an Air65 flies about like the 0702 II 30000KV. NewBeeDrone's Flow 0802 27000KV lists 142 mOhm but no
 thrust. The game does not limit current: on 40-45 mm props it draws about its published 5.65 A peak or more. No preset uses it. Drawn from
 the shop photos: blue can, five arms with bright edges.
+
+## 2026-12-25: canopies less stretched (bob: "the canopies look a bit stretched", "this canopy has a gap")
+Measured again from BETAFPV's own drawings. The Micro shells were egg-shaped: now a wide flat roof with near upright walls, the lower edge at
+its real height (it had been 3 mm too high and met the side window: the gap), the window's own shape with plastic all round it. Micro 2022:
+short blunt horns on a band, a low visor, a mostly closed roof. Meteor: low saddle, wide arms, plain front toe with no screw. Air canopies kept.
