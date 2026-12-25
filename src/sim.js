@@ -7305,6 +7305,7 @@
     IYT_FLAT = 0.55;
   const TOK_TH = 95,
     TOK_END = 0.06,
+    TOK_WINDOW = 4,
     HOLD = 0.08,
     HOLD_OBST = 1.3,
     HOLD_MAX = 1.6;
@@ -9364,7 +9365,7 @@
           spans: [{ tok: src, a: t0, b: t1 }]
         });
       };
-      for (const k of this.toks) if (now - k.t1 < 4 && k.t1 - k.usedUntil > 0.03) add(k, k.t1);
+      for (const k of this.toks) if (now - k.t1 < TOK_WINDOW && k.t1 - k.usedUntil > 0.03) add(k, k.t1);
       if (opts.partial) for (const c of this.cur) if (c && c.raw >= 45) add(c, now);
       L.sort((a, b) => a.t0 - b.t0);
       // A roll flown round the camera's line of sight (owner, 2026-12-08, birdy on a 47 deg camera): with the camera tilted up, a roll the
@@ -9607,6 +9608,13 @@
           tot = H[i1][2] - H[i0][2],
           onAx = Math.abs(H[i1][ai] - H[i0][ai]);
         if (uMin > UP_INV || onAx < 262 || onAx > 450 || onAx < 0.6 * tot) continue;
+        // The attitude history outlives the candidate window. Do not promote
+        // a pitch tail to a new flip by borrowing a substantial earlier
+        // pitch that just expired. Slow, continuous sweeps still qualify.
+        if (t.ax === 'P' && this.toks.some(k =>
+          k.ax === 'P' && k.dir === t.dir && k.t1 > ts && k.t1 < t.t0 &&
+          now - k.t1 >= TOK_WINDOW && k.raw - rawAt(k, ts) >= 100
+        )) continue;
         if (
           [...this.toks, ...this.cur.filter(Boolean)].some(
             o => o !== t && o.ax !== t.ax && o.ax !== 'Y' && o.raw >= 110 && o.t0 < te && o.t1 > ts
