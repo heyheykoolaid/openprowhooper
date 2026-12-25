@@ -11004,7 +11004,7 @@
     'warehouse': { 'Catwalk': ['Split S'], 'Crane Bridge': [], 'Hanging Sign': [], 'Cable Tray': [], 'Yard Gate': [] },
     'ship': { 'DJ Truss': [], 'Crane Boom': [], 'Diving Platform': [] },
     'slackvegan': { 'Water Tower': [] },
-    'murderdome': { 'Blood Oath Gantry': [], 'Witness Me Finish': [], 'Ring Truss': [], 'Rebar Gate 1': [], 'War Rig Trailer': [] },
+    'murderdome': { 'Chain Gate 1': [], 'Witness Me Finish': [], 'Steam Main': [], 'Rebar Gate 1': [], 'War Rig Trailer': [] },
     'haunt': {
       'Swing Set': [],
       'Pink Bridge': [],
