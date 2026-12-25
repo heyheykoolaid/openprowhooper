@@ -9755,6 +9755,24 @@
       else pool.push(...this.eventCands(t));
       for (const c of pool) if (!knocked(c) && better(c, best)) best = c;
       if (!best) return;
+      // A pending Immelmann can win again at every trigger until the next Roll has
+      // disappeared from the candidate list. Only reconsider a separate, opposite
+      // roll after the entire move. Keep normal ranking, holds and vetoes.
+      if (best.name === 'Immelmann') {
+        const start = best.t0 ?? best.toks[0]?.t0;
+        const prev = this.pend.find(p => p.name === best.name && Math.abs(p.t0 - start) < 0.6);
+        if (prev) {
+          const exit = prev.toks.filter(k => k.ax === 'R').at(-1);
+          if (!exit) return;
+          let next = null;
+          for (const c of pool) {
+            if (c.name === 'Immelmann' || knocked(c) || !c.toks.length || c.toks[0].t0 < prev.tDone) continue;
+            if (better(c, next)) next = c;
+          }
+          if (next?.name !== 'Roll' || next.toks.length !== 1 || next.toks[0].dir !== -exit.dir) return;
+          best = next;
+        }
+      }
       best.spans = best.toks.flatMap(x => x.spans || []);
       best.claims = best.claims || [];
       if (best.t0 === undefined) best.t0 = best.toks.length ? best.toks[0].t0 : (best.ct0 ?? t); // a reading with no tokens of its own (bob's weekly run, 2026-12-13, crashed here)
