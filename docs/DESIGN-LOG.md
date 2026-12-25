@@ -3219,3 +3219,8 @@ The T-Motor (T-Hobby) M0802 KV27000: the only 0802 at that KV found with a maker
 6.1 (3.2 with the 0802SE 19500KV); an Air65 flies about like the 0702 II 30000KV. NewBeeDrone's Flow 0802 27000KV lists 142 mOhm but no
 thrust. The game does not limit current: on 40-45 mm props it draws about its published 5.65 A peak or more. No preset uses it. Drawn from
 the shop photos: blue can, five arms with bright edges.
+
+## 2026-12-25: Trophies worth earning (bob: "feel more meaningful and people to be stoked to earn one")
+The season trophy (a month in a map's top three, the hardest to win) had been drawn as the same coin as a RaceGOW lap medal, and K.W.A.D., Verified and On the board were a text symbol. Now each is its own 3D
+trophy engraved with the pilot, what for and when; it can be turned round, saved as a picture to post, and is unveiled with confetti the next time its pilot is on the main menu. The Event and Season tabs show the
+three to be won. Who wins what did not change. Pilots who already have trophies get them unveiled once, together. Trick badges were left as they are. Open: a trophy for more things (map records, streaks of weeks).

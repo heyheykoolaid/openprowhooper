@@ -7,7 +7,7 @@ system instead of reading it all. Each map's builder is its own file in `src/map
 Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's Pro Whooper (TPW) trick library.
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
 built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
-`menus.js`, `stickcheck.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
+`menus.js`, `stickcheck.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `trophies.js`, `showcase.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
 `mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mebuild.js`, `meshape.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
 
@@ -3333,3 +3333,12 @@ way up, a front flip on the way out and a dropped nose going in are not one. The
 cannot differ; in flight a bell is one merged vertex-coloured mesh. Props are clear or smoky (`WHOOP_LOOK.smoke`) with a black hub; a pilot's own colour is as before. The 260, 450 and 550 mAh 1S packs wear BETAFPV's wraps
 (`printWrap`). Meteor75 Pro is 80.8 mm motor to motor for 45 mm props, Meteor65 Pro 66 mm for 35 mm. After changing a part's look retake its card picture: `python3 build.py && node tools/garage_thumbs.js <ids>`, then build again.
 Motor power was not touched: the 1002's 0.40 ohm is far from the published 0.089 (bob has not asked for it).
+
+## Trophies in 3D (bob, 2026-12-25: "I want the trophies to feel more meaningful and people to be stoked to earn one"; src/trophies.js before showcase.js, `TR`, `TR_KIND`; test/showcase.js)
+Who wins what is unchanged (`bdTrophies`, `bdEventMedals`, `passAwards`, `rgCollection`); this is how it looks and how it is handed over. Fifteen models built from code (no files): `season` (a month's top three on
+a map: a medallion with the map's picture, laurels for first), `event`, `medal` (RaceGOW lap medals), `five` / `gold5` / `tour`, `kwad`, `verified`, `debut`, each lit in `TrStudio` and engraved (`trPlaque`: canvas
+text, so a name is never markup) with place, what for, pilot and date. An award with `tro` has one; trick badges keep `opwEnamel`. **Pictures** (`trArt(o, old)`): the old SVG (`psCup` / `psMedal`) until the picture is
+drawn by a small renderer of its own, one at a time, only those in sight, never while `mode === 'fly'`; the renderer closes after 5 s idle; without WebGL the SVGs stay. **Close-up** (`trOpen`, any `trTile`): a dialog to
+turn it round, Put it in my cabinet, Save picture (1080 x 1350 PNG). **Unveiling** (`trCheck` from `homeRefresh` on the main menu, and on RaceGOW results for a new cup; `trNew`, `store 'trophySeen'` per pilot name): new ones come out
+of the dark with confetti and a fanfare, once; a first visit is quiet unless there is a board trophy, cup or K.W.A.D. The Event and Season tabs show the three up for grabs (`trPrizes`). An unarranged cabinet
+starts with the best places. Checked in a headless browser with a mocked relay; **fanfare not heard, not used by hand**.
