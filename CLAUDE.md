@@ -3326,7 +3326,7 @@ between its halves, an Immelmann whose pitch was undone before its roll): not ch
 ## Barani read from what the camera sees (bob, 2026-12-24: "the mixed axis baranis"; `baraniAt`, `BV_*` in sim.js; test/sitemoves.js)
 The table wants a yaw of about 180 on its back; at a high camera tilt that half turn is flown on roll and yaw together. In `siteBack`: over the object on its back, one inverted stretch that starts and ends
 nose up (`BV_IN`, `BV_OUT`), 100-270 deg in it about the camera's up axis (yaw cos tilt + roll sin tilt) or the body's, at most 0.6 of that the other way, then forward pitch back under tail first. A maverick's
-way up, a front flip on the way out and a dropped nose going in are not one. The table's readings in `SITE_YIELD` still come first. A Barani with no object near is not called.
+way up, a front flip on the way out and a dropped nose going in are not one. The table's readings in `SITE_YIELD` still come first. A Barani needs an over / under object: in empty air it is not a trick in this game (bob, 2026-12-24), so labels of one there are not misses.
 
 ## Half Matty and Immelmann need the right way up (bob, 2026-12-24, on two of his 12 clips: "not movements that match a trick in our game"; `rightWayUp`, `logCall`, `WAY_LEVEL`, `WAY_BACK` in sim.js; test/wayup.js)
 The rotation tables only count degrees, so a roll from its back to upright and then a flip onto its back read as a Half Matty, and a roll while stood on its tail looking at the sky as an Immelmann.

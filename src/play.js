@@ -1352,7 +1352,7 @@ function updateBreakdown() {
 }
 // "What counted": a small live list of what the game just saw you pass — over or under an object, through a gap, past
 // a pole — so a miss can be traced to the object that didn't register. Z toggles it (Options → Graphics too).
-const passUI = { on: store.get('passFeed', true), seen: new WeakSet(), items: [] };
+const passUI = { on: store.get('passFeed', false), seen: new WeakSet(), items: [] };
 function passFeed() {
   const el = $('#passFeed');
   if (!el) return;
@@ -2407,6 +2407,7 @@ function perfToggle(on) {
 // The first flight offers Low once if it runs under 45 fps (`gfxOffer`, store 'gfxAsked'); Options → Graphics has both.
 function gfxPreset(kind) {
   const low = kind === 'low';
+  clappySetLow(low);
   PERF.shadows = !low;
   store.set('shadows', PERF.shadows);
   BLOOM.on = !low;
