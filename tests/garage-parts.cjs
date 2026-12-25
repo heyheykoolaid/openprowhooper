@@ -1,6 +1,7 @@
 const fs=require('fs'),THREE=require('../vendor/three-r160.min.js');require('../src/sim');const S=global.Sim
 const read=x=>fs.readFileSync(__dirname+'/../src/'+x+'.js','utf8'),w=read('worldview')
 const document={createElement(){return {getContext:()=>new Proxy({measureText:()=>({width:200}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})})}}}
+global.Path2D=class{addPath(){}};global.DOMMatrix=class{} // the SLRRRP lettering's canvas helpers
 const build=new Function('THREE','S','document',read('meshes')+read('whoopkit')+w.slice(w.indexOf('function pipeMesh('),w.indexOf('\n}',w.indexOf('function pipeMesh('))+2)+w.slice(w.indexOf('const WHOOP_LOOK'),w.indexOf('function buildDroneMesh('))+read('garage-models')+`
 return function(sp){
 const p=S.buildDrone(sp),tn={camTilt:35},part={begin(g){this.start=g.children.length},end(g,k){(this[k]??=[]).push(...g.children.slice(this.start))}}
