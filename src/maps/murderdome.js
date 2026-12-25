@@ -124,20 +124,19 @@
       if (i % 4 === 3) {
         for (const u of [a, b]) rod(o, polar(16, u, 5), polar(16, u, 8), 0.09, steel);
         const p = polar(16 * Math.cos(A / 2), t, 6.55);
-        B(o, p.x, p.y, p.z, 6, 2.82, 0.15, steel, t);
-        for (const s of [-1, 1]) {
-          const c = polar(0.09, t, p.y, p.x, p.z);
-          panel(
-            o,
-            p.x + s * (c.x - p.x),
-            p.y,
-            p.z + s * (c.z - p.z),
-            5.96,
-            2.78,
-            i === 15 || i === 7 ? 'skullFlag' : 'dbCreed',
-            s === 1 ? t : t + pi
-          );
-        }
+        board(o, p, 6, 2.82, 0.15, t, i === 15 || i === 7 ? 'skullFlag' : 'dbCreed');
+      }
+    }
+    // One surface per face. Keep the solid collider, but never draw steel
+    // behind the printed faces where depth precision drops at a distance.
+    function board(o, p, w, h, d, a, front, rear = front) {
+      box(o, p, P(w / 2, h / 2, d / 2), steel, a, 0, 0, { noDraw: true });
+      for (const s of [-1, 1]) {
+        const face = polar(s * d / 2, a, p.y, p.x, p.z);
+        panel(o, face.x, p.y, face.z, w, h, s > 0 ? front : rear, s > 0 ? a : a + pi);
+        const edge = polar(s * w / 2, a + pi / 2, p.y, p.x, p.z);
+        panel(o, edge.x, p.y, edge.z, d, h, steel, a + s * pi / 2);
+        panel(o, p.x, p.y + s * h / 2, p.z, w, d, steel, a, -s * pi / 2);
       }
     }
     // Suspended stripped car. Open side windows, hollow windshield and dangling axles.
@@ -224,13 +223,12 @@
         x = s * 11.4;
       pipe(O('Flagpole', 'pole'), P(x, 0, 22), P(x, 8.5, 22), 0.1, steel);
       rod(o, P(x, 8.4, 22), P(x + s * 4.6, 8.4, 22), 0.08, white);
-      B(o, x + s * 2.35, 7.25, 22, 4.55, 2.15, 0.08, steel);
-      panel(o, x + s * 2.35, 7.25, 22.05, 4.54, 2.13, 'skullFlag');
+      board(o, P(x + s * 2.35, 7.25, 22), 4.55, 2.15, 0.08, 0, 'skullFlag');
     }
     const entry = gate('Blood Oath Gantry', 0, 23, 8, 4.3, red);
     // Roadside neon on a steel gantry. Flying under it still clears the original beam.
     const marq = prop('Murderdome Marquee');
-    B(marq, 0, 6.12, 23, 13.8, 3.32, 0.26, steel);
+    board(marq, P(0, 6.12, 23), 13.8, 3.32, 0.26, 0, 'dbNeon', 'dbCreed');
     for (const s of [-1, 1]) {
       rod(marq, P(s * 4, 4.37, 22.81), P(s * 4, 7.86, 22.81), 0.13, red);
       rod(marq, P(s * 4, 4.45, 22.77), P(s * 6.6, 7.56, 22.77), 0.09, red);
@@ -238,8 +236,6 @@
       rod(marq, P(s * 5, 0, 23), P(s * 4, 4.35, 23), 0.125, white);
       for (let k = 0; k < 4; k++) B(marq, s * 4, 1.34 + k * 0.39, 23, 0.37, 0.15, 0.37, k % 2 ? gold : red);
     }
-    panel(marq, 0, 6.12, 23.145, 13.78, 3.3, 'dbNeon');
-    panel(marq, 0, 6.12, 22.85, 13.76, 3.26, 'dbCreed', pi);
 
     for (const s of [-1, 1])
       for (let j = 0; j < 3; j++) {

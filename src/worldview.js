@@ -5782,7 +5782,7 @@ function duskMats() {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    MAT.skullFlag = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.95, map: t });
+    MAT.skullFlag = new THREE.MeshStandardMaterial({ side: THREE.FrontSide, roughness: 0.95, map: t });
     const src = (window.PW_FLAGS || {}).dirtbag;
     if (src) {
       const im = new Image();
