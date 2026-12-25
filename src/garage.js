@@ -64,7 +64,7 @@ function garWeightRange() {
   const f = S.PARTS.frames[spec.frame] || {},
     two = (f.cells || 1) === 2;
   if ((f.size || 65) <= 68) return [21, 28];
-  if (f.size <= 78) return two ? [38, 52] : [26, 38];
+  if (f.size <= 82) return two ? [38, 52] : [26, 38];
   return two ? [55, 75] : [34, 48];
 }
 function garBar(name, v, txt, lo, hi, min, max, help) {

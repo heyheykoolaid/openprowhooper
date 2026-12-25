@@ -199,8 +199,8 @@ const models=[
 ['Fractal 65','Fractal 65',31,0x98dfef],
 ['Fractal 75','Fractal 75',40,0xe2ecfc],
 ['Fractal 75 Pro','Fractal 75 Pro',45,0xf7cd69],
-['Meteor65','Air65 Racing',31,0x289afb],
-['Meteor75','75mm build',40,0xf74356],
+['Meteor65','Air65 Racing',35,0x289afb],
+['Meteor75','75mm build',45,0xf74356],
 ['75 mm 2S','75mm 2S (Mobula7 style)',40,0x797d9d],
 ['85 mm 2S','85mm 2S (Mobula8 style)',51,0xff913a]]
 const twill=()=>{
@@ -354,14 +354,14 @@ const carbon=M(0xffffff,.22,.36,{map:twill()}),darkBody=M(0x1b1d28,.15,.43),stee
  }
  }
 }
+// Shape and colours come from WHOOP_LOOK.motors, shared with the flight model. Here: printed name, KV, shaft and height.
 const variants=[
- ['m0702ii_30k','0702 II',30000,0x242428,0xd62425,0x25252a,4.2,8.55,4.5,'Original black and red bell with a pierced three-lobe crown. The contrasting lower flange follows the 0702 II drawing.'],
- ['m0702ii_36k','0702 Champion',36000,0x92969b,0xf45018,0xe94e1d,3.4,8.55,4.5,'Based on the 2026 Air65 II Champion. OPW calls this 0702 II 36000KV. The shorter shaft and orange crown distinguish this interpretation.'],
- ['evo_31k','RCinPower EVO',31800,0x1295db,0xfbaa18,0xeaa00c,3.45,7.8,4.8,'Blue and gold EVO with three swept windows and six relief cuts around the shaft. The two EVO finishes can be swapped.'],
- ['evo_33k','RCinPower EVO',33800,0x47bc3d,0xe71983,0xc81867,3.45,7.8,4.8,'Green and pink EVO with the same casting as the 31,800 KV. The finish is a display choice. Check the printed KV on the bell.']
+ ['m0702ii_30k','0702',30000,4.2,8.55],['m0702ii_36k','0702',36000,3.4,8.55],
+ ['evo_31k','EVO',31800,3.45,7.8],['evo_33k','EVO',33800,3.45,7.8],
+ ['m0702se_23k','0702SE',23000,4.2,8.55],['m0702se_27k','0702SE',27000,4.2,8.55]
 ]
 function wrap(data,base){
- const [id,name,kv]=data, evo=id.startsWith('evo'),champ=kv===36000
+ const [id,name,kv]=data, evo=id.startsWith('evo'),champ=kv===36000||name==='0702SE'
  const c=document.createElement('canvas');c.width=2048;c.height=256
  const cx=c.getContext('2d');cx.fillStyle='#'+base.toString(16).padStart(6,'0');cx.fillRect(0,0,2048,256)
  function mark(t,x,y,w,size,outline=false){
@@ -379,7 +379,7 @@ function wrap(data,base){
  mark('0702',x+315,125,291,99,true);mark('II',x+625,191,119,184,true)
  mark(kv+' KV',x+307,191,302,68,true);mark('BETAFPV',x+790,151,223,48)
  }else{
- mark('0702',x+322,132,411,122);mark(kv+' KV',x+327,194,402,61);mark('BETAFPV',x+764,155,245,58)
+ mark(name,x+322,132,411,122);mark(kv+' KV',x+327,194,402,61);mark('BETAFPV',x+764,155,245,58)
  }
  }
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
@@ -390,36 +390,14 @@ function machined(s,depth,bevel=.035){
  const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:14})
  geo.rotateX(-Math.PI/2);return geo
 }
-function crownShape(evo,champ,R){
- const s=new T.Shape();s.absarc(0,0,R,0,tau,false);hole(s,0,0,.53)
- for(let j=0;j<3;j++){
- const a=j*tau/3,cs=Math.cos(a),sn=Math.sin(a)
- const xy=(x,y)=>[cs*x-sn*y,sn*x+cs*y]
- let path=new T.Path()
- function start(x,y){path=new T.Path();path.moveTo(...xy(x,y))}
- function arc(x,y,u,v,w,z){path.bezierCurveTo(...xy(x,y),...xy(u,v),...xy(w,z))}
- function close(){path.closePath();s.holes.push(path)}
- if(evo){
- start(2.04,-.12);arc(2.13,-1.13,1.02,-2.9,1.82,-3.72)
- arc(2.58,-3.77,4.65,-1.53,4.34,.55)
- arc(4.2,1.56,3.41,2.99,2.72,2.8)
- arc(1.72,2.45,1.81,1.15,2.04,-.12);close()
- }else{
- let r=champ?3.95:3.91
- start(2.22,-.6);arc(2.64,-1,3.47,-1.64,3.73,-1.15)
- arc(4.06,-.43,4.08,.56,3.73,1.15)
- arc(3.4,1.65,2.62,.93,2.22,.6)
- arc(1.83,.31,1.83,-.31,2.22,-.6);close()
- const a2=a+Math.PI/3
- const h=new T.Path();h.absellipse(2.77*Math.cos(a2),2.77*Math.sin(a2),champ?1.06:.97,champ?.71:.76,0,tau,true,a2);s.holes.push(h)
- }
- }
- return s
+// The machined top: upper faces, cut edges and flat ring each in their own finish.
+function bellCrown(g,B,y,finish=.24){
+ const t=bellTop(B),side={side:T.DoubleSide}
+ obj(g,t.face,M(B.face,.45,finish,side),0,y,0);obj(g,t.cut,M(B.cut,.42,finish,side),0,y,0)
+ if(t.ring)obj(g,t.ring,M(B.ring,.42,finish,side),0,y,0)
 }
-function oneMotor(index,flipped){
- const data=variants[index],evo=index>1,champ=index===1
- const [,,,base,accent,foot]=variants[flipped&&evo?5-index:index]
- const [,,,,,,shaft,H,R]=data
+function oneMotor(index){
+ const data=variants[index],[id,,,shaft,H]=data,B=WHOOP_LOOK.motors[id],evo=id.startsWith('evo'),{R,can:base,cut:accent,base:foot}=B
  const g=new T.Group(),red=M(accent,.31,.24),body=M(base,.33,.25),lower=M(foot,.28,.29),ink=wrap(data,base)
  const disk=new T.Shape()
  for(let j=0;j<3;j++){
@@ -431,7 +409,7 @@ function oneMotor(index,flipped){
  obj(g,machined(disk,.88,.06),lower,0,.05,0).rotation.y=.45
  turned(g,steel,0,0,0,[[.66,.45],[.66,-.08],[1.21,-.08],[1.36,.08],[1.36,.63]],28)
  cyl(g,dark,0,.04,0,.66,.23);cyl(g,metal,0,-.12,0,.48,.2)
- const top=H-(evo?1.12:1.36),bottom=evo?3.44:3.35
+ const top=H-(evo?1.12:1.3),bottom=evo?3.44:3.35
  cyl(g,rubber,0,1.75,0,2.56,1.36,2.67)
  cyl(g,dark,0,1.45,0,3.47,.38)
  turned(g,lower,0,0,0,[[1.85,.88],[2.22,1.02],[2.33,1.78],[1.88,2.99]],28)
@@ -477,28 +455,13 @@ function oneMotor(index,flipped){
  wall.rotation.y=1.03
  turned(g,body,0,0,0,[[R-.26,bottom+.13],[R-.26,bottom],[R-.1,bottom-.06],[R,bottom],[R,bottom+.05]],48)
  turned(g,body,0,0,0,[[R-.03,top-.12],[R,top],[R-.07,top+.04],[R-.44,top+.04],[R-.44,top-.12]],64)
- const depth=evo?.48:.54
- const crown=machined(crownShape(evo,champ,evo?R-.05:R-.29),depth,.045)
- const pos=crown.attributes.position,face=[],sides=[];for(let i=0;i<pos.count;i+=3)(pos.getY(i)>depth+.02&&pos.getY(i+1)>depth+.02&&pos.getY(i+2)>depth+.02?face:sides).push(i,i+1,i+2)
- for(let k=0;k<pos.count;k++){
- const x=pos.getX(k),z=pos.getZ(k),r=Math.hypot(x,z)
- const lift=Math.min(1,Math.max(0,(R-r)/(R-1.23)))
- pos.setY(k,pos.getY(k)+(evo?.27:.39)*lift)
- }
- crown.computeVertexNormals()
- for(const i of face){
- const x=pos.getX(i),z=pos.getZ(i),r=Math.hypot(x,z)||1,slope=evo?.077:.12
- const n=V(slope*x/r,1,slope*z/r).normalize();crown.attributes.normal.setXYZ(i,n.x,n.y,n.z)
- }
- const surface=crown.clone();surface.setIndex(face);crown.setIndex(sides)
- obj(g,crown,red,0,top-.04,0);obj(g,surface,champ?red:body,0,top-.04,0)
+ bellCrown(g,B,top+.08)
  if(evo){
  const rim=new T.Shape();rim.absarc(0,0,1.62,0,tau,false);hole(rim,0,0,.56)
  for(let j=0;j<6;j++){const a=j*tau/6;const slot=new T.Path();slot.absellipse(1.16*Math.cos(a),1.16*Math.sin(a),.30,.15,0,tau,true,a);rim.holes.push(slot)}
  cyl(g,red,0,top+.742,0,1.56,.116)
  obj(g,machined(rim,.184,.021),body,0,top+.794,0)
  }
- ring(g,evo?body:red,0,top+.025,0,evo?R-.09:R-.3,.078)
  cyl(g,evo?body:metal,0,H-.28,0,evo?.72:.83,.54,evo?.81:1.01)
  cyl(g,steel,0,H+shaft/2-.045,0,.5,shaft-.05,.5,32)
  cyl(g,metal,0,H+shaft-.035,0,.42,.07,.5,32)
@@ -507,7 +470,7 @@ function oneMotor(index,flipped){
 
 const chosen=variants.findIndex(x=>x[0]===spec.motor)
 if(chosen>=0){
- const template=oneMotor(chosen,false)
+ const template=oneMotor(chosen)
  p.motors.forEach(({pos})=>{
  const x=1000*pos.x,z=1000*pos.z,g=group(b.motors,x,part.yM*1000,z)
  g.userData.focus=x>0&&z<0
@@ -523,67 +486,18 @@ if(chosen>=0){
  })
 
  replace('motor')
-}else if(spec.motor.startsWith('m0702se')){
-const printer=document.createElement('canvas');printer.width=1024;printer.height=160
-const ctx=printer.getContext('2d')
-ctx.fillStyle='#161619';ctx.fillRect(0,0,1024,160)
-for(let j=0;j<2;j++){
- ctx.save();ctx.translate(256+512*j,0);ctx.transform(1,0,-.13,1,12,0)
- ctx.textAlign='center';ctx.strokeStyle='#fff0d6';ctx.lineWidth=2.3;ctx.font='900 75px sans-serif'
- ctx.strokeText('0702SE',0,76,320);ctx.font='900 58px sans-serif';ctx.strokeText(S.PARTS.motors[spec.motor].kv+' KV',0,135,282);ctx.restore()
-}
-const ink=new T.CanvasTexture(printer);ink.colorSpace=T.SRGBColorSpace;ink.anisotropy=8
-const sleeve=M(0xffffff,.26,.2,{map:ink}),metal=M(0xdddddf,.35,.23)
-p.motors.forEach(({pos,spin},i)=>{
- const x=1000*pos.x,z=1000*pos.z,g=group(b.motors,x,part.yM*1000,z)
- cyl(g,blue,0,.48,0,2.52,.96)
- for(let j=0;j<3;j++){
-  const v=group(g);v.rotation.y=tau*j/3+.45
-  box(v,blue,2,.48,0,2.67,.96,2.38)
-  cyl(v,blue,3.3,.48,0,1.19,.96)
-  cyl(v,dark,3.3,.98,0,.69,.06)
-  cyl(v,steel,3.3,-.68,0,.54,1.45);screw(v,3.3,-1.51,0,.79)
- }
- cyl(g,dark,0,1.83,0,2.7,1.78,2.1);cyl(g,steel,0,-.17,0,.84,.34)
- const boot=group(g);boot.rotation.y=Math.atan2(-Math.sign(x)*.46,-Math.sign(z)*.888)
- box(boot,rubber,0,1.74,3.36,3.18,1.21,3.9)
- for(let j=0;j<9;j++){
-  const unit=group(g);unit.rotation.y=tau*j/9
-  box(unit,dark,2.8,3.62,0,1.7,2.28,1.44)
-  for(let n=0;n<2;n++)ring(unit,wire,2.66,2.86+n*.38,0,.93,.19)
- }
- cyl(g,sleeve,0,4.94,0,4.5,3.62,4.5,48).rotation.y=1.04
- ring(g,metal,0,3.16,0,4.42,.09)
- obj(g,new T.CylinderGeometry(4.42,4.5,.43,48,1,true),metal,0,6.91,0);obj(g,new T.RingGeometry(3.57,4.42,48),metal,0,7.12,0).rotation.x=-Math.PI/2
- cyl(g,rubber,0,6.79,0,3.68,.04)
- ring(g,blue,0,7.19,0,3.5,.22)
- for(let j=0;j<3;j++){
-  const v=group(g);v.rotation.y=tau*j/3+.34
-  const spoke=box(v,blue,2.33,7.59,0,2.98,.6,1.31);spoke.rotation.z=-.33
-  for(let u=0;u<3;u++)tube(v,wire,.095,[[1.7+u*.2,7.2,.85],[1.49+u*.2,7.21,1.57],[.79+u*.2,7.21,2.02]])
- }
- cyl(g,blue,0,7.87,0,1.36,.69,1.93)
- cyl(g,metal,0,8.33,0,.86,.44,.91);cyl(g,metal,0,10.65,0,.50,4.2)
-
- })
- batch(b.motors);replace('motor')
 }
 // Additional bell families. Radii and shoulders are visual estimates in mm.
 // The rotor stack terminates at the fitted prop seat, even on custom builds.
-const bellFamily={
- m0802_19k:['0802SE',5.25,0x242932,0x78bce0,6,9],
- m0802_16k:['0802',5.35,0x22252b,0xc6302a,6,9],
- m1002_19k:['1002',6.20,0x146276,0xdb4487,5,12],
- m1102_13k:['1102',6.65,0x171a20,0x343741,6,12],
- m1103_11k:['EX1103',6.85,0x191c21,0xb91f2f,6,12],
- m1003_15k:['ROBO 1003',6.75,0x642b97,0xf1ab30,5,12]
-}
+const bellFamily={m0802_19k:'0802SE',m0802_16k:'0802',m1002_19k:'1002',m1102_13k:'1102',m1103_11k:'EX1103',m1003_15k:'ROBO 1003'}
 const spindle=spec.motor.startsWith('m08')||!bellFamily[spec.motor] ? .5 : .75
-function largeMotor([name,R,color,anodized,windows,teeth]){
- const g=new T.Group(),rim=M(anodized,.54,.27),shell=M(color,.46,.29)
+function largeMotor(name){
+ // Nine wound poles and twelve magnets (9N12P), like the real ones.
+ const B=WHOOP_LOOK.motors[spec.motor],{R,can:color}=B,teeth=9,magnets=12
+ const g=new T.Group(),shell=M(color,.46,.29),foot=M(B.base,.42,.29),print=new T.Color(color).getHSL({}).l>.4?'#2b2d33':'#f8fafc'
  const seat=(old.pgs[0].position.y-part.yM)*1000
  const hub=S.PARTS.props[spec.prop].d>=51?4.5:S.PARTS.props[spec.prop].d>=40?3.7:2.8
- const H=Math.min(name.includes('03')?9.2:8.2,seat-hub/2-.08),top=H-.96,low=.43*H
+ const H=Math.min(name.includes('03')?9.2:8.2,seat-hub/2-.08),top=H-B.lift-.12,low=.4*H
  const face=new T.Shape(),bolt=R<6?3.3:4.25
  for(let i=0;i<3;i++){
   const a=i*tau/3,x=bolt*Math.cos(a),z=bolt*Math.sin(a)
@@ -591,7 +505,7 @@ function largeMotor([name,R,color,anodized,windows,teeth]){
   cyl(g,steel,x,-.22,-z,.64,1.92);screw(g,x,-1.25,-z,.98)
  }
  face.closePath();hole(face,0,0,1.5)
- obj(g,machined(face,.8),shell)
+ obj(g,machined(face,.8),foot)
  turned(g,steel,0,0,0,[[.69,0],[1.36,0],[1.76,.55],[1.84,top],[.69,top]])
  cyl(g,dark,0,1,0,R*.59,.47)
  const mid=(1.36+top)/2
@@ -605,8 +519,8 @@ function largeMotor([name,R,color,anodized,windows,teeth]){
    loop.rotation.set(0,Math.PI/2,0);loop.scale.y=(top-1.72)/1.42
   }
  }
- for(let i=0;i<14;i++){
-  const magnet=group(g);magnet.rotation.y=tau*i/14
+ for(let i=0;i<magnets;i++){
+  const magnet=group(g);magnet.rotation.y=tau*i/magnets
   box(magnet,rubber,R-.48,(low+top)/2,0,.35,top-low-.12,(R-.6)*.39)
  }
  const c=document.createElement('canvas');c.width=1536;c.height=128
@@ -614,31 +528,16 @@ function largeMotor([name,R,color,anodized,windows,teeth]){
  ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.fillRect(0,0,1536,128)
  for(let j=0;j<2;j++){
   let x=768*j+30
-  ctx.fillStyle='#'+anodized.toString(16).padStart(6,'0')
+  ctx.fillStyle=print
   for(let k=0;k<3;k++)ctx.fillRect(x+16*k,23,9,82)
-  ctx.fillStyle='#f8fafc';ctx.font='italic 900 76px sans-serif';ctx.fillText(name,x+69,91,340)
+  ctx.font='italic 900 76px sans-serif';ctx.fillText(name,x+69,91,340)
   ctx.font='bold 51px sans-serif';ctx.fillText(S.PARTS.motors[spec.motor].kv+'KV',x+443,86,259)
  }
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  obj(g,new T.CylinderGeometry(R,R,top-low,48,1,true),M(0xffffff,.31,.31,{map:tex}),0,(low+top)/2,0)
  turned(g,shell,0,0,0,[[R-.33,top],[R-.33,low],[R-.17,low-.13],[R,low],[R,low+.04]],48)
- ring(g,rim,0,low+.06,0,R-.05,.094)
- const hood=new T.Shape();hood.absarc(0,0,R,0,tau,false);hole(hood,0,0,spindle+.04)
- for(let i=0;i<windows;i++){
-  const a=tau*i/windows,path=new T.Path()
-  const pt=(r,d)=>[Math.cos(a+d)*r,Math.sin(a+d)*r]
-  const h=Math.PI/windows-.088
-  path.moveTo(...pt(2.04,-h+.18))
-  path.quadraticCurveTo(...pt(1.76,.11),...pt(2.23,h+.05))
-  path.lineTo(...pt(R-1,h))
-  path.quadraticCurveTo(...pt(R-.48,h),...pt(R-.53,h-.13))
-  path.absarc(0,0,R-.53,a+h-.13,a-h+.14,true)
-  path.quadraticCurveTo(...pt(R-.49,-h),...pt(R-1,-h))
-  path.closePath();hood.holes.push(path)
- }
- obj(g,machined(hood,.42),rim,0,top,0)
- ring(g,metal,0,top+.39,0,R-.14,.074)
- turned(g,shell,0,H,0,[[spindle,-.58],[1.74,-.58],[1.52,-.28],[1.02,0],[spindle,0]])
+ bellCrown(g,B,top)
+ turned(g,B.ring?metal:M(B.face,.45,.24),0,H,0,[[spindle,-.58],[1.74,-.58],[1.52,-.28],[1.02,0],[spindle,0]])
  cyl(g,steel,0,(H+seat+hub/2+.26)/2,0,spindle,seat+hub/2+.26-H)
  batch(g)
  for(const {pos} of p.motors){
@@ -675,9 +574,10 @@ if(profile){
 const plastics=[]
 function propShape(i,spin){
  const [title,code,note,stations,root,tip,R,H]=types[i],g=new T.Group(),h=H/2
- const resin=M(0xc3cedb,.04,.23,{side:T.DoubleSide,transparent:true,opacity:.82}),cap=resin.clone()
+ const resin=M(0xc3cedb,.04,.23,{side:T.DoubleSide,transparent:true,opacity:paint.props?.82:part.smoky?.64:.6}),cap=part.smoky?M(0x18181b,.05,.35):resin.clone()
  const mark=stamp(code),logo=stamp(profile?'OPW':i?'GF':'HQ')
- plastics.push(resin,cap,mark,logo)
+ for(const m of [mark,logo]){m.transparent=true;m.opacity=resin.opacity;m.side=T.DoubleSide}
+ plastics.push(resin,mark,logo);if(!part.smoky)plastics.push(cap)
  const open=i===1
  const rim=[[open?2.07:spindle,-h],[R-.13,-h],[R,-h+.14],[R,h-.35],[R-.13,h-.07],[R-.24,h],[R-.46,h],[R-.53,h-.13]]
  if(open)rim.push([2.07,h-.28],[2.07,-h])
@@ -897,7 +797,7 @@ for(const [i,m] of [M(0xff3733),rubber,M(0xf2ca32)].entries())tube(hood,m,.29,[[
  }
  batch(collar)
 }
-if(['b300','lava280','lava320'].includes(spec.battery)){
+if(['b260','b300','b450','b550','lava280','lava320'].includes(spec.battery)){
 const sizes=[{m:280,len:54,weight:6.8,wh:'1.06'},{m:320,len:64,weight:8.2,wh:'1.22'}]
 let size=0,duo=false,macro=false
 function film(d,back){
@@ -981,6 +881,7 @@ function newPack(d){
  }
  batch(parent);return parent
 }
+const packPart=S.PARTS.batteries[spec.battery],capText=String(packPart.cap),packV=packPart.hv?'3.8V':'3.7V',packWh=(packPart.cap*(packPart.hv?3.8:3.7)/1000).toFixed(2)
 function printWrap(lava,back){
  const c=document.createElement('canvas');c.width=1500;c.height=300
  const ctx=c.getContext('2d'),ink='#15141a',white='#fafafa',blue='#28bbea',red='#ff491f'
@@ -994,16 +895,16 @@ function printWrap(lava,back){
  ctx.fillStyle=lava?ink:white;ctx.fillRect(0,0,1500,300)
  if(back){
   type('BETAFPV',45,102,84,420,lava?red:ink)
-  type('1S   /   3.8V   /   300 mAh',47,208,62,695,lava?white:ink)
-  type('LiHV',1030,165,150,412,lava?red:blue)
-  type('RECHARGEABLE   •   1.14 Wh',1035,239,39,412,lava?white:ink)
+  type('1S   /   '+packV+'   /   '+capText+' mAh',47,208,62,695,lava?white:ink)
+  type(packPart.hv?'LiHV':'LiPo',1030,165,150,412,lava?red:blue)
+  type('RECHARGEABLE   •   '+packWh+' Wh',1035,239,39,412,lava?white:ink)
  }else if(!lava){
   poly(blue,850,0,1500,0,1500,300,610,300,775,132,645,166)
   poly(white,813,33,727,126,807,103,682,245,761,137,686,157)
   poly(blue,102,28,175,28,175,98,102,98)
   poly(white,142,28,121,68,140,63,129,98,161,51,139,57)
-  type('BETAFPV',188,89,62,258,ink);type('300',95,261,150,300,ink);type('mAh',404,257,66,146,ink)
-  for(const [x,y,t,w] of [[860,88,'30C/60C',215],[1195,88,'1.14 Wh',189],[860,249,'3.8V',114]]){
+  type('BETAFPV',188,89,62,258,ink);type(capText,95,261,150,300,ink);type('mAh',404,257,66,146,ink)
+  for(const [x,y,t,w] of [[860,88,capText==='300'?'30C/60C':'1S '+(packPart.hv?'LiHV':'LiPo'),215],[1195,88,packWh+' Wh',189],[860,249,packV,114]]){
    ctx.strokeStyle=white;ctx.lineWidth=6;ctx.strokeRect(x,y-43,43,43);type(t,x+61,y,51,w,white)
   }
   ctx.save();ctx.transform(1,0,-.19,1,50,0);type('BT2.0',1187,251,101,280,white)
@@ -1017,14 +918,14 @@ function printWrap(lava,back){
   }
   poly(ink,435,68,1020,108,961,253,400,195)
   ctx.save();ctx.transform(1,.09,-.31,1,70,-60);type('LAVA',480,218,163,520,ink,true)
-  type('LiHV   75C   3.8V   1.14Wh',193,258,41,496,white);ctx.restore()
-  type('300',1100,124,125,260,white);type('mAh',1364,124,43,115,white)
+  type('LiHV   80C   3.8V   '+packWh+'Wh',193,258,41,496,white);ctx.restore()
+  type(capText,1100,124,125,260,white);type('mAh',1364,124,43,115,white)
  }
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  return M(0xffffff,.02,.39,{map})
 }
 function makeCell(parent,lava){
- const g=group(parent,0,-6.07,3),W=lava?11:11.8,H=lava?6.4:6.1,L=lava?63.5:67.3,D=L-11.5
+ const g=group(parent,0,-6.07,3),[L,W,H]=WHOOP_LOOK.batteries[spec.battery].d,D=L-11.5
  const foil=M(0xbfc1c4,.32,.34),cap=M(lava?0x17171b:0x1ca6eb),plug=M(0xfffaf3)
  function body(w,h,d,z,r,m){
   const s=new T.Shape(),x=w/2,y=h/2
@@ -1045,7 +946,7 @@ function makeCell(parent,lava){
  }
 }
 
- if(spec.battery==='b300'){makeCell(b.pack,false);batch(b.pack);b.pack.position.y=part.by*1000+6.07}
+ if(!spec.battery.startsWith('lava')){makeCell(b.pack,spec.battery==='b260');batch(b.pack);b.pack.position.y=part.by*1000+6.07}
  else{b.pack.add(newPack(sizes[spec.battery==='lava280'?0:1]));b.pack.position.y=part.by*1000+6.3}
  replace('battery')
 }

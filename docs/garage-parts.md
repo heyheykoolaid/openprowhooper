@@ -7,4 +7,6 @@ These product images guide the procedural display models. Dimensions and part ID
 * Packs — [BT2.0 550](https://betafpv.com/products/bt2-0-550mah-1s-battery-4pcs), [GNB XT30](https://www.drone-fpv-racer.com/en/2s-450mah-80c-gnb-lihv-battery-xt30-by-gaoneng-12368.html). Pack artwork is original. Connector position and wire bends are approximate.
 * Boards and optics — [X12](https://www.fpvfaster.com.au/products/happymodel-x12-aio-whoop-flight-controller-2s-f4-fc-12a-4in1-esc-25-400mw-vtx), [F4 1S](https://betafpv.com/products/f4-1s-5a-aio-brushless-flight-controller), [C03](https://wrekd.com/products/betafpv-c03-micro-1200tvl-cmos-4-3-ntsc-fpv-camera-w-white-2022-canopy). Generic board layouts are illustrative and unsuitable as wiring diagrams.
 
+Bell colours and shapes live in one table, `WHOOP_LOOK.motors` (worldview.js); `bellTop` cuts the top from it for the Garage and the flight model alike. The pictures on the part cards are retaken from the models with `node tools/garage_thumbs.js [part ids]` (build before and after).
+
 Run `node tests/garage-parts.cjs` from the repository root with Node 20 or newer. Canvas calls are stubbed. Inspect lettering, glare, cable clearance and exploded views separately in the browser. Compare Detail on and off with the same paint and camera tilt. Killa retains the supplied frame mesh in both modes.
