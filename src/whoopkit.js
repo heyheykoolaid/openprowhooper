@@ -163,7 +163,7 @@ const KIT_SPOTS = {
   std: { ufl: [-4, 8.6, 0.4], wire: [8.5, -8.5, 5] },
   matrix2: { ufl: [4.6, -7.4], wire: [12.6, -3.4, 3.4, 0.7] },
   matrixhd: { ufl: [-2.7, -14.2], wire: [12.8, -3.5, 3.5, 0.7] },
-  hummingbird: { ufl: [-1.4, -7.5], wire: [13.2, -3.4, 2.4, 0.7] },
+  hummingbird: { ufl: [-1.4, -7.5], wire: [12.6, -3, 3, 0.7] },
   x12: { ufl: [5.1, 11.5], wire: [13.6, -4, 4, 0.7] },
   gokuhd: { ufl: [3.2, -14.5], wire: [15, -4, 4] }
 };
@@ -296,7 +296,7 @@ const KIT_BOARDS = {
     },
     labels: () => [{ t: 'HD 1S BL', x: 0, z: 2.9, w: 4.6, h: 1.1, up: 1.3, c: '#0b0c0f', f: '#9a9fa3' }]
   },
-  // NewBeeDrone HummingBird V4: four arms with broad drawn-in sides, gold pads along every edge, two upright motor sockets under each side arm, both turned the same way, an upright USB-C under the rear one
+  // NewBeeDrone HummingBird V4: four arms with broad drawn-in sides, gold pads along every edge, two upright motor sockets under each side arm, in line with it, an upright USB-C under the rear one
   hummingbird: {
     holes: kitEars,
     plate: P => kitArms(P, 2.6, 4.6, 2.5, P - 2.5, 6.45),
@@ -326,7 +326,7 @@ const KIT_BOARDS = {
       top.row(...at(7.6, 3.4), -0.5, 1.1, 4, 1);
       top.row(...at(-4, -7.4), 1.15, 0, 5, 0.6, 1);
       for (const s of [-1, 1]) {
-        for (const z of [-3.4, 2.4]) low.socket(s * 13.2, z, 5, 3.6, 3.6, -0.36 + (z < 0 ? Math.PI : 0), KC.white);
+        for (const f of [-1, 1]) low.socket(s * 12.6, f * 3, 5, 3.6, 3.6, f > 0 ? Math.PI : 0, KC.white);
       }
       low.chip(...at(-5.4, -5.6), 5.4, 5.4, 9);
       low.chip(...at(1.8, -2.8), 4.6, 4.6, 7);
