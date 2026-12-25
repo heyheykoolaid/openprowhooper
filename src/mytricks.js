@@ -48,12 +48,22 @@ function mtInitials(n) {
 }
 function mtBadge(n, i, lvl, size) {
   const tip = i ? `${n}: ${S.badgeLabel(i, lvl)} badge` : `${n}: no badge yet`;
-  const enamel = i && typeof opwEnamel === 'function' && opwEnamel(i,n,true);
-  if (enamel) {
-    const px = ({s:32,m:48,l:72})[size] || 36;
-    return `<span role="img" aria-label="${esc(tip)}" title="${esc(tip)}" style="display:inline-block;position:relative;vertical-align:middle;flex:none;width:${px}px;height:${px}px">${enamel}${i===5 && lvl>1 ? '<b style="position:absolute;bottom:-2px;right:0;background:#10132e;color:white;border-radius:5px;padding:1px 3px;font: bold 10px sans-serif">'+Number(lvl)+'</b>':''}</span>`;
-  }
-  return `<span class="mtB ${MT_TIER_CLS[i] || 'mtB0'}${size ? ' mtB' + size : ''}" title="${esc(tip)}">${esc(mtInitials(n))}${i === 5 && lvl > 1 ? `<i>${lvl}</i>` : ''}</span>`;
+  const pic = i && trBadge(n, i, lvl, size !== 'l');
+  const plain = `<span class="mtB ${MT_TIER_CLS[i] || 'mtB0'}${size ? ' mtB' + size : ''}" title="${esc(tip)}">${esc(mtInitials(n))}${i === 5 && lvl > 1 ? `<i>${lvl}</i>` : ''}</span>`;
+  if (!pic) return plain;
+  const px = { s: 36, m: 54, l: 80 }[size] || 36;
+  // Legend's level: written on the big picture, a number in the corner of a small one
+  const level = i === 5 && lvl > 1 && size !== 'l' ? `<b class="mtLvl">${+lvl}</b>` : '';
+  return `<span class="mtPic" role="img" aria-label="${esc(tip)}" title="${esc(tip)}" style="width:${px}px;height:${px}px">${trArt(pic, opwEnamel(i, n, true) || plain)}${level}</span>`;
+}
+// a badge that opens up close
+function mtLook(n, t) {
+  const a = t.i && trBadgeAward(n, t),
+    b = mtBadge(n, t.i, t.lvl, 'm');
+  if (!a) return b;
+  const key = trKey(a.tro);
+  TR.items.set(key, a);
+  return `<button class="mtLook" data-trshow="${esc(key)}" title="${esc(n)}: look closer">${b}</button>`;
 }
 // three pinned badges, as posted and as drawn on the boards (other people's: cleaned again on the way in)
 function mtPinsPosted() {
@@ -324,7 +334,7 @@ function mtCard(n) {
     : r.t
       ? `${r.n || 0} / 10 to Bronze${r.t > (r.n || 0) ? ` · ${r.t - (r.n || 0)} more called, not clean` : ''}`
       : 'not landed yet · fly it in Free Fly or a 2:00 Session';
-  return `<div class="mtCard" data-mtn="${esc(n)}">${mtBadge(n, t.i, t.lvl, 'm')}<div><div class="mtNm">${esc(n)}<small>${esc(m.diff || '')}${m.pts ? ' · ' + m.pts : ''}</small>${pinned ? '<small class="mtPinTag">📌 pinned</small>' : ''}</div><div class="mtBar"><i style="width:${Math.round(100 * Math.min(1, t.frac))}%"></i></div><div class="mtMeta">${meta}</div></div><div class="mtRt"><small>this week</small><b class="${wk ? 'up' : ''}">${wk ? '+' + wk : '0'}</b><span><button class="ghost" data-mtpin="${esc(n)}" title="${pinned ? 'Unpin' : t.i ? 'Pin beside your name on the leaderboards and board runs (3 at most)' : 'Earn Bronze to pin it'}"${!t.i && !pinned ? ' disabled' : ''}>${pinned ? '📌 Unpin' : '📌 Pin'}</button><button class="ghost" data-mtdel="${esc(n)}" title="Take it off your list (its count stays)">✕</button></span></div></div>`;
+  return `<div class="mtCard" data-mtn="${esc(n)}">${mtLook(n, t)}<div><div class="mtNm">${esc(n)}<small>${esc(m.diff || '')}${m.pts ? ' · ' + m.pts : ''}</small>${pinned ? '<small class="mtPinTag">📌 pinned</small>' : ''}</div><div class="mtBar"><i style="width:${Math.round(100 * Math.min(1, t.frac))}%"></i></div><div class="mtMeta">${meta}</div></div><div class="mtRt"><small>this week</small><b class="${wk ? 'up' : ''}">${wk ? '+' + wk : '0'}</b><span><button class="ghost" data-mtpin="${esc(n)}" title="${pinned ? 'Unpin' : t.i ? 'Pin beside your name on the leaderboards and board runs (3 at most)' : 'Earn Bronze to pin it'}"${!t.i && !pinned ? ' disabled' : ''}>${pinned ? '📌 Unpin' : '📌 Pin'}</button><button class="ghost" data-mtdel="${esc(n)}" title="Take it off your list (its count stays)">✕</button></span></div></div>`;
 }
 function mtSorted() {
   const L = MT.st.list.slice();
@@ -455,6 +465,8 @@ function mtPractice() {
     ups = MT.st.list.filter(n => mtRec(n).wk === wk && (mtRec(n).w || 0) > 0).length;
   const others = abcSort(Object.keys(MT.st.c).filter(n => !mtOn(n) && mtTier(n).i > 0));
   const addable = abcSort(book.filter(n => !mtOn(n)));
+  // the tiers are shown on the pilot's most landed trick
+  const best = Object.keys(MT.st.c).filter(n => trBadge(n, 1, 1)).sort((x, y) => mtRec(y).n - mtRec(x).n)[0] || 'Powerloop';
   return `<div class="mtBox"><div class="heading"><h2>My tricks</h2><span class="tag">${MT.st.pins.length} / 3 PINNED</span></div>
     <p class="muted">${MT.st.list.length} on your list · ${ups} practised this week · Pin earned badges to show on the boards.</p>
     <input type="search" id="mtSearch" aria-label="Search practice list and Add a trick" placeholder="Search your list and Add a trick…">
@@ -465,7 +477,7 @@ function mtPractice() {
         ? mtSorted().map(mtCard).join('')
         : '<p class="note">Your list is empty. Add tricks with ＋ above or the ☆ by each trick in the Tricktionary. Every trick the game calls CLEAN in Free Fly or a 2:00 Session counts toward its badge, on your list or not.</p>'
     }${others.length ? `<h3>Badges off your list</h3><div class="mtOthers">${others.map(n => (t => `<button class="ghost" data-mtaddn="${esc(n)}" title="Add to your list">${mtBadge(n, t.i, t.lvl, 's')} ${esc(n)} <small>${mtRec(n).n}</small></button>`)(mtTier(n))).join('')}</div>` : ''}
-    <div class="mtTiers"><h3>Badge tiers <small>clean landings of that trick</small></h3>${[1, 2, 3, 4, 5].map(i => `<div>${mtBadge('Tier', i, 1, 'm').replace('>Ti<', '>' + ['', 'B', 'S', 'G', 'HF', 'L'][i] + '<')}<b>${esc(S.BADGE_TIERS[i - 1].name)}</b><small>${S.BADGE_TIERS[i - 1].at}${i === 5 ? ', then every 50' : ''}</small></div>`).join('')}</div></div>
+    <div class="mtTiers"><h3>Badge tiers <small>clean landings of that trick</small></h3>${[1, 2, 3, 4, 5].map(i => `<div>${mtBadge(best, i, 1, 'l')}<b>${esc(S.BADGE_TIERS[i - 1].name)}</b><small>${S.BADGE_TIERS[i - 1].at}${i === 5 ? ', then every 50' : ''}</small></div>`).join('')}</div></div>
  `;
 }
 function mtRecords(D) {

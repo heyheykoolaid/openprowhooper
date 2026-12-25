@@ -12,7 +12,7 @@ const ctx={store,BD,window:{},document:{addEventListener:(k,f)=>listeners[k]=f,q
   S:{badgeClean:()=>[],PARTS:{frames:{air:{name:'Air frame'}}}},FS_LESSONS:[{name:'Roll'}],spec:{frame:'air'},
   fsProg:()=>({passed:{Roll:true}}),mtPinsPosted:()=>[],mtLink:()=>'',mtRender:()=>{},lbBase:()=>'test',
   esc:x=>String(x).replaceAll('<','&lt;'),fetch:async()=>({ok:true,json:async()=>({name:'Ace',totals:{showcase:settings}})})};
-vm.runInNewContext(fs.readFileSync(__dirname+'/../src/showcase.js','utf8'),ctx);
+vm.runInNewContext(fs.readFileSync(__dirname+'/../src/showcase.js','utf8')+'\n;window.opwEnamel=opwEnamel;',ctx);
 (async()=>{
   assert.equal(ctx.passRuns('ACE').length,2);
   assert.match(ctx.passEditor(),/Personal best/);
@@ -47,5 +47,19 @@ vm.runInNewContext(fs.readFileSync(__dirname+'/../src/showcase.js','utf8'),ctx);
   assert.ok(!trTile({id:'e',tro:e1,label:'<img>',detail:'',how:''}).includes('<img'));
   assert.ok(trArt(e2,'<svg/>').includes('<svg/>'));
   assert.equal(kinds.join(),'season,event,medal,five,gold5,tour,kwad,verified,debut');
+  // the trick badges (trickbadges.js): one for every trick in the book, and none for a name that is not a trick
+  require('../src/tricks.js'); require('../src/sim.js');
+  const K=globalThis.Sim,B={...T,window:{},S:K,MT:{st:{c:{}}},opwEnamel:ctx.window.opwEnamel,OUT:{}};
+  vm.runInNewContext(fs.readFileSync(__dirname+'/../src/trophies.js','utf8')+fs.readFileSync(__dirname+'/../src/trickbadges.js','utf8')+'\n;OUT.b=trBadge;OUT.k=trKey;OUT.a=trBadgeAward;OUT.art=TB_ART;OUT.fam=TB_FAM;',B);
+  const {b:badge,k,a:award}=B.OUT, names=globalThis.TPW_TRICKS.filter(t=>t.pts>0).map(t=>t.name.trim());
+  assert.ok(names.length>80);
+  assert.equal(names.filter(n=>!badge(n,1,1)).join(),"");
+  for(const n of ['<img src=x>','No such trick','__proto__']) assert.ok(!badge(n,1,1),n);
+  assert.equal(new Set([1,2,3,4,5].map(i=>k(badge('Powerloop',i,1)))).size,5);
+  assert.notEqual(k(badge('Powerloop',5,2)),k(badge('Powerloop',5,3)));
+  const w=award('Powerloop',{i:3,lvl:1,n:64,next:110,nextName:'Hall of Fame'});
+  assert.equal(w.detail,'Gold');
+  assert.equal(ids(trNew([w])),''); // badges earned before this are not unveiled
+  assert.equal(ids(trNew([w],['x'])),w.id);
   console.log('Showcase preview, public rendering, pin removal, scope and empty state passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

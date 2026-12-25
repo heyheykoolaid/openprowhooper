@@ -82,3 +82,8 @@
 .trText .how{color:#b6b9ca}
 .trBtns{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:14px 18px 20px;font:13px monospace;color:#b6b9ca}
 .trBtns button{font:bold 14px system-ui;padding:10px 15px;min-width:0;margin:0}
+.mtLook,#mtPanel .mtLook,.mtLook:hover,#mtPanel .mtLook:hover{padding:0;margin:0;border:0;background:none;box-shadow:none;min-height:0;line-height:0;cursor:zoom-in}
+.mtLook:focus-visible{outline:2px solid #dcff36}
+.mtPic{display:inline-block;position:relative;vertical-align:middle;flex:none}
+.mtPic>.trPic{width:100%;height:100%;filter:none}
+.mtPic .mtLvl{position:absolute;bottom:-2px;right:0;padding:1px 3px;border-radius:5px;background:#10132e;color:#fff;font:bold 10px sans-serif}

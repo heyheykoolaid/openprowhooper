@@ -449,7 +449,7 @@ function rgCollection(medals) {
   return {counts, earned, total, cups};
 }
 function rgGateIcon(tier) {
-  return '<span style="display:inline-block;width:30px;height:30px;vertical-align:middle">'+opwEnamel(tier,null,true)+'</span>';
+  return '<span style="display:inline-block;width:30px;height:30px;vertical-align:middle">'+trArt({kind:'medal',place:4-tier},opwEnamel(tier,null,true))+'</span>';
 }
 function rgTrophyShelf() {
   if (!raceOk()) return '';

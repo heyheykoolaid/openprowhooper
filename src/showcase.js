@@ -107,12 +107,14 @@ finish(i,c,k,hue,t)
 return '<svg viewBox="'+(c?'-11 -8 122 121':'0 0 100 103')+'">'+grad(k,'#fff',metal,'#91512b')+grad(k+'e','#fff','hsl('+ (hue||0)+' 95% 53%)','hsl('+(hue||0)+' 95% 21%)')+body+'</svg>'}
 
 const catalogue = new Map(data.map(([family,name,code])=>[name,[families.indexOf(family),code]]));
-return (tier,name,compact=false)=>{
+const enamel = (tier,name,compact=false)=>{
   const entry = name == null ? null : catalogue.get(String(name).trim());
   if (name != null && !entry) return '';
   const svg = entry ? art(entry[0],entry[1],tier-1) : art(14-tier);
   return svg.replace('<svg ', '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" '+(compact ? 'style="display:block;width:100%;height:100%" ' : 'class="psCup" width="180" height="180" '));
 };
+enamel.of = name => catalogue.get(String(name).trim()); // [family, letters]
+return enamel;
 })();
 function psMedal(tier, kind='race', name='') {
   if (kind==='race') return opwEnamel(tier);
@@ -146,8 +148,10 @@ function passAwards(name, runs, pins, publicPicks = null) {
     add('s/'+x.mo+'/'+x.map,psMedal(4-x.place),lbMapTitle(x.map),'#'+x.place+' · '+x.mo,'Finish in the top three on this map for the month.',typeof trSeason === 'function' && trSeason(x,name));
   for (const x of best(bdEventMedals()[k]))
     add('e/'+x.week,psCup(['','weekly/gold','weekly/silver','weekly/bronze'][x.place]),x.name,'#'+x.place+' · '+x.week,'Finish in the top three in this weekly event.',typeof trEvent === 'function' && trEvent(x,name));
-  for (const [n,i,l] of S.badgeClean(pins))
-    add('b/'+n,psMedal(i,'trick',n),n,S.badgeLabel(i,l),([0,10,30,60,110,160][i]+Math.max(0,l-1)*50)+' clean landings on official maps in Free Fly or Sessions.');
+  for (const [n,i,l] of S.badgeClean(pins)) {
+    const badge = typeof trBadge === 'function' && trBadge(n,i,l);
+    add('b/'+n,psMedal(i,'trick',n),n,S.badgeLabel(i,l),([0,10,30,60,110,160][i]+Math.max(0,l-1)*50)+' clean landings on official maps in Free Fly or Sessions.',badge && {...badge,by:name});
+  }
   if (runs.some(c=>c.k>=4)) add('kw','✦','K.W.A.D.','Complete','Collect all four letters in a posted session.',cut('kwad','K.W.A.D.','ALL FOUR LETTERS'));
   if (runs.some(c=>bdVerified(c.id))) add('verified','✓','Verified','Session','Post a session that passes replay verification.',cut('verified','VERIFIED','EVERY TRICK CHECKED'));
   if (runs.length) add('debut','⚑','On the board','First session','Post a scored two-minute session.',cut('debut','ON THE BOARD','FIRST POSTED SESSION'));

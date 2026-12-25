@@ -15,7 +15,7 @@ frequency = root / 'src' / 'frequency'
 t = t.replace('/*FREQUENCY*/', '\n'.join((frequency / (name + '.js')).read_text().replace('</script', '<\\/script')
     for name in ['broadcast', 'finish', 'projection', 'lifeline', 'scene', 'supernova', 'render', 'room', 'secrets', 'player']))
 t = t.replace('/*ACADEMY_JS*/', (root/'src/rgroute.js').read_text() + '\n/*ACADEMY_JS*/')
-t = t.replace('/*ACADEMY_JS*/', (root / 'src/trophies.js').read_text() + '\n/*ACADEMY_JS*/')
+t = t.replace('/*ACADEMY_JS*/', (root / 'src/trophies.js').read_text() + '\n' + (root / 'src/trickbadges.js').read_text() + '\n/*ACADEMY_JS*/')
 t = t.replace('/*ACADEMY_JS*/', (root / 'src/showcase.js').read_text() + '\n/*ACADEMY_JS*/')
 t = t.replace('/*ACADEMY_JS*/', (root / 'src/academy.js').read_text().replace('</script', '<\\/script'))
 t = t.replace('/*DESK_STYLE*/', '/*DESK_STYLE*//*ACADEMY_CSS*/', 1)

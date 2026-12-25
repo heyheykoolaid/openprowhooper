@@ -13,8 +13,10 @@ const TR_METAL = {
   steel: { hi: 0xcfe9ff, lo: 0x6f8ba6, ink: '#0b2030', plate: ['#f3fbff', '#9dbbd2', '#dcecf8'], glow: '#4ff3ff' }
 };
 // a lap medal is gold, silver or bronze, not a place
-const trRank = a => (a.tro.kind === 'medal' ? a.detail : TR_PLACE[a.tro.place]) || '';
+const trRank = a => (a.tro.kind === 'medal' || a.tro.kind === 'badge' ? a.detail : TR_PLACE[a.tro.place]) || '';
 const trBy = a => a.tro.by || (a.own && pilotName()) || a.detail;
+// how big a moment it is (1 the biggest): the place, or for a trick badge its tier
+const trBig = o => (o.kind === 'badge' ? (o.tier >= 4 ? 1 : 4 - o.tier) : o.place || 1);
 const trPlaceMetal = p => ['gold', 'gold', 'silver', 'bronze'][p] || 'gold';
 
 // ---------------------------------------------------------------- the workshop: materials and shapes
@@ -185,6 +187,19 @@ function trWhoop(M, accent) {
   g.add(trMesh(new THREE.CylinderGeometry(0.07, 0.08, 0.1, 24), M.dark, 0, 0.09, 0.2, Math.PI / 2 - 0.35, 0, 0));
   g.add(trMesh(new THREE.SphereGeometry(0.05, 20, 14), M.lens || (M.lens = M.glow(0x39e8ff, 0.9)), 0, 0.105, 0.24));
   return g;
+}
+// put a model's middle (not its own origin) at a point, so that it stays there whichever way the trophy is turned
+function trCentre(o, x, y, z) {
+  o.position.set(0, 0, 0);
+  o.updateMatrixWorld(true);
+  const c = new THREE.Box3().setFromObject(o, true).getCenter(new THREE.Vector3());
+  o.position.set(x - c.x, y - c.y, z - c.z);
+}
+// and bring it forward until nothing of it is behind z
+function trClear(o, z) {
+  o.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(o, true);
+  if (b.min.z < z) o.position.z += z - b.min.z;
 }
 // a laurel branch curving up one side (side -1 left, 1 right), its foot at the origin
 function trLaurel(M, side, R, n = 11) {
@@ -493,13 +508,13 @@ const TR_KIND = {
       [0.3, -0.24, 0.8],
       [0, 0.2, 1]
     ]) {
-      const c = trMesh(new THREE.ConeGeometry(0.05 * k, 1.1 * k, 12), M.hi, x * 0.8 - 0.06, cy + y - 0.12, -0.42, -Math.PI / 2 - 0.2, 0, 0);
+      const c = trMesh(new THREE.ConeGeometry(0.05 * k, 1.1 * k, 12), M.hi, x * 0.8 - 0.06, cy + y - 0.12, -0.8, -Math.PI / 2 - 0.2, 0, 0);
       g.add(c);
     }
     const w = trWhoop(M, M.enamel(hue));
-    w.scale.setScalar(1.25);
-    w.position.set(0, cy + 0.02, 0.3);
-    w.rotation.set(0.62, 0.35, -0.22);
+    w.scale.setScalar(1.16);
+    w.rotation.set(0.72, 0.3, -0.12);
+    trCentre(w, 0, cy + 0.05, 0);
     g.add(w);
     const num = trNumeral(o.place, 0.36, M);
     num.position.set(0, cy - R + 0.03, 0.2);
@@ -584,9 +599,10 @@ const TR_KIND = {
     pipe(-0.46, 0.44, 0.46, 0.44);
     pipe(-0.46, -0.46, 0.46, -0.46);
     const w = trWhoop(M, M.enamel(cols[0]));
-    w.scale.setScalar(0.8);
-    w.position.set(0, 0, 0.26);
-    w.rotation.set(0.85, 0.3, -0.2);
+    w.scale.setScalar(0.68);
+    w.rotation.set(1.12, 0.16, -0.16);
+    trCentre(w, 0.025, 0, 0);
+    trClear(w, 0.075); // every duct in front of the coin
     coin.add(w);
     g.add(coin);
     return M;
@@ -1090,9 +1106,9 @@ function trDrop(o) {
 // ---------------------------------------------------------------- pictures for the pages
 // A page asks for a trophy with `trArt(o, old)`. It gets the picture at once when it is drawn already, else the old drawing, swapped when
 // the picture is ready. One is drawn at a time, only the ones in sight, and never while flying.
-TR.keep = 120; // pictures kept
+TR.keep = 260; // pictures kept
 TR.items = new Map(); // award by key, for the close-up
-const TR_FIELDS = ['kind', 'place', 'head', 'line', 'by', 'map'];
+const TR_FIELDS = ['kind', 'place', 'head', 'line', 'by', 'map', 'tier', 'lvl', 'small'];
 const trKey = o => TR_FIELDS.map(k => o[k] || '').join('|');
 const trImg = url => `<img class="psCup trPic" alt="" src="${url}">`;
 function trArt(o, old = '') {
@@ -1120,6 +1136,17 @@ const trMapImg = map =>
     i.onerror = () => done(null);
     i.src = src;
   });
+// a picture that may be needed in flight, where none are drawn: made ready on the menu
+function trSoon(o) {
+  if (!o || TR.off || TR.art.has(trKey(o))) return;
+  TR.want.set(trKey(o), { ...o, soon: true });
+  trWake(60);
+}
+function trNewWords(L) {
+  const b = L.filter(a => a.tro.kind === 'badge').length,
+    what = !b ? ['trophy', 'trophies'] : b === L.length ? ['badge', 'badges'] : ['', 'trophies and badges'];
+  return L.length > 1 ? `${L.length} new ${what[1]}` : `New ${what[0]}`;
+}
 async function trPump() {
   if (TR.busy || !TR.want.size) return;
   if (mode === 'fly') return trWake(1500);
@@ -1129,8 +1156,8 @@ async function trPump() {
     const k = el.dataset.trart;
     at.set(k, at.get(k) || !!el.parentElement?.getClientRects().length);
   }
-  for (const k of [...TR.want.keys()]) if (!at.has(k)) TR.want.delete(k);
-  const key = [...TR.want.keys()].find(k => at.get(k));
+  for (const [k, o] of [...TR.want]) if (!at.has(k) && !o.soon) TR.want.delete(k);
+  const key = [...TR.want.keys()].find(k => at.get(k)) || [...TR.want.keys()].find(k => TR.want.get(k).soon);
   if (!key) return trShop();
   TR.busy = 1;
   try {
@@ -1139,6 +1166,10 @@ async function trPump() {
     await document.fonts?.load('bold 40px Bungee').catch(() => {});
     clearTimeout(TR.rest);
     TR.shop = TR.shop || new TrStudio(440, 516);
+    // a badge is square, and small in a list
+    const [w, h] = o.kind !== 'badge' ? [440, 516] : o.small ? [180, 180] : [440, 440];
+    TR.shop.r.setSize(w, h, false);
+    TR.shop.cam.aspect = w / h;
     TR.shop.show({ ...o, img });
     TR.shop.draw(-0.28);
     const blob = await new Promise(done => TR.shop.r.domElement.toBlob(done, 'image/webp', 0.92)),
@@ -1331,14 +1362,14 @@ async function trTurnTo(i, first) {
     (V.shown = V.shown || new Set()).add(a);
     V.show = true;
     V.fired = false;
-    trFanfare(a.tro.place || 1);
+    trFanfare(trBig(a.tro));
   } else V.show = false;
 }
 function trWords(msg = '') {
   const V = TR.view,
     a = V.list[V.i],
     n = V.list.length,
-    who = V.unveil ? (n > 1 ? `${n} new trophies` : 'New trophy') : a.prize ? 'Up for grabs' : a.own ? 'Yours' : 'Trophy',
+    who = V.unveil ? trNewWords(V.list) : a.prize ? 'Up for grabs' : a.own ? 'Yours' : 'Trophy',
     on = a.own && trPicks().includes(a.id);
   const what = [trRank(a), a.label].filter(Boolean);
   V.box.querySelector('.trText').innerHTML =
@@ -1347,7 +1378,7 @@ function trWords(msg = '') {
     (n > 1
       ? `<button data-tr="prev" aria-label="Previous trophy">◂</button><span>${V.i + 1} / ${n}</span><button data-tr="next" aria-label="Next trophy">▸</button>`
       : '') +
-    (a.own ? `<button data-tr="pin" ${on ? 'disabled' : ''}>${on ? 'In your cabinet' : 'Put it in my cabinet'}</button>` : '') +
+    (a.own && !a.loose ? `<button data-tr="pin" ${on ? 'disabled' : ''}>${on ? 'In your cabinet' : 'Put it in my cabinet'}</button>` : '') +
     (a.own && V.st ? '<button data-tr="save">Save picture</button>' : '') +
     '<button class="primary" data-tr="done">Done</button>';
 }
@@ -1386,7 +1417,7 @@ function trSpin(now) {
           : Math.min(1, (V.t - TR_UNVEIL * 0.62) / 0.25) * (1 + 0.8 * Math.max(0, 1 - (V.t - TR_UNVEIL * 0.62) / 0.9));
       if (!V.fired && V.t > TR_UNVEIL * 0.62) {
         V.fired = true;
-        trBurst(V, V.list[V.i].tro.place);
+        trBurst(V, trBig(V.list[V.i].tro));
       }
     }
     if (!V.held && (!V.show || V.t > TR_UNVEIL)) {
@@ -1551,6 +1582,7 @@ async function trSave() {
 // `store 'trophySeen'` { pilot name: [award ids] }, this browser only.
 const TR_WEIGHT = a => {
   const p = a.tro.place || 0;
+  if (a.tro.kind === 'badge') return 50 + a.tro.tier;
   return (
     { season: 100 - p, event: 90 - p, tour: 85, gold5: 80, five: 70, kwad: 60, medal: 50 - p, verified: 30, debut: 20 }[a.tro.kind] || 0
   );
@@ -1559,7 +1591,7 @@ const TR_WEIGHT = a => {
 // something they had to beat other pilots or a whole set of tracks for. Pure, for the test.
 function trNew(awards, seen) {
   const has = new Set(seen || []);
-  let L = awards.filter(a => a.tro && !has.has(a.id));
+  let L = awards.filter(a => a.tro && !has.has(a.id) && (seen || a.tro.kind !== 'badge'));
   const medal = Math.min(9, ...awards.filter(a => a.tro?.kind === 'medal').map(a => a.tro.place));
   L = L.filter(a => a.tro.kind !== 'medal' || a.tro.place === medal).sort((a, b) => TR_WEIGHT(b) - TR_WEIGHT(a));
   if (!seen && !L.some(a => TR_WEIGHT(a) >= 60)) return [];
@@ -1574,10 +1606,17 @@ function trCheck(race = false) {
     k = name.toLowerCase();
   let awards = passAwards(name, passRuns(name), []).filter(a => a.tro);
   if (race) awards = awards.filter(a => /^race\/[a-z]/.test(a.id));
+  else
+    awards.push(
+      ...Object.keys(MT.st.c)
+        .map(n => mtTier(n).i && trBadgeAward(n, mtTier(n)))
+        .filter(Boolean)
+    );
   const fresh = trNew(awards, race ? all[k] || [] : all[k]);
   if (!all[k] || awards.some(a => !all[k].includes(a.id))) {
     all[k] = [...new Set([...(all[k] || []), ...awards.map(a => a.id)])];
     store.set('trophySeen', all);
   }
   if (fresh.length) trOpen(fresh, 0, true);
+  if (!race) trBadgesSoon();
 }
