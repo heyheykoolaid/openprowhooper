@@ -10,6 +10,7 @@
     "replay": "node test/replay.js",
     "calibrate": "node test/calibrate.js",
     "bench": "node test/benchmark.js",
+    "bench:freestyle": "node tools/recognition/freestyle.js",
     "recognition:audit": "node tools/recognition/audit.js",
     "recognition:compare": "node tools/recognition/compare.js",
     "recognition:test": "node test/recognition-audit.js",

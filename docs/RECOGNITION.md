@@ -1,5 +1,8 @@
 # Recognition audit
 
+Recognition and scoring reviews also include the [paired freestyle benchmark](FREESTYLE.md).
+Record both commits, the corpus digest, before/after metrics and any changed pilot calls.
+
 Use this offline tool to compare two detectors on the same evidence. It never
 updates the detector, a profile, a leaderboard or a submission. It requires Node
 22 or newer and no extra packages. No network access is needed. Use trusted
