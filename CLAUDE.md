@@ -6,7 +6,7 @@ system instead of reading it all. Each map's builder is its own file in `src/map
 ## What this is
 Browser tiny-whoop FPV sim with Tony Hawk-style trick scoring based on Tyrantt's Pro Whooper (TPW) trick library.
 No framework: `src/sim.js` (pure JS, runs in Node for tests) + the game module (Three.js, browser), which is ONE script
-built from these files in order: `game.js` (state, renderer), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
+built from these files in order: `game.js` (state, renderer), `whoopkit.js` (boards, cameras, canopies), `worldview.js`, `input.js`, `play.js` (audio, HUD, loop),
 `menus.js`, `stickcheck.js`, `judge.js`, `videoreview.js`, `shell.js`, `training.js`, `coach.js`, `flightschool.js`, `trophies.js`, `trickbadges.js`, `showcase.js`, `ghsync.js`, `garage.js`, `bblab.js`, `pauseask.js`, `raceedit.js`,
 `mapedit.js`, `bbreplay.js`, `feellab.js`, `recap.js`, `dropoff.js`, `boards.js`, `hub.js`, `hubq.js`, `challenge.js`, `mytricks.js`, `menuhome.js`, `viewer.js`, `fpvlook.js`, `replaycam.js`, `mehelpers.js`, `meimport.js`, `meshell.js`, `mediag.js`, `mebuild.js`, `meshape.js`, `mapsui.js`, `rggrid.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`. They share one scope. `python3 build.py` inlines everything into
 `dist/index.html` and a single-file `dist/standalone.html`.
@@ -3333,6 +3333,16 @@ way up, a front flip on the way out and a dropped nose going in are not one. The
 cannot differ; in flight a bell is one merged vertex-coloured mesh. Props are clear or smoky (`WHOOP_LOOK.smoke`) with a black hub; a pilot's own colour is as before. The 260, 450 and 550 mAh 1S packs wear BETAFPV's wraps
 (`printWrap`). Meteor75 Pro is 80.8 mm motor to motor for 45 mm props, Meteor65 Pro 66 mm for 35 mm. After changing a part's look retake its card picture: `python3 build.py && node tools/garage_thumbs.js <ids>`, then build again.
 Motor power was not touched: the 1002's 0.40 ohm is far from the published 0.089 (bob has not asked for it).
+
+## AIO boards, cameras and canopies (bob, 2026-12-25; src/whoopkit.js, `PARTS.cameras`, `PARTS.canopies`, `topMass` in sim.js; docs/garage-parts.md, tests/garage-parts.cjs)
+**This replaces older notes on the drawn board, camera, Air canopy and antenna.** `kitBoard`, `kitVtx`, `kitCamera`, `kitCanopy`, `kitAntenna` build them once, in mm, for the Garage and the flight model (vertex colours, a few
+meshes each; boards and chips are Lambert so the Garage's side light does not turn them blue). `spec.camera` (absent or unknown = C03) and `spec.canopy` (absent = the frame's own). **A camera or canopy changes only look and
+weight** (`topMass`: the difference from the C03 and the Air canopy, so builds without a choice weigh what they did); the view's place, field of view and Camera look never follow it. `vtx: true` cameras get a second board over
+the AIO and lift canopy and camera by `kitLift`. Garage tab "AIO + cam" has three sections (cards carry `data-cap` camera / canopy); setups keep both (`garSetupClean`). A new camera: `PARTS.cameras`, a branch in `kitCamera` and
+`KIT_BOX`, then `tools/garage_thumbs.js camera_<id>`.
+**Canopies follow the camera angle** (bob, same day; `kitTail`, `kitAirBend`, `kitDome`, `KIT_DOME`, `kitEye`, `kitLean`): both Micro canopies redrawn from BETAFPV's drawings (three feet, no front one), `meteor` added (three too: its front toe is shell). The Micro shells' lower edge (`HEM`) and rear arch (`ARCH`) are tables read from those drawings: a window must stay ~1.8 mm above the edge or the shell opens. Every canopy and camera is drawn at
+`tune.camTilt`: the Air canopies' tail strap has four holes and the rear screw sits in the one nearest the angle (`KIT_TAIL.at`: Air 25-50, Air II 15 / 25 / 35 / 45, steeper = nearer the ring), the strap bending in between; the antenna leaves
+through the strap's own opening. Drawn only: `lens` (the view) never follows any of it. `kitCanopy` keeps the last geometry of each kind, by angle and camera width.
 
 ## Trophies in 3D (bob, 2026-12-25: "I want the trophies to feel more meaningful and people to be stoked to earn one"; src/trophies.js before showcase.js, `TR`, `TR_KIND`; test/showcase.js)
 Who wins what is unchanged (`bdTrophies`, `bdEventMedals`, `passAwards`, `rgCollection`); this is how it looks and how it is handed over. Fifteen models built from code (no files): `season` (a month's top three on

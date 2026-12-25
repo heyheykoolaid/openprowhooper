@@ -1010,7 +1010,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'gPreset' && t.value) {
-    spec = { ...S.PRESETS[t.value], ...(spec.look ? { look: spec.look } : {}), ...(spec.canopy ? { canopy: spec.canopy } : {}) };
+    spec = { ...S.PRESETS[t.value], ...(spec.look ? { look: spec.look } : {}), ...(spec.canopy ? { canopy: spec.canopy } : {}), ...(spec.camera ? { camera: spec.camera } : {}) };
     applyParts();
   }
   if (t.id === 'gMyBuild' && t.value) {
@@ -1020,11 +1020,11 @@ document.addEventListener('change', e => {
       applyParts();
     }
   }
-  if (t.id === 'gCanopy') {
-    spec.canopy = t.value;
-    store.set('spec', spec);
-    buildDroneMesh();
-    renderGarage();
+  if (t.id === 'gCanopy' || t.id === 'gCamera') {
+    const k = t.id === 'gCamera' ? 'camera' : 'canopy';
+    if (t.value) spec[k] = t.value;
+    else delete spec[k];
+    applyParts();
   }
   if (t.id === 'gClear') {
     spec.look = { ...(spec.look || {}) };

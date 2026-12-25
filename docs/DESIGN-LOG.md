@@ -4,6 +4,22 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-25: canopies follow the camera angle (bob: "the shape of the micro canopies looks a bit off", "can we also have the meteor canopy", "can the cameras be angled to their selected angle, and the canopies appropriately adjust? … including screw positions on the air canopy")
+Both Micro canopies redrawn from BETAFPV's dimensioned drawing and photos: a tall helmet on three feet with a pointed tip in front, the 2022 with
+its ribbed visor and flat ears. Added the original Meteor canopy (smooth, one lens hole, four feet, 1.31 g). The camera now stands at the pilot's
+own angle on every canopy; the Air canopies' tail strap is screwed through the hole that angle uses. **Decided**: drawn only, the picture a pilot
+flies with is unchanged. **From the maker**: Air II's holes are 15 / 25 / 35 / 45 degrees, the Air canopy's range 25 to 50. **Guessed**: its two middle holes (33, 42),
+spread evenly; the 2022's visor lifting at steep angles; the Beast Brain leaning (a print made for the angle).
+
+## 2026-12-25: AIO boards, cameras and canopies (bob: "our aios and cameras could use some work, plus, we only have one camera … what about canopies?")
+The three boards were all the same four-pointed star. Built: each in its real outline (BETAFPV's Air triangle on three posts, the F4 1S 5A
+plus shape, the 2S 12A diamond) with its own plugs, chips and pads; the C03 redrawn and six more cameras (C02, Air Camera, Caddx Ant Lite,
+HDZero Nano V3, Walksnail 1S Lite, DJI O4 Lite); three more canopies (Air II, Micro Canopy 2022, Micro Canopy Lite) beside the Air canopy, Beast
+Brain and 8BiT strap. The same models fly: in flight the Air canopy had been two plain hoops. **Decided**: a camera changes only its look and its
+published weight. The picture, field of view and Camera look stay the pilot's own settings, so nobody's view jumps when they try a camera.
+Every existing build weighs exactly what it did. HD kits add 5 to 8.5 g, which a 65 mm feels (Air65 on an O4: hover 39 to 46 %).
+**Open**: whether picking an HD camera should offer to switch Camera look to HD.
+
 ## 2026-12-25: Garage parts that look like the real ones (bob: "see where we can improve our in game models", "What about motor bell appearance", "Yup!")
 Every part was compared with its maker's page and photos (numbers and links: /mnt/project-files/parts-review/). Decided and built: motor
 bells with the real tops (arms, holes, spiders, a second colour on the cut faces) and the real can colours, the same in the Garage and in
@@ -3219,6 +3235,11 @@ The T-Motor (T-Hobby) M0802 KV27000: the only 0802 at that KV found with a maker
 6.1 (3.2 with the 0802SE 19500KV); an Air65 flies about like the 0702 II 30000KV. NewBeeDrone's Flow 0802 27000KV lists 142 mOhm but no
 thrust. The game does not limit current: on 40-45 mm props it draws about its published 5.65 A peak or more. No preset uses it. Drawn from
 the shop photos: blue can, five arms with bright edges.
+
+## 2026-12-25: canopies less stretched (bob: "the canopies look a bit stretched", "this canopy has a gap")
+Measured again from BETAFPV's own drawings. The Micro shells were egg-shaped: now a wide flat roof with near upright walls, the lower edge at
+its real height (it had been 3 mm too high and met the side window: the gap), the window's own shape with plastic all round it. Micro 2022:
+short blunt horns on a band, a low visor, a mostly closed roof. Meteor: low saddle, wide arms, plain front toe with no screw. Air canopies kept.
 
 ## 2026-12-25: Trophies worth earning (bob: "feel more meaningful and people to be stoked to earn one")
 The season trophy (a month in a map's top three, the hardest to win) had been drawn as the same coin as a RaceGOW lap medal, and K.W.A.D., Verified and On the board were a text symbol. Now each is its own 3D
