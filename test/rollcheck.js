@@ -43,5 +43,49 @@ function judge(name, low, out, log = true, fwd = 0) {
   const f = judge('Double Roll', -0.2, -0.76, true, 300);
   ok('other tricks are not asked', f.out === null);
 }
+// Camera roll with a small same-direction finish. The ordinary 60 degree
+// filter should continue to hide the tail from unrelated trick rules.
+function finishCase({ dir = 1, turn = 346, gap = 0.11, low = -0.8, end = 0.84,
+  rewind = false, impact = false, flip = false, stop = false, missing = false,
+  tailDir = dir, tailAngle = 52, tilt = 30, crash = false, used = false } = {}) {
+  const det = new S.TrickDetector(W);
+  det.time = 2.2;
+  det.camTilt = tilt;
+  det.crashSeen = crash;
+  det.contacts = impact ? [{ t: 1.62, impact: 1 }] : [];
+  const tok = (ax, sign, raw, t0, t1) => ({
+    ax, dir: sign, raw, t0, t1, n: 100, inv: 0, off: 0, rateSum: 45000, rateSq: 20250000, usedUntil: -1
+  });
+  const first = tok('R', dir, 242, 1, 1.55);
+  const tail = tok('R', tailDir, tailAngle, 1.55 + gap, 2);
+  if (used) tail.usedUntil = tail.t1;
+  // Already awarded pitch from the previous move overlaps the older sweep check's look-back.
+  const pitch = tok('P', -1, 180, 0.2, 0.9);
+  pitch.usedUntil = pitch.t1;
+  det.toks = [pitch, first, tok('Y', -dir, 122, 1, 1.53), tail];
+  det.attLog = [];
+  for (let k = 0; k < 20; k++) det.attLog.push([0.8 + k / 100, 0.98 - k * 0.004, 0, 0, 0, 0, 0, 0]);
+  for (let k = 0; k <= 100; k++) {
+    if (missing && k > 56 && k < 72) continue;
+    const phase = k / 100;
+    const angle = k <= 55 ? 270 * k / 55 : 270 + (turn - 270) * (k - 55) / 45;
+    const view = rewind && k === 60 ? angle - 10 : stop && k > 55 && k <= 67 ? 270 : angle;
+    const up = k <= 30 ? 0.9 + (low - 0.9) * k / 30 : low + (end - low) * (k - 30) / 70;
+    det.attLog.push([1 + phase, up, angle + (flip ? 100 : 0) * phase, dir * angle * 0.86, 0, -dir * angle * 0.5, dir * view, angle]);
+  }
+  const normal = det.normalized();
+  const candidate = det.candidates(normal, false).find(c => c.name === 'Roll');
+  return { normal, candidate };
+}
+for (const dir of [-1, 1]) {
+  const { normal, candidate } = finishCase({ dir });
+  ok('same-direction finish counts in either direction', candidate?.toks[0].t1 === 2 && candidate.toks[0].spans.length === 3);
+  ok('the unextended reading stays intact', normal.length === 1 && normal[0].raw < 310 && normal[0].t1 === 1.55);
+}
+for (const opts of [
+  { turn: 305 }, { turn: 420 }, { gap: 0.27 }, { impact: true }, { crash: true },
+  { low: 0.1 }, { end: -0.2 }, { rewind: true }, { stop: true }, { flip: true },
+  { tailDir: -1 }, { used: true }, { missing: true }, { tilt: 0 }, { tailAngle: 30 }
+]) ok('ignore unrelated or incomplete motion ' + JSON.stringify(opts), !finishCase(opts).candidate);
 console.log(`rollcheck: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
