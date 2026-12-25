@@ -1669,6 +1669,130 @@
       moveObject(o, PV, v3(0, 0, 0), 0, SC);
       for (const v of o.vis) if (v.shape === 'torus' && v.tube != null) v.tube *= SC;
     }
+    // New structures stay outside the school and the original chip bed.
+    {
+      const P = v3,
+        post = (n, x, z, h, r = 0.13, mat = 'coasterWood') => {
+          const o = O(n, 'pole', { pole: { x, z, r, h } });
+          pipe(o, P(x, 0, z), P(x, h, z), r, mat);
+          return o;
+        };
+      function span(n, x, z, half, y, along = false, mat = 'coasterWood', th = 0.14, depth = 0.15) {
+        const a = P(x - (along ? 0 : half), y, z - (along ? half : 0)),
+          b = P(2 * x - a.x, y, 2 * z - a.z);
+        const o = O(n, 'overunder', { obstacle: { a, b, under: y - th, over: y + th } });
+        box(o, P(x, y, z), P(along ? depth : half, th, along ? half : depth), mat);
+        return o;
+      }
+      function gate(n, x, z, w, h, along = false) {
+        O(n, 'gap', {
+          gap: { c: P(x, h / 2, z), n: along ? P(1, 0, 0) : P(0, 0, 1), hu: w, hv: h / 2 - 0.04, u: along ? P(0, 0, 1) : P(1, 0, 0) }
+        });
+      }
+      for (let z of [19, 24, 32, 37]) {
+        for (const s of [-1, 1]) post('Lantern Post', 28 + s * 2.3, z, 3.6, 0.115, 'darkMetal');
+        span('Lantern Walk', 28, z, 2.6, 3.6, false, 'coasterWood', 0.13, 0.19);
+        gate('Lantern Walk', 28, z, 2.14, 3.44);
+      }
+      for (const z of [21.5, 34.5]) span('Lantern Roof', 28, z, 2.74, 3.86, false, 'portTeal', 0.13, 2.78);
+      for (const [x, z, h] of [
+        [28, 43, 4.3],
+        [30, 50, 5.2],
+        [32, 57, 4.7]
+      ]) {
+        for (const s of [-1, 1]) post('Candy Cane', x + s * 2.65, z, h, 0.245, 'fadedRed');
+        span('Candy Cane Arch', x, z, 2.9, h, false, 'fadedRed', 0.24, 0.24);
+        gate('Candy Cane Arch', x, z, 2.36, h - 0.26);
+      }
+      // Open-sided toy works, two-level timber bays with a continuous central aisle.
+      for (const x of [28, 35, 42, 49, 56]) {
+        for (const z of [62, 74]) post('Toy Works Column', x, z, 8, 0.24);
+        span('Toy Works Truss', x, 68, 6.3, 7.75, true, 'coasterWood', 0.23, 0.21);
+        gate('Toy Works', x, 68, 5.68, 7.48, true);
+        for (const s of [-1, 1]) box(O('Toy Works Roof', 'deco'), P(x, 9.3, 68 + s * 3.25), P(3.495, 0.16, 3.56), 'roofDark', 0, s * 0.42);
+      }
+      for (const z of [62, 74]) span('Toy Works Lintel', 42, z, 17.5, 5, false, 'coasterDark', 0.19, 0.19);
+      for (const [x, z] of [
+        [32, 72],
+        [51, 64]
+      ]) {
+        span('Toy Conveyor', x, z, 3, 1.63, false, 'darkMetal', 0.14, 0.9);
+        for (const d of [-2.6, 2.6]) post('Conveyor Stand', x + d, z, 1.5, 0.13, 'coasterRust');
+        for (let k = -1; k <= 1; k++) box(O('Parcel', 'deco'), P(x + k * 1.75, 2.28, z), P(0.5, 0.51, 0.52), 'fadedRed');
+      }
+      for (const [x, z] of [
+        [66, 72],
+        [78, 63],
+        [84, 77]
+      ]) {
+        const o = O('Gingerbread House', 'building', { tall: 6 });
+        for (let s of [-1, 1]) {
+          box(o, P(x + s * 3.4, 2.1, z), P(0.18, 2.1, 3), 'rampWood');
+          box(o, P(x + s * 2.25, 2.1, z + 3), P(1, 2.1, 0.17), 'rampWood');
+          box(o, P(x + s * 1.94, 5.25, z), P(2.24, 0.19, 3.55), 'coasterWood', 0, 0, -s * 0.53);
+        }
+        span('Gingerbread Door', x, z + 3, 1.25, 3.65, false, 'rampWood', 0.55);
+        gate('Gingerbread Door', x, z + 3, 1.2, 3.08);
+        gate('Gingerbread Back', x, z - 3, 3.16, 4.05);
+      }
+      // Big tree with a fly-through split trunk
+      for (let s of [-1, 1]) post('Wish Tree Root', -49 + 2 * s, 48, 6, 0.54, 'cedarBark');
+      span('Wish Tree', -49, 48, 2.42, 5.65, false, 'cedarBark', 0.55, 0.52);
+      gate('Wish Tree Hollow', -49, 48, 1.42, 5);
+      for (const [x, z, h] of [
+        [-45, 30, 12],
+        [-55, 34, 18],
+        [-58, 56, 14],
+        [-46, 62, 13],
+        [-54, 72, 16],
+        [-48, 77, 9],
+        [-61, 22, 15]
+      ]) {
+        post('Lantern Fir', x, z, h, 0.28, 'cedarBark');
+      }
+      for (const [x, z] of [
+        [-49, 24],
+        [-53, 63]
+      ]) {
+        for (const d of [-3, 3]) post('Log Support', x + d, z, 1.65, 0.3, 'cedarBark');
+        span('Fallen Cedar', x, z, 3.7, 1.8, false, 'cedarBark', 0.29, 0.29);
+      }
+      // Hidden primitives back the new architectural trim; garlands stay soft.
+      const support = O('Winter Workshop', 'deco'),
+        opts = { noDraw: true, noSurvey: true };
+      function solid(x, y, z, w, h, d) {
+        box(support, P(x, y, z), P(w / 2, h / 2, d / 2), 'coasterWood', 0, 0, 0, opts);
+      }
+      for (let z of [61.76, 74.24]) solid(42, 6.34, z, 27.8, 2.17, 0.29);
+
+      for (let x of [28, 35, 42, 49, 56])
+        for (let z of [62, 74]) pipe(support, P(x, 4.85, z), P(x, 7.7, z + (z < 68 ? 2.8 : -2.8)), 0.13, 'coasterWood', opts);
+      for (let z of [19, 24, 32, 37])
+        for (let s of [-1, 1]) pipe(support, P(28 + s * 2.28, 2.45, z), P(28 + s * 1.36, 3.51, z), 0.08, 'coasterWood', opts);
+      for (let z of [11.71, 22.29]) solid(78, 5.52, z, 4.16, 1.45, 0.22);
+
+      for (let [x, z] of [
+        [-48, 42],
+        [24, 20],
+        [48, 54],
+        [17, 49],
+        [35, 0]
+      ]) {
+        pipe(support, P(x, 0.55, z), P(x, 1.44, z), 0.62, 'hoodWhite', opts);
+        pipe(support, P(x, 1.55, z), P(x, 2.76, z), 0.35, 'hoodWhite', opts);
+      }
+      pipe(support, P(-49, 5.5, 48), P(-49, 21, 48), 0.46, 'cedarBark', opts);
+      for (let i = 0; i < 7; i++) {
+        const y = 5.5 + i * 2.5;
+        pipe(support, P(-49, y + 0.6, 48), P(-49, y + 1.95, 48), Math.min(2.1, 1.7 * (1 - i / 7)), 'cedarBark', opts);
+      }
+      for (let [x, z] of [
+        [66, 72],
+        [78, 63],
+        [84, 77]
+      ])
+        solid(x, 5, z - 3.35, 2.55, 0.82, 0.12);
+    }
     return K.done({
       look: 'lofi',
       id: 'haunt',

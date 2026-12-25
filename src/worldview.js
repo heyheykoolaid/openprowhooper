@@ -3980,6 +3980,7 @@ const mooseArt = (() => {
 // Clappy Park. One static surface sheet shared by all districts.
 function clappySetLow(low) {
   mooseArt.setLow(low);
+  winter.quality(low);
   store.set('clappyLowSheet', low);
   if (!cpSheet) return;
   const map = cpSheet.mat.map;
@@ -4570,6 +4571,911 @@ function clappyTrees(o) {
   return out;
 }
 
+const winter = (() => {
+  const T = THREE,
+    V = T.Vector3,
+    TAU = Math.PI * 2,
+    on = () => world?.id === 'haunt';
+  let seed = 123,
+    low = false,
+    mat,
+    ground,
+    lights = [],
+    rim = [],
+    pulse,
+    sled,
+    ghost;
+  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  function texture(c) {
+    const m = new T.CanvasTexture(c);
+    m.colorSpace = T.SRGBColorSpace;
+    m.anisotropy = 2;
+    return m;
+  }
+  function sheet() {
+    const [c, g] = cnv(low ? 512 : 1024, low ? 512 : 1024);
+    g.scale(c.width / 1024, c.width / 1024);
+    function fill(x, y, w, h, col) {
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    }
+    for (let i = 0; i < 16; i++) {
+      g.save();
+      g.translate((i % 4) * 256, Math.floor(i / 4) * 256);
+      g.beginPath();
+      g.rect(0, 0, 256, 256);
+      g.clip();
+      fill(0, 0, 256, 256, '#fcfaff');
+      if (i === 1 || i === 2) {
+        fill(0, 0, 256, 256, i === 1 ? '#897780' : '#73616a');
+        for (let y = 0; y < 256; y += i === 1 ? 16 : 32)
+          for (let x = -(y % 32 ? 37 : 0); x < 256; x += i === 1 ? 73 : 260) {
+            const h = i === 1 ? 14 : 30;
+            fill(x, y, 71 + (i === 2 ? 200 : 0), h, 'hsl(25,12%,' + (71 + rand() * 22) + '%)');
+            fill(x, y, 72, 2, '#fffaee');
+          }
+      }
+      if (i === 3 || i === 4) {
+        fill(0, 0, 256, 256, '#d4c3bc');
+        for (let k = 0; k < 460; k++) {
+          let x = rand() * 256,
+            y = rand() * 256;
+          fill(x, y, rand() * 4, rand() * 88, rand() > 0.4 ? '#57353244' : '#fffcdf66');
+        }
+      }
+      if (i === 5) {
+        for (let y = 0; y < 256; y += 22) {
+          fill(0, y, 256, 3, '#69637a');
+          for (let x = (y % 44) * 1.4; x < 256; x += 61) fill(x, y, 2, 22, '#908ea6');
+        }
+      }
+      if (i === 6) {
+        for (let y = -256; y < 300; y += 63) {
+          g.save();
+          g.translate(0, y);
+          g.rotate(0.36);
+          fill(-10, 0, 420, 32, '#c32840');
+          g.restore();
+        }
+      }
+      if (i === 7) {
+        const gr = g.createLinearGradient(0, 0, 0, 256);
+        gr.addColorStop(0, '#ffecd1');
+        gr.addColorStop(1, '#ff9a54');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 256, 256);
+        for (let x = 0; x < 256; x += 64) fill(x, 0, 7, 256, '#312738');
+        for (let y of [0, 71, 247]) fill(0, y, 256, 8, '#312738');
+        for (let j = 0; j < 8; j++) {
+          g.fillStyle = '#fff3da';
+          g.font = '21px serif';
+          g.fillText('❄', rand() * 240, 90 + rand() * 130);
+        }
+      }
+      if (i === 13) {
+        fill(0, 0, 256, 256, '#8f0e30');
+        fill(99, 0, 50, 256, '#f7af4d');
+        fill(0, 95, 256, 45, '#ffcf7d');
+      }
+      if (i === 14)
+        for (let k = 0; k < 18; k++) {
+          g.fillStyle = '#cddef7';
+          g.beginPath();
+          g.arc(rand() * 256, 0, 10 + rand() * 22, 0, TAU);
+          g.fill();
+        }
+      if (i !== 0 && i !== 7) for (let k = 0; k < 1550; k++) fill(rand() * 256, rand() * 256, rand() * 3, rand() * 3, '#321b3b22');
+      g.restore();
+    }
+    return c;
+  }
+  function floor() {
+    const n = low ? 1024 : 2048,
+      [c, g] = cnv(n, n);
+    g.scale(n / 180, n / 180);
+    g.translate(76, 62);
+    g.fillStyle = '#687ca7';
+    g.fillRect(-76, -62, 180, 180);
+    const palette = {
+      duff: '#3b405c',
+      dryGrass: '#7884a6',
+      asphalt: '#353852',
+      gravel: '#8a8ba9',
+      woodchip: '#644351',
+      leafLitter: '#635467',
+      skateConcrete: '#454462'
+    };
+    for (const { c: p, h, mat: k } of world.zones) {
+      const x = p.x - h.x,
+        z = p.z - h.z,
+        w = h.x * 2,
+        d = h.z * 2;
+      g.fillStyle = palette[k] || '#566788';
+      g.fillRect(x, z, w, d);
+      if (k === 'skateConcrete') {
+        g.strokeStyle = '#302c45';
+        g.lineWidth = 0.055;
+        for (let i = 0; i < w; i += 5) g.strokeRect(x + i, z, 5, d);
+        for (let i = 0; i < d; i += 5) g.strokeRect(x, z + i, w, 5);
+      }
+      if (k === 'woodchip') {
+        for (let j = 0; j < w * d * 14; j++) {
+          g.fillStyle = rand() < 0.42 ? '#fec37c3c' : '#300e2a63';
+          g.fillRect(x + rand() * w, z + rand() * d, 0.09 + rand() * 0.28, 0.07);
+        }
+      }
+    }
+    function path(points, w, col) {
+      g.beginPath();
+      g.lineWidth = w;
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.strokeStyle = col;
+      for (const p of points) g.lineTo(...p);
+      g.stroke();
+    }
+    for (const pts of [
+      [
+        [28, 13],
+        [28, 43],
+        [32, 57],
+        [38, 68],
+        [76, 68]
+      ],
+      [
+        [19, 67],
+        [38, 68],
+        [44, 55],
+        [43, 35],
+        [48, 28]
+      ],
+      [
+        [0, 42],
+        [-15, 42],
+        [-35, 40],
+        [-49, 48],
+        [-49, 63],
+        [-37, 70]
+      ]
+    ]) {
+      path(pts, 4.7, '#cccce48a');
+      path(pts, 4.1, '#54546f');
+      path(pts, 3.7, '#686780');
+    }
+    for (let i = 0; i < 88000; i++) {
+      const x = rand() * 180 - 76,
+        z = rand() * 162 - 62;
+      g.fillStyle = rand() < 0.6 ? '#fffaff25' : '#28214236';
+      g.fillRect(x, z, 0.05 + rand() * 0.24, 0.05 + rand() * 0.14);
+    }
+    // Thin road salt and windblown snow gather on the edge of the play bed.
+    for (const p of world.zones.filter(z => z.mat === 'woodchip')) {
+      for (let i = 0; i < 410; i++) {
+        const side = i % 2 ? -1 : 1,
+          x = p.c.x + (rand() * 2 - 1) * p.h.x,
+          z = p.c.z + side * (p.h.z - rand() * 0.53);
+        if (Math.abs(z - 12.1) > 0.2 && side === 1) continue;
+        g.fillStyle = '#ccd5f855';
+        g.fillRect(x, z, 0.04 + rand() * 0.23, 0.045 + rand() * 0.11);
+      }
+    }
+    function pool(x, z, r, col) {
+      let a = g.createRadialGradient(x, z, 0, x, z, r);
+      a.addColorStop(0, col);
+      a.addColorStop(1, col.slice(0, 7) + '00');
+      g.fillStyle = a;
+      g.fillRect(x - r, z - r, r * 2, r * 2);
+    }
+    for (const o of world.objs) {
+      const v = o.vis[0],
+        p = v?.a || v?.c;
+      if (!p) continue;
+      if (/Cedar|Hemlock|Birch/.test(o.name)) pool(p.x, p.z, 5, '#151731c0');
+      if (v.a && v.a.y < 0.4) pool(p.x, p.z, 1.15, '#0f102b91');
+      if (/Street Lamp$|Skate Light$/.test(o.name)) pool(p.x, p.z, 7, p.z > 45 ? '#bf6cf4bd' : '#ffad62bd');
+    }
+    for (const [x, z] of [
+      [10, 17],
+      [-12, 24],
+      [28, 21],
+      [28, 35],
+      [45, 28],
+      [43, 45],
+      [54, 45],
+      [42, 68],
+      [66, 72],
+      [78, 63],
+      [-49, 48],
+      [71, 8],
+      [12, 6],
+      [-24, 0]
+    ])
+      pool(x, z, 10, '#ff9d4aa8');
+    for (const [x, z] of [
+      [-28, 62],
+      [-7, 50],
+      [16, 50],
+      [7, 70]
+    ])
+      pool(x, z, 12, '#4fdaf379');
+    return c;
+  }
+  function start() {
+    seed = 72103;
+    lights = [];
+    rim = [];
+    low = store.get('clappyLowSheet', store.get('renderScale', 1) === 0.7);
+    mat = new T.MeshBasicMaterial({ vertexColors: true, map: texture(sheet()) });
+    ground = new T.MeshBasicMaterial({ map: texture(floor()), depthTest: false, depthWrite: false });
+    const m = new T.Mesh(new T.PlaneGeometry(180, 180), ground);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(14, 0.003, 28);
+    m.renderOrder = -8;
+    playRoot.add(m);
+  }
+  function quality(b) {
+    if (!on() || !mat || low === b) return;
+    low = b;
+    const t = seed;
+    seed = 72103;
+    for (const [m, fn] of [
+      [mat, sheet],
+      [ground, floor]
+    ]) {
+      m.map.dispose();
+      m.map.image = fn();
+      m.map.needsUpdate = true;
+    }
+    seed = t;
+  }
+
+  const palette = {
+    playPink: 0xff70ac,
+    playBlue: 0x489cff,
+    slideBlue: 0x4675ee,
+    slideOrange: 0xff8546,
+    playYellow: 0xffda5c,
+    slideRed: 0xf82f49,
+    playTeal: 0x44daca,
+    playTealDark: 0x268081,
+    playSage: 0x9dbfa8,
+    playGreen: 0x4dac84,
+    roofTan: 0xf3c47a,
+    hoodWhite: 0xc6d8ff,
+    climbBlack: 0x363048,
+    darkMetal: 0x484560,
+    galv: 0x98aabe,
+    oldWood: 0xb27b68,
+    coasterWood: 0xc68b71,
+    coasterDark: 0x655472,
+    coasterRust: 0xbb5c46,
+    carouselGold: 0xfebe54,
+    wheelWhite: 0x8acfc8,
+    fadedRed: 0xde3352,
+    fadedBlue: 0x4da5b6,
+    rampWood: 0xc99276,
+    skateConcrete: 0x898eb0,
+    poolPaint: 0x52bbc9,
+    schoolWall: 0xc68a71,
+    schoolDark: 0x476281,
+    portWhite: 0xbcc3df,
+    portTeal: 0x327980,
+    roofDark: 0x473d58,
+    cedarBark: 0x826058,
+    birchBark: 0xb7c1d3,
+    litWindow: 0xffe3b1,
+    bulbWarm: 0xffcb67,
+    bulbTeal: 0x49f9ed,
+    bulbPink: 0xff4c98
+  };
+  const ice = 0xd3e3ff,
+    amber = 0xffc555,
+    mint = 0x5cf5db,
+    red = 0xff395c,
+    pink = 0xff5ca4;
+  function tint(m, key, col, lit = false, frost = false) {
+    const g = m.geometry,
+      { uv, normal: n, position: p } = g.attributes,
+      C = new T.Color(col),
+      rgb = [],
+      N = new V(),
+      snow = new T.Color(ice);
+    for (let i = 0; i < p.count; i++) {
+      N.fromBufferAttribute(n, i).applyQuaternion(m.quaternion);
+      let x = Math.max(0, Math.min(1, uv.getX(i))),
+        y = Math.max(0, Math.min(1, uv.getY(i)));
+      if (key === 4 && g.type === 'BoxGeometry' && g.parameters.width > g.parameters.height) {
+        const u = y;
+        y = x;
+        x = u;
+      }
+      const cap = frost && N.y > 0.72,
+        a = cap ? 0 : key;
+      uv.setXY(i, ((a % 4) * 256 + 3 + x * 250) / 1024, 1 - ((a >> 2) * 256 + 3 + (1 - y) * 250) / 1024);
+      const f = lit ? 1.14 : 0.55 + 0.28 * N.y + 0.16 * N.z - 0.12 * N.x;
+      const c = cap ? snow : C;
+      rgb.push(c.r * f, c.g * f, c.b * (f + 0.08));
+    }
+    g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    m.material = mat;
+    return m;
+  }
+  function visuals(o) {
+    if (o.name === 'Hauntland Gate' || o.name === 'Coaster Station Sign') return o.vis.filter(v => v.shape !== 'sign');
+    if (o.name === 'Carousel') return o.vis.filter(v => v.shape !== 'box');
+    if (/^(Cedar|Hemlock|Birch)$/.test(o.name)) return o.vis.filter(v => v.mat !== 'birchLeaf' && !v.mat.endsWith('Leaf'));
+    return o.vis;
+  }
+  function paint(o, v, m) {
+    if (
+      !['box', 'sphere', 'pipe', 'disc'].includes(v.shape) ||
+      v.decal ||
+      v.graffiti ||
+      v.mat === 'chainlink' ||
+      v.mat === 'chain' ||
+      o.name === 'Lo-fi Dressing'
+    )
+      return;
+    let k = v.mat,
+      c = palette[k];
+    if (!c) return;
+    let tile =
+      {
+        schoolWall: 1,
+        portWhite: 2,
+        schoolDark: 2,
+        cedarBark: 3,
+        birchBark: 3,
+        coasterWood: 4,
+        oldWood: 4,
+        rampWood: 4,
+        roofDark: 5,
+        litWindow: 7
+      }[k] || 0;
+    const light = /^bulb|litWindow/.test(k);
+    if (/^Candy Cane/.test(o.name)) {
+      tile = 6;
+      c = 0xfff6e7;
+    }
+    if (o.name === 'Parcel') {
+      tile = 13;
+      c = 0xffffff;
+    }
+    if (o.name === 'Gingerbread House' || o.name === 'Gingerbread Door') {
+      tile = 14;
+      c = 0xe89b54;
+    }
+    if (o.name === 'Carousel Canopy') c = k === 'fadedRed' ? 0xbd233e : amber;
+    if (v.shape === 'box') {
+      m.geometry.dispose();
+      m.geometry = new T.BoxGeometry(2 * v.h.x, 2 * v.h.y, 2 * v.h.z);
+      if (k === 'schoolWall' || k === 'schoolDark' || k === 'portWhite') {
+        const h = v.h,
+          g = m.geometry,
+          seg = Math.ceil(Math.max(h.x, h.z) / 1.75);
+        g.dispose();
+        m.geometry = new T.BoxGeometry(2 * h.x, 2 * h.y, 2 * h.z, seg, 1, seg).toNonIndexed();
+        const uv = m.geometry.attributes.uv;
+        for (let b = 0; b < uv.count; b += 3) {
+          const off = Math.floor(((uv.getX(b) + uv.getX(b + 1) + uv.getX(b + 2)) * seg) / 3);
+          for (let j = 0; j < 3; j++) uv.setX(b + j, uv.getX(b + j) * seg - off);
+        }
+      }
+    }
+    if (
+      v.shape === 'pipe' &&
+      /Cedar|Hemlock|Birch|Coaster|Station|Carousel|Ferris|Shade|Tower|Lamp|Skate|Toy Works/.test(o.name) &&
+      !v.cone
+    ) {
+      m.geometry.dispose();
+      const h = Math.hypot(v.a.x - v.b.x, v.a.y - v.b.y, v.a.z - v.b.z);
+      m.geometry = new T.CylinderGeometry(v.r, v.r, h, v.r < 0.1 ? 5 : 8, 1, v.r < 0.1);
+    }
+    if (o.name === 'Carousel Canopy' && v.cone) {
+      m.geometry.dispose();
+      m.geometry = new T.ConeGeometry(4.6, 1.5, 16, 1, true).toNonIndexed();
+      const uv = m.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, 0, 0);
+      }
+      tint(m, 0, c);
+      const color = m.geometry.attributes.color;
+      for (let i = 0; i < color.count; i++) if (Math.floor(i / 3) % 2) color.setXYZ(i, 0.89, 0.66, 0.4);
+      return;
+    }
+    tint(m, tile, c, light, /School|Portable|Roof|Gingerbread|Station|Booth|Skate Shack|Tree Root/.test(o.name) || k === 'roofTan');
+  }
+  function add(g, x, y, z, col, k = 0, lit = false, ry = 0, rz = 0) {
+    const m = new T.Mesh(g, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(0, ry, rz, 'YXZ');
+    tint(m, k, col, lit);
+    m.receiveShadow = true;
+    staticAdd(m, { c: m.position });
+  }
+  const cube = (x, y, z, w, h, d, c, k = 0, l = false, a = 0, r = 0) => add(new T.BoxGeometry(w, h, d), x, y, z, c, k, l, a, r);
+  function stick(a, b, r, c, l = false, t = r) {
+    const A = new V(...a),
+      B = new V(...b),
+      m = new T.Mesh(new T.CylinderGeometry(t, r, A.distanceTo(B), 5, 1, true), mat);
+    m.position.lerpVectors(A, B, 0.5);
+    m.quaternion.setFromUnitVectors(new V(0, 1, 0), B.sub(A).normalize());
+    tint(m, 0, c, l);
+    m.receiveShadow = true;
+    staticAdd(m, { c: m.position });
+  }
+  function dot(x, y, z, c, r = 0.11) {
+    lights.push([x, y, z, c, r]);
+  }
+  function line(a, b, colors, count, r = 0.09, dip = 0.18) {
+    for (let i = 0; i <= count; i++) {
+      const f = i / count;
+      dot(
+        a[0] + f * (b[0] - a[0]),
+        a[1] + f * (b[1] - a[1]) - Math.sin(f * Math.PI) * dip,
+        a[2] + f * (b[2] - a[2]),
+        colors[i % colors.length],
+        r
+      );
+    }
+  }
+  function fir(x, z, h, w, base, festive = false) {
+    const angle = rand() * TAU,
+      parts = festive ? 7 : 5,
+      seg = festive ? 18 : 8,
+      shade = rand() > 0.5 ? 0x1c4955 : 0x235863;
+    const vertices = [],
+      cols = [],
+      step = (h - base) / parts,
+      tip = [x, h, z];
+    function tri(a, b, c, C, l) {
+      vertices.push(...a, ...b, ...c);
+      const v = new T.Color(C);
+      for (let q of [l, l * 0.92, l]) cols.push(v.r * q, v.g * q, v.b * q);
+    }
+    let prev;
+    for (let i = 0; i < parts; i++) {
+      const r = w * (1 - (0.78 * i) / parts) * (1 + rand() * 0.11),
+        y = base + step * i,
+        B = [],
+        U = [],
+        A = [];
+      for (let j = 0; j < seg; j++) {
+        const a = angle + (j * TAU) / seg,
+          d = r * (0.81 + rand() * 0.23),
+          dy = (rand() - 0.5) * 0.22;
+        const pt = (s, t) => [x + d * s * Math.cos(a), y + t * step, z + d * s * Math.sin(a)];
+        B.push(pt(1, dy));
+        U.push(pt(0.82, 0.29 + dy + 0.13 * rand()));
+        A.push(pt(0.39, 0.82));
+        if (festive) dot(...pt(1.045, dy + 0.03), [red, mint, amber, pink][(j + 2 * i) % 4], 0.17);
+      }
+      for (let j = 0; j < seg; j++) {
+        const k = (j + 1) % seg,
+          L = 0.59 + 0.23 * Math.cos(angle + (j * TAU) / seg);
+        function band(a, b, c, l) {
+          tri(a[j], b[j], a[k], c, l);
+          tri(b[j], b[k], a[k], c, l);
+        }
+        if (prev) band(prev, B, shade, 0.46 * L);
+        else tri([x, base + 0.16 * step, z], B[j], B[k], shade, L * 0.48);
+        band(B, U, shade, L);
+        const snow = festive ? 0x4b8f90 : 0x799abe;
+        if (i === parts - 1) tri(U[j], tip, U[k], snow, L);
+        else band(U, A, snow, L);
+      }
+      prev = A;
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(Array((vertices.length / 3) * 2).fill(0.12), 2));
+    g.computeVertexNormals();
+    const m = new T.Mesh(g, mat);
+    m.receiveShadow = true;
+    staticAdd(m, { c: { x, z } });
+    return tip;
+  }
+  function finish() {
+    const bulbs = [amber, red, amber, mint],
+      cotton = [mint, pink, ice];
+    for (const o of world.objs) {
+      let v = o.vis[0];
+      if (!v) continue;
+      if (['Cedar', 'Hemlock', 'Lantern Fir'].includes(o.name)) {
+        let { x, z } = v.a,
+          h = o.vis.at(-1).b.y;
+        fir(x, z, h + (o.name === 'Lantern Fir' ? 2.5 : 0), o.vis[3]?.r || 2.7, o.vis[3]?.a.y || 5);
+        if (rand() < 0.13) {
+          dot(x - 0.14, 2, z + 0.36, amber, 0.052);
+          dot(x + 0.14, 2, z + 0.36, amber, 0.052);
+        }
+      }
+      if (o.name === 'Birch') {
+        for (const t of o.vis.filter(v => v.mat === 'birchLeaf').slice(0, 7)) {
+          const { x, y, z } = t.c;
+          stick([x, y - 0.7, z], [x + rand() - 0.5, y + 1 + rand(), z + rand() - 0.5], 0.068, 0x817c9a, false, 0.013);
+        }
+      }
+      if (o.name === 'Coaster Track') for (const t of o.vis) if (t.shape === 'box') dot(t.c.x, t.c.y - 0.15, t.c.z, amber, 0.14);
+      if (o.name === 'Street Lamp' || o.name === 'Skate Light') {
+        const { x, y, z } = v.b;
+        for (let j = 0; j < 9; j++) {
+          const t = j * 1.25;
+          dot(x + 0.11 * Math.sin(t), y - 1.7 + 0.17 * j, z + 0.11 * Math.cos(t), z >= 45 ? cotton[j % 3] : bulbs[j % 4], 0.075);
+        }
+      }
+    }
+    // Classroom wings. Garlands, frost, brick, warm windows and ice along the parapet.
+    for (const [x, z, w, d] of [
+      [10, 24.4, 12, 6],
+      [-12, 31.5, 10, 6],
+      [38.8, -2, 5, 6.6]
+    ]) {
+      const y = x === 38.8 ? 3.7 : 4.46;
+      cube(x, y, z, 2 * w + 0.61, 0.13, 2 * d + 0.61, ice);
+      for (let s of [-1, 1]) {
+        const f = z + s * (d + 0.36);
+        cube(x, y - 0.17, f, 2 * w + 0.62, 0.15, 0.1, 0x9cc7e3);
+        for (let k = -w; k < w; k += 4) {
+          line([x + k, y - 0.25, f + s * 0.08], [x + k + 4, y - 0.25, f + s * 0.08], bulbs, 9, 0.087, 0.42);
+          for (let i = 0; i < 5; i++) {
+            const u = x + k + rand() * 4;
+            stick([u, y - 0.06, f], [u, y - 0.26 - rand() * 0.41, f], 0.055, 0xc5ddff, false, 0.004);
+          }
+          if (s === 1) cube(x + k + 2, 1.73, z + d + 0.031, 2.35, 1.22, 0.052, 0xffca81, 7, true);
+        }
+        line([x + s * (w + 0.38), y - 0.18, z - d], [x + s * (w + 0.38), y - 0.18, z + d], bulbs, 27, 0.08, 0.26);
+      }
+    }
+
+    for (let z of [19, 24, 32, 37]) line([25.45, 3.55, z - 0.23], [30.55, 3.55, z - 0.23], bulbs, 11, 0.113, 0.14);
+    for (let [x, z, h] of [
+      [28, 43, 4.3],
+      [30, 50, 5.2],
+      [32, 57, 4.7]
+    ])
+      line([x - 2.6, h + 0.28, z], [x + 2.6, h + 0.28, z], [red, ice], 12, 0.135, 0);
+    // Wheels and attractions
+    for (let i = 0; i < 96; i++) {
+      const a = (i * TAU) / 96;
+      for (const x of [70.86, 72.14]) dot(x, 10 + 8.5 * Math.cos(a), 8 + 8.5 * Math.sin(a), i % 4 === 0 ? amber : mint, 0.135);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i * TAU) / 6,
+        P = (r, t) => [70.73, 10 + r * Math.cos(t), 8 + r * Math.sin(t)];
+      stick(P(0, a), P(2.3, a), 0.065, ice, true);
+      for (let s of [-1, 1]) stick(P(1.25, a), P(1.98, a + s * 0.31), 0.073, mint, true);
+    }
+    for (let i = 0; i < 32; i++) {
+      let a = (i * TAU) / 32;
+      dot(43 + 4.56 * Math.sin(a), 4.38, 45 + 4.56 * Math.cos(a), i % 2 ? amber : red, 0.165);
+    }
+    for (let i = 0; i < 8; i++) {
+      if (i === 5) continue;
+      const theta = ((i + 0.5) * TAU) / 8,
+        a = Math.PI / 2 - theta,
+        x = 43 + 3.3 * Math.cos(theta),
+        z = 45 + 3.3 * Math.sin(theta);
+      cube(x, 1.65, z, 0.98, 0.38, 0.32, 0xd6ad74, 0, false, a);
+      for (let d of [-1, 1]) {
+        const u = x + d * 0.34 * Math.cos(a),
+          v = z - d * 0.34 * Math.sin(a);
+        stick([u, 1.6, v], [u + 0.15 * d, 1, v], 0.075, 0x96664f);
+      }
+      const hx = x + 0.5 * Math.cos(a),
+        hz = z - 0.5 * Math.sin(a);
+      stick([x, 1.6, z], [hx, 2.24, hz], 0.17, 0xf6ddac);
+      dot(hx, 2.19, hz + 0.15, red, 0.095);
+      for (let s of [-1, 1]) {
+        stick([hx, 2.3, hz], [hx + s * 0.26, 2.72, hz], 0.042, amber);
+        stick([hx + 0.14 * s, 2.51, hz], [hx + 0.39 * s, 2.59, hz], 0.03, amber);
+      }
+    }
+
+    // Forest star, parcels, snowmen
+    function star(x, y, z, r) {
+      for (let i = 0; i < 10; i++) {
+        const point = j => [
+          x + Math.sin((j * Math.PI) / 5) * r * (j % 2 ? 0.45 : 1),
+          y + Math.cos((j * Math.PI) / 5) * r * (j % 2 ? 0.45 : 1),
+          z
+        ];
+        stick(point(i), point(i + 1), r * 0.07, amber, true);
+      }
+    }
+    stick([-49, 5.5, 48], [-49, 21, 48], 0.46, 0x685161, false, 0.08);
+    const top = fir(-49, 48, 23, 6, 5.5, true);
+    star(top[0], 23, top[2], 1.4);
+    for (let [x, z] of [
+      [-48, 42],
+      [24, 20],
+      [48, 54],
+      [17, 49],
+      [35, 0]
+    ]) {
+      for (const [r, y] of [
+        [0.75, 0.65],
+        [0.55, 1.56],
+        [0.39, 2.28]
+      ])
+        add(new T.IcosahedronGeometry(r, 1), x, y, z, ice);
+      for (const s of [-1, 1]) {
+        dot(x + s * 0.14, 2.37, z - 0.36, 0xff9049, 0.062);
+        stick([x + s * 0.38, 1.68, z], [x + s * 1.14, 2.18, z], 0.048, 0x513444);
+      }
+      cube(x, 2.68, z, 1, 0.08, 0.85, 0x23152c);
+      cube(x, 2.91, z, 0.54, 0.44, 0.53, 0x37223a);
+      cube(x, 1.99, z, 0.88, 0.13, 0.78, red);
+      stick([x, 2.22, z - 0.35], [x, 2.19, z - 0.72], 0.086, 0xff8c44, false, 0.009);
+    }
+    cube(19, 4.92, 21, 1, 0.82, 1, 0xffffff, 13);
+    for (const x of [28, 35, 42, 49, 56]) {
+      for (const z of [61.6, 74.4]) line([x, 7.7, z], [x, 10.65, 68], bulbs, 13, 0.14, 0);
+    }
+    for (let z of [61.7, 74.3]) {
+      line([28, 5.23, z], [56, 5.23, z], [amber, amber, red], 56, 0.105, 0);
+    }
+
+    for (const [x, z] of [
+      [66, 72],
+      [78, 63],
+      [84, 77]
+    ]) {
+      for (let s of [-1, 1]) {
+        cube(x + s * 2.27, 1.98, z + 3.19, 1.24, 1.42, 0.055, 0xffcb76, 7, true);
+        for (const d of [-1, 1]) {
+          cube(x + s * 3.35, 2.1, z + d * 3.23, 0.28, 4.22, 0.28, 0xffffff, 6);
+          line([x + s * 3.8, 4.15, z + d * 3.61], [x, 6.42, z + d * 3.61], bulbs, 10, 0.19, 0);
+        }
+        cube(x + s * 1.25, 1.57, z + 3.18, 0.16, 3.14, 0.12, 0xffebce);
+      }
+      cube(x, 3.18, z + 3.22, 2.67, 0.14, 0.12, 0xffebce);
+    }
+    // Monster face sits above the train tunnel. The jaws trace the sides of the opening.
+    for (let z of [11.71, 22.29]) {
+      cube(78, 5.52, z, 4.16, 1.45, 0.22, 0x5a1c48);
+      cube(78, 4.97, z, 3.84, 0.29, 0.28, 0xd32942);
+      for (let d of [-1, 1]) {
+        cube(78 + d * 0.9, 5.44, z, 1.12, 0.32, 0.29, amber, 0, true, 0, d * 0.34);
+        cube(78 + d * 1.8, 3.2, z, 0.28, 3.21, 0.27, red);
+        for (let k = 0; k < 5; k++) dot(78 + d * 1.81, 2 + k * 0.56, z, amber, 0.175);
+      }
+      for (let i = 0; i < 9; i++)
+        stick(
+          [76.22 + i * 0.44, 5.05, z + (z < 17 ? -0.15 : 0.15)],
+          [76.22 + i * 0.44, 4.66 + (i % 2) * 0.13, z + (z < 17 ? -0.15 : 0.15)],
+          0.19,
+          ice,
+          false,
+          0.01
+        );
+    }
+
+    for (let y of [2.3, 6.95])
+      for (let i = 0; i < 32; i++)
+        dot(-27 + 2.24 * Math.sin((TAU * i) / 32), y + 2.24 * Math.cos((TAU * i) / 32), 73.96, i % 2 ? mint : pink, 0.13);
+    for (let z of [60, 68, 76]) line([4, 4.72, z], [18, 4.72, z], cotton, 25, 0.116, 0.33);
+    // Illuminated marquee and hand-painted theatre masks
+    for (const side of [-1, 1]) {
+      const x = 47 + side * 0.65;
+
+      for (let y of [5.96]) line([x + side * 0.11, y, 24.65], [x + side * 0.11, y, 32.35], [amber, ice], 20, 0.12, 0);
+      for (const z of [24.25, 32.75]) {
+        cube(x, 3.18, z, 0.15, 4.52, 0.52, 0xffffff, 6);
+        for (let j = 0; j < 11; j++) dot(x + side * 0.11, 1 + j * 0.41, z, amber, 0.135);
+      }
+    }
+    for (let z of [19, 24, 32, 37]) {
+      for (let s of [-1, 1]) {
+        const x = 28 + s * 2.28;
+        stick([x, 2.45, z], [x - s * 0.92, 3.51, z], 0.08, 0x76536a);
+        cube(x, 2.57, z - 0.23, 0.24, 0.46, 0.23, 0xffcc72, 0, true);
+      }
+    }
+    // New detail never narrows the original playground.
+    for (let [x, z] of [
+      [66, 72],
+      [78, 63],
+      [84, 77]
+    ]) {
+      for (let s of [-1, 1]) {
+        for (let d of [-1, 1]) {
+          cube(x + s * 3.62, 2, z + d * 1.34, 0.075, 1.4, 1.36, 0xffca78, 7, true);
+          cube(x + s * 3.67, 1.28, z + d * 1.34, 0.23, 0.09, 1.71, ice);
+        }
+
+        for (let j = 0; j < 9; j++)
+          stick(
+            [x + s * 3.88, 4.32, z - 3.12 + j * 0.75],
+            [x + s * 3.88, 3.99 - rand() * 0.42, z - 3.12 + j * 0.75],
+            0.105,
+            ice,
+            false,
+            0.009
+          );
+      }
+      cube(x, 5, z - 3.35, 2.55, 0.82, 0.12, 0x653443);
+      for (let s of [-1, 1]) cube(x + s * 0.6, 5, z - 3.45, 0.69, 0.22, 0.09, amber, 0, true, 0, s * 0.33);
+    }
+    for (let z of [61.76, 74.24]) {
+      for (let i = 0; i < 4; i++) {
+        const x = 31.5 + i * 7;
+        cube(x, 6.34, z, 6.76, 2.17, 0.21, 0xb67a7b, 1);
+        for (let b of [-2, 0, 2]) cube(x + b, 6.38, z + (z < 68 ? -0.135 : 0.135), 1.32, 1.59, 0.1, 0xffba72, 7, true);
+      }
+    }
+    for (let x of [28, 35, 42, 49, 56]) {
+      for (let z of [62, 74]) {
+        stick([x, 4.85, z], [x, 7.7, z + (z < 68 ? 2.8 : -2.8)], 0.13, 0x95605b);
+      }
+    }
+    // Gatehouse, carousel finial, station edging
+    star(43, 6.67, 45, 0.73);
+    cube(44.8, 1.62, 23.13, 1.24, 0.78, 0.06, 0xffc577, 7, true);
+    for (let s of [-1, 1]) {
+      line([54 + s * 3.35, 4.55, 37.1], [54 + s * 3.35, 4.55, 51.9], bulbs, 31, 0.12, 0);
+      line([44.8 + s * 1.09, 2.42, 20.62], [44.8 + s * 1.09, 2.42, 23.38], bulbs, 7, 0.1, 0);
+    }
+    // All the pin lights share one soft circular point texture and a single draw.
+    const [c, g] = cnv(64, 64),
+      gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (const [f, v] of [
+      [0, 1],
+      [0.19, 1],
+      [0.23, 0.75],
+      [0.33, 0.19],
+      [1, 0]
+    ])
+      gr.addColorStop(f, 'rgba(255,255,255,' + v + ')');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    const tex = texture(c);
+    function stars(arr) {
+      const geom = new T.BufferGeometry(),
+        pos = [],
+        col = [];
+      for (const [x, y, z, c] of arr) {
+        pos.push(x, y, z);
+        const C = new T.Color(c);
+        col.push(C.r, C.g, C.b);
+      }
+      geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      geom.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+      const m = new T.Points(
+        geom,
+        new T.PointsMaterial({
+          size: 0.83,
+          vertexColors: true,
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+          blending: T.AdditiveBlending
+        })
+      );
+      objRoot.add(m);
+      return m;
+    }
+    pulse = stars(lights.filter(a => a[2] > 53 && a[0] < 22));
+    stars(lights.filter(a => !(a[2] > 53 && a[0] < 22)));
+    rim = stars(Array.from({ length: 9 }, (_, j) => [70.79, 8.56 * Math.cos(j * 0.066), 8.56 * Math.sin(j * 0.066), amber]));
+    rim.position.set(0, 10, 8);
+    const [film, ink] = cnv(64, 128);
+    ink.fillStyle = '#2b2034';
+    ink.beginPath();
+    ink.arc(32, 25, 19, 0, TAU);
+    ink.fill();
+    ink.beginPath();
+    ink.moveTo(0, 128);
+    ink.quadraticCurveTo(12, -45, 64, 128);
+    ink.fill();
+    ink.fillStyle = '#ffdc72';
+    ink.fillRect(22, 22, 5, 4);
+    ink.fillRect(35, 22, 5, 4);
+    ghost = new T.Mesh(new T.PlaneGeometry(0.57, 1.02), new T.MeshBasicMaterial({ map: texture(film), alphaTest: 0.5 }));
+    ghost.rotation.y = Math.PI;
+    ghost.position.set(0.15, 1.69, 18.34);
+    objRoot.add(ghost);
+  }
+  function peaks() {
+    // A single radial height field. Rock and snow share edges below the cloud deck.
+    const pos = [],
+      cols = [],
+      N = 320;
+    function section(j) {
+      const a = (TAU * (j % N)) / N,
+        c = Math.cos(a),
+        s = Math.sin(a),
+        p = (r, y) => [13 + r * c, y, 20 + r * s];
+      const edge = 1 / Math.max(Math.abs(c) / 86, Math.abs(s) / 77);
+      const h = 38 + 9 * Math.sin(a * 5) + 5 * Math.cos(a * 13) + 2 * Math.sin(a * 29) + 1.1 * Math.sin(a * 81);
+      const r = 215 + 5 * Math.sin(11 * a),
+        cut = Math.max(0, h - 41 + 3 * Math.sin(a * 27) + 1.8 * Math.sin(a * 107));
+      return [
+        p(edge - 12, -4),
+        p(edge + 9, 5 + 2 * Math.sin(a * 17) + Math.cos(93 * a)),
+        p(141, 18 + 5 * Math.cos(7 * a) + 2 * Math.sin(21 * a) + Math.sin(62 * a)),
+        p(154, 10),
+        p(172, 25 + 4 * Math.sin(a * 9) + 3 * Math.sin(a * 17)),
+        p(184, 16),
+        p(r - 0.82 * cut, h - cut),
+        p(r, h)
+      ];
+    }
+    const palette = [0x1e2947, 0x293254, 0x252e50, 0x394268, 0x343960, 0x535884, 0xb1bde0];
+    let A = section(0);
+    for (let j = 1; j <= N; j++) {
+      const B = section(j);
+      for (let i = 0; i < palette.length; i++) {
+        if (i === 6 && A[6][1] === A[7][1] && B[6][1] === B[7][1]) continue;
+        const l = 1 + 0.034 * Math.tanh((A[i + 1][1] - B[i + 1][1]) * 0.7);
+        const color = new T.Color(palette[i]);
+        for (const v of [A[i], B[i], A[i + 1], B[i], B[i + 1], A[i + 1]]) {
+          pos.push(...v);
+          const a = (TAU * (v === A[i] || v === A[i + 1] ? j - 1 : j)) / N;
+          const crest = v === A[i + 1] || v === B[i + 1];
+          const light = 0.095 * Math.sin(a * 17 + i) + 0.064 * Math.cos(a * 32 - i) + 0.034 * Math.sin(a * 51 + i);
+          const q = l * (crest ? 1 + light : 0.78 + 0.055 * Math.sin(a * 11));
+          cols.push(color.r * q, color.g * q, color.b * q);
+        }
+      }
+      A = B;
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+    playRoot.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false })));
+  }
+  function atmosphere() {
+    scene.fog = new T.Fog(0x504773, 22, 137);
+    const [c, g] = cnv(256, 80);
+    g.fillStyle = '#121228';
+    g.strokeStyle = '#121228';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(6, 32);
+    g.quadraticCurveTo(50, 62, 80, 36);
+    g.lineTo(68, 63);
+    g.lineTo(26, 60);
+    g.fill();
+    g.beginPath();
+    g.moveTo(17, 68);
+    g.lineTo(73, 68);
+    g.lineTo(91, 53);
+    g.stroke();
+    for (let x of [132, 211]) {
+      g.beginPath();
+      g.ellipse(x, 35, 19, 9, -0.3, 0, TAU);
+      g.fill();
+      g.beginPath();
+      g.moveTo(x - 17, 37);
+      g.lineTo(x - 32, 51);
+      g.moveTo(x + 10, 36);
+      g.lineTo(x + 29, 42);
+      g.moveTo(x + 11, 32);
+      g.lineTo(x + 21, 16);
+      g.lineTo(x + 32, 17);
+      g.moveTo(x + 22, 14);
+      g.lineTo(x + 15, 4);
+      g.stroke();
+    }
+    sled = new T.Sprite(new T.SpriteMaterial({ map: texture(c), fog: false, transparent: true, depthWrite: false }));
+    sled.scale.set(23, 7, 1);
+    playRoot.add(sled);
+  }
+  function tick(t) {
+    if (!rim || !pulse || !sled) return;
+    rim.rotation.x = t * 0.36;
+    pulse.material.opacity = 0.78 + 0.19 * Math.cos(TAU * (window.shipBeat?.(t) ?? t * 0.35));
+    ghost.visible = t % 33 < 3;
+    ghost.position.x = -0.66 + (t % 33) * 0.57;
+    const d = t % 65;
+    sled.visible = d < 10;
+    sled.position.set(-118 + (d - 5) * 6, 131 + d, 154 + (d - 5) * 5);
+  }
+  return { on, visuals, paint, start, finish, peaks, atmosphere, tick, quality };
+})();
+
 function buildObjects(merge = MERGE_STATIC) {
   const dress = world.id === 'clappy';
   clappyWalls = dress ? world.objs.filter(o => o.kind === 'building').flatMap(o => o.vis.filter(v => v.shape === 'box')) : [];
@@ -4582,10 +5488,11 @@ function buildObjects(merge = MERGE_STATIC) {
   objRoot = new THREE.Group();
   playRoot.add(objRoot);
   for (const o of world.objs)
-    for (const v of dress ? clappyTrees(o) : mooseArt.visuals(o)) {
+    for (const v of dress ? clappyTrees(o) : winter.on() ? winter.visuals(o) : mooseArt.visuals(o)) {
       const m = v.rev || (dress && v.proto) || visMesh(v, true);
       if (mooseArt.active()) mooseArt.dress(o, v, m);
       if (dress) clappyDress(o, v, m);
+      if (winter.on() && m) winter.paint(o, v, m);
       if (!m) continue;
       m.castShadow = v.mat !== 'chainlink' && !v.glow && !v.alpha && !v.decal && !v.noShadow;
       m.receiveShadow = !v.glow;
@@ -4597,6 +5504,7 @@ function buildObjects(merge = MERGE_STATIC) {
       else staticAdd(m, v);
     }
   if (merge) mooseArt.finish();
+  if (winter.on() && merge) winter.finish();
   if (dress && merge) clappyTrim();
   staticFlush();
   mapLightsBuild();
@@ -8028,7 +8936,13 @@ function hauntNight() {
   tex.colorSpace = THREE.SRGBColorSpace;
   const deck = new THREE.Mesh(
     new THREE.PlaneGeometry(SIZE, SIZE),
-    new THREE.MeshBasicMaterial({ map: tex, color: afterHours ? 0x74759e : 0x6d7892, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      color: afterHours ? (winter.on() ? 0x746295 : 0x74759e) : 0x6d7892,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    })
   );
   deck.rotation.x = Math.PI / 2;
   deck.position.set(0, Y, 20);
@@ -8049,11 +8963,12 @@ function hauntNight() {
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: mt, fog: false, depthWrite: false, transparent: true }));
   const md = new THREE.Vector3(-150, 0, 170).normalize();
   moon.position.set(md.x * 270, 270 * Math.tan(0.62), 20 + md.z * 270);
-  moon.scale.set(40, 40, 1);
+  if (winter.on()) moon.scale.set(78, 78, 1);
+  else moon.scale.set(40, 40, 1);
   moon.renderOrder = -2500;
   playRoot.add(moon);
   // light snow round the quad: 1400 flakes in a 50 m box that follows it
-  const N = 1400,
+  const N = winter.on() ? 650 : 1400,
     pos = new Float32Array(N * 3),
     sv = [];
   for (let i = 0; i < N; i++) {
@@ -8220,6 +9135,7 @@ function houseTick(dt) {
 function hauntTick(dt) {
   if (!HNT.snow) return;
   HNT.t += dt;
+  if (winter.on()) winter.tick(HNT.t);
   const t = HNT.t;
   if (HNT.deck) HNT.deck.material.map.offset.set((t * 0.0006) % 1, (t * 0.00025) % 1); // the deck drifts slowly
   const c = (typeof drone !== 'undefined' && drone && drone.pos) || { x: 0, y: 0, z: 0 };
@@ -9277,7 +10193,9 @@ function buildScene() {
     mooseArt.start();
     mooseArt.ground();
   }
+  if (winter.on()) winter.start();
   for (const z of world.zones) {
+    if (winter.on()) continue;
     if (mooseArt.active() && ['duff', 'dryGrass', 'woodchip', 'path', 'leafLitter'].includes(z.mat)) continue;
     const g = new THREE.PlaneGeometry(z.h.x * 2, z.h.z * 2);
     const uv = g.attributes.uv;
@@ -9319,9 +10237,11 @@ function buildScene() {
   if (PNW) {
     scene.fog = AFTER_HOURS ? new THREE.Fog(0x484975, 25, 145) : new THREE.Fog(LOFI ? 0x283042 : 0xc6d4de, LOFI ? 35 : 60, LOFI ? 175 : 220);
     if (mooseArt.active()) mooseArt.landscape();
+    else if (winter.on()) winter.peaks();
     else pnwBackdrop(LOFI);
     if (AFTER_HOURS) hauntPalette();
     if (LOFI) hauntNight();
+    if (winter.on()) winter.atmosphere();
   }
   if (NYC_) {
     scene.fog = new THREE.Fog(0xd8b08a, 55, 230);
