@@ -5782,7 +5782,7 @@ function duskMats() {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    MAT.skullFlag = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.95, map: t });
+    MAT.skullFlag = new THREE.MeshStandardMaterial({ side: THREE.FrontSide, roughness: 0.95, map: t });
     const src = (window.PW_FLAGS || {}).dirtbag;
     if (src) {
       const im = new Image();
@@ -5810,218 +5810,371 @@ function duskMats() {
       t.needsUpdate = true;
     }
   }
+  // Flat screen-print inks over a shared brushed and pitted steel texture.
+  {
+    let seed = 552;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // Seeded corrosion, paint lift, rivets and oxide streaks.
+    const [sheet, g] = cnv(512, 512);
+    g.fillStyle = '#e1dbce';
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1150; i++) {
+      const x = random() * 512,
+        y = random() * 512,
+        r = 1 + random() ** 5 * 36;
+      g.fillStyle = i % 3 ? '#231d2466' : '#f7ebca3d';
+      for (let j = 0; j < 12; j++) g.fillRect(x + r * random(), y + r * random(), r * 0.26 + 1, r * 0.31 + 1);
+    }
+    for (let i = 0; i < 41000; i++) {
+      g.fillStyle = i % 3 ? '#150c0b5a' : '#fff3dd77';
+      g.fillRect(random() * 512, random() * 512, 0.75 + random() * 3, 1 + random() * 1.8);
+    }
+    const skin = tex(sheet, 0.32);
+    const [plate, p] = cnv(512, 512);
+    p.drawImage(sheet, 0, 0);
+    for (let i = 0; i < 110; i++) {
+      const x = random() * 512,
+        y = random() * 512;
+      p.fillStyle = i % 2 ? '#55251299' : '#43190867';
+      for (let j = 0; j < 14; j++) p.fillRect(x + random() * 18, y + random() * 13, random() * 5, random() ** 3 * 91);
+    }
+    for (let i = 0; i < 512; i += 128) {
+      p.fillStyle = '#20171c99';
+      p.fillRect(i, 0, 5, 512);
+      p.fillStyle = '#f7e6cc88';
+      p.fillRect(i + 5, 0, 3, 512);
+      for (let j = 12; j < 512; j += 114) {
+        p.fillStyle = '#30170caa';
+        p.fillRect(i + 8, j, 8, 8);
+        p.fillStyle = '#fff4db';
+        p.fillRect(i + 8, j, 6, 2);
+      }
+    }
+    const plateTex = tex(plate, 0.28);
+    for (const [key, col] of Object.entries({
+      dbInk: 0x544a49,
+      dbBone: 0xe1cba3,
+      dbRust: 0xb45430,
+      dbGold: 0xdb9c38,
+      dbTeal: 0x548586,
+      dbStone: 0xb5a28d
+    })) {
+      MAT[key] = new THREE.MeshLambertMaterial({ color: col, map: key === 'dbStone' || key === 'dbBone' ? skin : plateTex });
+    }
+
+    // Bent glass lettering. The halo is drawn once and shares a single opaque texture with the face.
+    {
+      const [glass, n] = cnv(1536, 384);
+      n.fillStyle = '#1e1219';
+      n.fillRect(0, 0, 1536, 384);
+      for (let i = 0; i < 9000; i++) {
+        n.fillStyle = i % 2 ? '#bd7b5336' : '#120d13ab';
+        n.fillRect(random() * 1536, random() * 384, 1 + random() * 9, 1 + random() * 3);
+      }
+      n.lineCap = n.lineJoin = 'round';
+      const tube = (path, light, core, width) => {
+        const line = new Path2D(path);
+        for (const [w, color, blur] of [
+          [width * 2, '#090710', 0],
+          [width, light, 42],
+          [width, light, 17],
+          [width * 0.44, core, 5]
+        ]) {
+          n.shadowBlur = blur;
+          n.shadowColor = light;
+          n.lineWidth = w;
+          n.strokeStyle = color;
+          n.stroke(line);
+        }
+        n.shadowBlur = 0;
+      };
+      const cyan = '#16f4ed',
+        gold = '#ff8d16';
+      tube('M30 136 V33 H360 Q768 95 1176 33 H1506 V136 M30 248 V351 H360 Q768 289 1176 351 H1506 V248', cyan, '#caffff', 8);
+      const letters = {
+        M: 'M0 158 V0 L45 88 L90 0 V158',
+        U: 'M0 0 V126 Q0 158 45 158 Q90 158 90 126 V0',
+        R: 'M0 158 V0 H56 Q90 0 90 41 Q90 82 56 82 H12 M46 82 L92 158',
+        D: 'M0 158 V0 H40 Q90 0 90 52 V106 Q90 158 40 158 Z',
+        E: 'M90 0 H0 V158 H90 M0 77 H71',
+        O: 'M45 0 Q0 0 0 48 V110 Q0 158 45 158 Q90 158 90 110 V48 Q90 0 45 0 Z'
+      };
+      [...'MURDERDOME'].forEach((letter, i) => {
+        n.save();
+        n.translate(173 + 124 * i, 99 + 14 * Math.sin((i * Math.PI) / 9));
+        n.transform(1, 0, -0.066, 1, 0, 0);
+        tube(letters[letter], '#ff173b', '#ffdfab', 19);
+        n.restore();
+      });
+      for (let i = 0; i < 2; i++) {
+        n.save();
+        if (i) {
+          n.translate(1536, 0);
+          n.scale(-1, 1);
+        }
+        tube('M125 68 L38 204 L87 192 L39 314 L132 163 L85 175 Z', gold, '#fff7ba', 9);
+        tube('M171 66 H344 L462 84 M171 318 H344 L462 300', gold, '#fff7ba', 6);
+        n.restore();
+      }
+      for (let j = 0; j < 9; j++)
+        for (const y of [26, 358]) {
+          n.fillStyle = '#fff9ae';
+          n.shadowBlur = 12;
+          n.shadowColor = gold;
+          n.beginPath();
+          n.arc(528 + 60 * j, y, 5, 0, 7);
+          n.fill();
+        }
+      MAT.dbNeon = new THREE.MeshBasicMaterial({ map: tex(glass), toneMapped: false });
+    }
+
+    function poster(key, bg, fg, title) {
+      const [canvas, c] = cnv(1024, 256);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, 1024, 256);
+      c.fillStyle = fg;
+      for (let i = 0; i < 125; i++) {
+        const x = random() * 1024,
+          y = i % 2 ? 0 : 256;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + 7, y);
+        c.lineTo(x + random() * 40, y + (i % 2 ? 1 : -1) * random() * 38);
+        c.fill();
+      }
+      c.translate(512, 128);
+      c.transform(1, 0, -0.12, 1, 0, 0);
+      c.textBaseline = 'middle';
+      c.textAlign = 'center';
+      c.font = '1000 152px Impact, Arial Black, sans-serif';
+      c.fillText(title, 0, 3, 950);
+      c.fillStyle = bg;
+      for (let i = 0; i < 5200; i++) c.fillRect(random() * 1024 - 512, random() * 240 - 120, random() * 7, random() * 3);
+      MAT[key] = new THREE.MeshBasicMaterial({ map: tex(canvas), toneMapped: false });
+    }
+    poster('dbCreed', '#16131a', '#fff2cc', 'NO GODS. NO MASTERS.');
+    poster('dbPaste', '#742816', '#e6c998', 'DIRTBAG FPV CLUB');
+    poster('dbWhoop', '#2e211f', '#e1b376', "FOREVER FLYIN' AND WHOOP!");
+    poster('dbEight', '#311d17', '#d69241', 'V8    V8    V8');
+  }
 }
 function duskBackdrop() {
-  // sky: bruised orange low down, purple-grey dust overhead; a big low sun in the west-south-west
-  const [sc, sg] = cnv(16, 512),
-    gr = sg.createLinearGradient(0, 0, 0, 512);
-  gr.addColorStop(0, '#2a1e3a');
-  gr.addColorStop(0.3, '#4e2f4a');
-  gr.addColorStop(0.47, '#9a4a3a');
-  gr.addColorStop(0.55, '#e07a3a');
-  gr.addColorStop(0.6, '#f0a050');
-  gr.addColorStop(0.66, '#7a4a3a');
-  gr.addColorStop(1, '#2e2420');
-  sg.fillStyle = gr;
-  sg.fillRect(0, 0, 16, 512);
-  const skyT = new THREE.CanvasTexture(sc);
-  skyT.colorSpace = THREE.SRGBColorSpace;
-  playRoot.add(
-    new THREE.Mesh(
-      new THREE.SphereGeometry(300, 24, 16),
-      new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })
-    )
+  const [sky, g] = cnv(2048, 512),
+    grad = g.createLinearGradient(0, 0, 0, 512);
+  for (const [k, v] of [
+    [0, '#28333c'],
+    [0.27, '#586a71'],
+    [0.433, '#d79260'],
+    [0.5, '#ee823a'],
+    [1, '#d47d4a']
+  ])
+    grad.addColorStop(k, v);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 2048, 512);
+  let smokeSeed = 483;
+  const jitter = () => (smokeSeed = (smokeSeed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 1000; i++) {
+    const x = jitter() * 2048,
+      y = 237 - 62 * Math.pow(0.5 + 0.5 * Math.sin(x * 0.016), 3) * jitter() - 24 * jitter();
+    const r = 9 + jitter() * 36;
+    g.fillStyle = i % 3 ? '#7a352011' : '#c7622814';
+    for (const s of [x, x - 2048, x + 2048]) {
+      g.beginPath();
+      g.ellipse(s, y, r, r * 0.47, 0, 0, 7);
+      g.fill();
+    }
+  }
+  const back = new THREE.Mesh(
+    new THREE.SphereGeometry(268, 32, 24),
+    new THREE.MeshBasicMaterial({ map: tex(sky), fog: false, depthWrite: false, side: THREE.BackSide })
   );
-  const sunDir = new THREE.Vector3(-0.86, 0.3, 0.42).normalize();
-  {
-    const [c, g] = cnv(256, 256),
-      rg = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-    rg.addColorStop(0, '#fff2c0');
-    rg.addColorStop(0.18, '#ffb050');
-    rg.addColorStop(0.45, '#ff6a2a88');
-    rg.addColorStop(1, '#ff4a2000');
-    g.fillStyle = rg;
-    g.fillRect(0, 0, 256, 256);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(70, 70),
-      new THREE.MeshBasicMaterial({
-        map: t,
-        transparent: true,
-        depthWrite: false,
-        fog: false,
-        toneMapped: false,
-        blending: THREE.AdditiveBlending
-      })
-    );
-    m.position.copy(sunDir).multiplyScalar(280);
-    m.lookAt(0, 0, 0);
-    m.layers.enable(1);
-    playRoot.add(m);
-  }
-  // the wasteland beyond: low broken ridges, wrecks of towers, all dark against the dusk
-  const far = new THREE.MeshBasicMaterial({ color: 0x2a1c1a, fog: false }),
-    far2 = new THREE.MeshBasicMaterial({ color: 0x3a2622, fog: false });
-  for (let i = 0; i < 60; i++) {
-    const a = (i / 60) * Math.PI * 2,
-      R = 200 + rnd() * 40,
-      h = 6 + rnd() * 18,
-      w = 14 + rnd() * 24;
-    const m = new THREE.Mesh(new THREE.ConeGeometry(w, h, 5), i % 2 ? far : far2);
-    m.position.set(Math.cos(a) * R, h / 2 - 2, Math.sin(a) * R);
-    m.rotation.y = rnd() * 3;
-    playRoot.add(m);
-  }
-  for (let i = 0; i < 14; i++) {
-    const a = rnd() * Math.PI * 2,
-      R = 150 + rnd() * 40,
-      h = 20 + rnd() * 45,
-      w = 5 + rnd() * 8;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), far);
-    m.position.set(Math.cos(a) * R, h / 2, Math.sin(a) * R);
-    m.rotation.set((rnd() - 0.5) * 0.25, rnd() * 3, (rnd() - 0.5) * 0.25);
-    playRoot.add(m);
-  }
-  // light: a hard low sun (long shadows through the broken roof) and a dim purple sky fill
-  playRoot.add(new THREE.HemisphereLight(0xd8b0b8, 0x8a6448, 2.9)); // owner: "quite dark": brighter fill
-  {
-    const bounce = new THREE.DirectionalLight(0xb090b4, 1.5);
-    bounce.position.set(60, 30, -30);
-    playRoot.add(bounce);
-  } // dusk sky bounce from the east: the shade is dim, not black
-  const sun = new THREE.DirectionalLight(0xffa868, 3.9);
-  sun.position.copy(sunDir).multiplyScalar(80);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
-  const sh = sun.shadow.camera,
-    R = 62;
-  sh.left = -R;
-  sh.right = R;
-  sh.top = R;
-  sh.bottom = -R;
-  sh.near = 1;
-  sh.far = 220;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
+  back.renderOrder = -50;
+  playRoot.add(back);
+  const sun = new THREE.Mesh(
+    new THREE.CircleGeometry(22, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffdf94, fog: false, depthWrite: false, toneMapped: false })
+  );
+  sun.position.set(-110, 32, -176);
+  sun.lookAt(0, 0, 0);
+  sun.renderOrder = -49;
   playRoot.add(sun);
-  playRoot.add(sun.target);
-  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), MAT.dirt);
-  gnd.rotation.x = -Math.PI / 2;
-  gnd.receiveShadow = true;
-  gnd.renderOrder = -10;
-  const guv = gnd.geometry.attributes.uv;
-  for (let i = 0; i < guv.count; i++) guv.setXY(i, guv.getX(i) * 50, guv.getY(i) * 50);
-  playRoot.add(gnd);
-  scene.fog = new THREE.Fog(0x5a3a32, 30, 190);
-  // searchlights: a drum and a glowing lens on each base, and a long beam fading upward, swept slowly by duskTick
-  {
-    const [c, g] = cnv(8, 256),
-      gr = g.createLinearGradient(0, 256, 0, 0);
-    gr.addColorStop(0, 'rgba(255,240,210,1)');
-    gr.addColorStop(0.25, 'rgba(255,214,160,0.55)');
-    gr.addColorStop(1, 'rgba(255,190,140,0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 8, 256);
-    const bt = new THREE.CanvasTexture(c),
-      beamM = new THREE.MeshBasicMaterial({
-        map: bt,
-        color: 0xffe0b0,
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        fog: false,
-        toneMapped: false
-      });
-    const L = 140,
-      beamG = new THREE.CylinderGeometry(5.5, 0.38, L, 28, 1, true).translate(0, L / 2, 0),
-      coreG = new THREE.CylinderGeometry(1.6, 0.22, L * 0.7, 16, 1, true).translate(0, L * 0.35, 0);
-    const drumM = MAT.scrap,
-      lensM = new THREE.MeshBasicMaterial({ color: 0xfff2d8, toneMapped: false });
-    DUSK.lights = (world.searchlights || []).map(s => {
-      const yawG = new THREE.Group(),
-        tilt = new THREE.Group();
-      yawG.position.set(s.at.x, s.at.y, s.at.z);
-      yawG.add(tilt);
-      tilt.rotation.x = ((90 - s.el) * Math.PI) / 180;
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.9, 18), drumM);
-      drum.castShadow = true;
-      tilt.add(drum);
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), lensM);
-      lens.rotation.x = -Math.PI / 2;
-      lens.position.y = 0.46;
-      lens.layers.enable(1);
-      tilt.add(lens);
-      const beam = new THREE.Mesh(beamG, beamM),
-        core = new THREE.Mesh(coreG, beamM);
-      beam.position.y = core.position.y = 0.46;
-      beam.frustumCulled = core.frustumCulled = false;
-      tilt.add(beam, core);
-      playRoot.add(yawG);
-      return { g: yawG, s };
-    });
+  playRoot.add(new THREE.HemisphereLight(0xf9e4d1, 0xc7a6a1, 1.55));
+  const key = new THREE.DirectionalLight(0xffcca0, 2.32);
+  key.position.set(-60, 64, -88);
+  playRoot.add(key);
+  scene.fog = new THREE.Fog(0xcd7849, 42, 159);
+  let seed = 886;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // Faceted stepped mesas in one draw.
+  const vertices = [],
+    colors = [];
+  for (let i = 0; i < 41; i++) {
+    const a = (i * 2 * Math.PI) / 41,
+      R = 83 + 38 * rnd(),
+      w = 7 + rnd() * 15,
+      H = 6 + 29 * rnd();
+    const at = (u, r, y) => [R * Math.sin(a) + Math.sin(u) * w * r, H * y, R * Math.cos(a) + Math.cos(u) * w * r];
+    const layers = [
+      [1.5, -0.45],
+      [0.91, 0.29],
+      [0.72, 0.45],
+      [0.65, 0.49],
+      [0.5, 0.94],
+      [0.54, 0.99],
+      [0.46, 1],
+      [0, 1]
+    ];
+    for (let j = 1; j < layers.length; j++)
+      for (let k = 0; k < 8; k++) {
+        const u = (k * Math.PI) / 4,
+          v = u + Math.PI / 4,
+          p = (t, l) => at(t, ...layers[l]);
+        vertices.push(...p(u, j - 1), ...p(v, j - 1), ...p(u, j), ...p(v, j - 1), ...p(v, j), ...p(u, j));
+        const color = new THREE.Color([0, 0xac5945, 0xc5754d, 0x964542, 0xaf5842, 0x713039, 0xffb65a, 0xe79961][j]).multiplyScalar(
+          0.65 + 0.31 * Math.cos(u)
+        );
+        for (let n = 0; n < 6; n++) colors.push(color.r, color.g, color.b);
+      }
   }
-  // dust hanging in the air (catches the light), drifting
-  const N = 2600,
-    pos = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    const a = rnd() * Math.PI * 2,
-      r = Math.sqrt(rnd()) * 46;
-    pos[i * 3] = Math.cos(a) * r;
-    pos[i * 3 + 1] = rnd() * 16;
-    pos[i * 3 + 2] = Math.sin(a) * r;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  playRoot.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  // One unique ground print. Project the actual geometry into its sun shadow once.
+  const [ground, c] = cnv(2048, 2048);
+  c.fillStyle = '#ad6742';
+  c.fillRect(0, 0, ground.width, ground.height);
+  c.translate(1024, 1024);
+  c.scale(20, 20);
+  const circle = (x, z, r, col) => {
+    c.fillStyle = col;
+    c.beginPath();
+    c.arc(x, z, r, 0, 7);
+    c.fill();
+  };
+  circle(0, 0, 19, '#a48274');
+  circle(0, 0, 16, '#a08b76');
+  circle(-30, 0, 11, '#745e61');
+  circle(-30, 0, 9, '#917865');
+  c.fillStyle = '#a9917a';
+  c.fillRect(-14, 20, 28, 23);
+  c.fillStyle = '#977765';
+  c.fillRect(-43, -35, 86, 12);
+  for (let i = 0; i < 760; i++) {
+    const x = rnd() * 96 - 48,
+      z = rnd() * 96 - 48,
+      r = rnd() * 2.2 + 0.14;
+    const oil = c.createRadialGradient(x, z, 0.02, x, z, r);
+    oil.addColorStop(0, i % 2 ? '#2a131b63' : '#ecbc702b');
+    oil.addColorStop(1, '#74290800');
+    circle(x, z, r, oil);
   }
-  const pg = new THREE.BufferGeometry();
-  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const moteTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 32;
-    const g = c.getContext('2d'),
-      gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    gr.addColorStop(0, 'rgba(255,255,255,1)');
-    gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
-    gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 32, 32);
-    return new THREE.CanvasTexture(c);
-  })();
-  // a soft round mote, not a square (a mote right by the lens used to draw as a big grey tile)
-  DUSK.dust = new THREE.Points(
-    pg,
-    new THREE.PointsMaterial({
-      color: 0xffc890,
-      size: 0.035,
-      map: moteTex,
-      transparent: true,
-      opacity: 0.5,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending
-    })
-  );
-  DUSK.dust.frustumCulled = false;
-  playRoot.add(DUSK.dust);
-  // dust devils (world.fields kind 'swirl'): a funnel of soft motes turning and rising, faster low down, wider up top (owner: the
-  // see-through cone read as "a weird ghostly christmas tree")
-  DUSK.devils = [];
-  for (const f of (world.fields || []).filter(q => q.kind === 'swirl')) {
-    const M = 900,
-      H = (f.h.y || 3) * 2.2,
-      p2 = new Float32Array(M * 3),
-      st = [];
-    for (let i = 0; i < M; i++) st.push({ th: rnd() * Math.PI * 2, y: rnd() * H, j: 0.75 + rnd() * 0.5 });
-    const g2 = new THREE.BufferGeometry();
-    g2.setAttribute('position', new THREE.BufferAttribute(p2, 3));
-    const pts = new THREE.Points(
-      g2,
-      new THREE.PointsMaterial({ color: 0xd4a070, size: 0.09, map: moteTex, transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    pts.frustumCulled = false;
-    playRoot.add(pts);
-    DUSK.devils.push({ f, H, st, pts, R: f.h.x || 2 });
+  for (let i = 0; i < 52; i++) {
+    const x = rnd() * 80 - 40,
+      z = rnd() * 80 - 40;
+    c.strokeStyle = '#3024302b';
+    for (const r of [3, 4.6]) {
+      c.lineWidth = 0.25;
+      c.beginPath();
+      c.arc(x, z, r, i, i + 2.6);
+      c.stroke();
+      c.lineWidth = 0.045;
+      c.beginPath();
+      c.arc(x, z, r + 0.19, i, i + 2.65);
+      c.stroke();
+    }
   }
-  duskDevils(0);
+  for (let i = 0; i < 170; i++) {
+    let x = rnd() * 96 - 48,
+      z = rnd() * 96 - 48;
+    c.strokeStyle = '#281d2866';
+    c.lineWidth = 0.048;
+    c.beginPath();
+    c.moveTo(x, z);
+    for (let j = 0; j < 6; j++) {
+      x += rnd() * 0.72;
+      z += rnd() - 0.49;
+      c.lineTo(x, z);
+    }
+    c.stroke();
+  }
+  for (let i = 0; i < 84000; i++) {
+    c.fillStyle = i % 2 ? '#2d1e2924' : '#ffd8873b';
+    c.fillRect(rnd() * 102 - 51, rnd() * 102 - 51, 0.09 + rnd() ** 6 * 1.5, 0.06 + rnd() * 0.15);
+  }
+  for (const [x, z, r] of [
+    [0, 0, 6],
+    [0, 0, 11],
+    [-30, 0, 7],
+    [29, 0, 5]
+  ]) {
+    c.strokeStyle = '#ffebbd';
+    c.lineWidth = 0.19;
+    c.beginPath();
+    c.arc(x, z, r, 0, 7);
+    c.stroke();
+    for (let i = 0; i < 64; i++) {
+      c.save();
+      c.translate(x, z);
+      c.rotate((i * Math.PI) / 32);
+      c.fillStyle = i % 4 ? '#322832' : '#c13e24';
+      c.fillRect(0, r + 0.22, 0.19, i % 4 ? 0.48 : 1.2);
+      c.restore();
+    }
+  }
+  for (const s of [-1, 1]) {
+    c.fillStyle = '#352c32';
+    c.fillRect(s * 2, 17, 0.17, 27);
+    c.fillStyle = '#fff1bd';
+    c.fillRect(s * 2 + 0.18, 17, 0.1, 27);
+  }
+  c.save();
+  c.rotate(-0.13);
+  c.textAlign = 'center';
+  c.fillStyle = '#211d28';
+  c.font = '1000 2.1px Impact, Arial Black, sans-serif';
+  c.fillText('DIRTBAG', 0, 0.63, 10);
+  c.font = '900 1px Arial Black, sans-serif';
+  c.fillText('F P V   C L U B', 0, 1.95);
+  c.restore();
+  for (const x of [-3.95, 3.95])
+    for (const z of [27, 31, 35]) {
+      const b = c.createRadialGradient(x, z, 0.3, x, z, 1.24);
+      b.addColorStop(0, '#1a1115');
+      b.addColorStop(1, '#26141600');
+      circle(x, z, 1.26, b);
+    }
+  const [shade, h] = cnv(1024, 1024);
+  h.translate(512, 512);
+  h.scale(10, 10);
+  h.lineCap = 'round';
+  h.fillStyle = h.strokeStyle = '#382642';
+  for (const o of world.objs)
+    for (const v of o.vis) {
+      if (v.shape === 'pipe') {
+        h.lineWidth = 2 * v.r;
+        h.beginPath();
+        h.moveTo(v.a.x + v.a.y * 0.68, v.a.z + v.a.y);
+        h.lineTo(v.b.x + v.b.y * 0.68, v.b.z + v.b.y);
+        h.stroke();
+      } else if (v.shape === 'box') {
+        h.save();
+        h.translate(v.c.x + v.c.y * 0.68, v.c.z + v.c.y);
+        h.rotate(-v.euler[1]);
+        h.fillRect(-v.h.x, -v.h.z, v.h.x * 2, v.h.z * 2);
+        h.restore();
+      }
+    }
+  c.resetTransform();
+  c.globalAlpha = 0.41;
+  c.drawImage(shade, 0, 0, 2048, 2048);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(102.4, 102.4), new THREE.MeshBasicMaterial({ map: tex(ground) }));
+  floor.rotation.x = -Math.PI / 2;
+  playRoot.add(floor);
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0xcc8d60 }));
+  sand.position.y = -0.08;
+  sand.rotation.x = -Math.PI / 2;
+  playRoot.add(sand);
 }
 function duskDevils(dt) {
   for (const D of DUSK.devils || []) {
