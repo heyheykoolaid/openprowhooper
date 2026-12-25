@@ -11348,7 +11348,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       ])
         g.add(
           pipeMesh(
-            { x: sx * wire[0] + o, y: 0.0041, z: sz > 0 ? wire[2] : wire[1] },
+            { x: sx * wire[0] + o, y: wire[3] || 0.0041, z: sz > 0 ? wire[2] : wire[1] },
             { x: m.pos.x - sx * 0.003 + o, y: yM + 0.0005, z: m.pos.z - sz * 0.003 },
             0.0003,
             new THREE.MeshBasicMaterial({ color: c })

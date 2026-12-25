@@ -116,6 +116,25 @@ function kitFace(K, up, half) {
         K.box(KC.gold, a, y(h * 0.55), b, 0.26, 0.26, 0.12, ry, 'metal');
         K.box(KC.tin, e, y(0.1), f, 0.34, 0.2, 0.8, ry, 'metal');
       }
+    },
+    // an upright socket: four walls round an open well that looks straight away from the board, the pins standing in it in n x rows
+    socket(x, z, w, d, h, ry = 0, color = KC.cream, n = 3, rows = 1) {
+      const wall = 0.55,
+        at = (u, v) => [x + u * Math.cos(ry) + v * Math.sin(ry), z - u * Math.sin(ry) + v * Math.cos(ry)],
+        part = (c, u, v, h0, h1, a, b, m) => {
+          const [px, pz] = at(u, v);
+          K.box(c, px, y((h0 + h1) / 2), pz, a, h1 - h0, b, ry, m);
+        };
+      for (const f of [-1, 1]) {
+        part(color, 0, (f * (d - wall)) / 2, 0, h, w, wall);
+        part(color, (f * (w - wall)) / 2, 0, 0, h, wall, d - wall * 2);
+      }
+      part(0x6f684f, 0, 0, 0, h * 0.3, w - wall * 2, d - wall * 2); // the well's floor, in its own shade
+      for (let i = 0; i < n; i++) {
+        const u = ((i + 0.5) / n - 0.5) * (w - wall * 2);
+        for (let r = 0; r < rows; r++) part(KC.gold, u, (r - (rows - 1) / 2) * 1.1, h * 0.3, h * 0.85, 0.36, 0.36, 'metal');
+        part(KC.tin, u, -d / 2 - 0.3, 0, 0.2, 0.34, 0.7, 'metal');
+      }
     }
   };
 }
@@ -137,14 +156,15 @@ function kitPlate(K, pts, holes, half, color = KC.black, bucket = 'mask') {
   }
 }
 
-// Where each board's antenna socket is (x, z, how far below the usual height) and where its motor wires leave (x, front z, rear z), mm.
+// Where each board's antenna socket is (x, z, how far below the usual height) and where its motor wires leave
+// (x, front z, rear z, and how high over the frame's plate: 0.7 = the mouth of an upright socket), mm.
 const KIT_SPOTS = {
   air: { ufl: [-13.3, 1.1], wire: [11.2, -1.5, 5] },
   std: { ufl: [-4, 8.6, 0.4], wire: [8.5, -8.5, 5] },
-  matrix2: { ufl: [4.6, -7.4], wire: [12, -4.6, 4.6] },
-  matrixhd: { ufl: [-1.6, -13.4], wire: [11, -4.6, 4.6] },
-  hummingbird: { ufl: [-1.4, -7.5], wire: [11.6, -3, 3] },
-  x12: { ufl: [5.1, 11.5], wire: [12, -4.4, 4.4] },
+  matrix2: { ufl: [4.6, -7.4], wire: [12.6, -3.4, 3.4, 0.7] },
+  matrixhd: { ufl: [-2.7, -14.2], wire: [12.8, -3.5, 3.5, 0.7] },
+  hummingbird: { ufl: [-1.4, -7.5], wire: [13.2, -3.4, 2.4, 0.7] },
+  x12: { ufl: [5.1, 11.5], wire: [13.6, -4, 4, 0.7] },
   gokuhd: { ufl: [3.2, -14.5], wire: [15, -4, 4] }
 };
 const kitSpots = id => KIT_SPOTS[id] || KIT_SPOTS.std;
@@ -157,15 +177,19 @@ const kitEars = P => [
   [0, P],
   [0, -P]
 ];
-// four round-ended arms, the sides between them drawn in toward (c, c)
-const kitArms = (P, e, k, c) => s => {
+// four arms round the posts (r = the ring round a hole): each widens to half width w at `from` mm short of the post, runs straight in to
+// `to` mm from the middle, and the board's sides between the arms are drawn in toward (c, c)
+const kitArms = (P, r, w, from, to, c) => s => {
   for (let i = 0; i < 4; i++) {
-    const r = (i * Math.PI) / 2,
-      q = (x, y) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
-    if (!i) s.moveTo(...q(P - k, -e));
-    s.absarc(...q(P, 0), e, r - Math.PI / 2, r + Math.PI / 2, false);
-    s.lineTo(...q(P - k, e));
-    s.quadraticCurveTo(...q(c, c), ...q(e, P - k));
+    const t = (i * Math.PI) / 2,
+      q = (x, y) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)];
+    if (!i) s.moveTo(...q(P - from, -w));
+    s.quadraticCurveTo(...q(P - from * 0.35, -w), ...q(P + r * 0.7, -r * 0.7));
+    s.absarc(...q(P, 0), r, t - Math.PI / 4, t + Math.PI / 4, false);
+    s.quadraticCurveTo(...q(P - from * 0.35, w), ...q(P - from, w));
+    s.lineTo(...q(to, w));
+    s.quadraticCurveTo(...q(c, c), ...q(w, to));
+    s.lineTo(...q(w, P - from));
   }
 };
 // a square of half side h standing on its corner, its corners rounded
@@ -215,7 +239,7 @@ const KIT_BOARDS = {
       top.row(1.4, 12.6, 0.85, -0.85, 3, 0.6, 0.9, a);
       for (const s of [-1, 1]) {
         for (const f of [-1, 1]) {
-          low.plug(s * 11.2, f * 4.8, 4.4, 3, 2.6, f > 0 ? s * a : Math.PI - s * a, KC.cream, 3);
+          low.socket(s * 12.6, f * 3.4, 5, 3.4, 3.6, f > 0 ? s * a : Math.PI - s * a);
           for (let i = 0; i < 2; i++) low.chip(s * (7.6 - i * 3), f * (3.6 + i * 3), 2.8, 2.8, 3, 0.7, a);
         }
         low.chip(s * 12.2, 0, 2.4, 2.4, 3, 0.7, a);
@@ -224,51 +248,58 @@ const KIT_BOARDS = {
       low.chip(0, 0, 5, 5, 8, 0.8, a);
       box(0xd6b02a, 4.2, -1.25, -9.4, 2.2, 1.4, 1.6);
       box(0x9a9da3, -1.8, -1.45, 10, 2.8, 1.9, 2.8, a);
-      low.plug(1.4, 13, 5, 3, 2, 0, KC.white, 4);
+      low.socket(0, 13.6, 6.2, 3.5, 3.4, 0, KC.white, 4, 2);
     },
     labels: a => [
       { t: 'STM32G473', x: -4.4, z: -5, w: 5.6, h: 1.4, up: 1.4, c: '#17191d', f: '#9a9fa3', ry: a },
       { t: 'Matrix 5IN1', x: 0, z: 15, w: 4, h: 0.9, up: 0.5 }
     ]
   },
-  // BETAFPV Matrix 1S 3IN1 HD: four pointed arms, the transmitter's big white plug on the rear one, motor plugs under the side ones
+  // BETAFPV Matrix 1S 3IN1 HD: four broad arms with pointed ends, the transmitter's big white plug on the rear one, two upright motor sockets under each side one
   matrixhd: {
     holes: kitEars,
-    plate: P => kitArms(P, 2.7, 5, 4.6),
-    parts({ top, low, box, a, ufl, usb }) {
-      top.chip(0, -8.6, 4.4, 4.4, 7);
-      top.chip(0, 5.4, 4, 3.2, 4);
-      box(KC.tin, 3.2, 0.8, -11.4, 1.6, 0.7, 2, 0, 'metal');
-      ufl(-1.6, -13.4);
-      top.plug(-0.4, 11.4, 6.6, 3.4, 3, -Math.PI / 2, KC.white, 6);
-      for (let i = 0; i < 5; i++) top.tab(2.7, 8.6 + i * 1.4, 1.2, 0.9);
-      for (const s of [-1, 1]) {
-        for (const f of [-1, 1]) {
-          top.chip(s * 8.4, f * 2, 3, 3, 4);
-          low.plug(s * 10.8, f * 3.2, 4.4, 2.8, 2.6, f > 0 ? 0 : Math.PI, KC.cream, 3);
-        }
-        top.chip(s * 12.6, 0, 2.8, 3.8, 4);
-        top.row(s * 5.2, -3.4, 0, 1.15, 6, 1);
-        top.pad(-1.9 + s * 0.9, 14.9, 0.6);
-        low.chip(s * 9.6, 0, 2.8, 2.6, 3);
-        low.chip(s * 13, 0, 2.6, 2.6, 3);
+    plate: P => kitArms(P, 2.3, 5.3, 5, 8.3, 5.3),
+    parts({ top, low, box, ufl }) {
+      top.chip(-2.4, -10.3, 4.7, 4.7, 7);
+      top.chip(2.6, -7.4, 3.2, 3.2, 5);
+      top.chip(-1.4, -4.2, 2.6, 2.6, 3);
+      top.chip(0, 2.9, 6, 5, 0);
+      ufl(-2.7, -14.2);
+      top.plug(1, 10.4, 8.5, 4.2, 3, Math.PI / 2, KC.white, 6);
+      for (let i = 0; i < 4; i++) top.tab(4.4, 7.4 + i * 1.7, 0.9, 1.1);
+      for (const i of [0, 1]) {
+        top.pad(-4.2, 8.4 + i * 2.4, 0.75);
+        top.tab(-4.2, 13.4 + i * 1.6, 1.2, 0.9);
       }
-      top.row(-3, -5, 1.2, 0, 6, 0.6, 1);
-      top.row(-2.6, -12, 0, 1.1, 5, 0.9);
-      low.chip(0, 0, 7, 7, 12);
-      low.chip(0, -8.8, 4.4, 4.4, 7);
-      box(0xd6b02a, 0, -1.25, -13, 2.2, 1.4, 1.6);
-      low.plug(0, 11.6, 5, 3.4, 2, 0, KC.white, 4);
+      for (const s of [-1, 1]) {
+        top.chip(s * 13.9, -1.75, 3.2, 3.2);
+        top.chip(s * 13.9, 1.75, 3.2, 3.2);
+        top.chip(s * 10.3, 0, 3.4, 3.4);
+        for (const f of [-1, 1]) {
+          top.chip(s * 6, f * 2.65, 3.3, 3.3, 5);
+          top.row(s * 11.1, f * 4.2, s * 1.05, 0, 3, 0.6, 1);
+          low.socket(s * 12.8, f * 3.5, 5.4, 3.4, 3.6, f > 0 ? 0 : Math.PI);
+          low.chip(s * 7.9, f * 3.6, 3.3, 3.3, 4);
+        }
+        low.chip(s * 12.7, 0, 3.4, 3.2, 4);
+        low.row(s * 9.2, -0.7, 0, 1.4, 2, 1.8, 1);
+      }
+      low.chip(0, -2, 7.6, 7.6, 12);
+      low.chip(-1.6, -11.6, 5.5, 5.5, 8);
+      box(0xd6b02a, 4.2, -1, -11.5, 2, 1, 3.2);
+      low.chip(3.2, 6, 2.6, 2.6, 3);
+      low.chip(-0.5, 8.2, 2.8, 2.8, 4);
+      low.chip(3.7, 10, 2.8, 3.6);
+      low.row(-1.6, 5, -1.1, 0, 3, 0.7, 1.1);
+      for (const i of [0, 1]) low.pad(-4.2, 8.4 + i * 2.4, 0.75);
+      low.socket(0, 13.9, 6.6, 3.9, 3.4, 0, KC.white, 4, 2);
     },
-    labels: () => [
-      { t: 'A', x: 0, z: 0.4, w: 2.4, h: 2.4, up: 0.5 },
-      { t: 'HD 1S BL', x: 0, z: -2.3, w: 4.6, h: 1.1, up: 0.5 }
-    ]
+    labels: () => [{ t: 'HD 1S BL', x: 0, z: 2.9, w: 4.6, h: 1.1, up: 1.3, c: '#0b0c0f', f: '#9a9fa3' }]
   },
-  // NewBeeDrone HummingBird V4: four arms with broad drawn-in sides, gold pads along every edge, USB-C under the rear arm
+  // NewBeeDrone HummingBird V4: four arms with broad drawn-in sides, gold pads along every edge, two upright motor sockets under each side arm, both turned the same way, an upright USB-C under the rear one
   hummingbird: {
     holes: kitEars,
-    plate: P => kitArms(P, 2.75, 1.4, 4.2),
+    plate: P => kitArms(P, 2.6, 4.6, 2.5, P - 2.5, 6.45),
     parts({ top, low, box, at, a, ufl, usb }) {
       top.chip(...at(-0.8, -1.9), 7, 7, 12);
       top.plug(...at(-8.6, -9), 4.6, 3.2, 2, Math.PI, KC.white, 3);
@@ -284,26 +315,25 @@ const KIT_BOARDS = {
       box(KC.tin, ...[at(1, 3.6)].flatMap(([x, z]) => [x, 0.8, z]), 1.6, 0.7, 2.8, 0, 'metal');
       box(KC.tin, ...[at(10.6, 8)].flatMap(([x, z]) => [x, 0.8, z]), 2.2, 0.7, 2.2, 0, 'metal');
       for (let i = 0; i < 4; i++) {
-        top.tab(...at(-12.4 + i * 0.5, -8 + i * 1.7), 1, 1.3, a);
-        top.tab(...at(-8.6 + i * 1.6, -11.6 + i * 0.4), 1.3, 1, a);
-        top.tab(...at(11.5 - i * 0.4, -9 + i * 1.7), 1.1, 1.6, a);
-        top.tab(...at(9.4 - i * 1.7, -11.4 + i * 0.4), 1.6, 1.1, a);
-        top.tab(...at(-11.5 + i * 0.4, 9 - i * 1.7), 1.1, 1.6, a);
-        top.tab(...at(-9.4 + i * 1.7, 11.4 - i * 0.4), 1.6, 1.1, a);
+        const u = 15.4 - i * 1.5,
+          v = 3.7 + i * i * 0.13;
+        for (const s of [-1, 1]) {
+          top.tab(s * v, -u, 1, 1, a);
+          for (const f of [-1, 1]) top.tab(s * u, f * v, 1.1, 1.3, s * f * 0.3);
+        }
       }
       top.row(...at(3, 5.6), 1.1, 0, 5, 0.7, 1.1);
       top.row(...at(7.6, 3.4), -0.5, 1.1, 4, 1);
       top.row(...at(-4, -7.4), 1.15, 0, 5, 0.6, 1);
       for (const s of [-1, 1]) {
-        low.plug(...at(s * 5.7, s * -11), 4, 3.4, 2.8, -Math.PI / 2 + (s < 0 ? Math.PI : 0) + 0.2, KC.white, 3);
-        low.plug(...at(s * 9.6, s * -7), 4, 3.4, 2.8, -Math.PI / 2 + (s < 0 ? Math.PI : 0) - 0.2, KC.white, 3);
+        for (const z of [-3.4, 2.4]) low.socket(s * 13.2, z, 5, 3.6, 3.6, -0.36 + (z < 0 ? Math.PI : 0), KC.white);
       }
       low.chip(...at(-5.4, -5.6), 5.4, 5.4, 9);
       low.chip(...at(1.8, -2.8), 4.6, 4.6, 7);
       low.chip(...at(-4.8, 2), 3.6, 3.6, 5);
       box(0x55585e, ...[at(5.1, 3.8)].flatMap(([x, z]) => [x, -1.45, z]), 3.6, 2, 3.6);
       box(0xd6b02a, ...[at(-10, -10)].flatMap(([x, z]) => [x, -1, z]), 1.8, 1, 1.8);
-      usb(...at(9.2, 9.2), 3.2);
+      usb(-1, 13.4, 4.6);
     },
     labels: a => [
       { t: 'STM32F411', x: at45(-0.8, -1.9)[0], z: at45(-0.8, -1.9)[1], w: 5.6, h: 1.4, up: 1.3, c: '#17191d', f: '#9a9fa3' },
@@ -336,8 +366,8 @@ const KIT_BOARDS = {
       top.row(...at(3, 6), 0.8, 0.8, 4, 1, 0.55, a);
       top.row(...at(-4.6, 7.8), 0.8, 0.8, 5, 1, 0.55, a);
       for (const s of [-1, 1]) {
-        low.plug(...at(s * 12.4, s * -6.8), 4.2, 3, 3.6, a + (s > 0 ? Math.PI / 2 : -Math.PI / 2), KC.cream, 3);
-        low.plug(...at(s * 6.8, s * -12.4), 4.2, 3, 3.6, a + (s > 0 ? Math.PI : 0), KC.cream, 3);
+        low.socket(...at(s * 12.4, s * -6.8), 4.8, 3.2, 4, a + (s > 0 ? Math.PI / 2 : -Math.PI / 2));
+        low.socket(...at(s * 6.8, s * -12.4), 4.8, 3.2, 4, a + (s > 0 ? Math.PI : 0));
         for (let r = 0; r < 2; r++)
           for (let i = 0; i < 3; i++) low.chip(...at(s * (3.4 + r * 3.4), (i - 1) * 3.4 - s), 2.8, 2.8, 0, 0.7, a);
       }
