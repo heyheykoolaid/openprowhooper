@@ -489,7 +489,7 @@ if(chosen>=0){
 }
 // Additional bell families. Radii and shoulders are visual estimates in mm.
 // The rotor stack terminates at the fitted prop seat, even on custom builds.
-const bellFamily={m0802_19k:'0802SE',m0802_16k:'0802',m1002_19k:'1002',m1102_13k:'1102',m1103_11k:'EX1103',m1003_15k:'ROBO 1003'}
+const bellFamily={m0802_19k:'0802SE',m0802_27k:'M0802',m0802_16k:'0802',m1002_19k:'1002',m1102_13k:'1102',m1103_11k:'EX1103',m1003_15k:'ROBO 1003'}
 const spindle=spec.motor.startsWith('m08')||!bellFamily[spec.motor] ? .5 : .75
 function largeMotor(name){
  // Nine wound poles and twelve magnets (9N12P), like the real ones.

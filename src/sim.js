@@ -256,6 +256,9 @@
       evo_31k: { name: 'RCinPower EVO 0702 31800KV', kv: 31800, mass: 1.25, rm: 0.28, i0: 0.17, bellJ: 2.4e-9, bearing: 0.9 },
       evo_33k: { name: 'RCinPower EVO 0702 33800KV', kv: 33800, mass: 1.25, rm: 0.27, i0: 0.18, bellJ: 2.4e-9, bearing: 0.9 },
       m0802_19k: { name: '0802SE 19500KV', kv: 19500, mass: 1.83, rm: 0.52, i0: 0.12, bellJ: 3.6e-9, bearing: 1.15 },
+      // T-Motor (T-Hobby) M0802 KV27000: 1.78 g with its lead, 9N12P. The maker's bench table (ligpower.com) reads
+      // 30.7 g and 5.1 A at 3.6 V on a 1219-size 3-blade; the winding is fitted to 92 % of that on the game's 1219S, like the 0702s.
+      m0802_27k: { name: 'T-Motor M0802 27000KV', kv: 27000, mass: 1.78, rm: 0.204, i0: 0.16, bellJ: 3.6e-9, bearing: 1.0 },
       m1002_19k: { name: '1002 19000KV', kv: 19000, mass: 2.5, rm: 0.4, i0: 0.15, bellJ: 5.0e-9, bearing: 1.0 },
       // 2S motors: about half the KV of their 1S cousins, more copper
       m0802_16k: { name: '0802 16000KV (2S)', kv: 16000, mass: 2.4, rm: 1.05, i0: 0.11, bellJ: 3.6e-9, bearing: 1.1 },
