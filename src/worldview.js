@@ -9527,6 +9527,7 @@ const WHOOP_LOOK = {
     evo_31k: { R: 4.8, lift: 0.6, top: 'swirl', can: 0x1f9fe0, face: 0x2aa9e8, cut: 0xf0a81c, base: 0xe3a01a },
     evo_33k: { R: 4.8, lift: 0.6, top: 'swirl', can: 0x47bc3d, face: 0x50c546, cut: 0xe71983, base: 0xc81867 },
     m0802_19k: { R: 5.25, lift: 0.75, top: 'spider', can: 0xc6c7cb, face: 0xe2e5ea, cut: 0x1fa3cf, ring: 0x2fb4de, base: 0x1d9ac6 },
+    m0802_27k: { R: 5.35, lift: 0.8, top: 'arms', n: 5, arm: [0.7, 1.05], knee: 0.8, taper: 0.2, can: 0x1c9cc6, face: 0x27a9d2, cut: 0xb9dfea, base: 0x1b93bd },
     m0802_16k: { R: 5.35, lift: 0.25, top: 'holes', n: 6, can: 0x212227, face: 0xcf2a26, cut: 0xa81c1a, base: 0xc9241f },
     m1002_19k: { R: 6.75, lift: 1.5, top: 'arms', n: 5, arm: [1.5, 2.3], knee: 0.8, taper: 0.3, can: 0x12806f, face: 0x138b78, cut: 0xd6256f, base: 0xc42265 },
     m1102_13k: { R: 6.65, lift: 1, top: 'arms', n: 6, arm: [1.1, 1.6], knee: 0.8, can: 0x26272b, face: 0x8b9097, cut: 0x3a3d43, base: 0x2b2c31 },

@@ -7,9 +7,10 @@
 const { execFileSync } = require('child_process'), path = require('path');
 require('../src/tricks.js'); require('../src/sim.js'); const S = globalThis.Sim;
 let ok = 0, n = 0; const check = (name, pass, extra = '') => { n++; if (pass) ok++; console.log(`${pass ? '✓' : '✗'} ${name}${extra ? '  ' + extra : ''}`); };
-const PUB = { m0702se_23k: 28.3, m0702se_27k: 31.4, m0702ii_30k: 37.2 };   // g per motor on GF 1219S-3 (betafpv.com, 0702 / 0702SE originals and 0702 II)
+const PUB = { m0702se_23k: 28.3, m0702se_27k: 31.4, m0702ii_30k: 37.2,   // g per motor on GF 1219S-3 (betafpv.com, 0702 / 0702SE originals and 0702 II)
+  m0802_27k: 36 };   // T-Motor M0802: 30.7 g at 3.6 V (ligpower.com), taken to the 3.95 V these are read at
 for (const [m, g] of Object.entries(PUB)) { const t = S.buildDrone({ frame: 'air65', motor: m, prop: 'gf1219s', battery: 'b300', electronics: 'air' }).stats.staticPerMotorG;
-  check(`${S.PARTS.motors[m].name} on GF 1219S: thrust near BetaFPV's figure`, t >= 0.9 * 0.92 * g && t <= 1.05 * g, `${t.toFixed(1)} g (published ${g} g)`); }
+  check(`${S.PARTS.motors[m].name} on GF 1219S: thrust near the maker's figure`, t >= 0.9 * 0.92 * g && t <= 1.05 * g, `${t.toFixed(1)} g (published ${g} g)`); }
 const R = JSON.parse(execFileSync('node', [path.join(__dirname, '..', 'tools', 'feelcheck.js'), 'Air65 Racing', 'Air65 Freestyle', 'Air65 Champion', '--json'], { encoding: 'utf8' }));
 for (const r of R) {
   check(`${r.name}: motors answer a small throttle step in under 30 ms`, r.lagSmall < 30, `${r.lagSmall} ms`);

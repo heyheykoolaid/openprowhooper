@@ -3212,3 +3212,10 @@ size)** (`tcreal`, owner-only): built by `tcRealSize` from the same code: walls,
 the height above 4.4 m pressed under a 5.1 m roof, people doors built wider first so they come out 0.9 m, props under 3 m across keep
 their size and move to their place (a few nudged off each other). Open: rack bays shrank with their racks (1.4 m, real ones are ~2.4 m);
 the footage only covers the south two thirds of the hall, so the north end is the game's guess scaled; whether it replaces the live map.
+
+## 2026-12-25: 0802 27000KV motor (bob: "we need 0802 27k kv motors in the game")
+The T-Motor (T-Hobby) M0802 KV27000: the only 0802 at that KV found with a maker's bench table. 1.78 g with its lead; 30.7 g and 5.1 A at
+3.6 V on a 1219-size 3-blade. Winding fitted to 92 % of that thrust (0.204 ohm), the 0702s' rule. Air75 on 40 mm 2-blades: thrust to weight
+6.1 (3.2 with the 0802SE 19500KV); an Air65 flies about like the 0702 II 30000KV. NewBeeDrone's Flow 0802 27000KV lists 142 mOhm but no
+thrust. The game does not limit current: on 40-45 mm props it draws about its published 5.65 A peak or more. No preset uses it. Drawn from
+the shop photos: blue can, five arms with bright edges.
