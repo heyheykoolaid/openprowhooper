@@ -68,3 +68,46 @@ checkQueue(afterImmelmann(), ['Immelmann', 'Roll']);
 for (const opt of [{ start: 2.1 }, { dir: 1 }, { competing: true }, { impact: true }])
   checkQueue(afterImmelmann(opt), ['Immelmann']);
 console.log('Pending Immelmann and independent opposite Roll checks passed');
+
+// Two pitch bursts separated by a yaw. Later triggers must not turn the
+// final burst into a new revolution as the leading one leaves history.
+function pitchTail({ age = 4, start = 1, axis = 'P' } = {}) {
+  const d = new S.TrickDetector(world);
+  const part = (ax, t0, t1, raw) => ({
+    ax, t0, t1, raw, tl: [[t0, 0], [t1, raw]], dir: -1, usedUntil: -1, inv: 0, off: 0, n: 50, rateSum: 15000, rateSq: 4500000
+  });
+  d.toks = [part(axis, start, start + 0.65, 125), part('Y', 1.4, 2.05, 260), part('P', 1.9, 2.55, 230)];
+  d.time = 1.65 + age;
+  d.attLog = Array.from({length: 301}, (_, i) => {
+    const t = i / 100, f = Math.min(1, Math.max(0, (t - 1) / 1.55));
+    return [t, Math.cos(f * Math.PI * 2), 480 * f, 0, -360 * f, -260 * f];
+  });
+  return d.normalized().some(k => k.ax === 'P' && k.sweep && k.spans.some(s => s.tok === d.toks[2]));
+}
+checkQueue(pitchTail(), false);
+checkQueue(pitchTail({age: 4.5}), false);
+checkQueue(pitchTail({start: 0}), true); // old pitch outside this sweep
+checkQueue(pitchTail({axis: 'Y'}), true); // unrelated yaw does not invalidate a sweep
+
+// A pull that starts at the underpass belongs to the next loop if the
+// preceding bank never took the quad upside down. A real Split S can
+// still finish its pull past the opening.
+function bankThenPull(inverted, partial = false) {
+  const d = new S.TrickDetector(world);
+  d.watcher = null;
+  d.time = 3;
+  d.fb = Array.from({length: 301}, (_, i) => ({
+    t: i / 100, up: {y: i > 270 || (inverted && i >= 140 && i < 210) ? -1 : 0.7}, f: {x: 1, y: 0, z: 0}
+  })).slice(partial ? 150 : 0);
+  const toks = [
+    {ax: 'R', raw: 140, dir: 1, t0: 1, t1: 1.5},
+    {ax: 'P', raw: 185, dir: 1, t0: 2.45, t1: 3}
+  ];
+  const crosses = ['O', 'U'].map((kind, i) => ({
+    kind, obj: 1, name: 'Beam', dir: i ? -1 : 1, t: i ? 2.5 : 0.9, fwdDot: 1, latDot: 0, upY: 1
+  }));
+  return d.matchObstacle(toks, crosses)?.name;
+}
+checkQueue(bankThenPull(false), undefined);
+checkQueue(bankThenPull(true), 'Split S');
+checkQueue(bankThenPull(false, true), 'Split S'); // missing history is inconclusive
