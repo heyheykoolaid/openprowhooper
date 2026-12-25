@@ -3327,3 +3327,9 @@ between its halves, an Immelmann whose pitch was undone before its roll): not ch
 The table wants a yaw of about 180 on its back; at a high camera tilt that half turn is flown on roll and yaw together. In `siteBack`: over the object on its back, one inverted stretch that starts and ends
 nose up (`BV_IN`, `BV_OUT`), 100-270 deg in it about the camera's up axis (yaw cos tilt + roll sin tilt) or the body's, at most 0.6 of that the other way, then forward pitch back under tail first. A maverick's
 way up, a front flip on the way out and a dropped nose going in are not one. The table's readings in `SITE_YIELD` still come first. A Barani needs an over / under object: in empty air it is not a trick in this game (bob, 2026-12-24), so labels of one there are not misses.
+
+## Garage parts drawn after the real ones (bob, 2026-12-25; `WHOOP_LOOK`, `bellTop`, `bellFlight` in worldview.js, garage-models.js, tools/garage_thumbs.js; docs/garage-parts.md)
+**This replaces older notes on bell colours, prop colours and the Meteor frames' "full ducts".** One bell table (`WHOOP_LOOK.motors`: top style, can / face / cut / base colours) feeds the Garage and the flight model, so they
+cannot differ; in flight a bell is one merged vertex-coloured mesh. Props are clear or smoky (`WHOOP_LOOK.smoke`) with a black hub; a pilot's own colour is as before. The 260, 450 and 550 mAh 1S packs wear BETAFPV's wraps
+(`printWrap`). Meteor75 Pro is 80.8 mm motor to motor for 45 mm props, Meteor65 Pro 66 mm for 35 mm. After changing a part's look retake its card picture: `python3 build.py && node tools/garage_thumbs.js <ids>`, then build again.
+Motor power was not touched: the 1002's 0.40 ohm is far from the published 0.089 (bob has not asked for it).

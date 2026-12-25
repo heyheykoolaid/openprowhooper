@@ -4,6 +4,15 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-25: Garage parts that look like the real ones (bob: "see where we can improve our in game models", "What about motor bell appearance", "Yup!")
+Every part was compared with its maker's page and photos (numbers and links: /mnt/project-files/parts-review/). Decided and built: motor
+bells with the real tops (arms, holes, spiders, a second colour on the cut faces) and the real can colours, the same in the Garage and in
+flight (in flight every bell had been a plain cylinder with a solid cap); Meteor frames as slim open rings with curved braces; props
+clear or smoky with a black hub; BETAFPV wraps on the 1S 260, 450 and 550 packs; new card pictures. **Data changed**: Meteor75 Pro
+is 80.8 mm and takes 45 mm props (was 75 and 40), Meteor65 Pro 66 mm and 35 mm (was 65 and 31); "0702 II 36000KV" now reads "0702 Champion
+36000KV" (same part). **Left alone, not asked for**: power. 75 mm 1S builds are weak because the 1002's resistance is 0.40 ohm against a
+published 0.089; any change there shifts how pilots' whoops fly, so it needs checking against the Blackbox logs first.
+
 ## 2026-12-24: Baranis flown on roll and yaw together (bob: "wanna tackle the mixed axis baranis?")
 A Barani's half yaw on its back follows the camera, so with the camera tilted up it is flown on roll and yaw together: at 50 deg a
 missed one read 121 of roll and 138 of yaw on the gyro and was called Split Stall Matty Rewind, while the picture turned 181 deg about

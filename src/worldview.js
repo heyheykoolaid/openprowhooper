@@ -9462,11 +9462,12 @@ const WHOOP_LOOK = {
       tri: true,
       ladder: true
     },
-    meteor65: { c: 0x1f4fd6, lip: 0.0015 },
+    // Meteor Pro frames, after BETAFPV's pictures: a slim hoop level with each prop on five thin curved braces, no duct wall
+    meteor65: { c: 0x1f4fd6, lip: 0.0009, clear: 0.86, hoop: 0.0052 },
     // Air75 (first one), to BETAFPV's page: 15.6 mm tall, 44.5 mm ducts 4.7 mm tall, 6 braces a motor, 26 mm holes
     // (owner, 2026-12-07: "the air frame should be similar": the Champion's outline, bosses and ladder cage, its own six braces)
     air75: { c: 0xe6e8ea, lip: 0.0009, ring: true, clear: 0.6, braces: 6, tall: 0.0156, ringH: 0.0047, flange: 0.0015, ladder: true },
-    meteor75: { c: 0xd62828, lip: 0.0015 },
+    meteor75: { c: 0xd62828, lip: 0.001, clear: 0.86, hoop: 0.0058 },
     whoop75_2s: { c: 0x2b2f36, lip: 0.0016 },
     eight65: { c: 0x424851, carbon: true, openProp: true, strap: 0xe34ede, lip: 0 },
     eight75: { c: 0x424851, carbon: true, openProp: true, strap: 0xde52eb, lip: 0 },
@@ -9479,33 +9480,40 @@ const WHOOP_LOOK = {
     fractal75pro: { c: 0x1c1d20, duct: 0x9aa1ab, ductA: 0.55, fractal: true, lip: 0.0015, carbon: true },
     whoop85_2s: { c: 0x2b2f36, lip: 0.0019 }
   },
+  // Motor bells from the makers' pictures, for the Garage and the flight model alike (`bellTop`). In mm: R = bell radius, lift = how far
+  // the top rises from the can to the shaft. Colours: can, face = the top's upper faces, cut = its cut edges (often a second
+  // colour), base = the mounting foot, ring = the flat ring round a spider. top: 'spider' = three arms, each with a teardrop hole;
+  // 'swirl' = three swept windows; 'arms' = n windows between arms `arm` wide at [hub, rim]; 'holes' = n round holes.
   motors: {
-    m0702se_23k: 0x8fd3f4,
-    m0702se_27k: 0x8fd3f4, // 0702SE: "Ice Blue" (BETAFPV)
-    m0702ii_30k: 0x17181b, // 0702 II 30000KV: "Black/Red"
-    m0702ii_36k: 0x9333ea,
-    evo_31k: 0x2563eb, // EVO: sold in blue / gold
-    evo_33k: 0xc9a227,
-    m0802_19k: 0x17181b, // 0802SE 19500KV: black
-    m1002_19k: 0xf97316,
-    m0802_16k: 0x64748b,
-    m1102_13k: 0x0ea5e9,
-    m1103_11k: 0x17181b, // EX1103: "Black and Red"
-    m1003_15k: 0xc9a227 // ROBO 1003: gold / purple
+    m0702se_23k: { R: 4.5, lift: 0.75, top: 'spider', can: 0xc9ccd2, face: 0xdfe2e7, cut: 0x2f9fe0, ring: 0x55b9ee, base: 0x2c6da8 },
+    m0702se_27k: { R: 4.5, lift: 0.75, top: 'spider', can: 0xc9ccd2, face: 0xdfe2e7, cut: 0x2f9fe0, ring: 0x55b9ee, base: 0x2c6da8 },
+    m0702ii_30k: { R: 4.5, lift: 0.75, top: 'spider', can: 0x242428, face: 0x26262b, cut: 0xd62425, ring: 0xe03434, base: 0x25252a },
+    m0702ii_36k: { R: 4.5, lift: 0.75, top: 'spider', can: 0xc9ccd2, face: 0xd9532a, cut: 0xc7431c, ring: 0xe0602f, base: 0xcf4a20 },
+    evo_31k: { R: 4.8, lift: 0.6, top: 'swirl', can: 0x1f9fe0, face: 0x2aa9e8, cut: 0xf0a81c, base: 0xe3a01a },
+    evo_33k: { R: 4.8, lift: 0.6, top: 'swirl', can: 0x47bc3d, face: 0x50c546, cut: 0xe71983, base: 0xc81867 },
+    m0802_19k: { R: 5.25, lift: 0.75, top: 'spider', can: 0xc6c7cb, face: 0xe2e5ea, cut: 0x1fa3cf, ring: 0x2fb4de, base: 0x1d9ac6 },
+    m0802_16k: { R: 5.35, lift: 0.25, top: 'holes', n: 6, can: 0x212227, face: 0xcf2a26, cut: 0xa81c1a, base: 0xc9241f },
+    m1002_19k: { R: 6.75, lift: 1.5, top: 'arms', n: 5, arm: [1.5, 2.3], knee: 0.8, taper: 0.3, can: 0x12806f, face: 0x138b78, cut: 0xd6256f, base: 0xc42265 },
+    m1102_13k: { R: 6.65, lift: 1, top: 'arms', n: 6, arm: [1.1, 1.6], knee: 0.8, can: 0x26272b, face: 0x8b9097, cut: 0x3a3d43, base: 0x2b2c31 },
+    m1103_11k: { R: 6.75, lift: 1.2, top: 'arms', n: 10, arm: [0.6, 0.7], r0: 3.5, inner: 8, knee: 0.75, taper: 0.3, can: 0x1d1d20, face: 0x232326, cut: 0xd01f26, base: 0xb91c22 },
+    m1003_15k: { R: 6.75, lift: 1.4, top: 'arms', n: 8, arm: [0.8, 1.15], knee: 0.84, taper: 0.16, can: 0xe0ac14, face: 0xe8b51c, cut: 0x5a2bb0, base: 0x50269c }
   },
   props: {
-    gf1219s: 0xf2f4f6,
+    // clear plastic, or smoky with a black hub (`smoke`), as Gemfan sells them
+    gf1219s: 0xe4ebf0,
     hq31ul: 0xcfeaff,
-    gf1207: 0xf6f0e6,
-    p40_2b: 0xf2f4f6,
-    p40_3b: 0xeef1f4,
-    p51_3b: 0x4cc9f0,
-    p51_4b: 0xf72585,
+    gf1207: 0x77716c,
+    p35_3b: 0xe4ebf0,
+    p40_2b: 0x77716c,
+    p40_3b: 0x77716c,
+    p51_3b: 0x77716c,
+    p51_4b: 0x77716c,
     p31_3d: 0xf4f4f5,
     p40_3d: 0xf4f4f5,
-    p45_2b: 0xeef1f4,
-    p45_3b: 0xeef1f4
+    p45_2b: 0x77716c,
+    p45_3b: 0x77716c
   },
+  smoke: 0x77716c,
   // batteries from their published sizes (L x W x H mm, the 1S plug housing included; 2S packs are two cells stacked with an XT30 on
   // leads): c = the wrap, s = the label band, plug = 'bt2' | 'xt30'. Look only: the physics uses PARTS.batteries' mass.
   batteries: {
@@ -9514,8 +9522,8 @@ const WHOOP_LOOK = {
     b380: { d: [62, 12, 7], c: 0x1e2024, s: 0x22c3e6, plug: 'bt2' },
     lava280: { d: [54, 10, 6], c: 0x2f9e44, s: 0xf2d21b, plug: 'bt2' },
     lava320: { d: [64, 10, 6], c: 0x2f9e44, s: 0xf2d21b, plug: 'bt2' },
-    b450: { d: [62, 15.5, 6.7], c: 0x1e2024, s: 0x8b5cf6, plug: 'bt2' },
-    b550: { d: [69.5, 16.2, 6.5], c: 0x2f9e44, s: 0xf2d21b, plug: 'bt2' },
+    b450: { d: [62, 15.5, 6.7], c: 0xf1f3f5, s: 0x28bbea, plug: 'bt2' },
+    b550: { d: [69.5, 16.2, 6.5], c: 0xf1f3f5, s: 0x28bbea, plug: 'bt2' },
     b2s300: { d: [45, 17, 12], c: 0x1e2024, s: 0xdc2626, plug: 'xt30' },
     b2s450: { d: [63, 15.5, 13.5], c: 0x1b1c1f, s: 0xff5a1f, plug: 'xt30' },
     b2s550: { d: [67, 15.5, 13.5], c: 0x0f766e, s: 0xe5e7eb, plug: 'xt30' }
@@ -9616,6 +9624,181 @@ const sl=id===4,foo=id===3,sk=id===2,byte=id===5
 function fittedCanopy(sp) {
   return sp.canopy || (WHOOP_LOOK.frames[sp.frame]?.openProp ? 'strap' : null) || (sp.frame === 'killa65' ? 'beastbrain' : 'bridge');
 }
+// The top of a motor bell as surfaces in mm, y = 0 at the can's rim: { face, cut, ring }. The Garage gives each its own material; the
+// flight model colours them into one mesh (`bellFlight`).
+function bellTop(B) {
+  const T = THREE,
+    tau = Math.PI * 2,
+    R = B.R,
+    hub = 1.25,
+    spider = B.top === 'spider',
+    ringIn = R - 0.95,
+    r1 = spider ? ringIn + 0.3 : R,
+    knee = B.knee ? B.knee * R : 0;
+  const lift = (x, y) => {
+    const r = Math.hypot(x, y),
+      t = Math.min(1, Math.max(0, (r1 - r) / (r1 - hub)));
+    if (!knee) return B.lift * t;
+    // a shoulder: most of the climb is outside the knee, then nearly flat to the hub
+    const k = (r1 - knee) / (r1 - hub);
+    return B.lift * (t < k ? (0.68 * t) / k : 0.68 + (0.32 * (t - k)) / (1 - k));
+  };
+  const at = (a, x, y) => [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y];
+  const soften = (q, n) => {
+    for (let k = 0; k < n; k++)
+      q = q.flatMap(([x, y], i) => {
+        const [u, v] = q[(i + 1) % q.length];
+        return [
+          [x * 0.75 + u * 0.25, y * 0.75 + v * 0.25],
+          [x * 0.25 + u * 0.75, y * 0.25 + v * 0.75]
+        ];
+      });
+    return q;
+  };
+  const circle = (r, n) => Array.from({ length: n }, (_, i) => at((i / n) * tau, r, 0));
+  const face = [],
+    cut = [],
+    ring = [];
+  const wall = (out, q, depth, taper = 0, y0 = lift) => {
+    const c = q.reduce((a, b) => [a[0] + b[0] / q.length, a[1] + b[1] / q.length], [0, 0]),
+      top = ([x, y]) => [x, y0(x, y), -y],
+      low = ([x, y]) => [x + (c[0] - x) * taper, y0(x, y) - depth, -(y + (c[1] - y) * taper)];
+    q.forEach((a, i) => {
+      const b = q[(i + 1) % q.length];
+      out.push(...top(a), ...low(a), ...top(b), ...top(b), ...low(a), ...low(b));
+    });
+  };
+  const sheet = (out, outline, holes, y0 = lift) => {
+    const s = new T.Shape(outline.map(q => new T.Vector2(...q)));
+    s.holes = holes.map(h => new T.Path(h.map(q => new T.Vector2(...q))));
+    const g = new T.ShapeGeometry(s),
+      a = g.attributes.position;
+    for (const i of g.index.array) out.push(a.getX(i), y0(a.getX(i), a.getY(i)), -a.getY(i));
+    g.dispose();
+  };
+  const holes = [];
+  let outline = circle(R, 48);
+  if (spider) {
+    const e = ringIn + 0.3,
+      w = 0.33 * R;
+    outline = [];
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * tau;
+      for (const [x, y] of [
+        [1.5, -1.0],
+        [0.52 * R, -w * 0.88],
+        [0.7 * R, -w],
+        [e * 0.985, -w * 0.62],
+        [e * 0.985, w * 0.62],
+        [0.7 * R, w],
+        [0.52 * R, w * 0.88],
+        [1.5, 1.0]
+      ])
+        outline.push(at(a, x, y));
+      const t = 0.4;
+      holes.push(
+        soften(
+          [
+            [0.36 * R, 0.0],
+            [0.52 * R, -w * 0.88 + t],
+            [0.7 * R, -w + t],
+            [e - t, -w * 0.45],
+            [e - t, w * 0.45],
+            [0.7 * R, w - t],
+            [0.52 * R, w * 0.88 - t]
+          ],
+          2
+        ).map(q => at(a, ...q))
+      );
+    }
+    outline = soften(outline, 2);
+    const flat = () => 0,
+      inner = circle(ringIn, 48);
+    sheet(ring, circle(R - 0.12, 48), [inner], flat);
+    wall(ring, inner, 0.7, 0, flat);
+  } else if (B.top === 'swirl') {
+    const p = new T.Path();
+    p.moveTo(2.04, -0.12);
+    p.bezierCurveTo(2.13, -1.13, 1.02, -2.9, 1.82, -3.72);
+    p.bezierCurveTo(2.58, -3.77, 4.65, -1.53, 4.34, 0.55);
+    p.bezierCurveTo(4.2, 1.56, 3.41, 2.99, 2.72, 2.8);
+    p.bezierCurveTo(1.72, 2.45, 1.81, 1.15, 2.04, -0.12);
+    const q = p.getPoints(7).slice(0, -1);
+    for (let k = 0; k < 3; k++) holes.push(q.map(v => at((k / 3) * tau, v.x, v.y)));
+  } else if (B.top === 'holes') {
+    for (let k = 0; k < B.n; k++) {
+      const [x, y] = at((k / B.n) * tau, R * 0.62, 0);
+      holes.push(circle(R * 0.2, 14).map(([u, v]) => [x + u, y + v]));
+    }
+  } else {
+    const r0 = B.r0 || 2.35,
+      re = R - 0.42,
+      [w0, w1] = B.arm,
+      half = r => Math.PI / B.n - Math.asin((w0 + ((r - r0) / (re - r0)) * (w1 - w0)) / 2 / r);
+    for (let k = 0; k < B.n; k++) {
+      const q = [],
+        put = (r, f) => q.push(at((k / B.n) * tau + f * half(r), r, 0));
+      for (const r of [r0, (r0 + knee) / 2, knee, re]) put(r, -1);
+      for (const f of [-0.5, 0, 0.5]) put(re, f);
+      for (const r of [re, knee, (r0 + knee) / 2, r0]) put(r, 1);
+      holes.push(soften(q, 1));
+    }
+    for (let k = 0; k < (B.inner || 0); k++) {
+      const [x, y] = at(((k + 0.5) / B.inner) * tau, 2.45, 0),
+        r = k % 2 ? 0.34 : 0.68;
+      holes.push(circle(r, 10).map(([u, v]) => [x + u, y + v]));
+    }
+  }
+  sheet(face, outline, holes);
+  for (const h of holes) wall(cut, h, 0.75, B.taper || 0.1);
+  if (spider) wall(cut, outline, 0.7);
+  const geo = v => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  return { face: geo(face), cut: geo(cut), ring: spider ? geo(ring) : null };
+}
+// The same bell as one light mesh for flight (metres; y = 0 at the foot, `H` = the top of the hub): foot, coils, can, top and shaft collar.
+function bellFlight(B, H) {
+  const T = THREE,
+    pos = [],
+    nor = [],
+    col = [],
+    c = new T.Color();
+  const put = (g, color, x = 0, y = 0, z = 0, ry = 0) => {
+    if (ry) g.rotateY(ry);
+    g.translate(x, y, z);
+    const s = g.index ? g.toNonIndexed() : g;
+    c.setHex(color);
+    pos.push(...s.attributes.position.array);
+    nor.push(...s.attributes.normal.array);
+    for (let i = 0; i < s.attributes.position.count; i++) col.push(c.r, c.g, c.b);
+    g.dispose();
+  };
+  const R = B.R,
+    top = H - B.lift - 0.3,
+    low = top * 0.42;
+  put(new T.CylinderGeometry(R * 0.66, R * 0.72, 0.9, 12), B.base, 0, 0.45);
+  put(new T.CylinderGeometry(R * 0.5, R * 0.5, top - 1.2, 10), 0x1b1c20, 0, (top + 0.6) / 2);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2,
+      r = R * 0.62;
+    put(new T.BoxGeometry(R * 0.46, top - 2, 1.25), 0xb8733a, Math.cos(a) * r, (top + 0.8) / 2, -Math.sin(a) * r, a);
+  }
+  put(new T.CylinderGeometry(R, R, top - low, 28, 1, true), B.can, 0, (top + low) / 2);
+  const t = bellTop(B);
+  put(t.face, B.face, 0, top);
+  put(t.cut, B.cut, 0, top);
+  if (t.ring) put(t.ring, B.ring, 0, top);
+  put(new T.CylinderGeometry(0.9, 1.3, 0.5, 12), t.ring ? 0xc8ccd2 : B.face, 0, H - 0.15);
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  return g.scale(0.001, 0.001, 0.001);
+}
 function makeWhoopMesh(p, sp, tn, preview = null) {
   const g = new THREE.Group(),
     pgs = [],
@@ -9644,15 +9827,17 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   });
   const flangeMat = ductMat;
   const propC = lookHex(L.props, WHOOP_LOOK.props[sp.prop] ?? 0xe0f040),
-    propMat = std(propC, { transparent: true, opacity: L.props ? 0.9 : 0.72, roughness: 0.25 }); // stock props are milky, see-through plastic
+    smoky = !L.props && propC === WHOOP_LOOK.smoke,
+    propMat = std(propC, { transparent: true, opacity: L.props ? 0.9 : smoky ? 0.62 : 0.55, roughness: 0.25 }), // stock props are see-through plastic
+    hubMat = smoky ? std(0x18181b, { roughness: 0.4 }) : propMat;
   const mName = (S.PARTS.motors[sp.motor] || {}).name || '0702',
     md = /(\d\d)(\d\d)/.exec(mName),
     statD = md ? +md[1] / 1000 : 0.007,
     statH = md ? +md[2] / 1000 : 0.002;
   const bellR = statD / 2 + 0.0013,
     bellH = statH + 0.0034,
-    bellMat = std(WHOOP_LOOK.motors[sp.motor] ?? 0x9b6d3a, { metalness: 0.85, roughness: 0.28 }),
-    copper = std(0xb87333, { metalness: 0.7, roughness: 0.4 }),
+    bellMat = std(0xffffff, { metalness: 0.5, roughness: 0.3, vertexColors: true, side: THREE.DoubleSide }),
+    bellGeo = bellFlight(WHOOP_LOOK.motors[sp.motor] || WHOOP_LOOK.motors.m0702ii_30k, (0.001 + bellH * 1.18) * 1000),
     steel = std(0xc8ccd2, { metalness: 0.9, roughness: 0.25 });
   const pr = S.PARTS.props[sp.prop] || { blades: 3 },
     R = p.D / 2,
@@ -9762,6 +9947,45 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
           };
         for (let q = 0; q < 6; q++) g.add(pipeMesh(P(q / 6), P((q + 1) / 6), 0.00065, ductMat));
       }
+    } else if (FL.hoop) {
+      // Meteor Pro: the hoop level with the prop, five thin braces that drop from it and curve in under the motor
+      const pY = 0.0018 + bellH * 1.22,
+        rr = p.rDuct,
+        y1 = pY + 0.0015,
+        y0 = y1 - FL.hoop,
+        a0 = Math.atan2(m.pos.x, m.pos.z);
+      at(new THREE.Mesh(new THREE.CylinderGeometry(rr, rr * 0.985, FL.hoop, 40, 1, true), ductMat), (y0 + y1) / 2);
+      for (const [y, r, w] of [
+        [y1, rr, wall],
+        [y0, rr * 0.985, wall * 0.6]
+      ])
+        at(new THREE.Mesh(new THREE.TorusGeometry(r, w, 7, 40), frameMat), y).rotation.x = Math.PI / 2;
+      for (let k = 0; k < 5; k++) {
+        const at5 = t => {
+          const a = a0 + (k / 5) * Math.PI * 2 + 0.3 * t,
+            r = rr * 0.985 + (bellR - rr * 0.985) * t,
+            y = y0 + 0.0006 + (-0.0012 - y0) * (1 - (1 - t) * (1 - t));
+          return { x: m.pos.x + Math.sin(a) * r, y, z: m.pos.z + Math.cos(a) * r };
+        };
+        for (let q = 0; q < 6; q++) g.add(pipeMesh(at5(q / 6), at5((q + 1) / 6), 0.0007, frameMat));
+      }
+      // two short bars to the next hoop round
+      const next = { x: m.pos.z * (m.pos.x * m.pos.z > 0 ? 1 : -1), z: m.pos.x * (m.pos.x * m.pos.z > 0 ? -1 : 1) },
+        gap = Math.hypot(next.x - m.pos.x, next.z - m.pos.z),
+        ux = (next.x - m.pos.x) / gap,
+        uz = (next.z - m.pos.z) / gap,
+        y = (y0 + y1) / 2;
+      for (const o of [-0.003, 0.003]) {
+        const k = Math.sqrt(rr * rr - o * o);
+        g.add(
+          pipeMesh(
+            { x: m.pos.x + ux * k - uz * o, y, z: m.pos.z + uz * k + ux * o },
+            { x: m.pos.x + ux * (gap - k) - uz * o, y, z: m.pos.z + uz * (gap - k) + ux * o },
+            0.0008,
+            frameMat
+          )
+        );
+      }
     } else {
       at(new THREE.Mesh(new THREE.CylinderGeometry(p.rDuct, p.rDuct * 0.955, ductH, 28, 1, true), ductMat), 0.0025); // duct wall
       const lip = at(new THREE.Mesh(new THREE.TorusGeometry(p.rDuct, wall, 8, 28), frameMat), 0.0025 + ductH / 2);
@@ -9794,10 +10018,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     }
     if (preview) preview.end(g, 'frame');
     if (preview) preview.begin(g);
-    at(new THREE.Mesh(new THREE.CylinderGeometry(statD / 2, statD / 2, statH + 0.001, 12), copper), yM + 0.0002 + statH / 2); // windings showing under the bell
-    at(new THREE.Mesh(new THREE.CylinderGeometry(bellR, bellR, bellH * 0.55, 18), bellMat), yM + 0.0012 + bellH * 0.72);
-    at(new THREE.Mesh(new THREE.CylinderGeometry(bellR + 0.0001, bellR + 0.0001, bellH * 0.12, 18), steel), yM + 0.0012 + bellH * 0.42); // the bright band at the bell's base                          // bell
-    at(new THREE.Mesh(new THREE.CylinderGeometry(bellR * 0.55, bellR, bellH * 0.2, 18), steel), yM + 0.0012 + bellH * 1.08); // bell top taper
+    at(new THREE.Mesh(bellGeo, bellMat), yM + 0.0002);
     if (FM) {
       const s0 = yM + 0.0012 + bellH * 1.08,
         s1 = FT - 0.001;
@@ -9812,7 +10033,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     if (preview) preview.end(g, 'motor');
     const pg = new THREE.Group();
     pg.position.set(m.pos.x, FM ? FT - 0.0022 : ring ? ringY - 0.0006 : 0.0018 + bellH * 1.22, m.pos.z);
-    pg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.0023, 0.0022, 10), propMat)); // hub
+    pg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.0023, 0.0022, 10), hubMat)); // hub
     for (let b = 0; b < pr.blades; b++) {
       const bl = new THREE.Mesh(blade, propMat),
         h = new THREE.Group();
@@ -9826,7 +10047,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     pgs.push(pg);
     const disc = new THREE.Mesh(
       new THREE.CircleGeometry(R, 24),
-      new THREE.MeshBasicMaterial({ color: propC, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: smoky ? 0xeef1f4 : propC, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
     );
     disc.rotation.x = -Math.PI / 2;
     disc.position.copy(pg.position);
@@ -9844,7 +10065,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
         sc.position.z += Math.cos(a) * (bellR + 0.0004);
       }
     } else if (!ring && !FL.openProp) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.0042, 0.0026, Math.hypot(m.pos.x, m.pos.z) * 2 - p.rDuct * 1.7), frameMat);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(FL.hoop ? 0.002 : 0.0042, FL.hoop ? 0.0016 : 0.0026, Math.hypot(m.pos.x, m.pos.z) * 2 - p.rDuct * 1.7), frameMat);
       arm.position.set(m.pos.x / 2, -0.0012, m.pos.z / 2);
       arm.rotation.y = Math.atan2(m.pos.x, m.pos.z);
       g.add(arm);
@@ -10386,7 +10607,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   g.traverse(o => {
     if (o.isMesh) o.castShadow = true;
   });
-  if (preview) Object.assign(preview, { yM, by, FM, propC, frameC, canC, printed });
+  if (preview) Object.assign(preview, { yM, by, FM, propC, smoky, frameC, canC, printed });
   // the FPV view: just in front of the lens of the camera drawn on the model, so the picture comes from where the camera is
   return { g, pgs, discs, lens: { x: 0, y: camY + 0.0081 * Math.sin(tiltR), z: camZ - 0.0081 * Math.cos(tiltR) } }; // the barrel points forward and up by the camera tilt
 }
