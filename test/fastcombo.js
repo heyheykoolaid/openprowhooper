@@ -38,3 +38,33 @@ run('banking hard into a turn (120°) is nothing', [roll(350, 0.2, 120)], []);
 run('250° of roll that ends on its side is nothing', [roll(400, 0.2, 250)], []);
 console.log(`\n${pass}/${total} fast-combo flights`);
 if (pass !== total) process.exitCode = 1;
+// C18: candidate selection kept picking an already pending Immelmann while the
+// following Roll was eligible. Exercise the queue without embedding pilot data.
+function afterImmelmann({ start = 2.7, dir = -1, competing = false, impact = false } = {}) {
+  const detector = new S.TrickDetector(world);
+  const token = (ax, dir, t0, t1, raw) => {
+    const k = { ax, dir, t0, t1, raw, n: 100, inv: 0, off: 0, rateSum: 0, rateSq: 0 };
+    k.spans = [{ tok: k, a: t0, b: t1 }];
+    return k;
+  };
+  const pitch = token('P', 1, 0.8, 1.6, 170), exit = token('R', 1, 1.6, 2.3, 150);
+  const roll = token('R', dir, start, start + 0.8, 380);
+  const first = () => ({ name: 'Immelmann', toks: [pitch, exit], clen: 2 });
+  detector.normalized = () => [];
+  detector.eventCands = () => [];
+  detector.candidates = () => [first()];
+  detector.trigger(2.36, false);
+  if (impact) detector.contacts.push({ t: start, impact: 2 });
+  detector.candidates = () => [
+    first(), { name: 'Roll', toks: [roll] },
+    ...(competing ? [{ name: 'Power Roll', toks: [roll], clen: 1 }] : [])
+  ];
+  detector.trigger(3.7, false);
+  detector.trigger(3.8, false);
+  return detector.pend.map(p => p.name);
+}
+const checkQueue = require('node:assert/strict').deepEqual;
+checkQueue(afterImmelmann(), ['Immelmann', 'Roll']);
+for (const opt of [{ start: 2.1 }, { dir: 1 }, { competing: true }, { impact: true }])
+  checkQueue(afterImmelmann(opt), ['Immelmann']);
+console.log('Pending Immelmann and independent opposite Roll checks passed');
