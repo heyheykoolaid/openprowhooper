@@ -358,6 +358,7 @@ const carbon=M(0xffffff,.22,.36,{map:twill()}),darkBody=M(0x1b1d28,.15,.43),stee
 const variants=[
  ['m0702ii_30k','0702',30000,4.2,8.55],['m0702ii_36k','0702',36000,3.4,8.55],
  ['evo_31k','EVO',31800,3.45,7.8],['evo_33k','EVO',33800,3.45,7.8],
+ ['slrrrp','SLRRRP',29666,4.2,8.55],
  ['m0702se_23k','0702SE',23000,4.2,8.55],['m0702se_27k','0702SE',27000,4.2,8.55]
 ]
 function wrap(data,base){
@@ -385,6 +386,54 @@ function wrap(data,base){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  return M(0xffffff,.29,.29,{map})
 }
+// SLRRRP in hand-drawn letters, laser engraved: a burnt outline filled with fine scan lines. The purple drips run down from the rim.
+function laserWrap(B,tall){
+ const W=4096,H=512,mm=W/(tau*B.R),c=document.createElement('canvas');c.width=W;c.height=H
+ const cx=c.getContext('2d'),ink='#d8d0e6'
+ cx.fillStyle=hexOf(B.can);cx.fillRect(0,0,W,H)
+ const R='M8 100V8H42Q64 8 64 31Q64 54 42 54H10M34 54L',letters=[
+  ['M60 8H24Q6 8 6 27Q6 46 24 49L44 53Q62 57 62 76Q62 94 44 94H0',76],['M8 0V94H56',66],
+  [R+'66 100',80],[R+'68 112',82],[R+'72 126',88],['M8 128V8H44Q68 8 68 33Q68 58 44 58H10',80]]
+ const art=document.createElement('canvas');art.width=1500;art.height=400
+ const a=art.getContext('2d'),all=new Path2D()
+ let x=0
+ for(const [d,w] of letters){all.addPath(new Path2D(d),new DOMMatrix([1,0,0,1,x,0]));x+=w}
+ a.setTransform(2.55,0,-.36,2.15,75,30);a.lineJoin='miter';a.miterLimit=3
+ a.strokeStyle=ink;a.lineWidth=20;a.stroke(all)
+ a.globalCompositeOperation='destination-out';a.lineWidth=14.5;a.stroke(all)
+ // scan lines, only inside the letters
+ const fill=document.createElement('canvas');fill.width=art.width;fill.height=art.height
+ const f=fill.getContext('2d');f.save();f.setTransform(a.getTransform());f.lineJoin='miter';f.miterLimit=3;f.lineWidth=14.5;f.strokeStyle='#fff';f.stroke(all);f.restore()
+ f.globalCompositeOperation='source-in';f.fillStyle='#8f869f';f.fillRect(0,0,fill.width,fill.height)
+ f.globalCompositeOperation='source-atop';f.fillStyle=ink;for(let y=0;y<fill.height;y+=7)f.fillRect(0,y,fill.width,4)
+ a.setTransform(1,0,0,1,0,0);a.globalCompositeOperation='source-over';a.drawImage(fill,0,0)
+ for(const at of [0,W/2]){
+  cx.drawImage(art,at+40,140)
+  cx.fillStyle=ink;cx.textAlign='left'
+  cx.save();cx.transform(1,0,-.17,1,at+1535,0);cx.font='900 118px sans-serif';cx.fillText('0702',0,292,330)
+  cx.font='bold 64px sans-serif';cx.fillText('29,666 KV',0,378,330);cx.fillRect(0,408,330,7);cx.restore()
+  // drips: narrow necks, round heavy ends
+  cx.fillStyle=hexOf(B.cut);cx.fillRect(at,0,W/2,16)
+  for(const [p,w,len] of B.drips){
+   const u=at+p*W/2,r=w*mm/2,b=len/tall*H,n=r*.62
+   cx.beginPath();cx.moveTo(u-r*2.1,14);cx.quadraticCurveTo(u-n,18,u-n,Math.min(b*.5,60));cx.lineTo(u-r,b-r);cx.arc(u,b-r,r,Math.PI,0,true)
+   cx.lineTo(u+n,Math.min(b*.5,60));cx.quadraticCurveTo(u+n,18,u+r*2.1,14);cx.fill()
+   cx.fillStyle='#d9a8ff';cx.beginPath();cx.ellipse(u-r*.35,b-r*1.25,r*.17,r*.42,.2,0,tau);cx.fill();cx.fillStyle=hexOf(B.cut)
+  }
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ return M(0xffffff,.25,.27,{map})
+}
+// The straw in the drain, and three small sixes engraved round it.
+function strawTop(g,B,y,H){
+ const c=document.createElement('canvas');c.width=c.height=512
+ const cx=c.getContext('2d');cx.fillStyle=hexOf(B.face);cx.fillRect(0,0,512,512);cx.fillStyle='#d8d0e6';cx.textAlign='center';cx.textBaseline='middle';cx.font='900 84px sans-serif'
+ for(let i=0;i<3;i++){cx.save();cx.translate(256,256);cx.rotate(i*tau/3);cx.fillText('6',0,-196);cx.restore()}
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ obj(g,new T.RingGeometry(1.2,2.08,48),M(0xffffff,.4,.3,{map}),0,y-.27,0).rotation.x=-Math.PI/2
+ turned(g,M(B.straw,.5,.14),0,0,0,[[1.34,y-.24],[1.22,y-.05],[1.22,H-.1],[1.12,H],[.72,H],[.62,H-.1],[.62,y-.2]],40)
+}
+const hexOf=v=>'#'+v.toString(16).padStart(6,'0')
 // Cross sections in millimetres from the motor foot. XZ is the bell plane.
 function machined(s,depth,bevel=.035){
  const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:14})
@@ -396,9 +445,9 @@ function bellCrown(g,B,y,finish=.24){
  obj(g,t.face,M(B.face,.45,finish,side),0,y,0);obj(g,t.cut,M(B.cut,.42,finish,side),0,y,0)
  if(t.ring)obj(g,t.ring,M(B.ring,.42,finish,side),0,y,0)
 }
-function oneMotor(index){
- const data=variants[index],[id,,,shaft,H]=data,B=WHOOP_LOOK.motors[id],evo=id.startsWith('evo'),{R,can:base,cut:accent,base:foot}=B
- const g=new T.Group(),red=M(accent,.31,.24),body=M(base,.33,.25),lower=M(foot,.28,.29),ink=wrap(data,base)
+function oneMotor(index,hand=1){
+ const data=variants[index],[id,,,shaft,H]=data,B={...WHOOP_LOOK.motors[id],hand},whirl=B.top==='whirl',evo=id.startsWith('evo'),{R,can:base,cut:accent,base:foot}=B
+ const g=new T.Group(),red=M(accent,.31,.24),body=M(base,.33,.25),lower=M(foot,.28,.29),ink=whirl?laserWrap(B,H-1.3-3.35):wrap(data,base)
  const disk=new T.Shape()
  for(let j=0;j<3;j++){
  const a=j*tau/3
@@ -452,9 +501,9 @@ function oneMotor(index){
  const o=group(g);o.rotation.y=j*tau/12;box(o,rubber,R-.46,(top+bottom)/2,0,.33,top-bottom-.08,1.81)
  }
  const wall=obj(g,new T.CylinderGeometry(R,R,top-bottom,64,1,true),ink,0,(top+bottom)/2,0)
- wall.rotation.y=1.03
+ wall.rotation.y=whirl?1.87:1.03
  turned(g,body,0,0,0,[[R-.26,bottom+.13],[R-.26,bottom],[R-.1,bottom-.06],[R,bottom],[R,bottom+.05]],48)
- turned(g,body,0,0,0,[[R-.03,top-.12],[R,top],[R-.07,top+.04],[R-.44,top+.04],[R-.44,top-.12]],64)
+ turned(g,whirl?red:body,0,0,0,[[R-.03,top-.12],[R,top],[R-.07,top+.04],[R-.44,top+.04],[R-.44,top-.12]],64)
  bellCrown(g,B,top+.08)
  if(evo){
  const rim=new T.Shape();rim.absarc(0,0,1.62,0,tau,false);hole(rim,0,0,.56)
@@ -462,7 +511,8 @@ function oneMotor(index){
  cyl(g,red,0,top+.742,0,1.56,.116)
  obj(g,machined(rim,.184,.021),body,0,top+.794,0)
  }
- cyl(g,evo?body:metal,0,H-.28,0,evo?.72:.83,.54,evo?.81:1.01)
+ if(whirl)strawTop(g,B,top+.08,H)
+ else cyl(g,evo?body:metal,0,H-.28,0,evo?.72:.83,.54,evo?.81:1.01)
  cyl(g,steel,0,H+shaft/2-.045,0,.5,shaft-.05,.5,32)
  cyl(g,metal,0,H+shaft-.035,0,.42,.07,.5,32)
  batch(g);g.name="rotor";const unit=new T.Group();unit.add(stator,g);return unit
@@ -470,11 +520,12 @@ function oneMotor(index){
 
 const chosen=variants.findIndex(x=>x[0]===spec.motor)
 if(chosen>=0){
- const template=oneMotor(chosen)
- p.motors.forEach(({pos})=>{
+ // a whirlpool pulls inward whichever way its motor turns
+ const template=oneMotor(chosen),other=spec.motor==='slrrrp'?oneMotor(chosen,-1):template
+ p.motors.forEach(({pos,spin})=>{
  const x=1000*pos.x,z=1000*pos.z,g=group(b.motors,x,part.yM*1000,z)
  g.userData.focus=x>0&&z<0
- g.add(template.clone())
+ g.add((spin>0?other:template).clone())
  const boot=group(g);boot.rotation.y=Math.atan2(-Math.sign(x)*.46,-Math.sign(z)*.888)
  box(boot,rubber,0,1.74,3.36,3.18,1.21,3.9)
  const hardware=group(g);hardware.name='hardware'

@@ -250,6 +250,8 @@
       m0702se_27k: { name: '0702SE 27000KV', kv: 27000, mass: 1.42, rm: 0.318, i0: 0.15, bellJ: 2.6e-9, bearing: 1.15 },
       m0702ii_30k: { name: '0702 II 30000KV', kv: 30000, mass: 1.55, rm: 0.265, i0: 0.16, bellJ: 2.6e-9, bearing: 1.0 },
       m0702ii_36k: { name: '0702 Champion 36000KV', kv: 36000, mass: 1.59, rm: 0.24, i0: 0.19, bellJ: 2.6e-9, bearing: 1.0 },
+      // bob's own motor (2026-12-25), not a product: no bench data, so it is the 0702 II 30000KV wound for 29,666 KV (resistance by KV squared)
+      slrrrp: { name: 'SLRRRP 0702 29666KV', kv: 29666, mass: 1.55, rm: 0.271, i0: 0.16, bellJ: 2.6e-9, bearing: 1.0 },
       // RCinPower EVO 0702 (pilot's build): 1.15 g without wires, dual NMB ball bearings, 9N12P 0.1 mm laminations; published
       // 41 g (31800KV) / 43 g (33800KV) at 4.2 V on HQ 1.2x1x3 at ~5.3-5.6 A, 135 mΩ (rotorama.com). Scaled like the other
       // motors here (the sim reads ~0.8× published static thrust), so it's spicier than the stock Air65 motors

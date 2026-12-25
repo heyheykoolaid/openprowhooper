@@ -10364,6 +10364,7 @@ function addGraffiti(v) {
 // ============================================================ drone model
 let droneMesh,
   propGroups = [],
+  propBells = [], // bells seen turning in flight (WHOOP_LOOK top 'whirl')
   propDiscs = [],
   droneLens = null; // droneLens: where the model's camera lens is (body frame): the FPV view sits there
 // ---- The whoop, built from its parts so that what is in the Garage is what you see: frame size, duct style and colour,
@@ -10434,6 +10435,39 @@ const WHOOP_LOOK = {
     m0702se_27k: { R: 4.5, lift: 0.75, top: 'spider', can: 0xc9ccd2, face: 0xdfe2e7, cut: 0x2f9fe0, ring: 0x55b9ee, base: 0x2c6da8 },
     m0702ii_30k: { R: 4.5, lift: 0.75, top: 'spider', can: 0x242428, face: 0x26262b, cut: 0xd62425, ring: 0xe03434, base: 0x25252a },
     m0702ii_36k: { R: 4.5, lift: 0.75, top: 'spider', can: 0xc9ccd2, face: 0xd9532a, cut: 0xc7431c, ring: 0xe0602f, base: 0xcf4a20 },
+    // bob's own design: a drink going down the drain. whirl = `n` arms spiralling into the middle, against the motor's spin so it pulls
+    // inward; straw = the collar round the shaft; drips = what runs down the can, [place 0..1, width, length] twice round; its bell is seen turning
+    slrrrp: {
+      R: 4.5,
+      lift: 0.75,
+      top: 'whirl',
+      n: 6,
+      arm: [0.62, 0.95],
+      twist: 1.35,
+      can: 0x141318,
+      face: 0x1d1a24,
+      cut: 0x9a35ff,
+      ring: 0x8f2bf2,
+      straw: 0xb05cff,
+      base: 0x6a1fc0,
+      drips: [
+        [0.03, 0.42, 0.62],
+        [0.085, 0.3, 0.34],
+        [0.15, 0.36, 0.48],
+        [0.235, 0.28, 0.3],
+        [0.3, 0.4, 0.55],
+        [0.35, 0.3, 0.36],
+        [0.42, 0.34, 0.42],
+        [0.5, 0.3, 0.3],
+        [0.575, 0.36, 0.5],
+        [0.655, 0.3, 0.7],
+        [0.69, 0.42, 2.4],
+        [0.745, 0.34, 0.95],
+        [0.86, 0.3, 0.6],
+        [0.915, 0.44, 1.75],
+        [0.96, 0.3, 0.75]
+      ]
+    },
     evo_31k: { R: 4.8, lift: 0.6, top: 'swirl', can: 0x1f9fe0, face: 0x2aa9e8, cut: 0xf0a81c, base: 0xe3a01a },
     evo_33k: { R: 4.8, lift: 0.6, top: 'swirl', can: 0x47bc3d, face: 0x50c546, cut: 0xe71983, base: 0xc81867 },
     m0802_19k: { R: 5.25, lift: 0.75, top: 'spider', can: 0xc6c7cb, face: 0xe2e5ea, cut: 0x1fa3cf, ring: 0x2fb4de, base: 0x1d9ac6 },
@@ -10578,10 +10612,17 @@ function bellTop(B) {
     R = B.R,
     hub = 1.25,
     spider = B.top === 'spider',
+    whirl = B.top === 'whirl',
+    edge = 0.34,
     ringIn = R - 0.95,
     r1 = spider ? ringIn + 0.3 : R,
     knee = B.knee ? B.knee * R : 0;
   const lift = (x, y) => {
+    if (whirl) {
+      // over a soft lip near the rim, then down the drain
+      const t = Math.min(1, Math.max(0, (R - edge - Math.hypot(x, y)) / (R - edge - 2.1)));
+      return 0.42 * Math.sin(Math.min(1, t * 3.2) * Math.PI * 0.5) - 0.72 * t * t;
+    }
     const r = Math.hypot(x, y),
       t = Math.min(1, Math.max(0, (r1 - r) / (r1 - hub)));
     if (!knee) return B.lift * t;
@@ -10622,6 +10663,7 @@ function bellTop(B) {
     for (const i of g.index.array) out.push(a.getX(i), y0(a.getX(i), a.getY(i)), -a.getY(i));
     g.dispose();
   };
+  if (whirl) return bellWhirl(B, lift, edge);
   const holes = [];
   let outline = circle(R, 48);
   if (spider) {
@@ -10704,7 +10746,75 @@ function bellTop(B) {
     g.computeVertexNormals();
     return g;
   };
-  return { face: geo(face), cut: geo(cut), ring: spider ? geo(ring) : null };
+  return { face: geo(face), cut: geo(cut), ring: ring.length ? geo(ring) : null };
+}
+// The whirlpool: a flat lip, `n` arms spiralling down to the middle with a coloured line along both edges, and the floor round the straw.
+function bellWhirl(B, lift, edge) {
+  const T = THREE,
+    tau = Math.PI * 2,
+    hand = B.hand || 1,
+    r0 = 2.1,
+    r1 = B.R - 0.62,
+    [w0, w1] = B.arm,
+    lean = Math.hypot(1, B.twist);
+  // a sheet of points, `rows` x `cols`, shaded smoothly; put(i, j) gives [radius, angle, drop]
+  const sheet = () => ({ v: [], i: [] }),
+    face = sheet(),
+    cut = sheet(),
+    ring = sheet();
+  const grid = (out, rows, cols, put) => {
+    const at = out.v.length / 3;
+    for (let i = 0; i <= rows; i++)
+      for (let j = 0; j <= cols; j++) {
+        const [r, a, drop = 0] = put(i / rows, j / cols),
+          x = Math.cos(a) * r,
+          y = Math.sin(a) * r;
+        out.v.push(x, lift(x, y) - drop, -y);
+        if (i && j) {
+          const q = at + i * (cols + 1) + j,
+            p = q - cols - 1;
+          out.i.push(p - 1, p, q, p - 1, q, q - 1);
+        }
+      }
+  };
+  grid(ring, 1, 72, (u, v) => [B.R - edge * u, v * tau]);
+  grid(face, 3, 72, (u, v) => [B.R - edge + (r1 - 0.05 - B.R + edge) * u, v * tau]);
+  grid(face, 2, 36, (u, v) => [r0 + 0.05 - 0.95 * u, v * tau]);
+  // half an arm in radians; it widens at both ends so the windows end round
+  const half = r => {
+    const h = ((w0 + ((r - r0) / (r1 - r0)) * (w1 - w0)) * lean) / 2 / r,
+      t = Math.min(1, Math.max(0, Math.min((r - r0) / 0.42, (r1 - r) / 0.36)));
+    return h + (Math.PI / B.n - h) * (1 - Math.sqrt(1 - (1 - t) ** 2));
+  };
+  const steps = 18,
+    // closer together at the round ends
+    rad = u => r0 + ((r1 - r0) * (1 - Math.cos(u * Math.PI))) / 2;
+  for (let k = 0; k < B.n; k++) {
+    const mid = r => ((k + 0.5) / B.n) * tau + hand * B.twist * Math.log(r1 / r),
+      line = r => Math.min(0.4, (0.13 * lean) / r / half(r));
+    grid(face, steps, 2, (u, v) => {
+      const r = rad(u);
+      return [r, mid(r) + (2 * v - 1) * half(r) * (1 - line(r))];
+    });
+    for (const side of [-1, 1]) {
+      grid(cut, steps, 1, (u, v) => {
+        const r = rad(u);
+        return [r, mid(r) + side * half(r) * (1 - v * line(r))];
+      });
+      grid(cut, steps, 1, (u, v) => {
+        const r = rad(u);
+        return [r, mid(r) + side * half(r), v * 0.7];
+      });
+    }
+  }
+  const geo = q => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(q.v, 3));
+    g.setIndex(q.i);
+    g.computeVertexNormals();
+    return g;
+  };
+  return { face: geo(face), cut: geo(cut), ring: geo(ring) };
 }
 // The same bell as one light mesh for flight (metres; y = 0 at the foot, `H` = the top of the hub): foot, coils, can, top and shaft collar.
 function bellFlight(B, H) {
@@ -10738,7 +10848,14 @@ function bellFlight(B, H) {
   put(t.face, B.face, 0, top);
   put(t.cut, B.cut, 0, top);
   if (t.ring) put(t.ring, B.ring, 0, top);
-  put(new T.CylinderGeometry(0.9, 1.3, 0.5, 12), t.ring ? 0xc8ccd2 : B.face, 0, H - 0.15);
+  if (B.straw) put(new T.CylinderGeometry(1.15, 1.25, B.lift + 0.75, 16), B.straw, 0, H - (B.lift + 0.75) / 2 + 0.1);
+  else put(new T.CylinderGeometry(0.9, 1.3, 0.5, 12), t.ring ? 0xc8ccd2 : B.face, 0, H - 0.15);
+  for (const [a, w, h] of B.drips || [])
+    for (const turn of [0, 0.5]) {
+      const from = (a / 2 + turn) * Math.PI * 2,
+        l = Math.min(h, top - low - 0.2);
+      put(new T.CylinderGeometry(R + 0.04, R + 0.04, l, 3, 1, true, from - w / 2 / R, w / R), B.cut, 0, top - l / 2);
+    }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
@@ -10783,7 +10900,11 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   const bellR = statD / 2 + 0.0013,
     bellH = statH + 0.0034,
     bellMat = std(0xffffff, { metalness: 0.5, roughness: 0.3, vertexColors: true, side: THREE.DoubleSide }),
-    bellGeo = bellFlight(WHOOP_LOOK.motors[sp.motor] || WHOOP_LOOK.motors.m0702ii_30k, (0.001 + bellH * 1.18) * 1000),
+    BELL = WHOOP_LOOK.motors[sp.motor] || WHOOP_LOOK.motors.m0702ii_30k,
+    bellGeo = bellFlight(BELL, (0.001 + bellH * 1.18) * 1000),
+    // a whirlpool pulls inward whichever way its motor turns
+    bellGeo2 = BELL.top === 'whirl' ? bellFlight({ ...BELL, hand: -1 }, (0.001 + bellH * 1.18) * 1000) : bellGeo,
+    bells = [],
     steel = std(0xc8ccd2, { metalness: 0.9, roughness: 0.25 });
   const pr = S.PARTS.props[sp.prop] || { blades: 3 },
     R = p.D / 2,
@@ -10964,7 +11085,9 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     }
     if (preview) preview.end(g, 'frame');
     if (preview) preview.begin(g);
-    at(new THREE.Mesh(bellGeo, bellMat), yM + 0.0002);
+    const bell = new THREE.Mesh(m.spin > 0 ? bellGeo2 : bellGeo, bellMat);
+    at(bell, yM + 0.0002);
+    if (BELL.top === 'whirl') bells.push(bell);
     if (FM) {
       const s0 = yM + 0.0012 + bellH * 1.08,
         s1 = FT - 0.001;
@@ -11502,12 +11625,13 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   });
   if (preview) Object.assign(preview, { yM, by, FM, propC, smoky, frameC, canC, canKind, camId, lift, eye, boardY, vtxGap, printed });
   // the FPV view: just in front of the lens of the camera drawn on the model, so the picture comes from where the camera is
-  return { g, pgs, discs, lens: { x: 0, y: camY + 0.0081 * Math.sin(tiltR), z: camZ - 0.0081 * Math.cos(tiltR) } }; // the barrel points forward and up by the camera tilt
+  return { g, pgs, bells, discs, lens: { x: 0, y: camY + 0.0081 * Math.sin(tiltR), z: camZ - 0.0081 * Math.cos(tiltR) } }; // the barrel points forward and up by the camera tilt
 }
 function buildDroneMesh() {
   if (droneMesh) scene.remove(droneMesh);
   const W = makeWhoopMesh(params, spec, tune);
   propGroups = W.pgs;
+  propBells = W.bells;
   propDiscs = W.discs;
   droneMesh = W.g;
   droneLens = W.lens || null;

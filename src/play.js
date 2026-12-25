@@ -2209,6 +2209,8 @@ function frame(now) {
     propGroups[i].rotation.y += params.motors[i].spin * Math.max(-0.9, Math.min(w * dt, 0.9));
     propDiscs[i].material.opacity = Math.min(0.35, (Math.abs(w) / params.stats.rpmMax) * 2.4);
     propGroups[i].visible = w < 2500;
+    // slower than the real thing, so the eye can follow the whirlpool: about two turns a second at full speed
+    if (propBells[i]) propBells[i].rotation.y += params.motors[i].spin * Math.min(0.4, (w / params.stats.rpmMax) * 9.55 * 13 * dt);
   }
   // cameras
   rcamRestore();
