@@ -38,6 +38,10 @@ check('a 65 mm 1S frame takes 1S 250-380 mAh, not a 450 or a 2S pack', S.battery
 check('a 75 mm 1S frame takes up to 550 mAh 1S', S.batteryFits('meteor75', 'b550') && S.batteryFits('air75', 'b450') && !S.batteryFits('air75', 'b260'));
 check('2S frames take 2S packs only', S.batteryFits('whoop75_2s', 'b2s300') && !S.batteryFits('whoop75_2s', 'b300') && S.batteryFits('whoop85_2s', 'b2s550') && !S.batteryFits('whoop85_2s', 'b2s300'));
 check('electronics match the cells', S.electronicsFit('air65', 'air') && !S.electronicsFit('air65', 'aio2s') && S.electronicsFit('whoop85_2s', 'aio2s'));
+check('a 1-2S board fits both, a 1S board only 1S (bob, 2026-12-25)', ['x12', 'gokuhd'].every(k => S.electronicsFit('air65', k) && S.electronicsFit('whoop85_2s', k))
+  && ['matrix2', 'matrixhd', 'hummingbird'].every(k => S.electronicsFit('air65', k) && !S.electronicsFit('whoop85_2s', k)));
+check('a 1S frame falls back to the Air board, a 2S frame to the 2S one', S.fitParts({ ...S.PRESETS['Air65 Racing'], electronics: 'aio2s' }).electronics === 'air'
+  && S.fitParts({ ...S.PRESETS['75mm 2S (Mobula7 style)'], electronics: 'matrix2' }).electronics === 'aio2s');
 const f = S.fitParts({ frame: 'whoop85_2s', motor: 'm1103_11k', prop: 'p51_4b', battery: 'b300', electronics: 'air' });
 check('fitParts swaps a misfit for the nearest that fits', f.battery === 'b2s450' && f.electronics === 'aio2s', JSON.stringify(f));
 check('every preset already fits', Object.values(S.PRESETS).every(p => S.batteryFits(p.frame, p.battery) && S.electronicsFit(p.frame, p.electronics)), Object.entries(S.PRESETS).filter(([, p]) => !S.batteryFits(p.frame, p.battery) || !S.electronicsFit(p.frame, p.electronics)).map(([k]) => k).join(', '));

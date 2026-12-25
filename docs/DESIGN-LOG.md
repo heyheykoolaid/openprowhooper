@@ -4,6 +4,12 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-25: more AIO boards (bob: "we're missing some popular aios from the game, like the matrix 2, can we add that in?")
+Added the BETAFPV Matrix 2 (1S 5IN1 II) and, as the other popular ones, the Matrix HD, the HummingBird V4, the Happymodel X12 and the Flywoo
+GOKU F405 HD, each drawn from photos of both sides. **Decided**: a board changes look and weight only; the sim has no ESC current limit,
+so 5 A and 12 A boards fly alike. The two 1-2S boards fit 1S and 2S frames. No default build changed. **Left open**: warning when a board
+without a video transmitter is paired with an analog camera.
+
 ## 2026-12-25: canopies follow the camera angle (bob: "the shape of the micro canopies looks a bit off", "can we also have the meteor canopy", "can the cameras be angled to their selected angle, and the canopies appropriately adjust? … including screw positions on the air canopy")
 Both Micro canopies redrawn from BETAFPV's dimensioned drawing and photos: a tall helmet on three feet with a pointed tip in front, the 2022 with
 its ribbed visor and flat ears. Added the original Meteor canopy (smooth, one lens hole, four feet, 1.31 g). The camera now stands at the pilot's
