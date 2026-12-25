@@ -199,6 +199,7 @@ function homeRender() {
 // read the boards again when the menu shows (at most every 30 s), then draw
 async function homeRefresh(force) {
   homeRender();
+  trCheck();
   if (!lbBase() || HOME.busy || (!force && Date.now() - HOME.at < 30000)) return;
   HOME.busy = true;
   HOME.at = Date.now();
@@ -206,7 +207,10 @@ async function homeRefresh(force) {
     await Promise.all([lbLoad(lbToday()), bdLoad()]);
   } catch {}
   HOME.busy = false;
-  if (!$('#mainMenu').classList.contains('hide')) homeRender();
+  if (!$('#mainMenu').classList.contains('hide')) {
+    homeRender();
+    trCheck();
+  }
 }
 setTimeout(() => homeRefresh(true), 1500);
 setInterval(() => {

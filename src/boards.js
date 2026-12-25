@@ -238,8 +238,8 @@ function bdMe(T) {
   const tr = (T || {})[String(me.name).toLowerCase()] || [],
     em = bdEventMedals()[String(me.name).toLowerCase()] || [];
   return `<table class="lbT bdRec"><tr><th>Map</th><th>Personal best</th><th></th><th></th></tr>${rows}</table>
-    <h3>Trophies</h3>${tr.length ? `<div class="bdFirsts">${tr.map(x => `<span>${BD_MEDAL[x.place - 1]} <b>${esc(lbMapTitle(x.map))}</b> ${esc(x.mo)}</span>`).join('')}</div>` : '<p class="note">None yet. The top three on each map when a month (a season) ends keep a trophy.</p>'}
-    <h3>Event trophies</h3>${em.length ? `<div class="bdFirsts">${em.map(x => `<span>${BD_MEDAL[x.place - 1]} <b>${esc(x.name)}</b>${x.map ? ' ' + esc(lbMapTitle(x.map)) : ''} ${esc(x.week)}</span>`).join('')}</div>` : '<p class="note">None yet. The top three of each weekly event keep a 🎖.</p>'}`;
+    <h3>Trophies</h3>${tr.length ? trShelf(tr.map(x => ({ ...trAwardSeason(x, me.name, psMedal(4 - x.place)), own: true }))) : '<p class="note">None yet. The top three on each map when a month (a season) ends keep a trophy.</p>'}
+    <h3>Event trophies</h3>${em.length ? trShelf(em.map(x => ({ ...trAwardEvent(x, me.name, psCup(['', 'weekly/gold', 'weekly/silver', 'weekly/bronze'][x.place])), own: true }))) : '<p class="note">None yet. The top three of each weekly event keep a trophy.</p>'}`;
 }
 // ============================================================ Weekly events (bob, 2026-12-10; S.weeklyEvent / eventStandings in sim.js)
 // One event a week (Monday 00:00 UTC to Sunday), judged from the same cards as the boards: posted 2:00 Sessions only. The Event tab
@@ -323,7 +323,8 @@ function bdEventHead(ev, list, me) {
     <div><small>WEEKLY EVENT · ${esc(bdEventLeft(ev))} · ${list.length} PILOT${list.length===1?'':'S'}</small>
     <h3>${esc(ev.name)}${ev.map?' · '+esc(lbMapTitle(ev.map)):''}</h3>
     <div>${esc(S.eventWhat(ev,ev.map?lbMapTitle(ev.map):''))} ${ev.id==='totw'?ev.totw.map(esc).join(' · '):''}</div>
-    <div class="bdDates">${esc(ev.week)} – ${esc(ev.end)} UTC · Top three earn trophies</div></div>
+    <div class="bdDates">${esc(ev.week)} – ${esc(ev.end)} UTC</div></div>
+    ${trPrizes(place=>trAwardEvent({week:ev.week,name:ev.name,map:ev.map,place},'COULD BE YOU',psCup(['','weekly/gold','weekly/silver','weekly/bronze'][place])),'TOP THREE TAKE THESE HOME')}
     ${fly?`<button class="bdAim" data-eventfly="${esc(V)}">Fly event ▸</button>`:''}
   </section><div class="cbYou">${prompt}${next?`<button data-lbrun="${esc(next.c.id)}" data-lbday="${esc(next.c.d)}">Compare ↗</button>`:''}</div>`;
 }
@@ -338,7 +339,7 @@ function bdEventHtml() {
     const p = bdEventNow(new Date(Date.parse(ev.week + 'T00:00:00Z') - j * 6048e5));
     if (!p) continue;
     const top = S.eventStandings(p, cards).slice(0, 3);
-    if (j===1 && top.length) lastPodium = `<div class="bdPodium"><small>LAST WEEK · ${esc(p.name)}</small><div>${top.map(({c,v},i)=>`<span>${psCup(['weekly/gold','weekly/silver','weekly/bronze'][i])}<b>#${i+1} ${bdName(c.n)}${bdModeChip(c)}</b> ${bdEventVal(p,v)}</span>`).join('')}</div></div>`;
+    if (j===1 && top.length) lastPodium = `<div class="bdPodium"><small>LAST WEEK · ${esc(p.name)}</small><div class="trShelf">${top.map(({c,v},i)=>`<span>${trTile(trAwardEvent({week:p.week,name:p.name,map:p.map,place:i+1},c.n,psCup(['weekly/gold','weekly/silver','weekly/bronze'][i])),'',false)}<b>#${i+1} ${bdName(c.n)}${bdModeChip(c)}</b> ${bdEventVal(p,v)}</span>`).join('')}</div></div>`;
     past.push(
       `<p><small>${esc(p.week.slice(5))}</small> <b>${esc(p.name)}</b>${p.map ? ` on ${esc(lbMapTitle(p.map))}` : ''}: ${top.length ? top.map((x, i) => `${BD_MEDAL[i]} ${bdName(x.c.n)}${bdModeChip(x.c)} ${bdEventVal(p, x.v)}`).join(' · ') : 'nobody posted'}</p>`
     );
@@ -512,7 +513,10 @@ function bdBoardHtml(V) {
       lone +
       `<p class="note bdEmpty">No runs posted on ${esc(lbMapTitle(V))} ${bdWhenWord(BD.tab)}.${BD.tab === 'today' ? ' Fly a 2:00 Session there and post it from the results screen.' : ''}</p>`
     );
-  return beat + lone + bdStandings(L,V,me,lone);
+  const prizes = BD.tab === 'month'
+    ? trPrizes(place => trAwardSeason({ mo: lbToday().slice(0, 7), map: V, place }, 'COULD BE YOU', psMedal(4 - place)), 'TOP THREE WHEN THE SEASON ENDS TAKE THESE HOME')
+    : '';
+  return beat + prizes + lone + bdStandings(L,V,me,lone);
 }
 function bdStandings(L,V,me,lone,ev=null,entries=null,podium='') {
   const open = LB.open?.id;
@@ -597,7 +601,7 @@ function bdPassCard(c,V,rank,total,ev,value) {
     <h3>${esc(c.n)} ${bdModeChip(c)}</h3>
     <b>${ev ? bdEventVal(ev,value)+' · '+esc(lbMapTitle(c.m)) : bdNum(c.s)+' pts'}</b>
     ${ev && !['map','clean'].includes(ev.id)?`<div>Session score · ${bdNum(c.s)} pts</div>`:''}
-    ${featured.length ? '<div class="bdShelf">'+featured.map(a=>`<span title="${esc(a.label+' · '+a.detail)}">${a.icon}<small>${esc(a.label)}<br>${esc(a.detail)}</small></span>`).join('')+'</div>' : ''}
+    ${featured.length ? '<div class="bdShelf">'+featured.map(a=>a.tro ? '<span>'+trTile(a)+'</span>' : `<span title="${esc(a.label+' · '+a.detail)}">${a.icon}<small>${esc(a.label)}<br>${esc(a.detail)}</small></span>`).join('')+'</div>' : ''}
     ${bdDetail(c,V)}
     <button class="bdAim" data-aim="${esc(c.id)}">${target?'Clear target':BD.beat?'Replace target':ev?'Target this session score':'Set as target'}</button>
   </aside>`;
@@ -769,8 +773,14 @@ function bdPilotHtml(name) {
     .join('');
   const more = rr.length > 3 ? `<button class="pfAll" data-pfall>${BD.pfAll ? 'Fewer ▴' : `All ${rr.length} runs ▾`}</button>` : '';
   const trophies = [
-    ...T.map(x => `<div>${BD_MEDAL[x.place - 1]} ${esc(lbMapTitle(x.map))} · season ${esc(x.mo)}</div>`),
-    ...E.map(x => `<div>${BD_MEDAL[x.place - 1]} ${esc(x.name)}${x.map ? ' · ' + esc(lbMapTitle(x.map)) : ''} · ${esc(x.week)}</div>`),
+    T.length || E.length
+      ? trShelf(
+          [
+            ...T.map(x => trAwardSeason(x, name, psMedal(4 - x.place))),
+            ...E.map(x => trAwardEvent(x, name, psCup(['', 'weekly/gold', 'weekly/silver', 'weekly/bronze'][x.place])))
+          ].map(a => ({ ...a, own: isMe }))
+        )
+      : '',
     kw ? `<div class="dim">K.W.A.D. complete ×${kw}</div>` : '',
     ver ? `<div class="dim">${ver} verified run${ver === 1 ? '' : 's'}</div>` : ''
   ].filter(Boolean);

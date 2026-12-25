@@ -356,6 +356,7 @@ raceResults = function (e, prev) {
   mode = 'paused';
   rgRetryHold = 0;
   show('#rgResults');
+  if (race.newCups?.length) trCheck(true);
 };
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-rgrate]');
@@ -448,7 +449,7 @@ function rgCollection(medals) {
   return {counts, earned, total, cups};
 }
 function rgGateIcon(tier) {
-  return '<span style="display:inline-block;width:30px;height:30px;vertical-align:middle">'+opwEnamel(tier,null,true)+'</span>';
+  return '<span style="display:inline-block;width:30px;height:30px;vertical-align:middle">'+trArt({kind:'medal',place:4-tier},opwEnamel(tier,null,true))+'</span>';
 }
 function rgTrophyShelf() {
   if (!raceOk()) return '';
@@ -456,7 +457,7 @@ function rgTrophyShelf() {
   return `<section class="mtBox"><div class="heading"><h2>RaceGOW</h2>${mtLink('showcase','SHOWCASE')}</div>
     <div class="eyebrow">${earned} / ${total} TRACKS</div>
     <p>${rgGateIcon(3)} ${counts[3]} Gold · ${rgGateIcon(2)} ${counts[2]} Silver · ${rgGateIcon(1)} ${counts[1]} Bronze</p>
-    ${cups.map(c => `<div class="mtCup ${c.won ? '' : 'locked'}">${psCup(c.id)}<div><b>${c.label}</b> · ${c.value}/${c.goal}
+    ${cups.map(c => `<div class="mtCup ${c.won ? '' : 'locked'}">${trTile({id:c.id,tro:trCup(c.id,c.label,c.won ? pilotName() : 'COULD BE YOU'),label:c.label,detail:'RaceGOW',how:c.how,own:c.won,prize:!c.won,old:psCup(c.id)},'',false)}<div><b>${c.label}</b> · ${c.value}/${c.goal}
       <div class="mtProgress"><i style="width:${100*c.value/c.goal}%"></i></div>
       <small class="muted">${c.won ? 'Unlocked · Pin in Showcase' : c.how}</small></div></div>`).join('')}
   </section>`;

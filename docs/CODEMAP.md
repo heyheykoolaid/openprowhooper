@@ -46,6 +46,7 @@ The long history of every decision is in CLAUDE.md (search it by name, don't rea
   `mapsui.js` (Maps tabs), `boards.js` (leaderboards, profiles), `mytricks.js`.
 - Review: `recap.js` (SKITTLES player), `hub.js` / `hubq.js` (Review Hub), `viewer.js` (Flight Viewer), `dropoff.js` (sharing,
   relay, desk queue). Relay: `tools/dropoff-worker.mjs` (redeploy after changes).
+- Trophies: `trophies.js` (3D models, pictures, close-up, unveiling); `trickbadges.js` (the trick badges); `showcase.js` (cabinet, who shows what).
 - Training: `coach.js` (Train drill), `flightschool.js`, `training.js` (calibration).
 - Map Editor: `mapedit.js`, `meshell.js`, `mehelpers.js`, `mediag.js`, `mebuild.js`, `meshape.js`, `meimport.js`.
 - RaceGOW: `racegow.js` (pure), `raceedit.js`, `rgguide.js`, `rgrace.js`, `rgnext.js`, `rgmenu.js`, `rggrid.js`.
