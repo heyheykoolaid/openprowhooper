@@ -319,12 +319,13 @@
       walksnail: { name: 'Walksnail 1S Lite', mass: 8.7, fov: 170, type: 'HD', vtx: true },
       o4: { name: 'DJI O4 Lite', mass: 9.9, fov: 118, type: 'HD', vtx: true }
     },
-    // canopies (spec.canopy; none = the frame's own). No published weight for the two printed ones: counted like the Air canopy's 0.74 g.
+    // canopies (spec.canopy; none = the frame's own). Published weights but for the two printed ones: counted like the Air canopy's 0.74 g.
     canopies: {
       bridge: { name: 'Air canopy', mass: 0.74 },
       air2: { name: 'Air II canopy', mass: 0.5 },
       micro: { name: 'Micro Canopy 2022', mass: 1.93 },
       lite: { name: 'Micro Canopy Lite', mass: 1.12 },
+      meteor: { name: 'Meteor canopy', mass: 1.31 },
       beastbrain: { name: 'Beast Brain', mass: 0.74 },
       strap: { name: '8BiT TPU strap', mass: 0.74 }
     }

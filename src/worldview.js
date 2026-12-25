@@ -10368,7 +10368,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     tiltR = 0;
     camY = baseY + (0.014 * post) / 0.0178;
     camZ = (-0.0112 * post) / 0.0178;
-  } // the hood holds the camera level, its lens 14 mm above the tabs
+  } // the hood's lens is 14 mm above the tabs; the view stays level there as it always was, the hood and camera lean to the chosen angle
   if (preview) preview.begin(g);
   const canFrom = g.children.length;
   if (useStrap) {
@@ -10377,7 +10377,11 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     const strap=std(canC,{roughness:.48});
     for (const a of [-1,1]) {
       const rail=(points,r=.88)=>{
-        const path=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(a*x,y,z)));
+        // the strap leans with the camera (as drawn: 25 degrees), its ends stay on their posts
+        const path=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>{
+          const t=(tn.camTilt-25)*Math.PI/180*kitEase(7,14,y)*(1-kitEase(-2,9,z)),Y=y-16.4,Z=z+8.85;
+          return new THREE.Vector3(a*x,16.4+Y*Math.cos(t)-Z*Math.sin(t),-8.85+Y*Math.sin(t)+Z*Math.cos(t));
+        }));
         const mesh=add(new THREE.Mesh(new THREE.TubeGeometry(path,preview?18:10,r,6),strap),0,0,0);
         mesh.scale.setScalar(.001);
       };
@@ -10389,7 +10393,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     }
   } else if (printed) {
     const pm = std(canC, { roughness: 0.55, side: THREE.DoubleSide });
-    add(new THREE.Mesh(printed, pm), 0, baseY, 0).scale.setScalar(post / 0.0178);
+    add(new THREE.Mesh(kitLean(printed, [0.014, -0.0112], tn.camTilt), pm), 0, baseY, 0).scale.setScalar(post / 0.0178);
     for (const [x, z] of [
       [post, 0],
       [-post, 0],
@@ -10409,20 +10413,20 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     // the makers' canopies (src/whoopkit.js), on the board's posts
     const can = new THREE.Group();
     can.scale.set(post / 0.01838 / 1000, 0.001, post / 0.01838 / 1000);
-    for (const q of kitCanopy(canKind, tn.camTilt)) can.add(new THREE.Mesh(q, canMat));
+    for (const q of kitCanopy(canKind, tn.camTilt, KIT_BOX[camId].w / 2)) can.add(new THREE.Mesh(q, canMat));
     add(can, 0, 0, 0);
   }
   if (lift) for (const o of g.children.slice(canFrom)) o.position.y += lift / 1000;
   if (preview) preview.end(g, 'canopy');
   if (preview) preview.begin(g);
   // the camera (src/whoopkit.js) about its tilt pivot. The view itself (`lens` below) stays where it always was, whatever camera is fitted.
-  const camZ0 = canKind === 'lite' && vtxGap ? -0.0074 : -0.00885; // HD cameras are wider: back inside the Lite's shell
-  const eye = fr ? [0, camY, camZ] : printed ? [0, camY + lift / 1000, camZ] : [0, 0.0164 + lift / 1000, camZ0],
+  const [seatY, seatZ] = kitEye(canKind, tn.camTilt);
+  const eye = fr ? [0, camY, camZ] : printed ? [0, camY + lift / 1000, camZ] : [0, (seatY + lift) / 1000, seatZ / 1000],
     cam = kitCamera(camId, !!printed);
   cam.scale.setScalar(0.001);
-  cam.rotation.x = tiltR;
+  cam.rotation.x = (tn.camTilt * Math.PI) / 180;
   add(cam, ...eye);
-  const whip = kitAntenna(fr ? 'fractal' : canKind, sp.electronics, boardY, vtxGap);
+  const whip = kitAntenna(fr ? 'fractal' : canKind, sp.electronics, boardY, vtxGap, tn.camTilt);
   whip.scale.setScalar(0.001);
   add(whip, 0, 0, 0);
   if (preview) preview.end(g, 'lens');

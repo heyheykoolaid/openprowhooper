@@ -3340,3 +3340,6 @@ meshes each; boards and chips are Lambert so the Garage's side light does not tu
 weight** (`topMass`: the difference from the C03 and the Air canopy, so builds without a choice weigh what they did); the view's place, field of view and Camera look never follow it. `vtx: true` cameras get a second board over
 the AIO and lift canopy and camera by `kitLift`. Garage tab "AIO + cam" has three sections (cards carry `data-cap` camera / canopy); setups keep both (`garSetupClean`). A new camera: `PARTS.cameras`, a branch in `kitCamera` and
 `KIT_BOX`, then `tools/garage_thumbs.js camera_<id>`.
+**Canopies follow the camera angle** (bob, same day; `kitTail`, `kitAirBend`, `kitDome`, `KIT_DOME`, `kitEye`, `kitLean`): both Micro canopies redrawn from BETAFPV's drawings (three feet, no front one), `meteor` added. Every canopy and camera is drawn at
+`tune.camTilt`: the Air canopies' tail strap has four holes and the rear screw sits in the one nearest the angle (`KIT_TAIL.at`: Air 25-50, Air II 15 / 25 / 35 / 45, steeper = nearer the ring), the strap bending in between; the antenna leaves
+through the strap's own opening. Drawn only: `lens` (the view) never follows any of it. `kitCanopy` keeps the last geometry of each kind, by angle and camera width.

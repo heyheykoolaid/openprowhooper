@@ -655,7 +655,7 @@ replace('board')
 const hood=b.camera,[ex,ey,ez]=part.eye.map(v=>v*1000),eye=group(hood,ex,ey,ez),fr=!!WHOOP_LOOK.frames[spec.frame].fractal
 if(!part.printed)eye.rotation.x=tn.camTilt*Math.PI/180
 if(!fr&&!part.printed&&part.canKind!=='strap'){
- const front=part.canKind!=='lite'
+ const front=part.canKind!=='lite'&&part.canKind!=='micro'
  for(let i=0;i<4;i++){
   if(i===2&&!front)continue
   const mount=group(hood,Math.sin(i*tau/4)*18.38,6.15+part.lift,Math.cos(i*tau/4)*18.38)

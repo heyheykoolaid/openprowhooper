@@ -4,6 +4,13 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-25: canopies follow the camera angle (bob: "the shape of the micro canopies looks a bit off", "can we also have the meteor canopy", "can the cameras be angled to their selected angle, and the canopies appropriately adjust? … including screw positions on the air canopy")
+Both Micro canopies redrawn from BETAFPV's dimensioned drawing and photos: a tall helmet on three feet with a pointed tip in front, the 2022 with
+its ribbed visor and flat ears. Added the original Meteor canopy (smooth, one lens hole, four feet, 1.31 g). The camera now stands at the pilot's
+own angle on every canopy; the Air canopies' tail strap is screwed through the hole that angle uses. **Decided**: drawn only, the picture a pilot
+flies with is unchanged. **From the maker**: Air II's holes are 15 / 25 / 35 / 45 degrees, the Air canopy's range 25 to 50. **Guessed**: its two middle holes (33, 42),
+spread evenly; the 2022's visor lifting at steep angles; the Beast Brain leaning (a print made for the angle).
+
 ## 2026-12-25: AIO boards, cameras and canopies (bob: "our aios and cameras could use some work, plus, we only have one camera … what about canopies?")
 The three boards were all the same four-pointed star. Built: each in its real outline (BETAFPV's Air triangle on three posts, the F4 1S 5A
 plus shape, the 2S 12A diamond) with its own plugs, chips and pads; the C03 redrawn and six more cameras (C02, Air Camera, Caddx Ant Lite,

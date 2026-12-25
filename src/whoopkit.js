@@ -523,7 +523,8 @@ const KIT_CANOPY = {
   bridge: { c: 0xf4f6ff, clear: 0.86 },
   air2: { c: 0x1b1d22, clear: 0 },
   micro: { c: 0xf1f3f5, clear: 0 },
-  lite: { c: 0x1f6fd6, clear: 0 }
+  lite: { c: 0x1f6fd6, clear: 0 },
+  meteor: { c: 0xf1f3f5, clear: 0 }
 };
 const kitGeo = (pos, idx) => {
   const g = new THREE.BufferGeometry();
@@ -572,14 +573,15 @@ function kitBar(points, w, t, n = 18) {
   return kitGeo(pos, idx);
 }
 // A thin shell: `at(u, v)` gives a point (u goes round, v up), `cut(p)` is over 0 where there is a hole. The hole edges are clipped
-// cleanly and closed with a wall, so a coarse grid still gives round openings.
-function kitShell(at, cut, thick, nu = 80, nv = 30) {
+// cleanly and closed with a wall, so a coarse grid still gives round openings. It thickens toward `z0` on the middle line; an open sheet
+// (`into(p)` = which way it thickens) has no pole at the top and no rim: its cut must run all round its edges.
+function kitShell(at, cut, thick, { nu = 96, nv = 40, z0 = 0, into = null } = {}) {
   const pos = [],
     skin = [],
     V = THREE.Vector3,
     pt = (u, v) => new V(...at(u, v)),
-    centre = new V(0, 8, 0),
-    inn = p => p.clone().addScaledVector(p.clone().sub(centre).normalize(), -thick);
+    centre = new V(0, 8, z0),
+    inn = p => p.clone().addScaledVector(into ? new V(...into(p)) : p.clone().sub(centre).normalize(), into ? thick : -thick);
   const tri = (a, b, c) => pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
   const poly = P => {
     const f = P.map(p => cut(p)),
@@ -613,8 +615,8 @@ function kitShell(at, cut, thick, nu = 80, nv = 30) {
         c = pt((i + 1) / nu, (j + 1) / nv),
         d = pt(i / nu, (j + 1) / nv);
       poly([a, b, c]);
-      if (j < nv - 1) poly([a, c, d]);
-      if (!j) {
+      if (into || j < nv - 1) poly([a, c, d]);
+      if (!j && !into && cut(a) <= 0 && cut(b) <= 0) {
         tri(b, a, inn(a));
         tri(b, inn(a), inn(b));
       } // the rim at the bottom
@@ -641,11 +643,217 @@ function kitShell(at, cut, thick, nu = 80, nv = 30) {
   return g;
 }
 const kitOval = (a, b, ra, rb) => 1 - (a / ra) ** 2 - (b / rb) ** 2;
-// The canopy's geometries, standing on the board posts (y as on an Air65: the posts' tops at 6 mm, the camera's pivot at y 16.4, z -8.85)
+const kitSlot = (a, b, ra, rb) => 1 - (a / ra) ** 4 - (b / rb) ** 4;
+const kitClamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const kitEase = (a, b, v) => {
+  const t = kitClamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+// The camera's tilt pivot under each canopy (y, z in mm). The Air canopies' strap pulls the ring back a little as it tips up.
+const kitEye = (id, tilt = 30) =>
+  id === 'micro' || id === 'lite'
+    ? [18.4, -9.6]
+    : id === 'meteor'
+      ? [16.6, -8.85]
+      : [16.4, -8.85 + (id === 'bridge' || id === 'air2' ? kitClamp((tilt - 30) * 0.09, -1, 1.8) : 0)];
+
+// ---- The Air canopies' tail strap. The ring turns with the camera, and the strap is screwed to the rear post through one of four holes:
+// the steeper the camera, the nearer the hole is to the ring. In between, the plastic bends.
+const KIT_TAIL = {
+  bridge: { at: [25, 33, 42, 50], holes: [28.1, 26.1, 24.3, 21.6], wire: 7.7 }, // mm along the strap, measured on the mould
+  air2: { at: [15, 25, 35, 45], holes: [30.6, 28.4, 26.2, 24], wire: 11.6 }
+};
+const KIT_TAIL_Z = -2.5, // where the strap leaves the ring's arch
+  KIT_TAIL_MID = [
+    22, 22.05, 22.05, 21.75, 21.3, 20.75, 20.05, 19.2, 18.25, 17.15, 15.8, 14.3, 12.5, 10.7, 9, 7.8, 6.95, 6.4, 6.2, 6.1, 6.05
+  ];
+const kitTailHole = (id, tilt) => {
+  const T = KIT_TAIL[id].at;
+  return T.reduce((b, a, i) => (Math.abs(a - tilt) < Math.abs(T[b] - tilt) ? i : b), 0);
+};
+// The mould's middle line: points every 0.25 mm with the way it runs (radians, 0 = straight back)
+const kitTailLine = (() => {
+  let L = null;
+  return () => {
+    if (L) return L;
+    const pts = KIT_TAIL_MID.map((y, i) => new THREE.Vector3(0, y, i ? i - 2 : KIT_TAIL_Z));
+    pts.push(new THREE.Vector3(0, 6.05, 21.5));
+    const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'),
+      len = c.getLength(),
+      n = Math.round(len / 0.25);
+    L = [];
+    for (let i = 0; i <= n; i++) {
+      const q = c.getPointAt(i / n),
+        d = c.getTangentAt(i / n);
+      L.push({ s: (i / n) * len, y: q.y, z: q.z, a: Math.atan2(d.y, d.z) });
+    }
+    return L;
+  };
+})();
+// The bent strap: at(s) = { y, z, a } for a distance along it
+function kitTail(id, tilt) {
+  const L = kitTailLine(),
+    [ey, ez] = kitEye(id),
+    ez1 = kitEye(id, tilt)[1],
+    turn = ((tilt - 30) * Math.PI) / 180, // the mould stands at about 30 degrees
+    full = KIT_TAIL.bridge.holes[0],
+    hole = KIT_TAIL[id].holes[kitTailHole(id, tilt)],
+    c = Math.cos(turn),
+    k = Math.sin(turn),
+    y0 = ey + (L[0].y - ey) * c - (L[0].z - ez) * k,
+    z0 = ez1 + (L[0].y - ey) * k + (L[0].z - ez) * c,
+    len = Math.max(hole, (1.07 + Math.max(0, 30 - tilt) * 0.005) * Math.hypot(y0 - 6.05, KIT_POST - z0)), // the plastic gives a little where a hole is short
+    n = 120,
+    was = q => {
+      const i = kitClamp((q * full) / 0.25, 0, L.length - 1.001),
+        j = Math.floor(i);
+      return L[j].a + (L[Math.min(j + 1, L.length - 1)].a - L[j].a) * (i - j);
+    };
+  const run = (b1, b2, out) => {
+    let y = y0,
+      z = z0;
+    for (let i = 0; i <= n; i++) {
+      const q = i / n,
+        a = was(q) - turn * (1 - q) ** 2 + b1 * Math.sin(Math.PI * q) + b2 * Math.sin(2 * Math.PI * q);
+      if (out) out.push({ y, z, a });
+      if (i < n) {
+        y += (Math.sin(a) * len) / n;
+        z += (Math.cos(a) * len) / n;
+      }
+    }
+    return [y - 6.05, z - KIT_POST];
+  };
+  let b1 = 0,
+    b2 = 0;
+  for (let i = 0; i < 20; i++) {
+    const [f, g] = run(b1, b2),
+      h = 1e-4,
+      [f1, g1] = run(b1 + h, b2),
+      [f2, g2] = run(b1, b2 + h),
+      a = (f1 - f) / h,
+      b = (f2 - f) / h,
+      d = (g1 - g) / h,
+      e = (g2 - g) / h,
+      D = a * e - b * d || 1e-9;
+    b1 += kitClamp((-f * e + g * b) / D, -0.4, 0.4);
+    b2 += kitClamp((-a * g + d * f) / D, -0.4, 0.4);
+  }
+  const P = [];
+  run(b1, b2, P);
+  return s => {
+    if (s >= hole) return { y: P[n].y, z: P[n].z + s - hole, a: 0 };
+    const i = (Math.max(0, s) / hole) * n,
+      j = Math.min(n - 1, Math.floor(i)),
+      t = i - j,
+      A = P[j],
+      B = P[j + 1];
+    return { y: A.y + (B.y - A.y) * t, z: A.z + (B.z - A.z) * t, a: A.a + (B.a - A.a) * t };
+  };
+}
+// The Air canopy's mould bent to a camera angle: ring and arch turn together, the legs give, the strap goes to its hole
+function kitAirBend(pos, tilt) {
+  const L = kitTailLine(),
+    tail = kitTail('bridge', tilt),
+    [ey, ez] = kitEye('bridge'),
+    back = kitEye('bridge', tilt)[1] - ez,
+    turn = ((tilt - 30) * Math.PI) / 180;
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i],
+      y = pos[i + 1],
+      z = pos[i + 2];
+    if (z > KIT_TAIL_Z && Math.abs(x) < 5) {
+      let b = L[0],
+        far = 1e9;
+      for (const q of L) {
+        const d = (q.y - y) ** 2 + (q.z - z) ** 2;
+        if (d < far) {
+          far = d;
+          b = q;
+        }
+      }
+      const c = Math.cos(b.a),
+        k = Math.sin(b.a),
+        along = (z - b.z) * c + (y - b.y) * k,
+        up = (y - b.y) * c - (z - b.z) * k,
+        q = tail(b.s),
+        C = Math.cos(q.a),
+        K = Math.sin(q.a);
+      pos[i + 1] = q.y + along * K + up * C;
+      pos[i + 2] = q.z + along * C - up * K;
+    } else {
+      const d = Math.hypot(x, y - ey, z - ez),
+        w = Math.max(1 - kitEase(6.6, 12 + 6 * kitEase(3, 7, Math.abs(x)), d), kitEase(14, 18, y)),
+        c = Math.cos(turn * w),
+        k = Math.sin(turn * w);
+      pos[i + 1] = ey + (y - ey) * c - (z - ez) * k;
+      pos[i + 2] = ez + (y - ey) * k + (z - ez) * c + back * w;
+    }
+  }
+  return pos;
+}
+
+// ---- The closed canopies: a shell round an upright axis at z0. Each row is one direction (degrees, 0 = straight back) with five points
+// up the side as [distance from the axis, height], read off BETAFPV's drawings and photos.
+const KIT_DOME = {
+  micro: {
+    z0: -4,
+    top: 29.5,
+    rows: [
+      [0, [20.4, 6.6], [19.4, 14.5], [15.6, 20.5], [10.6, 25.3], [4.2, 28.6]],
+      [14, [18.8, 6.8], [17.6, 14], [14.6, 20], [10.2, 25.3], [4.2, 28.7]],
+      [42, [15, 6.8], [14.2, 14], [12.4, 20.5], [9.4, 25.8], [4.2, 28.9]],
+      [78, [16.2, 6.2], [12.6, 13.4], [11.2, 20.6], [8.8, 26.4], [4.3, 29.1]],
+      [109, [13.6, 6.6], [12.2, 14], [11.2, 21.4], [9.2, 27.2], [4.6, 29.5]],
+      [150, [15.6, 4.6], [13.8, 14], [12.2, 22.4], [10.6, 27.8], [5.4, 29.9]],
+      [180, [18.8, 2.4], [15.6, 14.6], [13, 24], [11.4, 28.4], [5.8, 30]]
+    ]
+  },
+  meteor: {
+    z0: -2,
+    top: 25.9,
+    rows: [
+      [0, [18, 6.4], [13.6, 10], [10, 16.4], [7, 22], [3.6, 25.2]],
+      [42, [12.8, 8], [11.6, 11.6], [10, 17], [7.6, 22.4], [3.9, 25.3]],
+      [84, [16.2, 6.4], [12.4, 10.2], [10.6, 16.8], [8.2, 22.4], [4.1, 25.4]],
+      [130, [13.8, 7.6], [13.1, 11.6], [12, 17.2], [9, 22.8], [4.4, 25.6]],
+      [180, [15.2, 6.4], [12.8, 11], [11.8, 17], [9.2, 22.8], [4.6, 25.7]]
+    ]
+  }
+};
+function kitDome(id) {
+  const D = KIT_DOME[id],
+    cub = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))),
+    n = D.rows.length;
+  const at = (u, v) => {
+    const a = u * 360,
+      m = a > 180 ? 360 - a : a;
+    let i = 0;
+    while (i < n - 2 && m > D.rows[i + 1][0]) i++;
+    const t = (m - D.rows[i][0]) / (D.rows[i + 1][0] - D.rows[i][0]),
+      near = [Math.abs(i - 1), i, i + 1, i + 2 < n ? i + 2 : n - 2].map(k => D.rows[k]);
+    const col = [1, 2, 3, 4, 5].map(k => [0, 1].map(c => cub(...near.map(r => r[k][c]), t)));
+    col.push([0, D.top]);
+    const h = Math.min(v, 0.99999) * 5,
+      j = Math.floor(h),
+      g = k => (k < 0 ? col[0].map((q, c) => 2 * q - col[1][c]) : k > 5 ? [-col[4][0], col[4][1]] : col[k]),
+      [r, y] = [0, 1].map(c => cub(g(j - 1)[c], g(j)[c], g(j + 1)[c], g(j + 2)[c], h - j)),
+      q = (a * Math.PI) / 180;
+    return [Math.sin(q) * r, y, D.z0 + Math.cos(q) * r];
+  };
+  return { at, z0: D.z0 };
+}
+
+// The canopy's geometries at a camera angle, standing on the board posts (y as on an Air65: the posts' tops at 6 mm). `wide` = half the
+// camera's width, for the holder inside a closed canopy. The last one of each kind is kept.
 const KIT_CAN = {};
-function kitCanopy(id, tilt) {
-  if (KIT_CAN[id] && id !== 'air2') return KIT_CAN[id];
+function kitCanopy(id, tilt, wide = 6.8) {
+  const key = tilt + '/' + wide;
+  if (KIT_CAN[id]?.key === key) return KIT_CAN[id].out;
   const P = KIT_POST,
+    [ey, ez] = kitEye(id, tilt),
+    a = (tilt * Math.PI) / 180,
+    // a point beside the camera (z back from the pivot), turned with it
+    eye = (x, y, z, t = a) => [x, ey + y * Math.cos(t) - z * Math.sin(t), ez + y * Math.sin(t) + z * Math.cos(t)],
     out = [];
   const foot = (x, z, y = 6.1, r = 2.5) => {
     const s = new THREE.Shape();
@@ -659,31 +867,45 @@ function kitCanopy(id, tilt) {
     out.push(g);
   };
   if (id === 'bridge') {
-    const g = kitGeo(
-      Float32Array.from(new Int16Array(kitBytes(KIT_AIR[0])), v => v / 1000),
-      Array.from(new Uint16Array(kitBytes(KIT_AIR[1])))
-    );
-    out.push(g);
+    const pos = Float32Array.from(new Int16Array(kitBytes(KIT_AIR[0])), v => v / 1000);
+    out.push(kitGeo(kitAirBend(pos, tilt), Array.from(new Uint16Array(kitBytes(KIT_AIR[1])))));
   } else if (id === 'air2') {
-    // Air II: the same layout in slim solid bars with round feet
-    const a = (tilt * Math.PI) / 180,
-      eye = (x, y, z) => [x, 16.4 + y * Math.cos(a) - z * Math.sin(a), -8.85 + y * Math.sin(a) + z * Math.cos(a)];
-    for (const [r, z, w] of [
-      [5.9, -1.4, 0.95],
-      [5.9, 0.3, 0.8]
-    ]) {
-      const g = new THREE.TorusGeometry(r, w, 8, 36);
-      g.rotateX(a);
-      g.translate(...eye(0, 0, z));
-      out.push(g);
-    }
+    // Air II: slim solid legs with round feet, a deep cup round the camera, and a long strap with its four holes
+    const back = p => [p.x, p.y - ey, p.z - ez], // to the camera's own frame
+      cup = (u, v) => {
+        const q = u * Math.PI * 2;
+        return eye(Math.sin(q) * 6.4, -Math.cos(q) * 6.4, -4.4 + v * 7);
+      };
+    out.push(
+      kitShell(
+        cup,
+        p => {
+          const [x, y, z] = back(p),
+            d = z * Math.cos(a) - y * Math.sin(a),
+            h = y * Math.cos(a) + z * Math.sin(a),
+            lip = -2.1 - 1.7 * kitEase(1, 6, h) + 0.9 * kitEase(3, 6, Math.abs(x)); // the front edge: a peak over the lens, low at the sides
+          return Math.max(lip - d, d - 1.4);
+        },
+        1.1,
+        {
+          nu: 48,
+          nv: 14,
+          into: p => {
+            const [x, y, z] = back(p),
+              h = y * Math.cos(a) + z * Math.sin(a),
+              r = Math.hypot(x, h) || 1;
+            return [-x / r, (-h / r) * Math.cos(a), (-h / r) * Math.sin(a)];
+          }
+        }
+      )
+    );
     for (const s of [-1, 1]) {
       out.push(
         kitBar(
           [
-            [...eye(s * 5.6, 1, -0.6), [0, 0.3, 1]],
-            [s * 10.5, 15.2, -4.6],
-            [s * 15.4, 10.4, -1.5],
+            [...eye(s * 5.9, -1.6, 0), [0, 0.3, 1]],
+            [s * 9.6, 12.6 + (ey - 16.4), -6],
+            [s * 14.6, 8.4, -2.4],
             [s * (P - 1.4), 6, 0]
           ],
           2.7,
@@ -692,11 +914,12 @@ function kitCanopy(id, tilt) {
       );
       foot(s * P, 0);
     }
+    const low = eye(0, -6, -0.4);
     out.push(
       kitBar(
         [
-          [...eye(0, -5.8, -0.6), [1, 0, 0]],
-          [0, 8.6, -14.2],
+          [...low, [1, 0, 0]],
+          [0, (low[1] + 6) / 2 - 0.6, (low[2] - P) / 2 - 0.4],
           [0, 6, -P + 1.2]
         ],
         3,
@@ -705,77 +928,102 @@ function kitCanopy(id, tilt) {
       )
     );
     foot(0, -P);
-    out.push(
-      kitBar(
-        [
-          [...eye(0, 5.9, -0.6), [1, 0, 0]],
-          [0, 22, -2],
-          [0, 18.6, 5.2],
-          [0, 11, 12.4],
-          [0, 6, P - 1.3]
-        ],
-        3.6,
-        1.2,
-        22
-      )
-    );
-    foot(0, P);
-    for (const s of [-1, 1])
-      out.push(
-        kitBar(
-          [
-            [...eye(s * 4.2, 4.2, -0.4), [0, 0, 1]],
-            [s * 4.4, 21, -2.2],
-            [s * 1.2, 19.6, 3.4]
-          ],
-          1.7,
-          1.1,
-          10
-        )
-      );
-  } else {
-    const micro = id === 'micro',
-      H = micro ? 19.8 : 19,
-      X = micro ? 13 : 12.4,
-      Z = 14.6,
-      base = 6.4;
-    const at = (u, v) => {
-      const a = u * Math.PI * 2,
-        t = (v * Math.PI) / 2,
-        c = Math.cos(t) ** (micro ? 0.5 : 0.6),
-        sx = Math.sin(a),
-        cz = Math.cos(a),
-        q = micro ? 0.86 : 1,
-        fx = Math.sign(sx) * Math.abs(sx) ** q,
-        fz = Math.sign(cz) * Math.abs(cz) ** q,
-        back = fz > 0 ? 1 - 0.3 * Math.sin(t) : 1; // the crown leans forward over the camera
-      return [fx * X * c, base + H * Math.sin(t) ** 1.08, fz * Z * c * back - 1.2 * Math.sin(t)];
-    };
-    const cut = p => {
-      const s = Math.abs(p.x);
-      let f = -1;
-      // the opening for the lens, open well above it so the camera can tilt
-      if (p.z < -3) f = Math.max(f, kitOval(p.x, p.y - (micro ? 17.4 : 17.8), micro ? 7.4 : 7, micro ? 7 : 6.2));
-      if (micro) {
-        if (s > 5) f = Math.max(f, kitOval(p.z - 1.6, p.y - 14.2, 6.6, 4.4)); // the big side windows
-        if (p.z > 3) f = Math.max(f, kitOval(p.x, p.y - 12.6, 5.6, 4)); // the back window
-        if (p.y > 20 && p.z > -9.5) for (const z of [-6.6, -3.6, -0.6, 2.4]) f = Math.max(f, kitOval(p.x, p.z - z, 6.4, 0.85)); // the slats of the visor
-      } else {
-        if (s > 5) for (const z of [-3.2, 4.6]) f = Math.max(f, kitOval(p.z - z, p.y - 13.8, 2.9, 3.9));
-        if (p.z > 5) f = Math.max(f, kitOval(p.x, p.y - 12, 3, 3)); // where the antenna leaves
-        if (p.y > 14 && p.z > -7.6) for (const x of [-5.2, 0, 5.2]) f = Math.max(f, kitOval(p.x - x, p.z - 1, 1.15, 7.4)); // three long slots over the top
-      }
-      // cut away between the feet
-      for (const k of [-1, 1])
-        for (const j of [-1, 1])
+    const tail = kitTail(id, tilt),
+      H = KIT_TAIL[id].holes,
+      end = H[0] + 2.2,
+      s0 = -2.4,
+      half = s => 3.9 - 1.5 * kitEase(0, 22, s) - Math.max(0, s - end + 2.2) ** 2 * 0.4;
+    // the same sheet lying flat is what is cut; the bent one is what is drawn
+    const g = kitShell(
+        (u, v) => [(v - 0.5) * 8.4, 0, s0 + u * (end - s0)],
+        p => {
+          const s = p.z;
+          let f = Math.max(Math.abs(p.x) - half(s), s0 + 0.02 - s, s - end + 0.02);
+          for (const h of H) f = Math.max(f, kitOval(p.x, s - h, 0.85, 0.85) * 0.4);
           f = Math.max(
             f,
-            kitOval(p.x * k * 0.72 + p.z * j * 0.7 - 12.2, 0, 1e3, 1) - 1 + kitOval(p.y - base, s * 0.7 - Math.abs(p.z) * 0.7, 2.4, 4.6)
+            kitSlot(p.x, s - 3.4, 2.4, 4) * 0.6,
+            kitOval(p.x, s - 11.6, 2.3, 2.7) * 0.6,
+            kitSlot(p.x, s - 18.2, 1.3, 2.9) * 0.4
           );
-      return f;
+          return f;
+        },
+        1.15,
+        { nu: 90, nv: 14, into: () => [0, 1, 0] }
+      ),
+      A = g.attributes.position,
+      N = g.attributes.normal;
+    for (let i = 0; i < A.count; i++) {
+      const s = A.getZ(i),
+        u = A.getY(i) - 0.55,
+        q = tail(Math.max(0, s)),
+        m = Math.min(0, s),
+        c = Math.cos(q.a),
+        k = Math.sin(q.a),
+        ny = N.getY(i),
+        nz = N.getZ(i);
+      A.setXYZ(i, A.getX(i), q.y + m * k + u * c, q.z + m * c - u * k);
+      N.setXYZ(i, N.getX(i), ny * c + nz * k, nz * c - ny * k);
+    }
+    out.push(g);
+  } else {
+    const smooth = id === 'meteor',
+      micro = id === 'micro',
+      dome = kitDome(smooth ? 'meteor' : 'micro');
+    // how far a point is from the line the camera looks along (over 0 inside a tube of radius r round it)
+    const sight = (p, r) => {
+      const y = p.y - ey,
+        z = p.z - ez,
+        d = y * Math.sin(a) - z * Math.cos(a);
+      return d < 2 ? -1 : kitOval(p.x, y * Math.cos(a) + z * Math.sin(a), r, r);
     };
-    out.push(kitShell(at, cut, 1));
-    const feet = micro
+    const edge = z => {
+      // the lower edge from the tip to the side feet
+      const T = [
+        [-24, 1],
+        [-22.6, 2.4],
+        [-18.6, 6.6],
+        [-14, 9.2],
+        [-9, 10.8],
+        [-5.4, 8.8],
+        [-3.6, 5]
+      ];
+      for (let i = 1; i < T.length; i++)
+        if (z < T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (z - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
+      return 0;
+    };
+    const hem = z => [-1.8, -0.9, 0, 0.9, 1.8].reduce((h, d) => h + edge(z + d) / 5, 0);
+    const cut = smooth
+      ? p => sight(p, 5.5) // one round hole for the lens, made for the camera's angle
+      : p => {
+          const s = Math.abs(p.x);
+          let f = -1;
+          if (p.z < -4) f = Math.max(f, (hem(p.z) - p.y) * 0.3);
+          if (p.z > 0 && s > 1.7) f = Math.max(f, kitOval(p.z - 7.4, p.y - 6, 7.2, 12.4)); // the big arch between side and rear foot
+          if (p.z < -11) {
+            const m = micro ? 15.6 : 17.4;
+            f = Math.max(f, kitOval(p.x, p.y - m, 5.4 + 0.07 * (p.y - m), micro ? 6.8 : 8.3));
+          }
+          f = Math.max(f, sight(p, 5.2)); // and room for the lens at a steep angle
+          if (s > 5) {
+            if (micro) {
+              const c = 0.8,
+                k = 0.6,
+                z = p.z + 9.4,
+                y = p.y - 16;
+              f = Math.max(f, kitOval(z * k - y * c, z * c + y * k, 5.2, 2.5)); // the leaf-shaped window
+            } else f = Math.max(f, kitOval(p.z + 10.4, p.y - 16.2, 4.4, 5.8));
+            f = Math.max(f, 0.6 * (1.7 - Math.hypot(p.z + 1.4, p.y - 21)));
+          }
+          if (p.y > 21) {
+            f = Math.max(f, kitSlot(p.x, p.z + 2.6, 2.7, 5.6));
+            f = Math.max(f, kitSlot(s - 6, p.z + 1.6, 1.35, 5.2));
+          }
+          if (p.z > 5 && p.y > 12) f = Math.max(f, kitSlot(p.x, p.z - 10.6, 3.9 - 0.25 * (p.z - 7), 3.4));
+          return f;
+        };
+    out.push(kitShell(dome.at, cut, 1, { nu: 112, nv: 44, z0: dome.z0 }));
+    for (const [x, z] of smooth
       ? [
           [1, 0],
           [-1, 0],
@@ -786,61 +1034,98 @@ function kitCanopy(id, tilt) {
           [1, 0],
           [-1, 0],
           [0, 1]
-        ];
-    for (const [x, z] of feet) {
-      const r0 = x ? X - 1.2 : Z - 1.2;
+        ]) {
+      const from = x ? 14 : z > 0 ? 14.6 : 15;
       out.push(
         kitBar(
           [
-            [x * r0, 7.6, z * r0, x ? [0, 0, 1] : [1, 0, 0]],
-            [x * (r0 + 2), 6.3, z * (r0 + 2)],
+            [x * from, 6.5, z * from, x ? [0, 0, 1] : [1, 0, 0]],
             [x * (P - 1), 5.95, z * (P - 1)]
           ],
-          4.2,
+          smooth ? 5.6 : 4.4,
           1.2,
-          6
+          4
         )
       );
-      foot(x * P, z * P);
+      foot(x * P, z * P, 6.1, smooth ? 2.9 : 2.5);
     }
-    if (micro)
+    // the holder the camera is screwed into: a cheek each side and a floor, turned with the camera
+    if (!smooth)
       for (const s of [-1, 1]) {
-        // the two horns and the visor over the lens
-        const g = new THREE.ConeGeometry(1.5, 6.2, 12);
-        g.rotateZ(-s * 0.42);
-        g.rotateX(-0.2);
-        g.translate(s * 7.6, 26.6, -3.6);
+        const g = new THREE.BoxGeometry(1, 7.6, 5.4);
+        g.rotateX(a);
+        g.translate(...eye(s * (wide + 0.6), -0.4, 0.4));
         out.push(g);
       }
-    if (micro)
-      out.push(
-        kitBar(
-          [
-            [-7.2, 22.6, -11.4, [0, 0.35, 1]],
-            [-4, 24.6, -13.6],
-            [0, 25.2, -14.6],
-            [4, 24.6, -13.6],
-            [7.2, 22.6, -11.4]
-          ],
-          3.4,
-          1.1,
-          20
-        )
-      );
+    if (micro) {
+      // the visor: a curved shield down and forward over the lens, ribs from front to back between two rims. Steep cameras lift it.
+      const up = Math.max(0, a - 0.5),
+        lift = (x, y, z) => eye(x, y - ey, z - ez, up),
+        front = t => lift(11 * Math.sin(t * 1.45), 20 + 4.2 * Math.cos(t * 1.45), -9.6 - 11.4 * Math.cos(t * 1.45)),
+        rear = t => lift(11.2 * Math.sin(t * 1.5), 23.6 + 6.9 * Math.cos(t * 1.5), -5.6 - 6.6 * Math.cos(t * 1.5)),
+        rim = f => [-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map((t, i) => (i ? f(t) : [...f(t), [0, 0.45, 0.9]]));
+      out.push(kitBar(rim(front), 2.4, 1.1, 24), kitBar(rim(rear), 2.2, 1.1, 24));
+      for (let i = -4; i <= 4; i++) {
+        const t = i / 4.4,
+          f = front(t),
+          r = rear(t);
+        out.push(
+          kitBar(
+            [[...f, [Math.cos(t * 1.4), -0.4 * Math.sin(t * 1.4), 0]], [(f[0] + r[0]) / 2, (f[1] + r[1]) / 2 + 0.9, (f[2] + r[2]) / 2], r],
+            1.5,
+            1,
+            6
+          )
+        );
+      }
+      // the ears: long, flat, tapering, up and back from the sides of the roof
+      for (const s of [-1, 1]) {
+        const e = new THREE.Shape();
+        e.moveTo(-3.4, 0);
+        e.bezierCurveTo(-3.6, 5, -1.6, 10, 0.2, 14.6);
+        e.bezierCurveTo(1.8, 10, 3.4, 5, 3.2, 0);
+        const g = new THREE.ExtrudeGeometry(e, { depth: 1, bevelEnabled: false, curveSegments: 10 });
+        g.translate(0, 0, -0.5);
+        g.rotateY(Math.PI / 2);
+        g.rotateX(0.5);
+        g.rotateZ(-s * 0.24);
+        g.translate(s * 8.4, 25.6, -2.4);
+        out.push(g);
+      }
+    }
   }
-  return (KIT_CAN[id] = out);
+  KIT_CAN[id] = { key, out };
+  return out;
+}
+// A printed hood leaned back with its camera: the tabs stay on their posts, the hood turns about the camera (`eye` = [y, z], lengths in metres)
+function kitLean(geo, eye, tilt) {
+  const g = geo.clone(),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) - eye[0],
+      z = p.getZ(i) - eye[1],
+      a = ((tilt * Math.PI) / 180) * kitEase(0.0015, 0.0095, p.getY(i));
+    p.setY(i, eye[0] + y * Math.cos(a) - z * Math.sin(a));
+    p.setZ(i, eye[1] + y * Math.sin(a) + z * Math.cos(a));
+  }
+  g.computeVertexNormals();
+  return g;
 }
 // The antenna's way from its socket on the board (or on the transmitter) up and back: a thick sleeve, then the thin whip.
-function kitAntenna(canopy, board, boardY, gap) {
+function kitAntenna(canopy, board, boardY, gap, tilt) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z),
     y = boardY + gap + 1,
-    lift = gap && 3.6,
+    lift = gap ? 3.6 : 0,
     from = gap ? [V(-13.4, y, 1.2)] : board === 'air' ? [V(-13.3, y, 1.1)] : [V(-4, y - 0.4, 8.6)];
-  const over = canopy === 'bridge' || canopy === 'air2', // open canopies: up under the arch and out over the tail strap
-    pts = over
-      ? [...from, V(-8.6, y + 3.6, 1.6), V(-2.6, 13.4 + lift, 2.4), V(-1.6, 21 + lift, 6), V(0, 28 + lift, 13)]
-      : [...from, V(-4.4, y + 2.6, 9.4), V(-0.6, y + 5, 13.4), V(0, y + 9, 17.4), V(0, y + 17, 23)],
-    end = pts[pts.length - 1],
+  let pts = [...from, V(-4.4, y + 2.6, 9.4), V(-0.6, y + 5, 13.4), V(0, y + 9, 17.4), V(0, y + 17, 23)];
+  if (KIT_TAIL[canopy]) {
+    // the Air canopies: up under the arch and out through the strap's own opening
+    const h = kitTail(canopy, tilt)(KIT_TAIL[canopy].wire),
+      a = kitClamp(Math.PI / 2 + h.a, 0.6, 1.1),
+      out = d => V(0, h.y + lift + Math.sin(a) * d, h.z + Math.cos(a) * d);
+    pts = [...from, V(-8.6, y + 3, 1.6), V(-3.4, 10.4 + lift, h.z - 5.4), out(-2.4), out(8.5)];
+  }
+  const end = pts[pts.length - 1],
     d = end
       .clone()
       .sub(pts[pts.length - 2])
@@ -848,7 +1133,7 @@ function kitAntenna(canopy, board, boardY, gap) {
     mat = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.6 }),
     g = new THREE.Group(),
     run = (p, r, n) => g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n, r, 6), mat));
-  run(pts.slice(0, 4), 0.55, 18);
+  run(pts.slice(0, -1), 0.55, 18);
   run([pts[pts.length - 2], end], 1.15, 4);
   run(
     [
