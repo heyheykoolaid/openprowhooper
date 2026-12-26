@@ -160,7 +160,8 @@ footer{height:var(--foot);font:12px var(--mono);color:#8d8e91;padding:0 var(--pa
 #cards .part,#cards:not(.aio) .part,#cards.aio .part{display:grid;grid-template-columns:21% minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;width:100%;padding:10px 17px 10px 10px;gap:4px 14px;text-align:left;border-radius:0;min-height:78px;background:transparent;border:none;border-top:1px solid #343538}
 #cards .part:is(:hover,.view){background:#24262b}
 #cards .part.on{background:linear-gradient(100deg,#362820,#28211e);box-shadow:inset 3px 0 var(--a)}
-#cards .part :is(img,svg){grid-row:1/3;grid-column:1;height:56px;width:100%;object-fit:contain;margin:0}
+#cards .part :is(img,svg){position:static;grid-row:1/3;grid-column:1;height:56px;width:100%;object-fit:contain;margin:0}
+#cards.aio .part.on b{margin-top:0}
 #cards .part b,#cards .part small,#cards:not(.aio) .part b,#cards:not(.aio) .part small{grid-column:2;text-align:left;text-wrap:wrap;display:block;width:auto}
 #cards .part b{grid-row:1;align-self:end;font:650 15px 'Segoe UI'}
 #cards .part small{grid-row:2;align-self:start;font:14px var(--mono)}
