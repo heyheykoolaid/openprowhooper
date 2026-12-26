@@ -4,6 +4,15 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-26: Rollbacks tail first, and chained out of other tricks (bob: "a rollback is done flying past an object, doing the spin and then coming back … a 540 half matty in initiated before", "maybe because it doesn't expect that you can chain them together?", "Yes, either way")
+**Decided**: a Rollback may go past its object nose or tail first (this replaces the forward-only ruling of 2026-12-23); what makes it one is
+that the spin comes after the pass. Four things had hidden chained ones: the 540 Half Matty rule named every swing back followed by that spin,
+the trick before was mixed into the spin, a bridge mast going by switched the reader off, and a trick said late blocked the next. **Measured**
+on 370 labelled flights: 33 new Rollback calls and 1 new Juicy Rollback, 26 of them in place of a 540 Half Matty, on four pilots' flights;
+no other trick's calls changed. Rollback labels found 1 -> 4 of 14. 540 Half Matty 6 -> 2 of 10: the four older labels are spins begun after
+the pass, Rollbacks by the new ruling. Freestyle clips 33 -> 35 of 74 right, extras 42 -> 41. **Left open**: past the object nose first, turned round by yaw,
+then the 540 roll (still a 540 Half Matty); loose ones that never pass back under.
+
 ## 2026-12-25: more AIO boards (bob: "we're missing some popular aios from the game, like the matrix 2, can we add that in?")
 Added the BETAFPV Matrix 2 (1S 5IN1 II) and, as the other popular ones, the Matrix HD, the HummingBird V4, the Happymodel X12 and the Flywoo
 GOKU F405 HD, each drawn from photos of both sides. **Decided**: a board changes look and weight only; the sim has no ESC current limit,

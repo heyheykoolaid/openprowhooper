@@ -6628,6 +6628,7 @@
         let roll = 0;
         for (let j = i + 1; j < W.length; j++) roll += Math.abs(W[j][3] - W[j - 1][3]);
         if (roll < ROLLBACK_ROLL) return null; // Rod's: 114-417 deg; a Matty that passes under twice comes round on pitch
+        if (tail && this.siteTaken({ start: a[0], chain: true }, u2)) return null; // the same turn already counted as something else
         let turn = 0;
         for (let j = deep + 1; j <= end; j++) turn += Math.hypot(W[j][3] - W[j - 1][3], W[j][5] - W[j - 1][5]);
         if (Math.abs(W[end][4] - W[deep][4]) > turn) return null;
