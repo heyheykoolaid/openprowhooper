@@ -162,6 +162,97 @@
       topSpeed: +vmax.toFixed(2)
     };
   }
-  root.FlightLog = { ENC, SCALE, encode, decode, pack, unpack, summary };
+  // ---- The map a flight was flown on (bob's job board, 2026-12-26: rebuilt maps made old flights read differently). `mapPrint`
+  // boils a built world down to two fingerprints: `solid`, everything the quad can hit or feel, whatever order or object it belongs
+  // to; and `tags`, every object with its exact id, name and what the detector reads on it, tied to its own shapes. What is only drawn
+  // is in neither. Numbers are rounded to 0.01 mm so a browser and Node agree; the odd offset keeps round numbers off the rounding edge.
+  const PRINT_V = 1,
+    PRINT_WORLD = ['groundHoles', 'groundSurf', 'fields', 'iceZones', 'portals'],
+    PRINT_SKIP = new Set([
+      'prims',
+      'vis',
+      'grp',
+      'editKey',
+      'added',
+      'addIdx',
+      'helperAdd',
+      'float',
+      'light',
+      'lightColor',
+      'lightPower',
+      'lightRange',
+      'strobe',
+      'railGlow'
+    ]);
+  const num = v => (Number.isFinite(v) ? String(Math.floor(v * 1e5 + 0.637)) : 'x'),
+    pt = v => num(v.x) + ',' + num(v.y) + ',' + num(v.z);
+  function plain(v) {
+    if (typeof v === 'number') return num(v);
+    if (typeof v === 'string') return JSON.stringify(v);
+    if (typeof v === 'boolean') return v ? 'T' : 'F';
+    if (Array.isArray(v)) return '[' + v.map(plain).join() + ']';
+    if (v && typeof v === 'object')
+      return (
+        '{' +
+        Object.keys(v)
+          .filter(k => k[0] !== '_' && v[k] != null && typeof v[k] !== 'function')
+          .sort()
+          .map(k => k + ':' + plain(v[k]))
+          .join() +
+        '}'
+      );
+    return '';
+  }
+  // 64 bits as 16 hex digits (two 32-bit lanes): to tell versions apart, not a secret
+  function print64(parts) {
+    let a = 0xdeadbeef,
+      b = 0x41c6ce57;
+    for (const s of parts) {
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        a = Math.imul(a ^ c, 2654435761);
+        b = Math.imul(b ^ c, 1597334677);
+      }
+      a = Math.imul(a ^ 10, 2654435761);
+      b = Math.imul(b ^ 10, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
+  }
+  const shapeOf = p =>
+    (p.type === 'box'
+      ? 'b' + pt(p.c) + ';' + pt(p.h) + ';' + p.m.map(num).join()
+      : p.type === 'capsule'
+        ? 'c' + pt(p.a) + ';' + pt(p.b) + ';' + num(p.r)
+        : 's' + pt(p.c) + ';' + num(p.r)) + (p.surf ? plain(p.surf) : '');
+  function mapPrint(w) {
+    const shapes = new Map(w.prims.map(p => [p, shapeOf(p)])),
+      feel = PRINT_WORLD.filter(k => w[k] != null).map(k => k + plain(w[k]));
+    const tags = w.objs.map(o => {
+      const own = {};
+      for (const k of Object.keys(o)) if (!PRINT_SKIP.has(k)) own[k] = o[k];
+      if (o.round && o.obstacle) own.obstacle = { ...o.obstacle, a: null, b: null, floor: null }; // the detector turns a round thing's line to face each approach (and drops its floor): not the map's
+      return plain(own) + (o.prims || []).map(p => (p.leaf ? 'L' : '') + (shapes.get(p) || shapeOf(p))).join('|');
+    });
+    return {
+      v: PRINT_V,
+      solid: print64([...shapes.values()].sort().concat(feel)),
+      tags: print64(tags.concat(w.goals ? plain(w.goals) : [])),
+      objs: w.objs.length,
+      prims: w.prims.length
+    };
+  }
+  // what a flight (or a posted run) says about its map, and how a world built now compares with it: 'same', 'tags' (the same solid
+  // things, but renumbered, renamed or read differently), 'solid' (something to hit has changed), or 'unknown' (flown before
+  // flights carried this, or a fingerprint made another way)
+  const flownOn = p => (p && ((p.summary && p.summary.world) || (p.totals && p.totals.world))) || null;
+  function mapMatch(p, w) {
+    const a = flownOn(p);
+    if (!a || a.v !== PRINT_V || typeof a.solid !== 'string' || typeof a.tags !== 'string') return 'unknown';
+    const b = mapPrint(w);
+    return a.solid !== b.solid ? 'solid' : a.tags !== b.tags ? 'tags' : 'same';
+  }
+  root.FlightLog = { ENC, SCALE, encode, decode, pack, unpack, summary, PRINT_V, print64, plain, mapPrint, mapMatch, flownOn };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.FlightLog;
 })(typeof window !== 'undefined' ? window : globalThis);

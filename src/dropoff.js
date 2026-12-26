@@ -138,7 +138,8 @@ function telCapture(reason, onPacked) {
       })),
     missed: recap.flags.filter(f => !sq.rows.length || f.t >= sq.rows[0][0] - 1).map(f => ({ t: f.t }))
   };
-  const stamp = telStamp(recap);
+  const stamp = telStamp(recap),
+    flownOn = worldFlown(); // now: the next run may have begun by the time this one is packed
   rows = sq.rows;
   recap.telUpTo = rows.length ? rows[rows.length - 1][0] : recap.telUpTo;
   // returns a promise that settles when the flight is packed, stored and has had its first try at a drop-off
@@ -158,6 +159,7 @@ function telCapture(reason, onPacked) {
       if (!reviewOkOn()) head.summary.reviewOk = false;
       if (MAP_EDITS) head.summary.layout = MAP_EDITS;
       if (S.officialEdits(MAP_ID)) head.summary.official = S.officialEdits(MAP_ID);
+      head.summary.world = flownOn;
       /* flown on the pilot's own layout: re-flies must use it */ head.trace = await FlightLog.pack(rows, TRACE_COLS, TRACE_HZ);
       if (onPacked) onPacked();
       await telQueue('flight', stamp, head);
@@ -329,6 +331,7 @@ async function telPieceSend(pc) {
     if (store.get('reviewOk', null) === false) head.summary.reviewOk = false;
     if (MAP_EDITS) head.summary.layout = MAP_EDITS;
     if (S.officialEdits(MAP_ID)) head.summary.official = S.officialEdits(MAP_ID);
+    head.summary.world = worldFlown();
     head.trace = await FlightLog.pack(rows, TRACE_COLS, TRACE_HZ);
     pc.rows = null;
     await telQueue('flight', telStamp(pc) + '-p' + pc.n, head);
@@ -1059,6 +1062,7 @@ function lbSessionOver(r) {
       combo: (cb && cb.pts) || 0,
       comboN: (cb && cb.n) || 0,
       invBest: r.invBest || 0,
+      world: worldFlown(), // the map as it was: the replay is only fair on the same one
       badges: mtPinsPosted(), // My tricks: the pilot's three pinned trick badges, shown beside the name on the boards (cosmetic)
       chains: (r.chains || []).reduce((o, c) => ((o[c.title] = (o[c.title] || 0) + 1), o), {})
     },

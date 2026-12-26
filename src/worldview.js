@@ -2873,7 +2873,7 @@ function pipeMesh(a, b, r, mat, cone) {
   const A = new THREE.Vector3(a.x, a.y, a.z),
     B = new THREE.Vector3(b.x, b.y, b.z),
     L = A.distanceTo(B);
-  const seg = r < 0.02 ? 6 : r > 0.12 ? 16 : 10;
+  const seg = mat?.userData?.headland ? (r < 0.08 ? 6 : r > 0.25 ? 12 : 8) : r < 0.02 ? 6 : r > 0.12 ? 16 : 10;
   const g = cone ? new THREE.ConeGeometry(r, L, cone === true ? 12 : cone) : new THREE.CylinderGeometry(r, r, L, seg, 1, false);
   if (cone === 4) g.rotateY(Math.PI / 4); // a four-sided roof, square to the map's axes
   const uv = g.attributes.uv;
@@ -2936,8 +2936,17 @@ function pnwBackdrop(lofi) {
 const MERGE_STATIC = store.get('mergeStatic', true),
   STATIC = new Map();
 function staticAdd(m, v) {
-  const c = v.c || (v.a && v.b ? { x: (v.a.x + v.b.x) / 2, z: (v.a.z + v.b.z) / 2 } : { x: 0, z: 0 }),
-    cell = Math.floor(c.x / 32) + ',' + Math.floor(c.z / 32);
+  let c = v.c || (v.a && v.b ? { x: (v.a.x + v.b.x) / 2, z: (v.a.z + v.b.z) / 2 } : { x: 0, z: 0 });
+  let patch = 32;
+  if (world.id === 'edge') {
+    // The sheets previously all shared (0,0), forcing the whole coast to
+    // render together. Cull them separately from the small resort fittings.
+    if (v.shape === 'cliffsheet') {
+      const mid = (v.u0 + v.u1) / 2;
+      c = v.ax === 'x' ? { x: mid, z: v.e } : { x: v.e, z: mid };
+    } else if (!v.rock && !m.material.transparent) patch = 80;
+  }
+  const cell = patch + ':' + Math.floor(c.x / patch) + ',' + Math.floor(c.z / patch);
   const glow = !!v.glow,
     key = m.material.uuid + '|' + (m.castShadow ? 1 : 0) + (m.receiveShadow ? 1 : 0) + (glow ? 'g' : '') + '|' + cell;
   let g = STATIC.get(key);
@@ -5468,6 +5477,7 @@ const winter = (() => {
 
 function buildObjects(merge = MERGE_STATIC) {
   const dress = world.id === 'clappy';
+  const coast = world.id === 'edge';
   clappyWalls = dress ? world.objs.filter(o => o.kind === 'building').flatMap(o => o.vis.filter(v => v.shape === 'box')) : [];
   if (objRoot) {
     playRoot.remove(objRoot);
@@ -5484,6 +5494,7 @@ function buildObjects(merge = MERGE_STATIC) {
       if (dress) clappyDress(o, v, m);
       if (winter.on() && m) winter.paint(o, v, m);
       if (!m) continue;
+      if (coast) edgeFinish(o, v, m);
       m.castShadow = v.mat !== 'chainlink' && !v.glow && !v.alpha && !v.decal && !v.noShadow;
       m.receiveShadow = !v.glow;
       if (v.glow) m.layers.enable(1);
@@ -5493,6 +5504,7 @@ function buildObjects(merge = MERGE_STATIC) {
       if (!merge) objRoot.add(m);
       else staticAdd(m, v);
     }
+  if (coast) edgeFloors(merge);
   if (merge) mooseArt.finish();
   if (winter.on() && merge) winter.finish();
   if (dress && merge) clappyTrim();
@@ -7010,17 +7022,338 @@ function egCliffTex(T) {
     }
   });
 }
+// The Edge. All of the coastal dressing lives on the render side. Nothing
+// here changes a survey object, its transform, or the flight recorder.
+function edgeClouds(g) {
+  let seed = 7621;
+  const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 39; i++) {
+    const x = r() * 1024, y = 156 + r() * 95, size = (264 - y) * (0.4 + r());
+    const fill = g.createLinearGradient(0, y - size * .23, 0, y + size * .035);
+    fill.addColorStop(0, '#ffefd4');
+    fill.addColorStop(.45, '#ffe0bb');
+    fill.addColorStop(1, '#cc8a86');
+    g.fillStyle = fill;
+    g.globalAlpha = .22 + r() * .35;
+    g.beginPath();
+    for (let j = 0; j < 15; j++) {
+      const u = r() - .5, h = (.035 + r() * .14) * (1 - 3.7 * u * u) * size;
+      for (const shift of [-1024, 0, 1024]) {
+        const cx = x + size * u + shift;
+        g.moveTo(cx + size * .22, y - h * .72);
+        g.ellipse(cx, y - h * .72, size * .22, h, 0, 0, Math.PI * 2);
+      }
+    }
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+// Two readings of the same small ripple field. The narrow path of sunlight
+// depends on viewing direction, so it stays over the sea as the quad turns.
+function edgeWater(R) {
+  const [c, g] = cnv(256, 256);
+  g.fillStyle = '#787878';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) {
+    const x = R()*256, y = R()*256, w = 1+R()*14, h = 0.5+R()*1.6;
+    g.fillStyle = R() < .48 ? 'rgba(6,6,6,.48)' : 'rgba(255,255,255,.66)';
+    for (const dx of [-256,0,256]) {
+      g.beginPath();
+      g.ellipse(x+dx,y,w,h,(R()-.5)*.1,0,Math.PI*2);
+      g.fill();
+    }
+  }
+  const sea = new THREE.MeshBasicMaterial({ map:tex(c,1,false), vertexColors:true });
+  sea.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 coastP;\n' + shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\ncoastP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    shader.fragmentShader = 'varying vec3 coastP;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 st=coastP.xz;
+      vec2 q=vec2(dot(st,vec2(.75,.66)),dot(st,vec2(-.66,.75)));
+      float a=texture2D(map,q*vec2(.031,.091)).r;
+      float b=texture2D(map,st*vec2(.054,.071)+.045*a).r;
+      float wave=.6*a+.4*b;
+      diffuseColor.rgb *= .64+.82*wave;
+    `).replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec3 ray=normalize(coastP-cameraPosition);
+      float reflection=smoothstep(.947,1.,dot(ray,normalize(vec3(-62.,-24.,70.)))+.012*(wave-.5));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.58,.63),.62*pow(1.-abs(ray.y),5.));
+      diffuseColor.rgb+=vec3(1.,.64,.32)*reflection*reflection*(.17+1.65*smoothstep(.54,.79,wave));
+    `);
+  };
+  return sea;
+}
+function edgeShoals(mesh, extent) {
+  // Concentrate vertices around the cove. The rest of the ocean is four
+  // strips running to the fog line. Keep the original plane at sea level.
+  const n = 48, geo = new THREE.PlaneGeometry(extent,extent,n,n);
+  const p = geo.attributes.position, colors = new Float32Array(p.count*3);
+  const dist = i => i === 0 ? -extent/2 : i === n ? extent/2 : (i-n/2)*3.8;
+  const shallow = new THREE.Color(0x35aa9f), blue = new THREE.Color(0x164960);
+  const stones=world.objs.flatMap(o=>o.vis.filter(v=>v.mat==='egCliff' && v.shape==='sphere'));
+  for(let i=0;i<p.count;i++){
+    const x=dist(i%(n+1)), z=dist(Math.floor(i/(n+1)));
+    p.setXYZ(i,x,-z,0);
+    let d=30;
+    for(const rock of stones)d=Math.min(d,Math.hypot(x-rock.c.x,z-rock.c.z)-rock.r);
+    const depth=Math.min(1,Math.max(0,(d+1.5*Math.sin(x*.7+z*.36))/14));
+    blue.clone().lerp(shallow,(1-depth)**2*.66).toArray(colors,i*3);
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  mesh.geometry.dispose();
+  mesh.geometry=geo;
+}
+
+function edgePaint(R, M) {
+  // A 1970s sun and surf motif, bleached where the glaze has broken.
+  const paint = (key,w,h,draw) => {
+    const [c,g]=cnv(w,h);
+    const rect=(color,...args)=>{g.fillStyle=color;g.fillRect(...args)};
+    draw(g,rect);
+    for(let i=0;i<w*h/8;i++){
+      const x=R()*w,y=R()*h;
+      rect(R()<.5?'#412d2840':'#fff3d949',x,y,1+R()*2,1.4);
+    }
+    for(let i=0;i<w*.45;i++){
+      const x=R()*w,y=R()*h;
+      rect('#6044311a',x,y,1+R()*2,3+R()*h*.24);
+      for(let j=0;j<9;j++)rect('#ffe4bc56',x+R()*7,y+R()*6,1+R()*2,R()*2);
+    }
+    MAT[key]=M({map:tex(c)});
+  };
+  const tile=(rect,w,h,n)=>{
+    for(let i=0;i<w;i+=n)rect('#55393542',i,0,1,h);
+    for(let j=0;j<h;j+=n)rect('#55393542',0,j,w,1);
+  };
+  paint('egFresco',512,256,(g,rect)=>{
+    rect('#f8dac4',0,0,512,256);
+    for(let i=0;i<22;i++){
+      const a=i*.2856;
+      g.beginPath();g.moveTo(186,130);
+      for(const t of [a,a+.145])g.lineTo(186+450*Math.cos(t),130+450*Math.sin(t));
+      g.fillStyle='#efb57b';g.fill();
+    }
+    for(const [r,color] of [[102,'#f9dcaa'],[96,'#bf5342'],[78,'#ef7c4a'],[59,'#ffc04e']]){
+      g.fillStyle=color;g.beginPath();g.arc(186,130,r,0,Math.PI*2);g.fill();
+    }
+    for(const [j,color] of ['#fce2ac','#407779','#24445b','#4da49c','#fbdaa6','#297280','#234259'].entries()){
+      g.beginPath();g.moveTo(0,256);
+      for(let x=0;x<=512;x+=4)g.lineTo(x,116+j*17+Math.sin(x*.018+j*.25)*26+Math.cos(x*.031)*9);
+      g.lineTo(512,256);g.fillStyle=color;g.fill();
+    }
+    for(const [x,y,s] of [[292,62,15],[335,76,10],[274,85,7],[389,51,12]]){
+      g.beginPath();g.moveTo(x-s,y);g.quadraticCurveTo(x-s*.3,y,x,y+s*.42);g.quadraticCurveTo(x+s*.3,y,x+s,y-3);
+      g.strokeStyle='#344751';g.lineWidth=2.6;g.stroke();
+    }
+    tile(rect,512,256,8);
+  });
+  for(const [key,base,band] of [['egIvory','#edcfaf','#287e82'],['egCoral','#d77a59','#8e4136'],['egMarine','#6aa9a9','#214457']]){
+    paint(key,256,256,(g,rect)=>{
+      rect(base,0,0,256,256);
+      for(const [y,h,color] of [[0,10,band],[11,5,'#faaf57'],[17,5,'#fff0ce'],[201,4,band],[208,3,'#ffd187'],[216,40,band]])rect(color,0,y,256,h);
+      tile(rect,256,256,16);
+      for(let x=0;x<256;x+=32){
+        g.beginPath();g.moveTo(x,244);g.lineTo(x+16,224);g.lineTo(x+32,244);
+        g.strokeStyle='#f5d49c';g.lineWidth=4;g.stroke();
+      }
+      const shadow=g.createLinearGradient(0,0,0,70);
+      shadow.addColorStop(0,'#442f30a6');shadow.addColorStop(1,'#442f3000');rect(shadow,0,0,256,70);
+    });
+  }
+  paint('egSiding',256,256,(g,rect)=>{
+    rect('#b75638',0,0,256,256);
+    for(let x=0;x<256;x+=16){
+      rect('#643a38',x,0,5,256);rect('#e99c65',x+6,0,2,256);
+      for(const y of [9,243])rect('#382a29',x+9,y,3,3);
+      rect('#68413488',x+8,12,4,R()*99);
+    }
+    rect('#382e33',0,0,256,6);
+    rect('#62353193',0,224,256,32);
+    rect('#efbb75ad',0,185,256,11);
+  });
+  paint('egChevron',256,64,(g,rect)=>{
+    rect('#154b59',0,0,256,64);
+    for(let i=0;i<256;i+=64){
+      for(let k=0;k<3;k++){
+        g.beginPath();g.moveTo(i+10*k,4);g.lineTo(i+10*k+25,32);g.lineTo(i+10*k,60);
+        g.lineWidth=8;g.strokeStyle=['#bf513a','#ef8b4e','#f9d28c'][k];g.stroke();
+      }
+    }
+  });
+  paint('egFloor',256,256,(g,rect)=>{
+    rect('#82736c',0,0,256,256);
+    for(let i=0;i<256;i+=32)for(let j=0;j<256;j+=32){
+      rect(((i+j)/32)%2?'#72958e':'#ccb590',i+1,j+1,31,31);
+      rect('#264354',i+12,j+12,7,7);
+    }
+  });
+  paint('egBoards',128,512,(g,rect)=>{
+    rect('#573522',0,0,128,512);
+    for(let x=0;x<128;x+=8)for(let y=-R()*96;y<512;y+=96)
+      rect(['#dda264','#c6884f','#f1c583'][Math.floor(R()*3)],x,y,7.5,95.5);
+    rect('#ab473a',0,485,128,3);
+    for(let x=16;x<128;x+=16){
+      const y=380+Math.abs(64-x)*.45;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+4,y+8);g.lineTo(x-4,y+8);
+      g.fillStyle='#4a3436';g.fill();
+    }
+  });
+  paint('egCanopy',128,128,(g,rect)=>{
+    rect('#89937c',0,0,128,128);
+    for(let i=0;i<1450;i++)rect(['#30464c','#6c8052','#95aa6d','#c5c081','#4e674e'][i%5],R()*128,R()*128,2+R()*7,2+R()*4);
+  });
+  MAT.egCanopy.vertexColors=true;
+  MAT.egCanopy.side=THREE.DoubleSide;
+  MAT.egSiding.vertexColors=true;
+  MAT.egGlass.color.setHex(0x518790);
+  MAT.egGlass.opacity=.51;
+  MAT.egCoaster.color.setHex(0x77dfce).multiplyScalar(1.21);
+  MAT.egRail.color.setHex(0xffdf9a).multiplyScalar(2.8);
+  MAT.egRust.color.setHex(0xefb78b).multiplyScalar(1.45);
+  MAT.egConc.color.setHex(0xadc4cf);
+  MAT.egConcDark.color.setHex(0x728c9e);
+  MAT.egSeat.color.setHex(0xb74137);
+  MAT.egGrass.color.setHex(0xbac685);
+  MAT.egCliff.color.setHex(0xb7b6c5);
+  MAT.egBark.color.setHex(0xd7aa80);
+  MAT.egFrond.color.setHex(0xb69849);
+}
+
+// Flush with the slab and behind the existing lane and approach decals.
+function edgeFloors(merge) {
+  const hall=world.objs.find(o=>o.name==='Bowling Lanes');
+  if(!hall)return;
+  const g=new THREE.PlaneGeometry(39.98,25.98);
+  const uv=g.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*10,uv.getY(i)*6.5);
+  const m=new THREE.Mesh(g,decalMat(MAT.egFloor,1));
+  m.position.set(-40,8,-3);
+  m.rotation.x=-Math.PI/2;
+  m.receiveShadow=true;
+  m.userData.oid=hall.id;
+  if(merge)staticAdd(m,{c:m.position});
+  else objRoot.add(m);
+}
+
+function edgeFinish(o,v,m) {
+  const mat=v.mat, name=o.name;
+  if(v.col || !mat?.startsWith('eg'))return;
+  if(v.shape==='cliffsheet'){
+    // Keep the vertical projection continuous across creases. Switching UV
+    // axes independently per vertex used to stretch streaks across a lip.
+    const {position:p,uv,color}=m.geometry.attributes;
+    for(let i=0;i<p.count;i++){
+      const y=p.getY(i),u=v.ax==='x'?p.getX(i):p.getZ(i),d=v.ax==='x'?p.getZ(i):p.getX(i);
+      uv.setXY(i,u/8,(y+d*.29)/5);
+      const moss=Math.max(0,1-(v.y1-y)/1.9)*(.54+.32*Math.sin(u*2.1+d));
+      const shade=.9+.16*Math.sin(y*3+u*.16)+.06*Math.cos(y*11+u*.45);
+      color.setXYZ(i,color.getX(i)*shade*(1-moss*.5),color.getY(i)*shade*(1+moss*.26),color.getZ(i)*shade*(1-moss*.56));
+    }
+    return;
+  }
+  if(mat==='egFoam'){
+    // Irregular surf instead of hard white discs.
+    m.geometry.dispose();
+    m.geometry=new THREE.RingGeometry(v.r*.58,v.r,24,2);
+    m.rotation.x=-Math.PI/2;
+    const p=m.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const a=Math.atan2(p.getY(i),p.getX(i)),k=1+.11*Math.cos(5*a+v.c.x)+.055*Math.sin(11*a);
+      p.setXY(i,p.getX(i)*k,p.getY(i)*k);
+    }
+    return;
+  }
+  if(mat==='egFrond'){
+    const length=Math.hypot(v.a.x-v.b.x,v.a.y-v.b.y,v.a.z-v.b.z);
+    const p=[],uv=[],idx=[];
+    for(let j=0;j<=10;j++){
+      const t=j/10,w=(j%2?.16:.27)*Math.sin(t*Math.PI);
+      const a=(t-.5)*length,b=.4*Math.sin(t*Math.PI);
+      p.push(-w,a,b,0,a,b+.07,w,a,b);
+      uv.push(0,t,.5,t,1,t);
+      for(const i of [j*3,j*3+1])if(j)idx.push(i-3,i,i+1,i-3,i+1,i-2);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+    g.computeVertexNormals();m.geometry.dispose();m.geometry=g;
+    return;
+  }
+  if(v.shape==='sphere'&&['egShrub','egShrubDry','egPine','egVine'].includes(mat)){
+    const g=m.geometry,p=g.attributes.position;
+    const color=new THREE.Color(mat==='egShrubDry'?0xedbc74:mat==='egPine'?0x88bda7:0xcad776);
+    const colors=[],pos=[],uv=[];
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      const k=.956+.075*Math.sin(7*x+3*z+o.id)*Math.cos(y*6+v.c.x);
+      pos.push(x*k,y*k,z*k);
+      uv.push(g.attributes.uv.getX(i),g.attributes.uv.getY(i));
+      const shade=.82+.56*y/v.r+.14*Math.cos(x*7+z*6);
+      color.clone().multiplyScalar(shade).toArray(colors,3*i);
+    }
+    // Short uneven sprays break up the outlines, following the solid crown.
+    for(let i=0;i<42;i++){
+      const a=i*2.4+v.c.z, h=i/21-1, r=Math.sqrt(1-h*h);
+      const x=r*Math.cos(a),z=r*Math.sin(a),s=v.r*.21;
+      const tip=v.r+Math.min(.095,v.r*.14)*(.75+.25*Math.sin(a*4));
+      pos.push(x*v.r*.91-z*s,h*v.r*.9,z*v.r*.91+x*s,
+        x*tip,h*tip,z*tip,
+        x*v.r*.91+z*s,h*v.r*.95-s*.36,z*v.r*.91-x*s);
+      uv.push(0,0,.14,.23,.24,0);
+      for(const value of [.76,1.62,.81])
+        color.clone().multiplyScalar((.88+h*.5)*value).toArray(colors,colors.length);
+    }
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    g.deleteAttribute('normal');g.computeVertexNormals();
+    m.material=MAT.egCanopy;
+    return;
+  }
+  if(v.shape!=='box'||v.rock)return;
+  const g=m.geometry,{position:p,uv,normal:n}=g.attributes;
+  const mural=name==='Complex East Wall'||name==='Bowling Hall South Wall';
+  let key=mat;
+  if(mural)key='egFresco';
+  else if(mat.startsWith('egStucco'))key=mat==='egStuccoBlue'?'egMarine':mat==='egStucco'?'egCoral':'egIvory';
+  else if(name==='Masking Unit Panel'||(name==='Lobby Front'&&v.h.x>8&&v.c.y>15))key='egChevron';
+  else if(mat==='egLane')key='egBoards';
+  else if(mat==='egRust'&&['Container','Sawtooth Roof','Water Tower Tank','Conveyor Gallery','Roll-up Door','Pinsetter','Station Roof'].includes(name))key='egSiding';
+  if(key===mat)return;
+  m.material=MAT[key];
+  const colors=key==='egSiding'?new Float32Array(p.count*3):null;
+  const tint=new THREE.Color(['Container','Pinsetter','Station Roof'].includes(name)?0x76dcff:0xffe3cb);
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i)+v.c.x,y=p.getY(i)+v.c.y,z=p.getZ(i)+v.c.z;
+    const u=Math.abs(n.getX(i))>.5?z:x, t=Math.abs(n.getY(i))>.5?z:y;
+    if(mural)uv.setXY(i,name==='Complex East Wall'?(10-z)/26:(x+60)/20,(y-8)/12);
+    else if(key==='egBoards')uv.setXY(i,.5+p.getX(i)/(2*v.h.x),(6-z)/16.4);
+    else if(key==='egChevron')uv.setXY(i,u/6,.5+p.getY(i)/(2*v.h.y));
+    else if(colors){
+      uv.setXY(i,u/3,t/3);
+      tint.clone().multiplyScalar(.8+.27*p.getY(i)/v.h.y).toArray(colors,3*i);
+    } else uv.setXY(i,u/4,t/4);
+  }
+  if(colors)g.setAttribute('color',new THREE.BufferAttribute(colors,3));
+}
+
 function edgeMats() {
   const R = (() => {
     let s = 51177;
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
   })();
+  // Bake the same detail into smaller diffuse maps. Reserve the larger canvases
+  // for continuous artwork which spans a whole facade.
   const T = (w, h, draw, srgb = true) => {
-    const [c, g] = cnv(w, h);
+    const [c, g] = cnv(w / 2, h / 2);
+    g.scale(0.5, 0.5);
     draw(g, w, h);
     return tex(c, 1, srgb);
   };
-  const M = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
+  const M = ({ roughness, metalness, ...opts } = {}) =>
+    new THREE.MeshLambertMaterial({ ...opts, userData: { headland: true } });
   const spk = (g, w, h, n, cols, s0 = 1, s1 = 3, a = 0.3) => {
     for (let i = 0; i < n; i++) {
       g.globalAlpha = a * R();
@@ -7206,23 +7539,6 @@ function edgeMats() {
     spk(g, w, h, 16000, ['#8c7e62', '#d2c4a2', '#6e6450'], 1, 2, 0.35);
     blot(g, w, h, 10, '90,80,60', 10, 40, 0.2);
   });
-  TX.egSea = T(512, 512, (g, w, h) => {
-    base(g, w, h, '#205663');
-    blot(g, w, h, 30, '60,96,104', 30, 120, 0.35);
-    blot(g, w, h, 20, '20,40,48', 30, 120, 0.35);
-    for (let i = 0; i < 900; i++) {
-      // ripples: short pale and dark dashes, mostly across
-      const x = R() * w,
-        y = R() * h,
-        L = 6 + R() * 26;
-      g.strokeStyle = R() < 0.5 ? 'rgba(150,180,180,0.22)' : 'rgba(10,25,30,0.3)';
-      g.lineWidth = 1 + R() * 1.5;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.quadraticCurveTo(x + L / 2, y - 2 - R() * 2, x + L, y);
-      g.stroke();
-    }
-  });
   TX.egRust = T(256, 256, (g, w, h) => {
     base(g, w, h, '#6a3d24');
     spk(g, w, h, 12000, ['#3a2012', '#8a5228', '#a8682e', '#2a1a10', '#5a4a3a'], 1, 4, 0.45);
@@ -7318,7 +7634,7 @@ function edgeMats() {
     blot(g, w, h, 12, '40,36,30', 20, 70, 0.3);
   });
   const S = { side: THREE.DoubleSide };
-  MAT.egSea = M({ map: TX.egSea, bumpMap: TX.egSea, bumpScale: 0.045, roughness: 0.25, metalness: 0.15, color: 0xc8d4d4 });
+  MAT.egSea = edgeWater(R);
   MAT.egRock = M({ map: TX.egRock, roughness: 0.95, color: 0xd4d4d0 });
   MAT.egRockDark = M({ map: TX.egRockDark, roughness: 0.85, color: 0xd8dcdc });
   MAT.egRockTop = M({ map: TX.egRockTop });
@@ -7357,9 +7673,9 @@ function edgeMats() {
     depthWrite: false,
     ...S
   });
-  MAT.egShrub = M({ color: 0x4e5a34, roughness: 1, flatShading: true, emissive: 0x141a08, emissiveIntensity: 0.4 });
-  MAT.egShrubDry = M({ color: 0x7a7246, roughness: 1, flatShading: true });
-  MAT.egPine = M({ color: 0x3e4c2c, roughness: 1, flatShading: true, emissive: 0x10160a, emissiveIntensity: 0.4 });
+  MAT.egShrub = M({ color: 0x4e5a34, roughness: 1, emissive: 0x141a08, emissiveIntensity: 0.4 });
+  MAT.egShrubDry = M({ color: 0x7a7246 });
+  MAT.egPine = M({ color: 0x3e4c2c, roughness: 1, emissive: 0x10160a, emissiveIntensity: 0.4 });
   MAT.egBark = M({ color: 0x5e4e40, roughness: 1, map: TX.bark });
   MAT.egPalm = M({ color: 0x7a6a4e, roughness: 1, map: TX.bark });
   MAT.egFrond = M({ color: 0x6e6238, roughness: 1, ...S });
@@ -7368,6 +7684,7 @@ function edgeMats() {
   MAT.egFoam = new THREE.MeshBasicMaterial({ color: 0xd8e2de, transparent: true, opacity: 0.35, depthWrite: false });
   MAT.egLamp = new THREE.MeshBasicMaterial({ color: 0xffd8a0, toneMapped: false });
   MAT.egLampDead = M({ color: 0xbab2a0, roughness: 0.3 });
+  edgePaint(R, M);
 }
 // The Edge's surroundings: the coast going on east and west as hazy headlands, mountains behind to the north, the open sea south.
 // Far, flat-coloured, drawn back to front with no depth test (as pnwBackdrop), so nothing flickers.
@@ -10110,7 +10427,7 @@ function buildScene() {
   else if (DUSK_) duskBackdrop();
   else {
     // sky
-    const [sc, sg] = cnv(16, 512);
+    const [sc, sg] = cnv(EDGE ? 1024 : 16, 512);
     const gr = sg.createLinearGradient(0, 0, 0, 512);
     if (world.id === 'clappy') {
       gr.addColorStop(0, '#2679bf');
@@ -10120,11 +10437,12 @@ function buildScene() {
       gr.addColorStop(0.56, '#f5baba');
       gr.addColorStop(1, '#74647b');
     } else if (EDGE) {
-      gr.addColorStop(0, '#385d80');
-      gr.addColorStop(0.36, '#93b7cc');
-      gr.addColorStop(0.5, '#ffd4ad');
-      gr.addColorStop(0.56, '#e8cfa6');
-      gr.addColorStop(0.62, '#c9bfae');
+      gr.addColorStop(0, '#183951');
+      gr.addColorStop(0.29, '#387e98');
+      gr.addColorStop(0.41, '#92c5c6');
+      gr.addColorStop(0.47, '#ffc18f');
+      gr.addColorStop(0.50, '#ffe4b8');
+      gr.addColorStop(0.56, '#e8b695');
       gr.addColorStop(1, '#3e5258');
     } else if (FAC) {
       gr.addColorStop(0, '#5a6e86');
@@ -10180,7 +10498,8 @@ function buildScene() {
       gr.addColorStop(1, '#6e5a4a');
     }
     sg.fillStyle = gr;
-    sg.fillRect(0, 0, 16, 512);
+    sg.fillRect(0, 0, sc.width, 512);
+    if (EDGE) edgeClouds(sg);
     const skyT = new THREE.CanvasTexture(sc);
     skyT.colorSpace = THREE.SRGBColorSpace;
     const sky = new THREE.Mesh(
@@ -10204,7 +10523,7 @@ function buildScene() {
       const tex = new THREE.CanvasTexture(disc);
       tex.colorSpace = THREE.SRGBColorSpace;
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, fog: false }));
-      halo.position.set(-62,30,70).normalize().multiplyScalar(285);
+      halo.position.set(-62,24,70).normalize().multiplyScalar(285);
       halo.scale.set(168,168,1);
       sky.add(halo);
     }
@@ -10219,7 +10538,7 @@ function buildScene() {
     if (LAB) playRoot.add(new THREE.HemisphereLight(0xf2f5f7, 0x9a9da0, 2.7));
     else if (MACH_) playRoot.add(new THREE.HemisphereLight(0x9aa8e0, 0x4a2a5a, 2.7));
     else if (FAC) playRoot.add(new THREE.HemisphereLight(0xd6dde4, 0x6a625a, 2.3));
-    else if (EDGE) playRoot.add(new THREE.HemisphereLight(0xb5d4ee, 0x84604e, 1.55));
+    else if (EDGE) playRoot.add(new THREE.HemisphereLight(0xc3e5ff, 0xb79792, 1.85));
     else if (HOUSE)
       playRoot.add(new THREE.HemisphereLight(0xb4c2dc, 0x94664a, 1.22)); // softer and warmer: the lamps and the sun do the rest
     else
@@ -10236,9 +10555,9 @@ function buildScene() {
       (LOFI ? 1.05 : NYC_ ? 3.1 : PNW ? 2.7 : 2.6) * LIFT
     );
     if (EDGE) {
-      sun.color.setHex(0xffc48b);
-      sun.intensity = 3.1;
-      sun.position.set(-62, 30, 70); // low in the south-west, over the sea: warm light on the cliffs and the tower's sea face
+      sun.color.setHex(0xffc18c);
+      sun.intensity = 3.35;
+      sun.position.set(-62, 24, 70);
     } else if (FAC) {
       sun.color.setHex(0xfff0d8);
       sun.intensity = 3.0;
@@ -10325,11 +10644,12 @@ function buildScene() {
                     : MAT.asphalt
       );
     gnd.rotation.x = -Math.PI / 2;
+    if (EDGE) edgeShoals(gnd, GS);
     gnd.receiveShadow = true;
     gnd.renderOrder = -10; /* Slackvegan: a bigger ground, the city's towers stand out past the usual one */
     TX.asphalt.repeat.set(1, 1);
     const guv = gnd.geometry.attributes.uv;
-    if (!world.groundCuts) for (let i = 0; i < guv.count; i++) guv.setXY(i, (guv.getX(i) * GS) / 4, (guv.getY(i) * GS) / 4);
+    if (!EDGE && !world.groundCuts) for (let i = 0; i < guv.count; i++) guv.setXY(i, (guv.getX(i) * GS) / 4, (guv.getY(i) * GS) / 4);
     playRoot.add(gnd);
   }
   if (mooseArt.active()) {
@@ -10370,7 +10690,7 @@ function buildScene() {
   if (MACH_) scene.fog = new THREE.Fog(0x22183a, 60, 300); // a deeper haze softens the far neon
   if (FAC) scene.fog = new THREE.Fog(0x6e7278, 70, 330);
   if (EDGE) {
-    scene.fog = new THREE.Fog(0xc9c6ba, 110, 430); // a light sea haze: the far coast softens, nothing near does
+    scene.fog = new THREE.Fog(0xf0c3a4, 68, 335);
     edgeBackdrop();
   }
   if (HOUSE) {

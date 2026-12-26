@@ -1535,7 +1535,7 @@
         B(o, -0.9, LX - 0.02, 0.006, 0.016, tz + s * 0.04 - 0.003, tz + s * 0.04 + 0.003, 'hTrack', { noCollide: true });
         B(o, LX + 0.02, 2.6, 0.006, 0.016, tz + s * 0.04 - 0.003, tz + s * 0.04 + 0.003, 'hTrack', { noCollide: true });
       }
-      const loop = O('Track Loop', 'deco'),
+      const loop = O('Track Loop', 'overunder'),
         N = 28;
       for (let i = 0; i < N; i++) {
         const a = (i / N) * Math.PI * 2,
@@ -1544,6 +1544,8 @@
         Bc(loop, x, y, tz, ((2 * Math.PI * LR) / N) * 0.55, 0.003, 0.04, 'hTrack', 0, 0, a, NS);
       }
       GAP('Through the Loop', [LX, LR, tz], Z, 0.14, 0.14, X);
+      // go over its top and through it (bob, 2026-12-26: "Track loop! It should count!"); `ring`: see trackCrossings in sim.js
+      OU(loop, LX - LR, tz, LX + LR, tz, 2 * LR, 2 * LR + 0.006, { ring: true });
       const ang = 0.35;
       Bc(o, 2.75, 0.06, tz, 0.16, 0.005, 0.04, 'hTrack', 0, 0, ang, NS);
       B(o, 2.84, 2.9, 0, 0.11, tz - 0.04, tz + 0.04, 'hBlockWood', NS);

@@ -13,6 +13,29 @@ no other trick's calls changed. Rollback labels found 1 -> 4 of 14. 540 Half Mat
 the pass, Rollbacks by the new ruling. Freestyle clips 33 -> 35 of 74 right, extras 42 -> 41. **Left open**: past the object nose first, turned round by yaw,
 then the 540 roll (still a 540 Half Matty); loose ones that never pass back under.
 
+## 2026-12-26: the street far below the crane's load is not a pass under it (bob: "yes.")
+Clappy's Crane Load counts as something to fly under only within 6 m below it, but the detector lost that limit the first time it turned the
+load's line across a pilot's approach. **Tried first**: simply keeping the limit. It also lost real tricks: pilots' big loops round the load bottom out 1-4 m up (a Maverick Loop bob had confirmed, RodFPV's
+Powerloop, three Matty Flips). **Decided**: a pass farther below counts only as one side of a loop, with a pass over the load within 3 s
+(`LOW_LOOP`, `lowPass` in `trackCrossings`). Re-flown on the 76 shared Clappy flights that had such a pass: 128 of 135 are gone, every
+labelled call is the same, no call is lost or added, and six come up to a second and a half earlier or later. The Edge's Coaster Track had the
+same fault and gets the same rule (not measured on flights). **Left alone**: the Crane Jib and the Murderdome's ring truss always kept a strict limit.
+
+## 2026-12-26: flights say which map they were flown on (job board: "Record map versions and geometry with flights")
+Rebuilt maps (Murderdome, Haunt) made old flights read differently, and ChatGPT had to work out by date which map each one was flown on. **Built**:
+every new flight and posted run carries the game build and two fingerprints of the map: one of what can be hit, one of the objects with their exact
+ids and tags (one old flight matched two maps' shapes and only one map's names). Worked out once per map, as a run starts. Whose edits are on the map is
+said, never the map's or its maker's name. **Decided**: older flights stay "unknown", never guessed. **Left open**: rebuilding old maps to
+re-fly old flights is ChatGPT's job (restore historical replay geometry).
+
+## 2026-12-26: the Track Loop counts (bob: "Track loop! It should count!")
+House of Giants' toy track loop scored as a gap to fly through but was nothing to go over or under, so a Barani round it could not be called.
+**Decided**: its top is an over / under, and "under" means through the ring itself (a round hole, not a box). Pilots' big arcs go up to 8 m
+over it, past the usual 7 m, so for a ring a higher pass counts when the quad is on its back and just went through it. Small loops
+flown inside the ring, never over it, no longer read as open-air tricks (letting them through brought back three calls in clips bob had judged no
+trick). On the 66 judged clips: 33 -> 46 of 74 tricks right, extra calls 42 -> 37. **Left open**: whether such small inside loops should count; a slow
+Matty Twister over it reads True Barani, and two confirmed Baranis are still missed; ChatGPT has a separate Matty Twister rule for the first.
+
 ## 2026-12-25: more AIO boards (bob: "we're missing some popular aios from the game, like the matrix 2, can we add that in?")
 Added the BETAFPV Matrix 2 (1S 5IN1 II) and, as the other popular ones, the Matrix HD, the HummingBird V4, the Happymodel X12 and the Flywoo
 GOKU F405 HD, each drawn from photos of both sides. **Decided**: a board changes look and weight only; the sim has no ESC current limit,
