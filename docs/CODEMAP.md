@@ -6,7 +6,7 @@ The long history of every decision is in CLAUDE.md (search it by name, don't rea
 ## Build
 - `python3 build.py` inlines everything into `dist/index.html` and a single-file `dist/standalone.html`.
 - Pure JS that also runs in Node: `src/tricks.js`, `src/sim.js`, `src/maps.js` + `src/maps/*.js`, `src/racegow.js`,
-  `src/maneuvers.js`, `src/vision.js`, `src/bbl.js`, `src/feelfit.js`, `src/flightlog.js`.
+  `src/maneuvers.js`, `src/vision.js`, `src/bbl.js`, `src/feelfit.js`, `src/flightlog.js` (trace packing; `mapPrint` / `mapMatch`: was this flight flown on today's map?).
 - The game module is ONE script made of `src/game.js` and the files listed in build.py after it, in that order. They share one
   scope (no imports): a name defined in game.js is visible in play.js, menus.js and the rest.
 - After editing src: `npm run format` (Prettier, 140 columns). Write new code one statement a line.

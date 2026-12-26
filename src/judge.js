@@ -317,7 +317,8 @@ async function judgeShare(rec) {
             ex: rec.ex ?? null,
             inPlace: !!rec.inPlace
           },
-          seconds: +T1.toFixed(1)
+          seconds: +T1.toFixed(1),
+          world: worldSnap()
         },
         trace
       },

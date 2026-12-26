@@ -23,7 +23,39 @@ function recapReset() {
   } catch {
     recap.feel0 = null;
   }
+  try {
+    recap.world0 = worldSnap();
+  } catch {
+    recap.world0 = null;
+  }
 }
+// The map this run is flown on, saved with it (`summary.world`; docs/DATA.md): the game build, the map file's revision, the built
+// world's fingerprints (FlightLog.mapPrint) and whose layer is on it. Worked out once per built world, as a run starts; never per frame.
+// Whose, never which: a pilot's map name or another pilot's name stays out.
+const worldStamp = { v: null, s: null };
+function worldSnap() {
+  const v = world.__v || 0;
+  if (worldStamp.s && worldStamp.v === v) return worldStamp.s;
+  const B = window.PW_BUILD || {},
+    off = S.officialEdits(MAP_ID),
+    s = { ...FlightLog.mapPrint(world), build: B.commit || null, map: (B.maps && B.maps[MAP_ID]) || null };
+  if (B.dirty) s.dirty = true;
+  if (MAP_EDITS) s.layer = { by: MY_MAP ? 'own' : 'community', hash: FlightLog.print64([FlightLog.plain(MAP_EDITS)]) };
+  if (off) s.official = { at: off.at || null, hash: FlightLog.print64([FlightLog.plain(off)]) };
+  worldStamp.v = v;
+  worldStamp.s = s;
+  return s;
+}
+// for a run that is being saved: how the world was when it began (`changed` if it was rebuilt since)
+function worldFlown() {
+  try {
+    const s = recap.world0 || worldSnap();
+    return s === worldSnap() ? s : { ...s, changed: true };
+  } catch {
+    return undefined;
+  }
+}
+window.__pw.worldSnap = worldSnap;
 // the game-feel settings a run was flown with (Garage → Advanced sliders, battery, flight mode, radio link, camera): shared
 // flights carry them in summary.feel so the defaults can be tuned from what pilots really choose (tools/feel.js)
 function feelSnap() {
@@ -2622,7 +2654,8 @@ function quickReplica(i) {
             recorded: c0,
             trick: e.name
           },
-          seconds: +(to - from + rep.warm).toFixed(2)
+          seconds: +(to - from + rep.warm).toFixed(2),
+          world: worldSnap()
         }
       });
       if (!tel.on) return;

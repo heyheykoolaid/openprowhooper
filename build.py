@@ -66,6 +66,16 @@ t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_TOTW=' + json.dum
 # events.txt: weekly events set by hand (bob, 2026-12-14); weeks not listed rotate on their own
 events = (root / 'events.txt').read_text() if (root / 'events.txt').exists() else ''
 t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_EVENTS=' + json.dumps(events).replace('</', '<\\/') + ';</script><script>/*MOVED*/</script>', 1)
+# which build this is, for the flights flown on it (recap.js worldSnap -> summary.world): the commit, and each map's own file
+import hashlib as _hl, os as _os, subprocess as _sp
+def _git(*a):
+    try: return _sp.run(['git', '-C', str(root), *a], capture_output=True, text=True, timeout=20, check=True).stdout.strip()
+    except Exception: return ''
+_mf = {f.stem: _hl.sha256(f.read_bytes()).hexdigest()[:12] for f in sorted((root / 'src' / 'maps').glob('*.js'))}
+_mf['tcreal'] = _mf['tcwarehouse']  # the same file builds both
+_bld = {'commit': (_os.environ.get('CF_PAGES_COMMIT_SHA') or _git('rev-parse', 'HEAD') or _os.environ.get('GITHUB_SHA') or '')[:12] or None, 'maps': _mf}
+if _git('status', '--porcelain', '--untracked-files=no', '--', 'src', 'maps', 'build.py'): _bld['dirty'] = True  # built with changes no commit has
+t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_BUILD=' + json.dumps(_bld) + ';</script><script>/*MOVED*/</script>', 1)
 # moved.txt: the game's new home (2026-11-20, openprowhooper.com). When set, a copy served from any OTHER address offers to
 # move the pilot there with their saved data (dropoff.js `moveOffer`); empty or missing = off
 moved = (root / 'moved.txt').read_text().strip() if (root / 'moved.txt').exists() else ''

@@ -4,6 +4,13 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-26: flights say which map they were flown on (job board: "Record map versions and geometry with flights")
+Rebuilt maps (Murderdome, Haunt) made old flights read differently, and ChatGPT had to work out by date which map each one was flown on. **Built**:
+every new flight and posted run carries the game build and two fingerprints of the map: one of what can be hit, one of the objects with their exact
+ids and tags (one old flight matched two maps' shapes and only one map's names). Worked out once per map, as a run starts. Whose edits are on the map is
+said, never the map's or its maker's name. **Decided**: older flights stay "unknown", never guessed. **Left open**: rebuilding old maps to
+re-fly old flights is ChatGPT's job (restore historical replay geometry).
+
 ## 2026-12-26: the Track Loop counts (bob: "Track loop! It should count!")
 House of Giants' toy track loop scored as a gap to fly through but was nothing to go over or under, so a Barani round it could not be called.
 **Decided**: its top is an over / under, and "under" means through the ring itself (a round hole, not a box). Pilots' big arcs go up to 8 m
