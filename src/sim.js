@@ -3827,6 +3827,7 @@
       this.restT = 0;
       this.events = [];
       this.crossLog = [];
+      this.lowPass = {}; // a pass far below a high thing, kept until a pass over it makes it one side of a loop (LOW_LOOP)
       this.prevSide = {};
       this.contacts = [];
       this.out = [];
@@ -3960,7 +3961,12 @@
           const closing = vh > 1.0 && dh > 0.8 && ((R.c.x - d.pos.x) * d.vel.x + (R.c.z - d.pos.z) * d.vel.z) / (dh * vh) > 0.6;
           if (dh < (R.box ? Math.max(R.box.hx, R.box.hz) : R.r) + 3) st.tNear = t;
           // never re-aim mid-trick (big Split-Back: ~3 s over→under); the log is only scanned when a re-aim is otherwise due
-          if (vh > 0.5 && (t - (st.tNear ?? -9) > 2.5 || closing) && !this.crossLog.some(c => c.obj === o.id && t - c.t < 5)) {
+          if (
+            vh > 0.5 &&
+            (t - (st.tNear ?? -9) > 2.5 || closing) &&
+            !(this.lowPass[o.id] && t - this.lowPass[o.id].t < LOW_LOOP) &&
+            !this.crossLog.some(c => c.obj === o.id && t - c.t < 5)
+          ) {
             // far away, or heading in at it: aim across the approach
             const ax = d.vel.x / vh,
               az = d.vel.z / vh;
@@ -3973,7 +3979,8 @@
                 a: v3(R.c.x + az * rr, 0, R.c.z - ax * rr),
                 b: v3(R.c.x - az * rr, 0, R.c.z + ax * rr),
                 under: R.under,
-                over: R.over
+                over: R.over,
+                ...(o.obstacle && o.obstacle.floor != null ? { floor: o.obstacle.floor } : {}) // (moved along with it)
               };
             }
           }
@@ -3993,13 +4000,19 @@
           this.prevSide[key] = side;
           if (prev !== undefined && prev !== side && along > -0.35 && along < L + 0.35) {
             let kind = null;
-            let high = false;
+            let high = false,
+              low = false; // far below a high thing, and no pass over it (yet)
             // a ring (House's Track Loop: bob, 2026-12-26, "it should count!"): the line is as wide as the ring, and under it = through the ring
             const ring = o.obstacle.ring,
               mid = Math.abs(along - L / 2);
             // floor: a high bar's unders only count close below it (the Murderdome's ring truss over its chain gates)
             if (d.pos.y < under && d.pos.y > (o.obstacle.floor || 0)) {
               if (!ring || Math.hypot(mid, d.pos.y - (under - L / 2)) < L / 2) kind = 'U';
+            } else if (d.pos.y < under && o.round && o.obstacle.floor != null) {
+              // the street far below Clappy's Crane Load is not a pass under it, but the bottom of a big loop round it is (bob, 2026-12-26)
+              const last = this.crossLog.findLast(c => c.obj === o.id);
+              kind = 'U';
+              low = !(last && last.kind === 'O' && t - last.t <= LOW_LOOP);
             } else if (d.pos.y > over) {
               if (d.pos.y < over + Math.max(OVER_ABOVE, OVER_ABOVE_K * over)) kind = 'O';
               else if (ring && mid < L / 2 && d.up().y < UP_INV) {
@@ -4027,26 +4040,42 @@
                   break;
                 }
               const L = li >= 0 ? this.crossLog[li] : null;
-              if (L && L.kind === kind && t - L.t < 0.25 && !L.used) {
+              const c = {
+                t,
+                obj: o.id,
+                name: o.name,
+                kind,
+                dir: side,
+                fwdDot,
+                latDot,
+                latS,
+                upY: d.up().y,
+                upMin: this.upAround(t, d.up().y),
+                spd: vh,
+                hOver: d.pos.y - over,
+                high: high || undefined,
+                p: v3(d.pos.x, (under + over) / 2, d.pos.z)
+              };
+              if (low) {
+                // kept aside: it goes in, at its own time, when the pass over comes
+                const w = this.lowPass[o.id];
+                this.lowPass[o.id] = w && t - w.t < 0.25 ? null : c;
+              } else if (L && L.kind === kind && t - L.t < 0.25 && !L.used) {
                 this.crossLog.splice(li, 1);
                 if (li < firstNew) firstNew--;
-              } else
-                this.crossLog.push({
-                  t,
-                  obj: o.id,
-                  name: o.name,
-                  kind,
-                  dir: side,
-                  fwdDot,
-                  latDot,
-                  latS,
-                  upY: d.up().y,
-                  upMin: this.upAround(t, d.up().y),
-                  spd: vh,
-                  hOver: d.pos.y - over,
-                  high: high || undefined,
-                  p: v3(d.pos.x, (under + over) / 2, d.pos.z)
-                });
+              } else {
+                const w = this.lowPass[o.id];
+                if (w) {
+                  this.lowPass[o.id] = null;
+                  if (kind === 'O' && t - w.t <= LOW_LOOP && !(L && L.t > w.t)) {
+                    const at = this.crossLog.findIndex(x => x.t > w.t),
+                      i = at < 0 ? this.crossLog.length : at;
+                    this.crossLog.splice(i, 0, w);
+                    if (i <= firstNew) firstNew++;
+                  }
+                }
+                this.crossLog.push(c);
+              }
             }
           }
         }
@@ -7348,6 +7377,8 @@
   // Twisters on the 37 m Crane Jib crossed it 10 m above, 2026-12-02); passing far over something is not going over it
   const OVER_ABOVE = 7,
     OVER_ABOVE_K = 0.3;
+  // farther below a high thing than its `floor`, a pass under counts only as one side of a loop round it: a pass over within this long
+  const LOW_LOOP = 3;
   const IYT_BACK = -0.8; // Inverted Yaw Tracking's 'held on its back' (the shared UP_BACK let barrel rolls round poles in: test/feedback.js)
   const topUp = c => c.upMin ?? c.upY;
   // under something flying forward and then over it (or a neighbour) travelling backward: a maverick's way up (a Mavvy Roll or Mavvelmann),
@@ -9110,7 +9141,8 @@
         for (let i = C.length - 1; i >= 0 && t - C[i].t <= UP_WIN; i--) if (C[i].upMin != null && up.y < C[i].upMin) C[i].upMin = up.y;
       }
       let finished = false;
-      const loopCtx = this.crossLog.some(c => t - c.t < 4);
+      const lowNear = Object.values(this.lowPass).reduce((m, c) => (c ? Math.max(m, c.t) : m), -99); // a pass set aside may still be a loop's bottom
+      const loopCtx = t - lowNear < 4 || this.crossLog.some(c => t - c.t < 4);
       for (let k = 0; k < 3; k++) {
         const r = trates[k],
           ar = Math.abs(r),
@@ -9142,7 +9174,7 @@
             c.slow = (c.slow || 0) + ar * dt;
             c.slowT = (c.slowT || 0) + dt;
             c.low = 0;
-            if (newCross) c.slowCross = true;
+            if (newCross || lowNear === t) c.slowCross = true;
           } else {
             c.low += dt;
             if (c.low > TOK_END) {

@@ -4,6 +4,14 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-26: the street far below the crane's load is not a pass under it (bob: "yes.")
+Clappy's Crane Load counts as something to fly under only within 6 m below it, but the detector lost that limit the first time it turned the
+load's line across a pilot's approach. **Tried first**: simply keeping the limit. It also lost real tricks: pilots' big loops round the load bottom out 1-4 m up (a Maverick Loop bob had confirmed, RodFPV's
+Powerloop, three Matty Flips). **Decided**: a pass farther below counts only as one side of a loop, with a pass over the load within 3 s
+(`LOW_LOOP`, `lowPass` in `trackCrossings`). Re-flown on the 76 shared Clappy flights that had such a pass: 128 of 135 are gone, every
+labelled call is the same, no call is lost or added, and six come up to a second and a half earlier or later. The Edge's Coaster Track had the
+same fault and gets the same rule (not measured on flights). **Left alone**: the Crane Jib and the Murderdome's ring truss always kept a strict limit.
+
 ## 2026-12-26: flights say which map they were flown on (job board: "Record map versions and geometry with flights")
 Rebuilt maps (Murderdome, Haunt) made old flights read differently, and ChatGPT had to work out by date which map each one was flown on. **Built**:
 every new flight and posted run carries the game build and two fingerprints of the map: one of what can be hit, one of the objects with their exact

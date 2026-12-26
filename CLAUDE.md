@@ -3365,3 +3365,7 @@ a crown (its level under it). `small` (lists, pins, HUD: 36 / 54 px) draws the t
 (`opwEnamel.of`); our own tricks are in `TB_OURS`: **a new trick needs a line there** (test/showcase.js says so). A new tier is unveiled on the main menu like a trophy; badges earned before the first visit are not.
 Pictures of badges up to 4 landings away are made on the menu (`trBadgesSoon`), because none are drawn in flight and the call-out needs one. Counting and tiers are unchanged. In trophies.js `trCentre` puts a
 model's middle at a point and `trClear` brings it in front of a plane: use them for a whoop on a coin or in a ring.
+
+## A pass far below a high thing (bob, 2026-12-26; `LOW_LOOP`, `lowPass` in `trackCrossings` in sim.js; test/maps.js)
+`obstacle.floor` now survives the re-aim of round objects (Clappy's Crane Load, The Edge's Coaster Track). Below it, a pass under is kept aside and logged, at its own time,
+only with a pass over the same object within 3 s: pilots' big loops round the load bottom out near the street, so a strict floor loses real tricks. Objects that are not round keep the strict floor.
