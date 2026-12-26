@@ -1704,7 +1704,9 @@ onto its back, then forward pitch back under it, tail first again, no pass over 
 Tried before `siteBack` at every pass under. What had blocked chained ones: the 540 Half Matty rule took them all; the 3.6 s look back mixed in the
 roll of the trick before (it now reads only what came after the first pass); half a lap round a bridge mast switched it off (now a whole lap); an
 earlier trick said late counted as the same move (`chain`: ignored when that trick was mostly over before the spin). Open: past it nose first,
-turned round by yaw, then the roll still reads 540 Half Matty.
+turned round by yaw, then the roll still reads 540 Half Matty. **The spin must begin before it flies back** (bob's ten clips, same day: eight right, one
+wrong): begun once it is already coming back at the object (`ROLLBACK_SPIN_LATE` 1.5 m/s) it comes before that object, so it is a 540 Half Matty. Open: one of
+his flies 9.6 m under the Crane Jib, whose passes count only to 8 m; counting to 10 (as the Counter-jib's do) finds it but also changes about ten other calls there.
 
 ## House's Track Loop is a ring to go over and through (bob, 2026-12-26: "Track loop! It should count!"; `obstacle.ring` in house.js, `trackCrossings` in sim.js; test/barani.js)
 `ring: true` on an over / under (only the Track Loop has it; every other object is untouched): the line is as wide as the ring, "under" is inside the circle, and a pass over higher than

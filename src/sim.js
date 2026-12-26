@@ -2422,11 +2422,13 @@
     ]),
     SITE_540 = [420, 640],
     // A Rollback's spin after the pass (bob, 2026-12-26; `rollbackSpin`): deg about the line of sight, s from the pass under to the pass
-    // back under, and how tilted / how sideways it may still be on the way out (his own two on Clappy's Crane Jib: 0.32 and -0.39)
+    // back under, and how tilted / how sideways it may still be on the way out (his own two on Clappy's Crane Jib: 0.32 and -0.39);
+    // LATE: m/s it may already be flying back at the object as the spin begins (at most 0.8 in the ones judged right, 2 or more in the wrong)
     ROLLBACK_SPIN = [390, 640],
     ROLLBACK_SPIN_BACK = 4.5,
     ROLLBACK_SPIN_UP = 0.3,
     ROLLBACK_SPIN_V = 0.35,
+    ROLLBACK_SPIN_LATE = 1.5,
     SITE_FLIP = [580, 860],
     SITE_RFLIP = [380, 620],
     SITE_WAIT = new Set(['Immelmann', 'Roll', 'Powerloop', 'Flip', 'Double Flip']);
@@ -6702,6 +6704,10 @@
         z = this.attAt(u2.t);
       if (!R || !z || R.t0 < u1.t || R.net < ROLLBACK_SPIN[0] || R.net > ROLLBACK_SPIN[1]) return null;
       if (!(R.p[1] > UP_UPRIGHT) || R.q[1] > UP_UPRIGHT || R.q[4] - z[4] < 20) return null;
+      // a spin begun when it is already flying back at the object comes before that object: a 540 Half Matty
+      const v1 = this.fbIn(u1.t - 0.03, u1.t + 0.03)[0],
+        v2 = this.fbIn(R.t0 - 0.03, R.t0 + 0.03)[0];
+      if (v1 && v2 && (v1.v.x * v2.v.x + v1.v.z * v2.v.z) / (Math.hypot(v1.v.x, v1.v.z) || 1) < -ROLLBACK_SPIN_LATE) return null;
       return { name: 'Rollback', start: R.t0 - 0.05, chain: true };
     }
     // a call made from the way in (Snapback, Juicy Flick, a Roll or Yaw Spin read from the same turn) waits for the pass back under

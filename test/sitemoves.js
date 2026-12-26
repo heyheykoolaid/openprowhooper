@@ -235,6 +235,10 @@ const rbRead = (segs, X, more = {}) => {
   BACK2 = ['U', 3.1, -1, -0.9, 0.8];
 ok('swung back under it, then the 540 and back under: Rollback', rbRead(SPIN, [BACK1, BACK2]) === 'Rollback');
 ok('the 540 begun before the first pass, or no first pass: still a 540 Half Matty', rbRead(SPIN, [['U', 1.9, 1, -0.95, 0.95], BACK2]) === '540 Half Matty' && rbRead(SPIN, [BACK2]) === '540 Half Matty');
+// bob, 2026-12-26 (a swing set clip he turned down): the spin begun once it is already flying back at the object comes before that object
+const wayBack = v => ({ fbIn: a => [{ v: { x: 0, y: 0, z: a < 1.2 ? -8 : v }, p: { x: 0, y: 1, z: 0 } }] });
+ok('the 540 begun on the way back to the object: a 540 Half Matty', rbRead(SPIN, [BACK1, BACK2], wayBack(3)) === '540 Half Matty');
+ok('begun still flying away, or hanging at the turn: Rollback', rbRead(SPIN, [BACK1, BACK2], wayBack(-4)) === 'Rollback' && rbRead(SPIN, [BACK1, BACK2], wayBack(0.8)) === 'Rollback');
 ok('over it in between: not a Rollback', rbRead(SPIN, [BACK1, ['O', 2.2, -1, -0.9, -0.8], BACK2]) !== 'Rollback');
 ok('half a roll after the pass (a Half Matty), or pitched back instead of forward: not a Rollback', rbRead([['R', 180, 1.9, 2.3], SPIN[1]], [BACK1, BACK2]) !== 'Rollback' && rbRead([SPIN[0], ['P', 170, 2.35, 3.0]], [BACK1, BACK2]) !== 'Rollback');
 ok('the Half Matty it came out of does not blur it', rbRead([['R', 200, 0.2, 0.6], ['P', -170, 0.6, 1.0], ...SPIN], [BACK1, BACK2]) === 'Rollback');
