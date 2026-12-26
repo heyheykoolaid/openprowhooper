@@ -102,4 +102,29 @@ for (const id of Object.keys(S.MAPS)) {
     check(`house: bot Split S on the ${obj} (${k}/3)`, k === 3);
   }
 }
+// A high thing's "only close below" limit holds however it is approached (bob, 2026-12-26): the line of Clappy's Crane Load is re-aimed
+// across the approach, and used to lose its limit there, so flying the street under it counted as a pass under the load.
+{
+  const w = S.MAPS.clappy.build(), load = w.objs.find(o => o.name === 'Crane Load'), { under, over, floor } = load.obstacle, C = load.round.c;
+  const kinds = (deg, y) => {
+    const det = new S.TrickDetector(w), a = (deg * Math.PI) / 180, dir = S.v3(Math.sin(a), 0, Math.cos(a));
+    det.nearObjs = () => [load];
+    for (let s = -8, t = 0; s < 8; s += 0.05, t += 0.01)
+      det.trackCrossings({ pos: S.v3(C.x + dir.x * s, y, C.z + dir.z * s), vel: S.v3(dir.x * 5, 0, dir.z * 5), up: () => S.v3(0, 1, 0), right: () => S.v3(-dir.z, 0, dir.x), fwd: () => dir }, t);
+    return det.crossLog.map(c => c.kind).join('');
+  };
+  // a loop round the load, seen where it crosses the load's line: [seconds, height, which way]
+  const loop = (...at) => {
+    const det = new S.TrickDetector(w); det.nearObjs = () => [load];
+    const step = (t, z, y, v) => det.trackCrossings({ pos: S.v3(C.x, y, C.z + z), vel: S.v3(0, 0, v), up: () => S.v3(0, 1, 0), right: () => S.v3(-1, 0, 0), fwd: () => S.v3(0, 0, 1) }, t);
+    step(-1, -8 * at[0][2], at[0][1], 5 * at[0][2]);
+    for (const [t, y, dir] of at) { step(t, -0.1 * dir, y, 5 * dir); step(t + 0.02, 0.1 * dir, y, 5 * dir); }
+    return det.crossLog.map(c => c.kind).join('') + (det.crossLog.every((c, i, L) => !i || c.t > L[i - 1].t) ? '' : ' out of order');
+  };
+  const from = [10, 100, 190, 280];
+  check('clappy: the street far below the Crane Load is not a pass under it', from.every(d => kinds(d, 1.5) === '' && kinds(d, floor - 0.2) === ''), from.map(d => kinds(d, 1.5) || '-').join(' '));
+  check('clappy: the bottom of a big loop round the Crane Load counts', loop([1, 3, 1], [2.2, 13, -1], [3.6, 8, 1]) === 'UOU' && loop([1, 12, 1], [2.4, 1, -1]) === 'OU', loop([1, 3, 1], [2.2, 13, -1], [3.6, 8, 1]) + ' ' + loop([1, 12, 1], [2.4, 1, -1]));
+  check('clappy: the street long before or after going over it does not', loop([1, 3, 1], [5, 13, -1]) === 'O' && loop([1, 12, 1], [5, 1, -1]) === 'O', loop([1, 3, 1], [5, 13, -1]) + ' ' + loop([1, 12, 1], [5, 1, -1]));
+  check('clappy: close under and over the Crane Load still count', from.every(d => kinds(d, floor + 0.5) === 'U' && kinds(d, under - 0.5) === 'U' && kinds(d, over + 1) === 'O'), from.map(d => kinds(d, under - 0.5) + kinds(d, over + 1)).join(' '));
+}
 console.log(`\n${ok}/${n} map checks`);
