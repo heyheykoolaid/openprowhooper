@@ -240,7 +240,7 @@ const carbon=M(0xffffff,.22,.36,{map:twill()}),darkBody=M(0x1b1d28,.15,.43),stee
  const polar=(t,l,y)=>[Math.sin(t)*l,y,Math.cos(t)*l]
  if(fr||met){
  const lip=R-r
- lathe(g,[[r+.06,low],[r+.31,low],[r+.43,low+.13],[r+.38,low+.32],[r+lip*.65,high-.49],[R-.03,high-.29],[R,high-.13],[R-.1,high],[r+.13,high],[r,high-.12],[r,low+.1],[r+.06,low]],0,0,mat,80)
+ lathe(g,workshopDuct(r,low,high,lip),0,0,mat,80)
  }else{
  lathe(g,[[r+.07,low],[r+.56,low],[r+.75,low+.24],[r+(fr?.53:.88),high-.78],[R-.11,high-.35],[R,high-.19],[R-.12,high],[r+.16,high],[r,high-.17],[r,low+.21],[r+.07,low]],0,0,mat,96)
  lathe(g,[[r+.53,low+.02],[r+.89,low+.08],[r+.89,low+.36],[r+.54,low+.57]],0,0,rim)
@@ -349,7 +349,7 @@ const carbon=M(0xffffff,.22,.36,{map:twill()}),darkBody=M(0x1b1d28,.15,.43),stee
  }
  part.cables=wires;for(const part of [plate,ducts,hardware,cage,sweep,wires])batch(part)
 
- tint(mat);tint(gloss);if(!fr)tint(boot)
+ tint(mat);tint(gloss);if(!fr)tint(boot);else if(!paint.frame)mat.color.setHex(WHOOP_LOOK.frames[spec.frame].duct)
  replace('frame');if(fr)replace('canopy')
  }
  }
@@ -520,7 +520,7 @@ function oneMotor(index,hand=1){
 }
 
 const chosen=variants.findIndex(x=>x[0]===spec.motor)
-if(chosen>=0){
+if(chosen>=0&&!part.flight){
  // a whirlpool pulls inward whichever way its motor turns
  const template=oneMotor(chosen),other=spec.motor==='slrrrp'?oneMotor(chosen,-1):template
  p.motors.forEach(({pos,spin})=>{
@@ -600,7 +600,7 @@ function largeMotor(name){
  }
  replace('motor')
 }
-if(bellFamily[spec.motor])largeMotor(bellFamily[spec.motor])
+if(!part.flight&&bellFamily[spec.motor])largeMotor(bellFamily[spec.motor])
 const types=[
  ['HQ Ultralight','HQ','31 mm · Broad paddle, softened shoulders and a short, rounded tip. Inspect the shallow pockets around the shaft.',[[1.87,2.85,0],[2.45,3.66,.16],[4,5.18,.49],[6.4,6.14,.67],[9,6.57,.61],[12.3,6.42,.25],[14.25,5.97,-.05],[14.95,5.3,-.18],[15.35,4.17,-.29],[15.49,2.22,-.36]],.64,.251,2.40,2.8],
  ['Gemfan 1207','1207','31 mm · Fine root, curved leading edge and low pitch. Look through the three windows in the hub.',[[1.94,2.46,0],[2.7,3.09,.32],[4.5,4.04,1.16],[6.8,4.8,1.85],[9.1,5.19,2.12],[11.3,5.04,1.81],[13.6,4.63,.99],[14.7,4.14,.29],[15.16,3.49,-.04],[15.49,2.32,-.25]],.49,.163,2.50,2.75],
@@ -627,7 +627,7 @@ const plastics=[]
 function propShape(i,spin){
  const [title,code,note,stations,root,tip,R,H]=types[i],g=new T.Group(),h=H/2
  const resin=M(0xc3cedb,.04,.23,{side:T.DoubleSide,transparent:true,opacity:paint.props?.82:part.smoky?.64:.6}),cap=part.smoky?M(0x18181b,.05,.35):resin.clone()
- const mark=stamp(code),logo=stamp(profile?'OPW':i?'GF':'HQ')
+ const mark=part.flight?resin:stamp(code),logo=part.flight?resin:stamp(profile?'OPW':i?'GF':'HQ')
  for(const m of [mark,logo]){m.transparent=true;m.opacity=resin.opacity;m.side=T.DoubleSide}
  plastics.push(resin,mark,logo);if(!part.smoky)plastics.push(cap)
  const open=i===1
@@ -636,7 +636,7 @@ function propShape(i,spin){
  else rim.push([R-.53,h-(i?.55:.37)],[1.02,h-(i?.55:.37)],[.92,h],[spindle,h],[spindle,-h])
  turned(g,cap,0,0,0,rim,48)
  if(open)turned(g,cap,0,0,0,[[.5,-h],[.94,-h],[.94,h-.09],[.86,h],[.5,h],[.5,-h]],32)
- const curve=new T.CatmullRomCurve3(stations.map(q=>V(...q))),verts=[],idx=[],uv=[],N=36,K=20
+ const curve=new T.CatmullRomCurve3(stations.map(q=>V(...q))),verts=[],idx=[],uv=[],N=part.flight?22:36,K=part.flight?12:20
  for(let j=0;j<=N;j++){
   const {x:r,y:w,z:s}=curve.getPoint(j/N),t=(r-stations[0][0])/(stations.at(-1)[0]-stations[0][0]),angle=tip+(root-tip)*Math.max(0,1-t)**1.55
   for(let k=0;k<K;k++){
@@ -673,6 +673,7 @@ if(propID>=0){
  })
  replace('prop')
 }
+if(!part.flight){
 {
 // The board and camera are the flight model's own (src/whoopkit.js); the Garage adds what only shows close up.
 const air=spec.electronics==='air',boardY=part.boardY,leads=group(b.root),board=group(b.board,0,boardY,0),kit=kitBoard(spec.electronics)
@@ -924,6 +925,7 @@ if(!removed.has('battery')){
   }
  }
  batch(b.pack);replace('battery')
+}
 }
 for(const k of removed)for(const m of part[k]||[])m.visible=false
 old.g.add(b.root)

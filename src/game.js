@@ -139,7 +139,9 @@ function createFrequencyEffects() {
 }
 // nothing from the Training Room, or from a Flight School lesson flown on Clappy Park, is kept, shared or learned from (owner,
 // 2026-11-21; coach.js marks a lesson's run with recap.fsRun)
+let garageTestPage = null;
 function noKeepRun() {
+  if (garageTestPage) return true;
   if (MAP_ID === 'training' || S.MAPS[MAP_ID]?.privatePreview) return true;
   try {
     return !!recap.fsRun && recap.fsRun === recap.id;

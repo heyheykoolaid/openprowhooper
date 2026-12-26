@@ -17,7 +17,7 @@
   setInterval(updateMenuDevice, 2000);
   $('#loading').classList.add('hide');
   show('#mainMenu');
-  resumeDeskLaunch();
+  if (!garageAfterMap()) resumeDeskLaunch();
   requestAnimationFrame(frame);
 })();
 window.__pw = {

@@ -11336,6 +11336,7 @@ function bellFlight(B, H) {
   g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   return g.scale(0.001, 0.001, 0.001);
 }
+function workshopDuct(r,low,high,lip){const R=r+lip;return [[r+.06,low],[r+.31,low],[r+.43,low+.13],[r+.38,low+.32],[r+lip*.65,high-.49],[R-.03,high-.29],[R,high-.13],[R-.1,high],[r+.13,high],[r,high-.12],[r,low+.1],[r+.06,low]]}
 function makeWhoopMesh(p, sp, tn, preview = null) {
   const g = new THREE.Group(),
     pgs = [],
@@ -11362,6 +11363,11 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
     roughness: L.clear ? 0.12 : 0.3,
     depthWrite: !L.clear
   });
+  if (FL.fractal) {
+    ductMat.opacity = L.clear ? .4 : .75;
+    ductMat.roughness = .48;
+    ductMat.metalness = .02;
+  }
   const flangeMat = ductMat;
   const propC = lookHex(L.props, WHOOP_LOOK.props[sp.prop] ?? 0xe0f040),
     smoky = !L.props && propC === WHOOP_LOOK.smoke,
@@ -11465,16 +11471,11 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
       // Fractal (the owner's photos of his Fractal 65, 2026-12-07): the motor stands on the carbon plate; round each prop a separate
       // shallow clear ring with a flat rim on top, standing on three arched legs that sweep down and in to the plate beside the motor
       const pY = 0.0018 + bellH * 1.22,
-        dH = 0.0036,
-        dY = pY + 0.0002,
-        rr = p.rDuct;
-      at(new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, dH, 40, 1, true), ductMat), dY);
-      const rim = at(new THREE.Mesh(new THREE.RingGeometry(rr, rr + 0.0017, 40), ductMat), dY + dH / 2);
-      rim.rotation.x = -Math.PI / 2;
-      const foot = at(new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0005, 6, 40), ductMat), dY - dH / 2);
-      foot.rotation.x = Math.PI / 2;
+        rr = ({fractal65:15.5,fractal75:20,fractal75pro:22.5}[sp.frame] + 1.15) / 1000,
+        section = workshopDuct(rr*1000,-1.35,1.24,.67);
+      at(new THREE.Mesh(new THREE.LatheGeometry(section.map(([x,y]) => new THREE.Vector2(x/1000,y/1000)),40),ductMat),pY);
       const a0 = Math.atan2(m.pos.x, m.pos.z),
-        y0 = dY - dH / 2,
+        y0 = pY - .00135,
         y1 = -0.0006,
         r1 = bellR + 0.0026;
       for (let k = 0; k < 3; k++) {
@@ -12103,9 +12104,22 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   // the FPV view: just in front of the lens of the camera drawn on the model, so the picture comes from where the camera is
   return { g, pgs, bells, discs, lens: { x: 0, y: camY + 0.0081 * Math.sin(tiltR), z: camZ - 0.0081 * Math.cos(tiltR) } }; // the barrel points forward and up by the camera tilt
 }
+/*FLIGHT_RIG*/
+let workshopRig,workshopKey;
 function buildDroneMesh() {
+  const key = JSON.stringify([spec,tune.camTilt]);
+  if (workshopRig && key === workshopKey) {
+    workshopRig.setFov(tune.camFov);
+    if (droneMesh.parent !== scene) scene.add(droneMesh);
+    if (typeof garagePreviewRefresh === "function") garagePreviewRefresh();
+    return;
+  }
   if (droneMesh) scene.remove(droneMesh);
-  const W = makeWhoopMesh(params, spec, tune);
+  // A setup can change spec before applyParts has refreshed the live physics.
+  const W = workshopFlightRig(S.buildDrone(spec), spec, tune);
+  workshopRig?.release();
+  workshopRig = W;
+  workshopKey = key;
   propGroups = W.pgs;
   propBells = W.bells;
   propDiscs = W.discs;

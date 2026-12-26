@@ -389,6 +389,7 @@ function startFlyGo(withSession, restarting = false) {
   );
 }
 function pause() {
+  if (garageTestPage) return garageEndTest();
   if (lessonStudio.trick()) return lessonStudio.pause();
   mode = 'paused';
   pauseDashboard.reset();
@@ -499,6 +500,13 @@ document.addEventListener('click', e => {
     drone.armed = false;
     $('#hud').classList.add('hide');
     show('#mainMenu');
+  }
+  if (a === 'back' && b.closest('#controls') && garageControlsReturn) {
+    const page = garageControlsReturn;
+    garageControlsReturn = null;
+    clearInterval(ctlTimer);
+    openGarage(page);
+    return;
   }
   if (a === 'back' && b.closest('#controls') && lessonStudio.controlsBack()) return;
   if (a === 'back') {

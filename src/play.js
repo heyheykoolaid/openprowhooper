@@ -2082,6 +2082,9 @@ function detFlush(now) {
   if (combo.active && now / 1000 - combo.lastT > COMBO_IDLE && !detector.busy()) comboEnd(false);
 }
 function frame(now) {
+  const benchView=garageView();
+  if(benchView==='park'){lastT=now;requestAnimationFrame(frame);return}
+
   const stillMenu = mode === 'menu' && !MY_MAP && !COMM_MAP && (mapEffects?.entry.stillPreview || mapEffects?.screenshot) &&
     window.PW_MAPTHUMBS?.[MAP_ID] && world.id === mapEffects.entry.id &&
     !race.on && !$('#mainMenu').classList.contains('hide');
@@ -2198,12 +2201,12 @@ function frame(now) {
   if (race.on) raceVisuals(dt);
   if (mode === 'fly' || mode === 'paused') ghostStep(mode === 'fly' ? dt : 0);
   // Scrubbing a paused line moves the picture only. The live drone stays at its exact pause pose.
-  const preview = mode === 'paused' && pauseDashboard.pose(dt);
+  const preview = benchView?.pos ? benchView : mode === 'paused' && pauseDashboard.pose(dt);
   const visual = preview || drone;
   droneMesh.position.set(visual.pos.x, visual.pos.y, visual.pos.z);
   droneMesh.quaternion.set(visual.q.x, visual.q.y, visual.q.z, visual.q.w);
   droneMesh.scale.setScalar(mode === 'judge' && judge.cam !== 'fpv' ? 2.5 : 1);
-  droneMesh.visible = showFrame || mode === 'menu' || (!preview && (mode === 'judge' ? judge.cam : camMode) !== 'fpv'); // H / Garage: hide the frame in the FPV view   // big only for Judge the Bot's spectator view; real size everywhere else
+  droneMesh.visible = showFrame || (mode === 'menu' && !preview) || (!preview && (mode === 'judge' ? judge.cam : camMode) !== 'fpv'); // H / Garage: hide the frame in the FPV view   // big only for Judge the Bot's spectator view; real size everywhere else
   for (let i = 0; i < 4; i++) {
     const w = drone.motorW[i];
     propGroups[i].rotation.y += params.motors[i].spin * Math.max(-0.9, Math.min(w * dt, 0.9));
@@ -2214,9 +2217,7 @@ function frame(now) {
   }
   // cameras
   rcamRestore();
-  let cam;
-  if (mode === 'menu') {
-    const t = (now / 1000) * 0.08,
+  let cam; if(mode==='menu' && !preview){ const t = (now / 1000) * 0.08,
       V = window.__pwView || menuView; // __pwView {p, l}: a fixed camera for tools/map_thumbs.py
     if (V) {
       chaseCam.position.set(V.p[0], V.p[1], V.p[2]);
@@ -2253,8 +2254,8 @@ function frame(now) {
     tiltQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), (tune.camTilt * Math.PI) / 180);
     fpvCam.quaternion.copy(tmpQ).multiply(tiltQ);
     // the fine buzz a real FPV picture has (frame and motor vibration, 40 Hz and up in the owner's logs): seen, not flown
-    if ((tune.camBuzz ?? 0) > 0 && drone.armed && !drone.crashed && mode === 'fly') {
-      const load = Math.min(2, drone.thrust.reduce((a, b) => a + Math.abs(b), 0) / (params.mass * 9.81)),
+    if ((tune.camBuzz ?? 0) > 0 && (benchView?.pos || (drone.armed && !drone.crashed && mode === 'fly'))) {
+      const load = benchView?.pos ? 1 : Math.min(2, drone.thrust.reduce((a, b) => a + Math.abs(b), 0) / (params.mass * 9.81)),
         A = tune.camBuzz * 0.0012 * (0.25 + load),
         s = 0.35; // smoothed, so it hums rather than jitters
       buzzS.x += ((Math.random() - 0.5) * A - buzzS.x) * s;
@@ -2294,12 +2295,15 @@ function frame(now) {
   else if (HV) HV.grp.visible = false;
   if (mapEffects && !race.on && world.id === mapEffects.entry.id)
     mapEffects.beforeRender(cam, cam === fpvCam ? visual.pos : null);
+  workshopRig.view(cam);
+  closeFrame.value = cam === fpvCam;
   renderer.render(scene, cam);
+  closeFrame.value = false;
   if (BLOOM.on && (race.on || world.theme === 'vapor' || world.theme === 'vice' || world.theme === 'dusk' || world.theme === 'nyc'))
     bloomRender(cam); // racing: the gates' LEDs glow
   if (mode === 'fly') lookSignal(Math.min(0.1, dt || 0.016));
   lookRender(cam, dt); // the FPV camera's look (fpvlook.js): lens, analog / HD character, rolling shutter, breakup
-  if (PERF.fx) fxRender();
+  if (PERF.fx) fxRender();if(benchView?.pos)benchView.paint(canvas,fpvCam);
   if (pf) tR = performance.now() - rT0;
   if (detQ.length) {
     const a = pf ? performance.now() : 0;

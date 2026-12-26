@@ -887,7 +887,11 @@ function garSetupClean(j) {
           .trim()
           .slice(0, 30)
       : '';
-  return { name, spec: sp, tune: T };
+  const result = { name, spec: sp, tune: T };
+  const v = j.video;
+  if (v && typeof v.frame === 'boolean' && typeof v.breakup === 'boolean' && ['clean', 'analog', 'hd'].includes(v.look))
+    result.video = { frame: v.frame, look: v.look, breakup: v.breakup };
+  return result;
 }
 function garSetups() {
   const a = store.get('setups', []);
@@ -898,7 +902,7 @@ function garSetups() {
         .sort((a, b) => a.name.localeCompare(b.name))
     : [];
 }
-const garSetupNow = name => garSetupClean({ name, spec, tune });
+const garSetupNow = name => garSetupClean({ name, spec, tune, video: typeof labBridge === 'undefined' ? undefined : labBridge.video });
 const garSetupSig = s => JSON.stringify([s.spec, s.tune]);
 function garSetupCur(list) {
   const now = garSetupNow('x');
@@ -923,13 +927,21 @@ function garSetupSummary(s) {
 }
 // Read the original list before writing. The picker intentionally filters entries
 // this version cannot load, and saving must preserve them and any additional fields.
-function garWriteSetups(setup, removeName) {
+function garWriteSetups(setup, removeName, previous) {
   const failed = { ok: false, message: 'Could not update setups. Check browser storage and try again.' };
   try {
     const raw = localStorage.getItem('pw.setups');
     const list = raw === null ? [] : JSON.parse(raw);
     if (!Array.isArray(list)) return failed;
-    if (setup) {
+    if (previous) {
+      // A named save updates only the record the pilot actually opened.
+      const index = list.findIndex(x => garSetupClean(x)?.name === previous.name);
+      const current = garSetupClean(list[index]);
+      if (!current || setup.name !== previous.name || garSetupSig(current) !== garSetupSig(previous) ||
+          (current.video && JSON.stringify(current.video) !== JSON.stringify(previous.video)))
+        return { ok: false, message: 'This setup changed elsewhere. Reopen Garage or save a copy.' };
+      list[index] = { ...list[index], ...setup };
+    } else if (setup) {
       if (list.some(x => x?.name === setup.name || garSetupClean(x)?.name === setup.name))
         return { ok: false, message: 'That name is already saved. Choose a new name to keep both.' };
       if (list.length >= 30) return { ok: false, message: 'All 30 slots are full. Copy a setup code or free a slot in My setups.' };
@@ -959,6 +971,7 @@ function garSetupSave() {
   garSetupMsg(result.message);
 }
 function garSetupApply(s, msg) {
+  if (s.video) labBridge.video = s.video;
   const mode = tune.flightMode;
   spec = JSON.parse(JSON.stringify(s.spec));
   tune = Object.assign(garTuneDefaults(), JSON.parse(JSON.stringify(s.tune)));
