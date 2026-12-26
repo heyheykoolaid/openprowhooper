@@ -4,6 +4,20 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-26: Rollbacks tail first, and chained out of other tricks (bob: "a rollback is done flying past an object, doing the spin and then coming back … a 540 half matty in initiated before", "maybe because it doesn't expect that you can chain them together?", "Yes, either way")
+**Decided**: a Rollback may go past its object nose or tail first (this replaces the forward-only ruling of 2026-12-23); what makes it one is
+that the spin comes after the pass. Four things had hidden chained ones: the 540 Half Matty rule named every swing back followed by that spin,
+the trick before was mixed into the spin, a bridge mast going by switched the reader off, and a trick said late blocked the next. **Measured**
+on 370 labelled flights: 33 new Rollback calls and 1 new Juicy Rollback, 26 of them in place of a 540 Half Matty, on four pilots' flights;
+no other trick's calls changed. Rollback labels found 1 -> 4 of 14. 540 Half Matty 6 -> 2 of 10: the four older labels are spins begun after
+the pass, Rollbacks by the new ruling. Freestyle clips 33 -> 35 of 74 right, extras 42 -> 41. **Left open**: past the object nose first, turned round by yaw,
+then the 540 roll (still a 540 Half Matty); loose ones that never pass back under.
+**bob's ten clips, same day**: eight right, one wrong, and one still missed that he confirmed is a Rollback. The wrong one flew past the swing set,
+turned round and began its spin on the way back: before the object, so a 540 Half Matty by his own rule. A spin begun at more than 1.5 m/s back toward
+the object no longer counts (the right ones: at most 0.8; the wrong one and the five like it: 2 to 6). The missed one dipped 9.6 m under the Crane
+Jib, whose passes count only to 8 m. **Tried, left out**: 10 m, like the counter-jib beside it. It finds that Rollback and one more, and also changes
+about ten other calls round the jib (mostly new Matty Flips) that nobody has judged; bob sees those first.
+
 ## 2026-12-26: the street far below the crane's load is not a pass under it (bob: "yes.")
 Clappy's Crane Load counts as something to fly under only within 6 m below it, but the detector lost that limit the first time it turned the
 load's line across a pilot's approach. **Tried first**: simply keeping the limit. It also lost real tricks: pilots' big loops round the load bottom out 1-4 m up (a Maverick Loop bob had confirmed, RodFPV's

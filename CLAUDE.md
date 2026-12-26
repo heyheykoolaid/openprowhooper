@@ -1697,6 +1697,17 @@ Juicy Flick carried straight on into a Rollback is ONE Juicy Rollback (bob). Re-
 confirmed found 16 -> 16 of 29, Rollback calls over whole flights 122 -> 70, other tricks 848 of 1353 before and after. Known: one of RodFPV's Juicys
 is lost, one tap is still called, and every confirmed one found is RodFPV's. Labels newer than 2026-12-22 are the test still to run.
 
+**Tail first too, and chained** (bob, 2026-12-26: "a rollback is done flying past an object, doing the spin and then coming back … a 540 half matty
+in initiated before", then "Yes, either way" to going past it tail first; `rollbackSpin`, `ROLLBACK_SPIN*` in sim.js; test/sitemoves.js, phase2.js):
+**this replaces the forward-only rule above.** Swinging back under an object tail first and upright, then 390-640 deg of roll about the line of sight
+onto its back, then forward pitch back under it, tail first again, no pass over = Rollback; the same roll begun BEFORE the object is a 540 Half Matty.
+Tried before `siteBack` at every pass under. What had blocked chained ones: the 540 Half Matty rule took them all; the 3.6 s look back mixed in the
+roll of the trick before (it now reads only what came after the first pass); half a lap round a bridge mast switched it off (now a whole lap); an
+earlier trick said late counted as the same move (`chain`: ignored when that trick was mostly over before the spin). Open: past it nose first,
+turned round by yaw, then the roll still reads 540 Half Matty. **The spin must begin before it flies back** (bob's ten clips, same day: eight right, one
+wrong): begun once it is already coming back at the object (`ROLLBACK_SPIN_LATE` 1.5 m/s) it comes before that object, so it is a 540 Half Matty. Open: one of
+his flies 9.6 m under the Crane Jib, whose passes count only to 8 m; counting to 10 (as the Counter-jib's do) finds it but also changes about ten other calls there.
+
 ## House's Track Loop is a ring to go over and through (bob, 2026-12-26: "Track loop! It should count!"; `obstacle.ring` in house.js, `trackCrossings` in sim.js; test/barani.js)
 `ring: true` on an over / under (only the Track Loop has it; every other object is untouched): the line is as wide as the ring, "under" is inside the circle, and a pass over higher than
 `OVER_ABOVE` still counts (`high`) when the quad is on its back, within the ring's width, up to `TB_UNDER` after going through it upright the other way. `high` passes never make an Immelmann.
