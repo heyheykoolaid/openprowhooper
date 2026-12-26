@@ -3993,8 +3993,22 @@
           this.prevSide[key] = side;
           if (prev !== undefined && prev !== side && along > -0.35 && along < L + 0.35) {
             let kind = null;
-            if (d.pos.y < under && d.pos.y > (o.obstacle.floor || 0)) kind = 'U';
-            else if (d.pos.y > over && d.pos.y < over + Math.max(OVER_ABOVE, OVER_ABOVE_K * over)) kind = 'O'; // floor: a high bar's unders only count close below it (the Murderdome's ring truss over its chain gates)
+            let high = false;
+            // a ring (House's Track Loop: bob, 2026-12-26, "it should count!"): the line is as wide as the ring, and under it = through the ring
+            const ring = o.obstacle.ring,
+              mid = Math.abs(along - L / 2);
+            // floor: a high bar's unders only count close below it (the Murderdome's ring truss over its chain gates)
+            if (d.pos.y < under && d.pos.y > (o.obstacle.floor || 0)) {
+              if (!ring || Math.hypot(mid, d.pos.y - (under - L / 2)) < L / 2) kind = 'U';
+            } else if (d.pos.y > over) {
+              if (d.pos.y < over + Math.max(OVER_ABOVE, OVER_ABOVE_K * over)) kind = 'O';
+              else if (ring && mid < L / 2 && d.up().y < UP_INV) {
+                // a big arc over the ring, higher than a pass over usually counts: only on its back, and on the way back from a pass through it
+                const last = this.crossLog.findLast(c => c.obj === o.id);
+                high = !!last && last.kind === 'U' && last.dir === -side && last.upY > UP_UPRIGHT && t - last.t <= TB_UNDER;
+                if (high) kind = 'O';
+              }
+            }
             if (kind) {
               const f = d.fwd(),
                 fh = Math.hypot(f.x, f.z),
@@ -4030,6 +4044,7 @@
                   upMin: this.upAround(t, d.up().y),
                   spd: vh,
                   hOver: d.pos.y - over,
+                  high: high || undefined,
                   p: v3(d.pos.x, (under + over) / 2, d.pos.z)
                 });
             }
@@ -5118,6 +5133,7 @@
         for (let i = seq.length - 2; i >= 0; i--) {
           const u = seq[i],
             o = seq[i + 1];
+          if (o.high) continue; // that high over a ring counts only for a trick that comes back through it
           if (u.kind !== 'U' || o.kind !== 'O' || u.dir === o.dir || o.t - u.t > IMMEL_SPAN || !(u.upY > UP_UPRIGHT)) continue;
           const a = this.attAt(u.t - 0.3),
             b = this.attAt(o.t);

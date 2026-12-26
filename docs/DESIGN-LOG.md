@@ -4,6 +4,14 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-26: the Track Loop counts (bob: "Track loop! It should count!")
+House of Giants' toy track loop scored as a gap to fly through but was nothing to go over or under, so a Barani round it could not be called.
+**Decided**: its top is an over / under, and "under" means through the ring itself (a round hole, not a box). Pilots' big arcs go up to 8 m
+over it, past the usual 7 m, so for a ring a higher pass counts when the quad is on its back and just went through it. Small loops
+flown inside the ring, never over it, no longer read as open-air tricks (letting them through brought back three calls in clips bob had judged no
+trick). On the 66 judged clips: 33 -> 46 of 74 tricks right, extra calls 42 -> 37. **Left open**: whether such small inside loops should count; a slow
+Matty Twister over it reads True Barani, and two confirmed Baranis are still missed; ChatGPT has a separate Matty Twister rule for the first.
+
 ## 2026-12-25: more AIO boards (bob: "we're missing some popular aios from the game, like the matrix 2, can we add that in?")
 Added the BETAFPV Matrix 2 (1S 5IN1 II) and, as the other popular ones, the Matrix HD, the HummingBird V4, the Happymodel X12 and the Flywoo
 GOKU F405 HD, each drawn from photos of both sides. **Decided**: a board changes look and weight only; the sim has no ESC current limit,

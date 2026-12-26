@@ -1697,6 +1697,11 @@ Juicy Flick carried straight on into a Rollback is ONE Juicy Rollback (bob). Re-
 confirmed found 16 -> 16 of 29, Rollback calls over whole flights 122 -> 70, other tricks 848 of 1353 before and after. Known: one of RodFPV's Juicys
 is lost, one tap is still called, and every confirmed one found is RodFPV's. Labels newer than 2026-12-22 are the test still to run.
 
+## House's Track Loop is a ring to go over and through (bob, 2026-12-26: "Track loop! It should count!"; `obstacle.ring` in house.js, `trackCrossings` in sim.js; test/barani.js)
+`ring: true` on an over / under (only the Track Loop has it; every other object is untouched): the line is as wide as the ring, "under" is inside the circle, and a pass over higher than
+`OVER_ABOVE` still counts (`high`) when the quad is on its back, within the ring's width, up to `TB_UNDER` after going through it upright the other way. `high` passes never make an Immelmann.
+Small loops flown inside the ring, never over it, are held back like any loop that goes in under something; letting them through brought back three calls bob had judged no trick. A new ring-shaped thing standing on edge can use it.
+
 ## Matty Flips lap after lap (bob, 2026-12-24: "Every lap is its own trick"; `mattyLapTick`, `mattyLapOf`, `mattyLapSay`, `ML_*` in sim.js; test/mattylaps.js)
 Slackcito flew six laps of Clappy's Race Gate without stopping the forward flip: one pitch token of 1911 deg, which no rule fits (it read Immelmann, Half
 Matty, two Half Mavvys and one Matty Flip). Each lap is now judged at the pass back under: over the object once, onto its back, 235-460 deg of
