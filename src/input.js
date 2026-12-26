@@ -294,6 +294,10 @@ function getRC(dt) {
   return { thr: kb.thr, yaw: kb.yaw, pitch: kb.pitch, roll: kb.roll };
 }
 function onKey(e) {
+  if (e.code === 'Escape' && garageView()) {
+    if (!e.repeat) activeBench.backFromBench();
+    return;
+  }
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
   if (retry.busy || (proc.on && mode === 'paused')) return;
   if (mode === 'paused' && !$('#resultsScreen').classList.contains('hide')) {

@@ -54,6 +54,21 @@ assert.match(result.message, /Air65.*ACTUAL.*895.*Tilt 47°.*FOV 132°.*Airmode 
 assert.deepEqual(JSON.parse(raw())[0], future);
 assert.deepEqual([...saved].slice(0, 2), earlier);
 const first = raw();
+// Workshop updates share the original store. Preserve unknown entries and reject stale editing sessions.
+{
+  const old = ctx.garSetups()[0];
+  const video = { frame: false, look: 'analog', breakup: true };
+  const edited = { ...old, tune: { ...old.tune, camTilt: 56 }, video };
+  assert(ctx.garWriteSetups(edited, null, old).ok);
+  assert.equal(ctx.garSetups()[0].tune.camTilt, 56);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.garSetups()[0].video)), video);
+  assert.deepEqual(JSON.parse(raw())[0], future);
+  const after = raw();
+  assert(!ctx.garWriteSetups(old, null, old).ok);
+  assert.equal(raw(), after);
+  assert.equal(ctx.garSetupClean({ ...old, video: { ...video, look: 'invalid' } }).video, undefined);
+  saved.set('pw.setups', first);
+}
 for (const name of ['My quad', ' My <quad> ', '', 'Unknown parts']) {
   assert(!ctx.garSaveCurrent(name).ok);
   assert.equal(raw(), first);

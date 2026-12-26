@@ -535,7 +535,7 @@ addEventListener('keydown', e => {
 const ghost = { on: false, m: null, t: 0, loops: 0, mesh: null };
 function ghostMesh() {
   if (ghost.mesh) return ghost.mesh;
-  const g = droneMesh.clone(true);
+  const g = workshopRig.distant().clone(true);
   g.traverse(o => {
     if (o.isMesh) {
       o.material = o.material.clone();
