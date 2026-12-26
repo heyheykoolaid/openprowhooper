@@ -41,6 +41,7 @@ const checks = [
   ['blackbox decoder matches orangebox on a real flight', () => { const o = run('bbl.js', []); return /(\d+)\/\1 blackbox decoder checks/.test(o) ? null : o.split('\n').filter(l => !l.startsWith('✓')).join('\n'); }],
   ['vaporwave school map (builds, spawn clear, transitions, orbit and loop on its objects)', () => { const o = run('school.js', []); return /(\d+)\/\1 school map checks/.test(o) ? null : o; }],
   ['flight telemetry packing (round trip, size, same trick calls)', () => { const o = run('flightlog.js', []); return /(\d+)\/\1 flight log checks/.test(o) ? null : o; }],
+  ['map fingerprints on flights (what changes them, what does not, old flights, the relay)', () => { const o = run('mapstamp.js', []); return /(\d+)\/\1 map fingerprint checks/.test(o) ? null : o; }],
   ['slide disarm with the real physics (slide, re-arm, fly away)', () => { const o = run('slide.js', []); return /(\d+)\/\1 slide checks/.test(o) ? null : o; }],
   ['TC Warehouse rink is ice, two goal nets', () => { const o = run('ice.js', []); return /(\d+)\/\1 ice checks/.test(o) ? null : o; }],
   ['INVERTED: 3D mode, 200 a second upside-down in the air, a touch ends it', () => { const o = run('inverted.js', []); return /(\d+)\/\1 INVERTED checks/.test(o) ? null : o; }],
