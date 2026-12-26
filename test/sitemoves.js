@@ -221,6 +221,26 @@ const hmUp = [
 ok('540 of roll onto its back, a forward half flip, under backward: 540 Half Matty', read([['R', 540, 1.5, 2.3], ['P', -170, 2.35, 3.0]], hmUp, hmX) === '540 Half Matty');
 ok('only half a roll: not a 540 Half Matty', read([['R', 180, 1.9, 2.3], ['P', -170, 2.35, 3.0]], hmUp, hmX) !== '540 Half Matty');
 ok('a 540 roll, then pitched back instead of forward: not a 540 Half Matty', read([['R', 540, 1.5, 2.3], ['P', 170, 2.35, 3.0]], hmUp, hmX) !== '540 Half Matty');
+// Rollback flown as a roll, out of another trick (bob, 2026-12-26: "a rollback is done flying past an object, doing the spin and then coming
+// back … a 540 half matty in initiated before"; past it nose or tail first): swinging back under it, THEN the same roll and back under
+const rbRead = (segs, X, more = {}) => {
+    const d = det(segs, hmUp, X);
+    Object.assign(d, more);
+    d.siteTick({}, 3.12, X.length - 1);
+    d.siteTick({}, 3.3, X.length);
+    return d.drain().map(e => e.name).join();
+  },
+  SPIN = [['R', 540, 1.5, 2.3], ['P', -170, 2.35, 3.0]],
+  BACK1 = ['U', 1.0, 1, -0.95, 0.95],
+  BACK2 = ['U', 3.1, -1, -0.9, 0.8];
+ok('swung back under it, then the 540 and back under: Rollback', rbRead(SPIN, [BACK1, BACK2]) === 'Rollback');
+ok('the 540 begun before the first pass, or no first pass: still a 540 Half Matty', rbRead(SPIN, [['U', 1.9, 1, -0.95, 0.95], BACK2]) === '540 Half Matty' && rbRead(SPIN, [BACK2]) === '540 Half Matty');
+ok('over it in between: not a Rollback', rbRead(SPIN, [BACK1, ['O', 2.2, -1, -0.9, -0.8], BACK2]) !== 'Rollback');
+ok('half a roll after the pass (a Half Matty), or pitched back instead of forward: not a Rollback', rbRead([['R', 180, 1.9, 2.3], SPIN[1]], [BACK1, BACK2]) !== 'Rollback' && rbRead([SPIN[0], ['P', 170, 2.35, 3.0]], [BACK1, BACK2]) !== 'Rollback');
+ok('the Half Matty it came out of does not blur it', rbRead([['R', 200, 0.2, 0.6], ['P', -170, 0.6, 1.0], ...SPIN], [BACK1, BACK2]) === 'Rollback');
+ok('the trick before it, said late, does not hold it back', rbRead(SPIN, [BACK1, BACK2], { callLog: [{ name: 'Half Matty', t0: 0.2, t1: 2.0 }] }) === 'Rollback');
+ok('a trick already called in the spin itself keeps it', rbRead(SPIN, [BACK1, BACK2], { callLog: [{ name: 'Barani', t0: 1.4, t1: 3.0 }] }) !== 'Rollback');
+ok('half a lap round a bridge mast going by is no pole trick; a whole lap is', rbRead(SPIN, [BACK1, BACK2], { live: { laps: 0.5 } }) === 'Rollback' && rbRead(SPIN, [BACK1, BACK2], { live: { laps: 1 } }) !== 'Rollback');
 // Power Flip and Reversed Power Flip: round the object like a Powerloop with one turn more, or one turn the other way, at the top
 const pfUp = [
     [0, 0.95],
