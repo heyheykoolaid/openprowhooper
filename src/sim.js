@@ -2421,6 +2421,12 @@
       'Matty 360'
     ]),
     SITE_540 = [420, 640],
+    // A Rollback's spin after the pass (bob, 2026-12-26; `rollbackSpin`): deg about the line of sight, s from the pass under to the pass
+    // back under, and how tilted / how sideways it may still be on the way out (his own two on Clappy's Crane Jib: 0.32 and -0.39)
+    ROLLBACK_SPIN = [390, 640],
+    ROLLBACK_SPIN_BACK = 4.5,
+    ROLLBACK_SPIN_UP = 0.3,
+    ROLLBACK_SPIN_V = 0.35,
     SITE_FLIP = [580, 860],
     SITE_RFLIP = [380, 620],
     SITE_WAIT = new Set(['Immelmann', 'Roll', 'Powerloop', 'Flip', 'Double Flip']);
@@ -6211,9 +6217,10 @@
     // (back, a Snapback's way = Rollback: 136-189 deg measured; forward, a Juicy Flick's = Juicy Rollback: 173-200), a roll back upright
     // (114-417 deg as the gyro split it with yaw), and back UNDER the same object the other way, upright and travelling backward,
     // 1.6-2.4 s after the first pass. Judged when the pass back under comes: nothing else is read from that stretch.
-    // **Tightened 2026-12-23** (bob, after 14 blind clips; `rollbackMove`): it goes in FORWARD (`fwdDot`, turned round when the quad is
-    // already on its back at the pass: a swing already going backward is a different move), and it comes upright more by roll and yaw than
-    // by pitch, either way (a flip on through, a Dolphin Dive 360 or a tap on a shelf is not one)
+    // **Tightened 2026-12-23** (bob, after 14 blind clips; `rollbackMove`): it went in FORWARD only (`fwdDot`, turned round when the quad is
+    // already on its back at the pass), and it comes upright more by roll and yaw than by pitch, either way. **Tail first counts too since
+    // 2026-12-26** (bob: "Yes, either way"); a Rollback whose spin is one long roll is `rollbackSpin`'s. (A flip on
+    // through, a Dolphin Dive 360 or a tap on a shelf is not one)
     rollbackTick(d, t, firstNew) {
       const L = this.crossLog;
       for (let i = firstNew; i < L.length; i++) {
@@ -6320,15 +6327,19 @@
     //  - Immelloop: the same but no forward pitch: it stays upright, cuts the throttle and drops back under flying backward
     //  - Power Switch Tap: under, half a Powerloop, the bottom taps the object, the pitch goes back the way it came, backward under
     //  - Stall 360 Rewind: under, a 360 roll at the stall with hardly any pitch, straight back under flying backward (the site's clip)
-    //  - 540 Half Matty: a roll of one and a half turns about the line of sight onto its back, a Matty's second half, backward under
+    //  - 540 Half Matty: a roll of one and a half turns about the line of sight onto its back, a Matty's second half, backward under; the
+    //    same roll begun AFTER swinging back under the object is a Rollback (`rollbackSpin`)
     //  - Power Flip / Reversed Power Flip: under and over like a Powerloop with one turn more (or one turn the other way) at the top
     siteTick(d, t, firstNew) {
       const L = this.crossLog;
       for (let i = Math.max(0, firstNew); i < L.length; i++) {
         const u2 = L[i];
-        if (u2.kind !== 'U' || !(u2.upY > SITE_OUT_UP) || Math.abs(u2.fwdDot) < 0.4) continue;
-        if (Math.abs(u2.t - (this.siteLast ?? -9)) < SITE_AGAIN) continue;
-        const e = u2.fwdDot < 0 ? this.siteBack(u2, i) : this.siteOn(u2, i);
+        if (u2.kind !== 'U' || Math.abs(u2.t - (this.siteLast ?? -9)) < SITE_AGAIN) continue;
+        let e = this.rollbackSpin(u2, i);
+        if (!e) {
+          if (!(u2.upY > SITE_OUT_UP) || Math.abs(u2.fwdDot) < 0.4) continue;
+          e = u2.fwdDot < 0 ? this.siteBack(u2, i) : this.siteOn(u2, i);
+        }
         if (e && !this.siteTaken(e, u2)) this.siteHold = { e, u2 };
       }
       const H = this.siteHold;
@@ -6346,13 +6357,15 @@
     // a call already made of this stretch stands, and so does a more exact one waiting to be said
     siteTaken(e, u2) {
       return (
-        (this.callLog || []).some(c => c.t1 > e.start + 0.4 && c.name) ||
+        // (a Rollback comes straight out of other tricks: one that was mostly over before its spin, only said late, is not this stretch)
+        (this.callLog || []).some(c => c.t1 > e.start + 0.4 && c.name && !(e.chain && (c.t0 + c.t1) / 2 < e.start)) ||
         (this.pend || []).some(q => SITE_YIELD.has(q.name) && q.t0 < u2.t && q.tDone > e.start + 0.4)
       );
     }
     siteSay(e, u2, t) {
       if (this.siteTaken(e, u2)) return;
       this.siteLast = u2.t;
+      if (e.chain) this.rbT = t; // the next rail of the same bridge is not another one
       this.siteMute = { a: e.start, b: u2.t, u: t + 0.5 };
       for (const q of this.toks) if (q.t1 > e.start && q.t0 <= t) q.usedUntil = Math.max(q.usedUntil, q.t1);
       for (const c of this.cur) if (c && c.t1 > e.start) c.usedUntil = t;
@@ -6583,7 +6596,9 @@
     }
     // the move between the pass under and the pass back under, from the attitude log: { name, start } or null
     rollbackMove(u1, u2) {
-      if (!(u1.fwdDot * Math.sign(u1.upY) > ROLLBACK_IN)) return null;
+      // past it nose first (turned round when it is already on its back there), or tail first the right way up (bob, 2026-12-26)
+      const tail = u1.upY > UP_UPRIGHT && u1.fwdDot < -ROLLBACK_IN;
+      if (!tail && !(u1.fwdDot * Math.sign(u1.upY) > ROLLBACK_IN)) return null;
       const W = (this.attLog || []).filter(r => r[0] >= u1.t - 1.3 && r[0] <= u2.t);
       if (W.length < 2) return null;
       let from = 0;
@@ -6613,12 +6628,36 @@
         let roll = 0;
         for (let j = i + 1; j < W.length; j++) roll += Math.abs(W[j][3] - W[j - 1][3]);
         if (roll < ROLLBACK_ROLL) return null; // Rod's: 114-417 deg; a Matty that passes under twice comes round on pitch
+        if (tail && this.siteTaken({ start: a[0], chain: true }, u2)) return null; // the same turn already counted as something else
         let turn = 0;
         for (let j = deep + 1; j <= end; j++) turn += Math.hypot(W[j][3] - W[j - 1][3], W[j][5] - W[j - 1][5]);
         if (Math.abs(W[end][4] - W[deep][4]) > turn) return null;
         return { name: dP > 0 ? 'Rollback' : 'Juicy Rollback', start: a[0] };
       }
       return null;
+    }
+    // The Rollback whose spin is a roll (bob, 2026-12-26: "a rollback is done flying past an object, doing the spin and then coming back … a
+    // 540 half matty in initiated before"; the same day: past it nose or tail first, either way). Swinging back under an object tail first
+    // and upright, then one and a half turns about the line of sight onto its back, then a forward pitch back under the same object, tail
+    // first again, with no pass over it. The same roll begun before the object is a 540 Half Matty (siteBack). Only what was flown since the
+    // first pass is read, so the trick it came out of (often a Half Matty, or another Rollback) cannot blur it.
+    rollbackSpin(u2, i) {
+      if (this.live && this.live.laps >= 1) return null; // laps round a pole (half a lap is only a bridge mast going by)
+      if (!(u2.upY > ROLLBACK_SPIN_UP) || !(u2.fwdDot < -ROLLBACK_SPIN_V)) return null;
+      const L = this.crossLog;
+      let u1 = null;
+      for (let j = i - 1; j >= 0 && !u1 && u2.t - L[j].t <= ROLLBACK_SPIN_BACK; j--) {
+        const c = L[j];
+        if (c.obj !== u2.obj || c.kind === 'G') continue;
+        if (c.kind !== 'U' || c.dir === u2.dir) return null;
+        u1 = c;
+      }
+      if (!u1 || !(u1.upY > ROLLBACK_SPIN_UP) || !(u1.fwdDot < -0.4)) return null;
+      const R = this.siteTurn(u1.t, u2.t, 0.6),
+        z = this.attAt(u2.t);
+      if (!R || !z || R.t0 < u1.t || R.net < ROLLBACK_SPIN[0] || R.net > ROLLBACK_SPIN[1]) return null;
+      if (!(R.p[1] > UP_UPRIGHT) || R.q[1] > UP_UPRIGHT || R.q[4] - z[4] < 20) return null;
+      return { name: 'Rollback', start: R.t0 - 0.05, chain: true };
     }
     // a call made from the way in (Snapback, Juicy Flick, a Roll or Yaw Spin read from the same turn) waits for the pass back under
     rollbackWait(p, t) {

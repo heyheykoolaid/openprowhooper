@@ -1697,6 +1697,15 @@ Juicy Flick carried straight on into a Rollback is ONE Juicy Rollback (bob). Re-
 confirmed found 16 -> 16 of 29, Rollback calls over whole flights 122 -> 70, other tricks 848 of 1353 before and after. Known: one of RodFPV's Juicys
 is lost, one tap is still called, and every confirmed one found is RodFPV's. Labels newer than 2026-12-22 are the test still to run.
 
+**Tail first too, and chained** (bob, 2026-12-26: "a rollback is done flying past an object, doing the spin and then coming back … a 540 half matty
+in initiated before", then "Yes, either way" to going past it tail first; `rollbackSpin`, `ROLLBACK_SPIN*` in sim.js; test/sitemoves.js, phase2.js):
+**this replaces the forward-only rule above.** Swinging back under an object tail first and upright, then 390-640 deg of roll about the line of sight
+onto its back, then forward pitch back under it, tail first again, no pass over = Rollback; the same roll begun BEFORE the object is a 540 Half Matty.
+Tried before `siteBack` at every pass under. What had blocked chained ones: the 540 Half Matty rule took them all; the 3.6 s look back mixed in the
+roll of the trick before (it now reads only what came after the first pass); half a lap round a bridge mast switched it off (now a whole lap); an
+earlier trick said late counted as the same move (`chain`: ignored when that trick was mostly over before the spin). Open: past it nose first,
+turned round by yaw, then the roll still reads 540 Half Matty.
+
 ## Matty Flips lap after lap (bob, 2026-12-24: "Every lap is its own trick"; `mattyLapTick`, `mattyLapOf`, `mattyLapSay`, `ML_*` in sim.js; test/mattylaps.js)
 Slackcito flew six laps of Clappy's Race Gate without stopping the forward flip: one pitch token of 1911 deg, which no rule fits (it read Immelmann, Half
 Matty, two Half Mavvys and one Matty Flip). Each lap is now judged at the pass back under: over the object once, onto its back, 235-460 deg of
