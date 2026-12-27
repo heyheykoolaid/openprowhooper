@@ -22,7 +22,7 @@ require('../src/tricks.js'); require('../src/sim.js'); require('../src/maps.js')
 const ROOT = path.join(__dirname, '..'), args = process.argv.slice(2), opt = (k, d) => { const a = args.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const TRADE = 0.25;   // a change may cost labelled evidence worth at most a quarter of what it gains (labels are weights, not vetoes)
 const WRITE = args.includes('--write'), MIN_P = +opt('min-pilots', 2), ROUNDS = +opt('rounds', 3), OUT = path.resolve(opt('out', path.join(ROOT, 'community')));
-const { W, CONFIRM } = require('./evidence.js');
+const { W, CONFIRM, backers } = require('./evidence.js');
 const files = []; const walk = p => { if (!fs.existsSync(p)) return; const st = fs.statSync(p); if (st.isDirectory()) { for (const f of fs.readdirSync(p)) if (f !== '.git') walk(path.join(p, f)); } else if (p.endsWith('.json')) files.push(p); };
 args.filter(a => !a.startsWith('--')).forEach(walk);
 const profilePath = path.join(OUT, 'profile.json'), readProfile = () => { try { return JSON.parse(fs.readFileSync(profilePath, 'utf8')); } catch { return null; } };
@@ -58,23 +58,27 @@ function fly(run, community, wins) {
   return { events: events.sort((x, y) => x.t - y.t), loose };
 }
 function score(runs, flown, baseFlown) {
-  const out = { value: 0, hit: 0, want: 0, wrong: 0, lostConfirmed: [], lostW: 0, gainW: 0, gainAuthors: new Set(), per: {}, hits: [] };
+  const out = { value: 0, hit: 0, want: 0, wrong: 0, lostConfirmed: [], lostW: 0, gainW: 0, gainAuthors: new Set(), gainDissent: new Set(), gainFlyers: new Set(), per: {}, hits: [] };
   const P = n => out.per[n] || (out.per[n] = { want: 0, hit: 0, not: 0, wrong: 0, calls: 0 });
+  const found = [];   // what the change newly finds, per flight
   runs.forEach((run, i) => {
-    const E = flown[i].events, B = baseFlown ? baseFlown[i].events : null, inSpan = (e, x) => e.t >= x.a - 0.7 && e.t - (e.dur || 0) <= x.b + 2.4, explained = new Set();
+    const E = flown[i].events, B = baseFlown ? baseFlown[i].events : null, inSpan = (e, x) => e.t >= x.a - 0.7 && e.t - (e.dur || 0) <= x.b + 2.4, explained = new Set(), gained = []; found.push(gained);
     for (const e of E) P(e.name).calls++;
     for (const x of run.ev) {
       if (x.kind === 'want') { out.want += x.w; P(x.name).want += x.w; const h = E.find(e => e.name === x.name && inSpan(e, x)); if (h) { explained.add(h); out.hit += x.w; out.value += x.w; P(x.name).hit += x.w; out.hits.push(x);
-          if (B && !B.some(e => e.name === x.name && inSpan(e, x))) { (x.authors || [x.author]).forEach(a => out.gainAuthors.add(a)); out.gainW += x.w; } }
+          if (B && !B.some(e => e.name === x.name && inSpan(e, x))) { gained.push(x); out.gainW += x.w; } }
         else if (B && B.some(e => e.name === x.name && inSpan(e, x))) { out.lostConfirmed.push(`${x.name} (${run.name || run.pilot})`); out.lostW += x.w; } }
       if (x.kind === 'not') { P(x.name).not += x.w; const h = E.find(e => e.name === x.name && inSpan(e, x)); if (h) { explained.add(h); out.wrong += x.w; out.value -= 1.5 * x.w; P(x.name).wrong += x.w; } }
-      if (x.kind === 'miss') { const h = E.find(e => Math.abs(e.t - x.t) < 3 && !(B && B.some(b => b.name === e.name && Math.abs(b.t - e.t) < 0.4))); if (h) { explained.add(h); out.value += x.w; (x.authors || [x.author]).forEach(a => out.gainAuthors.add(a)); } }
+      if (x.kind === 'miss') { const h = E.find(e => Math.abs(e.t - x.t) < 3 && !(B && B.some(b => b.name === e.name && Math.abs(b.t - e.t) < 0.4))); if (h) { explained.add(h); out.value += x.w; out.gainAuthors.add(x.author); out.gainFlyers.add(run.pilot); } }
     }
+    // who said otherwise and whose flights they are is counted apart from who backs a change
+    for (const x of gained) { x.dissenters.forEach(a => out.gainDissent.add(a)); out.gainFlyers.add(run.pilot); }
     if (B) {   // calls nobody spoke about: losing one that was called before costs a little; a brand-new one risks being wrong
       for (const b of B) if (!explained.has(b) && !E.some(e => e.name === b.name && Math.abs(e.t - b.t) < 0.4) && !run.ev.some(x => x.kind === 'not' && x.name === b.name && b.t >= x.a - 0.7 && b.t <= x.b + 2.4)) out.value -= W.keep;
       for (const e of E) if (!explained.has(e) && !B.some(b => b.name === e.name && Math.abs(b.t - e.t) < 0.4)) out.value -= 0.2;
     }
   });
+  for (const a of backers(found)) out.gainAuthors.add(a);
   return out;
 }
 
@@ -149,7 +153,8 @@ function customToks(run, x) {
 }
 if (!isMainThread) workerMain();
 
-if (isMainThread) (async () => {
+module.exports = { score, MIN_P };   // test/supporters.js; requiring this file starts nothing
+if (isMainThread && require.main === module) (async () => {
   const t0 = Date.now(), log = (...a) => process.stderr.write(a.join(' ') + '\n');
   progress({ step: 'community', pass: 'loading the flights', done: 0, total: 0 }, true);
   const pre = prescan(files), pick = choose(pre), { runs, nFlights, call, stop } = await startFleet(files, pick, pre, log);
@@ -161,16 +166,18 @@ if (isMainThread) (async () => {
   await call('full', cur0, 'full re-fly');   // each worker keeps its runs' windows (windowsOf) from this pass
   const flyAll = (c, what) => call('fly', c, what), base = await flyAll(cur0, 'baseline');   // windowed like every candidate, so the comparison is fair
   const s0 = score(runs, base, base);
-  let cur = clone(cur0), best = s0, flown = base; const changes = [], rejected = [];
+  let cur = clone(cur0), best = s0, flown = base; const changes = [], rejected = [], backing = [];
+  // a change's backing in counts: supporters decide (--min-pilots); dissent and whose flights they are is only told
+  const count = (k, one, many = one + 's') => `${k} ${k === 1 ? one : many}`, backed = sc => `${count(sc.gainAuthors.size, 'supporter')}, ${count(sc.gainDissent.size, 'person', 'people')} said otherwise, flights of ${count(sc.gainFlyers.size, 'pilot')}`;
   for (let round = 0; round < ROUNDS; round++) {
     let pick = null;
     for (const st of STEPS) { const cand = clone(cur); if (!st.step(cand)) continue;
       log(`  round ${round + 1}: trying ${st.what}`); const f = await flyAll(cand, `round ${round + 1}: ${st.what}`), sc = score(runs, f, base);
       const cost = sc.lostW + Math.max(0, sc.wrong - s0.wrong), ok = sc.value > best.value + 0.05 / CONFIRM && cost <= TRADE * sc.gainW + 1e-9;   // a trade, not a veto: labels are weights
       if (!ok) continue;
-      if (sc.gainAuthors.size < MIN_P) { rejected.push(`${st.what}: helps ${[...sc.gainAuthors].join(', ') || 'nobody'} only (needs ${MIN_P} pilots)`); continue; }
+      if (sc.gainAuthors.size < MIN_P) { rejected.push(`${st.what}: helps ${[...sc.gainAuthors].join(', ') || 'nobody'} only (needs ${MIN_P} pilots; ${backed(sc)})`); continue; }
       if (!pick || sc.value > pick.sc.value) pick = { st, cand, sc, f }; }
-    if (!pick) break; cur = pick.cand; best = pick.sc; flown = pick.f; changes.push(pick.st.what);
+    if (!pick) break; cur = pick.cand; best = pick.sc; flown = pick.f; changes.push(pick.st.what); backing.push(`${pick.st.what}: ${backed(pick.sc)}`);
   }
   // tighten: per-trick Watcher-confidence floors from rejected calls
   const floorNotes = []; cur.floor = { ...(cur.floor || {}) };
@@ -199,7 +206,7 @@ if (isMainThread) (async () => {
   const kinds = {}; for (const e of evAll) { const k = e.src || e.kind; kinds[k] = (kinds[k] || 0) + 1; }
   const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} flights${pick.plainAll > pick.plain.length ? ` (every labelled or flagged one; ${pick.plain.length} of ${pick.plainAll} unlabelled, recent, from ${pick.pilots} pilots)` : ''} from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
     `Weighted agreement: **${pct(s0.hit, s0.want)} → ${pct(after.hit, after.want)}** of labelled tricks found; rejected calls still made: ${s0.wrong.toFixed(1)} → ${after.wrong.toFixed(1)} (weighted).`, ``,
-    `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(benchBefore != null ? [``, `Benchmark (synthetic): ${benchBefore}% → ${benchAfter}%`] : []), ``,
+    `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(backing.length ? [``, `Who backs them: ${backing.join('; ')}.`] : []), ...(benchBefore != null ? [``, `Benchmark (synthetic): ${benchBefore}% → ${benchAfter}%`] : []), ``,
     `## Held back (not enough pilots yet)`, ...(rejected.length || floorNotes.length ? [...rejected, ...floorNotes].map(x => `- ${x}`) : ['- nothing']), ``,
     `## Per trick (weighted)`, `| trick | labelled | found before | found after | rejected calls | still called |`, `|---|---|---|---|---|---|`,
     ...names.map(n => { const a = s0.per[n] || {}, b = after.per[n] || {}; return `| ${n} | ${(a.want || 0).toFixed(1)} | ${pct(a.hit || 0, a.want)} | ${pct(b.hit || 0, b.want)} | ${(a.not || 0).toFixed(1)} | ${(a.wrong || 0).toFixed(1)} → ${(b.wrong || 0).toFixed(1)} |`; }), ``,
