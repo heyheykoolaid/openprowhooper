@@ -3380,3 +3380,7 @@ model's middle at a point and `trClear` brings it in front of a plane: use them 
 ## A pass far below a high thing (bob, 2026-12-26; `LOW_LOOP`, `lowPass` in `trackCrossings` in sim.js; test/maps.js)
 `obstacle.floor` now survives the re-aim of round objects (Clappy's Crane Load, The Edge's Coaster Track). Below it, a pass under is kept aside and logged, at its own time,
 only with a pass over the same object within 3 s: pilots' big loops round the load bottom out near the street, so a strict floor loses real tricks. Objects that are not round keep the strict floor.
+
+## A loop high over an object keeps the object's name (bob, 2026-12-27; `twin` in `trigger` in sim.js; test/splits.js)
+More than 2.5 m over an object a loop queues as "open air" while it is still going; the later reading of the same trick that knows the object is still dropped as a repeat, but the waiting call takes its
+`obstacle` name. Only the name: `openAir`, time, grade and claims stay (swapping in the whole reading lost a right trick). It counts for K.W.A.D. and for the same-object reduction.

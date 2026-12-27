@@ -25,4 +25,10 @@ require('../src/maneuvers.js'); { const MV = globalThis.Maneuvers, W = S.buildPl
     const up = MV.detect({ ...m, at: t => { const x = at(t); return { ...x, pos: S.v3(x.pos.x, x.pos.y + 12, x.pos.z) }; } }, W, 25); if (up.some(e => e.name === 'Split S' && e.obstacle === 'open air')) open++;
     const g = MV.detect(m, W, 25); if (g.some(e => e.name === 'Split S' && e.obstacle && e.obstacle !== 'open air')) onObj++; }
   ok(`open-air Split-S called (${open}/${N})`, open >= N - 1); ok(`on its object it is the object's (${onObj}/${N})`, onObj >= N - 1); }
+// high over an object the turn first reads as open air (more than 2.5 m over it); back under it the waiting call takes the object's name (bob, 2026-12-27)
+{ const MV = globalThis.Maneuvers, W = S.buildPlayground(); let named = 0, one = 0, N = 8;
+  for (let k = 1; k <= N; k++) { const m = MV.make('Split S', W, k * 31 + 5, {}), at = m.at;
+    const g = MV.detect({ ...m, at: t => { const x = at(t), y = x.pos.y; return { ...x, pos: S.v3(x.pos.x, y > 2 ? 2 + (y - 2) * 1.5 : y, x.pos.z) }; } }, W, 25), ss = g.filter(e => e.name === 'Split S');
+    if (ss.length === 1) one++; if (ss.length && ss.every(e => e.obstacle && e.obstacle !== 'open air')) named++; }
+  ok(`a Split S begun high over its object keeps the object's name (${named}/${N})`, named === N); ok(`and is called once (${one}/${N})`, one === N); }
 console.log(`splits: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

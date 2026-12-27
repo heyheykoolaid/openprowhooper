@@ -4,6 +4,15 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-27: a loop high over an object keeps the object's name (bob: "Yup!")
+More than 2.5 m over an object a loop first reads as "open air" and waits; back under it the reading with the object was made and thrown away as a
+repeat. **Built**: the waiting call takes the object's name, nothing else. **Measured** on the judged flights where it matters: 47 calls from 12
+pilots get their object, no trick added, lost, moved or regraded. On 221 posted 2:00 runs replayed both ways (nearly all on today's maps): 61
+calls in 49 runs are named; two runs complete K.W.A.D. that did not (+2,250 each) and none loses a letter; 38 trick scores stay the same, 10
+drop (at most 993 points) and one rises. The drops are the fifth and later tricks in a row on one object, which the rules pay less for: "open air" in
+between had hidden that. **Tried, left out**: swapping in the whole reading with the object (loses a right trick, moves times and grades).
+**Left open**: three of the nine loops traced never get a reading with an object at all.
+
 ## 2026-12-26: Rollbacks tail first, and chained out of other tricks (bob: "a rollback is done flying past an object, doing the spin and then coming back … a 540 half matty in initiated before", "maybe because it doesn't expect that you can chain them together?", "Yes, either way")
 **Decided**: a Rollback may go past its object nose or tail first (this replaces the forward-only ruling of 2026-12-23); what makes it one is
 that the spin comes after the pass. Four things had hidden chained ones: the 540 Half Matty rule named every swing back followed by that spin,

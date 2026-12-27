@@ -9938,7 +9938,14 @@
       if (best.t0 === undefined) best.t0 = best.toks.length ? best.toks[0].t0 : (best.ct0 ?? t); // a reading with no tokens of its own (bob's weekly run, 2026-12-13, crashed here)
       best.tDone = Math.max(best.tDone ?? -1e9, best.toks.length ? best.toks[best.toks.length - 1].t1 : -1e9, best.ct1 || -1e9);
       const clash = p => spansOverlap(p.spans, best.spans) || p.claims.some(k => best.claims.includes(k));
-      if (this.pend.some(p => p.name === best.name && Math.abs(p.t0 - best.t0) < 0.6)) return; // same trick seen around a neighbouring post
+      const twin = this.pend.find(p => p.name === best.name && Math.abs(p.t0 - best.t0) < 0.6); // same trick seen around a neighbouring post
+      if (twin) {
+        // high over an object the loop first reads as open air, and waits; back under it the object is known: the waiting call takes its name
+        // (bob, 2026-12-27) and nothing else, so its time, grade and claims stay as they were
+        if (twin.openAir && twin.obstacle === 'open air' && !best.openAir && best.obstacle && best.part && best.part.length)
+          twin.obstacle = best.obstacle;
+        return;
+      }
       const overlap = this.pend.filter(clash);
       for (const p of overlap) if (!better(best, p)) return; // an existing pending trick is at least as good
       this.pend = this.pend.filter(p => !overlap.includes(p));
