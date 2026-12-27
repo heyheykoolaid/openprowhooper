@@ -242,19 +242,19 @@ document.addEventListener('click', e => {
 // Opening angles from tools/map_thumbs.py, with the Clappy construction site in view.
 const DESK_VIEWS = {
   'school': { 'p': [22, 16, 40], 'l': [-4, 2, 2] },
-  'clappy': { 'p': [-9, 6, 10], 'l': [3, 3, 0] },
+  'clappy': { 'p': [-9, 8, 13], 'l': [2.2, 3.2, -6] },
   'warehouse': { 'p': [-27, 9, 17], 'l': [6, 3, -6] },
-  'tcwarehouse': { 'p': [10, 4.5, -2], 'l': [-15, 2, -28] },
+  'tcwarehouse': { 'p': [-3, 3.4, -15.5], 'l': [5, 1.8, -32] },
   'tcreal': { 'p': [6.6, 3.2, -1.3], 'l': [-9.9, 1.4, -18.5] },
   'playground': { 'p': [14, 9, 16], 'l': [-6, 1.5, -2] },
-  'moose': { 'p': [-22, 3.2, 10], 'l': [-34, 1.4, 0] },
-  'haunt': { 'p': [28, 3.6, 11], 'l': [10, 1.2, -1] },
-  'house': { 'p': [57.6, 9.36, -1.44], 'l': [10.8, 2.88, 23.04] },
+  'moose': { 'p': [-41, 3.6, 8.8], 'l': [-34.6, 0.2, -4] },
+  'haunt': { 'p': [38, 13, 46], 'l': [42, 4, 12] },
+  'house': { 'p': [34, 9, 8.5], 'l': [7, 3.6, 27] },
   'ship': { 'p': [-52, 17, -34], 'l': [4, 9, 2] },
-  'murderdome': { 'p': [32, 28, 44], 'l': [0, 2, 0] },
+  'murderdome': { 'p': [6, 4.2, 42], 'l': [-4, 3.6, 6] },
   'mainframe': { 'p': [30, 30, 64], 'l': [0, 22, -10] },
   'slackvegan': { 'p': [-34, 9, 15], 'l': [20, 9, 8] },
-  'edge': { 'p': [46, 30, 58], 'l': [5, 6, -14] },
+  'edge': { 'p': [46, 30, 58], 'l': [-1, 5, -14] },
   'impossible': { 'p': [7, 8.6, 11], 'l': [-2, 13, -12] }
 };
 // null means the actual loaded world (including a local or community edit).

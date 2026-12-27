@@ -7,21 +7,24 @@ from playwright.async_api import async_playwright
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# The main menu draws the loaded map from the same angles: keep DESK_VIEWS in src/menuhome.js the same. Its side panel covers the
+# left 30 % of the picture and the title the lower half, so what matters belongs in the upper right.
 VIEWS = {
+    'frequency': ([-29, 17, 29], [-1, 8.5, -10]),
     'school':     ([22, 16, 40], [-4, 2, 2]),
-    'clappy':     ([-9, 6, 10], [3, 3, 0]),      # same opening angle as the Pilot’s Desk
+    'clappy': ([-9, 8, 13], [2.2, 3.2, -6]),
     'warehouse':  ([-27, 9, 17], [6, 3, -6]),
-    'tcwarehouse': ([10, 4.5, -2], [-15, 2, -28]),
+    'tcwarehouse': ([-3, 3.4, -15.5], [5, 1.8, -32]),
     'tcreal': ([6.6, 3.2, -1.3], [-9.9, 1.4, -18.5]),
     'playground': ([14, 9, 16], [-6, 1.5, -2]),
-    'moose':      ([-22, 3.2, 10], [-34, 1.4, 0]),
-    'haunt':      ([28, 3.6, 11], [10, 1.2, -1]),
-    'house':      ([57.6, 9.36, -1.44], [10.8, 2.88, 23.04]),
+    'moose': ([-41, 3.6, 8.8], [-34.6, 0.2, -4]),
+    'haunt': ([38, 13, 46], [42, 4, 12]),
+    'house': ([34, 9, 8.5], [7, 3.6, 27]),
     'ship':       ([-52, 17, -34], [4, 9, 2]),
-    'murderdome': ([30, 13, 44], [-4, 1, 8]),
+    'murderdome': ([6, 4.2, 42], [-4, 3.6, 6]),
     'mainframe':  ([30, 30, 64], [0, 22, -10]),   # the core and the packet spiral from over the plaza (cyberspace layout, 2026-12-13)
     'slackvegan': ([-34, 9, 15], [20, 9, 8]),
-    'edge': ([46, 30, 58], [5, 6, -14]),   # The Edge from over the sea, the tower and the coaster's helix in front (2026-12-15)
+    'edge': ([46, 30, 58], [-1, 5, -14]),   # The Edge from over the sea, the tower and the coaster's helix in front (2026-12-15)
     'impossible': ([7, 8.6, 11], [-2, 13, -12]),   # the Grand Atrium from the floor's south side, the Gyre and the north portal (2026-12-14)   # down the avenue beside the El, the Spine Tower at the end (2026-11-28)
 }
 EXTRA = {
@@ -227,9 +230,10 @@ async def shot(b, mid, view, size):
         u = r.request.url
         await (r.continue_() if u.startswith(('file:', 'data:', 'blob:')) else r.abort())
     await pg.route('**/*', route)
-    await pg.add_init_script(f"localStorage.setItem('pw.map', JSON.stringify({mid!r})); localStorage.setItem('pw.pilotName', '\"thumbs\"'); window.__pwView = {{ p: {view[0]}, l: {view[1]} }};")
+    await pg.add_init_script(f"localStorage.setItem('pw.map', JSON.stringify({mid!r})); localStorage.setItem('pw.pilotName', '\"thumbs\"'); localStorage.setItem('pw.screenFx', 'false'); localStorage.setItem('pw.mapLights', '\"full\"'); window.__pwView = {{ p: {view[0]}, l: {view[1]} }};")
     await pg.goto((ROOT / 'dist' / 'standalone.html').as_uri())
     await pg.wait_for_timeout(9000)
+    await pg.evaluate('window.PW_MAPTHUMBS = {}')   # Infinite Frequency's menu shows its saved picture: draw the map instead
     await pg.add_style_tag(content='body > :not(#view) { display: none !important; }')
     await pg.wait_for_timeout(800)
     png = await pg.screenshot()
@@ -251,7 +255,7 @@ async def main():
             one = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--map=')), '')   # --map=<id>: only that map's thumbnail
             for mid, view in VIEWS.items():
                 if one and mid != one: continue
-                public = mid in {'moose', 'clappy', 'tcwarehouse', 'house', 'haunt', 'murderdome', 'edge'}
+                public = mid in {'moose', 'clappy', 'tcwarehouse', 'house', 'haunt', 'murderdome', 'edge', 'frequency'}
                 size = (1152, 648) if public else (480, 270)
                 (await shot(b, mid, view, size)).save(d / (mid + '.webp'), quality=81 if public else 78)
                 print('thumb', mid)
