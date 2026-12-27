@@ -9590,8 +9590,9 @@
           gap < 1.3 &&
           this.crossLog.some(c =>
             c.kind === 'O' && c.t > l.t1 - 0.25 && c.t < a.t0 + 0.25 &&
-            // The Barani's apex cannot bridge its incidental bank to a separate exit Roll.
-            !(a.ax === 'R' && l.t1 <= c.baraniEnd && c.baraniEnd <= a.t0)
+            // Only separate a full Roll (the normal 360 +/- 50 range). Keep partial
+            // reversals and genuine floats intact, even when a Barani came first.
+            !(a.ax === 'R' && l.t1 <= c.baraniEnd && c.baraniEnd <= a.t0 && Math.abs(a.raw - 360) <= 50)
           ) &&
           ![...this.toks, ...this.cur.filter(Boolean)].some(
             x => x.ax !== a.ax && x.raw >= 150 && x.t0 >= l.t1 - 0.05 && x.t1 <= a.t0 + 0.05

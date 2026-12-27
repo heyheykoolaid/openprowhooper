@@ -31,7 +31,13 @@ function read({ ax = 'R', dir = 1, exit = 344, end = 3.54, other = false, trick 
 
 for (const dir of [-1, 1]) {
   assert.deepEqual(read({ dir }), { angles: [63, 344], rolls: 1 });
-  assert.deepEqual(read({ dir, exit: 265 }), { angles: [63, 265], rolls: 0 });
+  // A partial reversal must keep its original grouping, including when the
+  // next half rotation could otherwise be reinterpreted as a Rewind.
+  assert.deepEqual(read({ dir, exit: 151 }), { angles: [214], rolls: 0 });
+  assert.deepEqual(read({ dir, exit: 309 }).angles, [372]);
+  assert.deepEqual(read({ dir, exit: 310 }).angles, [63, 310]);
+  assert.deepEqual(read({ dir, exit: 410 }).angles, [63, 410]);
+  assert.deepEqual(read({ dir, exit: 411 }).angles, [474]);
 }
 // Other crossings, pitch floats, non-Barani claims and vetoes still work.
 for (const options of [{ other: true }, { ax: 'P' }, { trick: 'Half Matty' }, { veto: true }, { end: 3.95 }])
