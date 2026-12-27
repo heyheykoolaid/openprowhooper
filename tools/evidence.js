@@ -29,13 +29,14 @@ const str = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '';
 // random id), else that id
 const who = (name, id) => str(name, 30).trim().toLowerCase() || str(id) || '?';
 // consensus per moment and trick (CONFIRM above): one voice per person (their latest), pooled as a weight. votes = decided labels
-// on one flight: { a, b, author, actual, target, verdict, src, wYes, wNo, inferred }
+// on one flight: { a, b, author, actual, target, verdict, src, wYes, wNo, inferred }. Each entry keeps apart who backs it (`supporters`),
+// who said otherwise (`dissenters`) and everyone who judged it (`authors`); `rivals` are the names it is a contrary answer to
 function consensus(votes) {
   const out = [];
     votes.sort((x, y) => x.b - y.b); const moments = [];
     for (const v of votes) { const m = moments.find(m => Math.abs(m.b - v.b) < MOMENT); if (m) m.items.push(v); else moments.push({ b: v.b, items: [v] }); }
-    for (const m of moments) {
-      const names = new Set(); for (const v of m.items) { if (v.actual && v.actual !== 'not a trick') names.add(v.actual); if (v.verdict === 'no' && v.target && v.target !== v.actual) names.add(v.target); }
+    moments.forEach((m, moment) => {
+      const wants = [], names = new Set(); for (const v of m.items) { if (v.actual && v.actual !== 'not a trick') names.add(v.actual); if (v.verdict === 'no' && v.target && v.target !== v.actual) names.add(v.target); }
       for (const name of names) {
         const say = new Map();   // author → their latest word on this trick here
         for (const v of m.items.slice().sort((x, y) => (x.at || 0) - (y.at || 0))) { const yes = v.actual === name, no = v.verdict === 'no' && v.target === name && v.actual !== name; if (yes || no) say.set(v.author, { v, yes }); }
@@ -45,14 +46,39 @@ function consensus(votes) {
         if (Math.abs(net) < 1e-6) continue;   // an even split: nothing either way until someone else judges it
         const side = all.filter(x => x.yes === net > 0), lead = side.reduce((p, x) => (x.yes ? x.v.wYes : x.v.wNo) > (p.yes ? p.v.wYes : p.v.wNo) ? x : p, side[0]).v;
         const srcs = side.map(x => x.v.src), src = srcs.includes('reviewer') ? 'reviewer' : srcs.includes('bot') ? 'bot' : srcs.includes('own') ? 'own' : 'judge';
-        const common = { name, a: lead.a, b: lead.b, w: Math.abs(net), author: lead.author, authors: [...say.keys()], people, agree: side.length, src, consensus: +(net / ramp).toFixed(3) };
+        const common = { name, a: lead.a, b: lead.b, w: Math.abs(net), author: lead.author, authors: [...say.keys()], supporters: side.map(x => x.v.author), dissenters: all.filter(x => !side.includes(x)).map(x => x.v.author), moment, people, agree: side.length, src, consensus: +(net / ramp).toFixed(3) };
         // "crash" (owner, 2026-11-21): the right trick, flown into a crash: the name still stands (it is no 'not'), but when half or more
         // of the people who said yes graded it a crash it is `crashed`: never an example of how the trick is flown
         if (net > 0 && side.filter(x => x.v.crash).length * 2 >= side.length && side.some(x => x.v.crash)) common.crashed = true;
-        if (net > 0) out.push({ kind: 'want', ...common });
+        if (net > 0) { const want = { kind: 'want', ...common }; out.push(want); wants.push(want); }
         else out.push({ kind: 'not', ...common, inferred: side.every(x => x.v.inferred) || undefined });
       }
-    }
+      for (const x of wants) { const r = wants.filter(y => y !== x && contrary(m.items, x, y)).map(y => y.name); if (r.length) x.rivals = r; }
+    });
+  return out;
+}
+// Two names at one moment are contrary answers when somebody who backs only the one disagrees with somebody who backs only the other:
+// either said no to the other's name, or they corrected the same call to different names. Names one person gave together are a sequence.
+function contrary(items, x, y) {
+  const p = x.supporters.filter(a => !y.supporters.includes(a)), q = y.supporters.filter(a => !x.supporters.includes(a));
+  if (!p.length || !q.length) return false;
+  if (p.some(a => y.dissenters.includes(a)) || q.some(a => x.dissenters.includes(a))) return true;
+  const fixed = (who, name) => items.filter(v => who.includes(v.author) && v.verdict === 'no' && v.actual === name && v.target).map(v => v.target), was = fixed(q, y.name);
+  return fixed(p, x.name).some(t => was.includes(t));
+}
+// The people behind everything one change newly finds, for the "2+ pilots" rule (tools/community.js). flights = the 'want' entries found,
+// one list per flight. Only those who said yes to a name count, and of contrary answers at one moment only one side: two people who
+// disagree there never add up to two supporters. That side is the one with more people, then the one with people not backing anything
+// undisputed (their word is worth counting too), then one already credited, then the heavier.
+function backers(flights) {
+  const out = new Set(), disputed = [], rival = (x, y) => x.moment === y.moment && (x.rivals || []).includes(y.name);
+  flights.forEach((wants, f) => { for (const x of wants) if (wants.some(y => rival(x, y))) disputed.push({ x, f }); else x.supporters.forEach(a => out.add(a)); });
+  const sure = new Set(out), rank = ({ x }) => [x.supporters.length, x.supporters.filter(a => !sure.has(a)).length, x.supporters.filter(a => out.has(a)).length, x.w];
+  while (disputed.length) {
+    const best = disputed.reduce((p, q) => { const a = rank(p), b = rank(q), k = a.findIndex((v, i) => v !== b[i]); return k >= 0 && b[k] > a[k] ? q : p; });
+    best.x.supporters.forEach(a => out.add(a));
+    for (let i = disputed.length - 1; i >= 0; i--) if (disputed[i] === best || (disputed[i].f === best.f && rival(best.x, disputed[i].x))) disputed.splice(i, 1);
+  }
   return out;
 }
 // a flight's camera tilt: 0 is a real answer (it used to be read as 20), only a missing one gets the default
@@ -127,4 +153,4 @@ function capEvidence(runs) {
   for (const list of Object.values(per)) { const tot = list.reduce((s, e) => s + e.w, 0); if (tot > W.cap) list.forEach(e => { e.w *= W.cap / tot; }); }
 }
 
-module.exports = { load, capEvidence, W, CONFIRM, consensus, who, str, worldOf, trustedBy, tiltOf };
+module.exports = { load, capEvidence, W, CONFIRM, consensus, backers, who, str, worldOf, trustedBy, tiltOf };

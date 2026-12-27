@@ -72,6 +72,7 @@ const checks = [
   ['the low graphics offer counts only unbroken flying', () => { const o = run('gfxoffer.js'); return (o.match(/^PASS/gm) || []).length === 4 ? null : o; }],
   ['review queue asks a second pilot about one-pilot tricks', () => { const o = run('secondpilot.js'); const m = o.match(/(\d+)\/(\d+) second-pilot checks/); return m && m[1] === m[2] ? null : o; }],
   ['labels pooled by consensus (full weight at 3 people)', () => { const o = run('consensus.js'); const m = o.match(/(\d+)\/(\d+) consensus checks/); return m && m[1] === m[2] ? null : o; }],
+  ['who backs a learned change: supporters only, dissent and flyers apart', () => { const o = run('supporters.js'); return /(\d+)\/\1 supporter checks/.test(o) ? null : o; }],
   ['community profile (every pilot\'s flying, under the pilot\'s own)', () => { const o = run('community.js'); const m = o.match(/(\d+)\/(\d+) community checks/); return m && m[1] === m[2] ? null : o; }],
   ['learning from review labels (looser only, never against a label)', () => { const o = run('learn.js'); const m = o.match(/(\d+)\/(\d+) learning checks/); return m && m[1] === m[2] ? null : o; }],
   ['Ship Drugs: every gap is really open (5 cm clear of every collider)', () => { const o = run('../tools/gapcheck.js', ['ship']); const m = o.match(/(\d+)\/(\d+) gaps clear/); return m && m[1] === m[2] ? null : o; }],

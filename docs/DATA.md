@@ -85,6 +85,13 @@ On the data of 2026-11-20 (486 moments: 470 judged by one person, 16 by two) the
 was; the learners trade gains against costs by ratio, so their decisions stay the same, and the demo GIFs (3) weigh more
 against pilots' examples in the trick library until reviews of the same moments pile up.
 
+**Who backs a change** (bob, 2026-12-27; `backers` in tools/evidence.js, test/supporters.js). A pooled moment keeps apart who said yes to a
+name (`supporters`), who said otherwise (`dissenters`) and everyone who judged it (`authors`). The learner's "at least 2 different pilots"
+counts supporters only; until then it counted everyone who had judged the moment, so one stronger yes against one no passed as two. When a
+change finds both of two contrary answers to one moment (`rivals`: one person said no to the other's name, or both corrected the same call to
+different names), only one side counts. Tricks one person named together are a sequence, and all their supporters count. Whose flights a
+change helps is reported beside it, never required.
+
 **Labels are weights, never verdicts** (the owner, 2026-11-18). Whoops make a lot of motion that looks like a trick and
 isn't, and pilots skip things, so one label never settles a question on its own, and **anything nobody decided is never a
 "no"**: an unreviewed call is a faint reason to keep it (0.1), a skipped Quick-check answer or an untouched review row is
@@ -96,8 +103,8 @@ A pilot is their chosen name (one person may fly from several browsers); no pilo
 on one trick. The learner tries the in-game learner's knobs (angle tolerance, short-reading rolls/flips, how early an
 over/under may be, slower rotations, more air) one notch at a time and keeps a notch only if the weighted score rises,
 what it costs in labelled evidence (confirmed tricks lost + rejected calls back, weighted) is at most a quarter of what it
-gains (`TRADE`: a trade, not a veto), the gain comes from at least 2 different pilots
-(`--min-pilots`), and the synthetic benchmark does not drop. It also tightens: `floor[trick]` is the Watcher confidence
+gains (`TRADE`: a trade, not a veto), at least 2 different pilots back what it newly finds
+(`--min-pilots`; supporters, above), and the synthetic benchmark does not drop. It also tightens: `floor[trick]` is the Watcher confidence
 a call needs, raised where pilots (2 or more) rejected calls under it and the confirmed calls under it weigh at most a quarter of
 the rejected ones. The report
 lists what changed, what was held back for want of pilots, per-trick agreement before → after, custom tricks pilots

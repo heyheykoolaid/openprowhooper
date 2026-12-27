@@ -4,6 +4,13 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-27: only people who agree count as support for a learned change (bob: "Proceed on the supporters")
+The weekly learner keeps a change only when 2 pilots back what it newly finds, but it counted everyone who had judged those moments, the person
+who said no included. **Built**: a pooled moment lists supporters, dissenters and everyone apart; only supporters count, and two contrary answers
+to one moment never add up to two. **How it matters**: 2 of the moments labelled so far hold contrary answers that both count as evidence. Weights,
+evidence and what ships do not change. **Left open**: whether a change should also have to help 2 different flyers (now only reported), and the
+confidence floors, which count one person per rejected call.
+
 ## 2026-12-27: a loop high over an object keeps the object's name (bob: "Yup!")
 More than 2.5 m over an object a loop first reads as "open air" and waits; back under it the reading with the object was made and thrown away as a
 repeat. **Built**: the waiting call takes the object's name, nothing else. **Measured** on the judged flights where it matters: 47 calls from 12
