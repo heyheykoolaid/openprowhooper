@@ -11,6 +11,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['Separate exit Rolls after a completed Barani', () => run('baraniexit.js').trim() === 'Barani exit checks passed' ? null : 'Unexpected exit Roll result'],
   ['freestyle benchmark accounting', () => run('freestyle.js').trim() === 'Freestyle checks passed' ? null : 'Unexpected freestyle test output'],
   ['Tricktionary and leaderboard navigation', () => run('tricktionary.js').trim() === 'Menu checks passed' ? null : 'Unexpected menu output'],
   ['pause dashboard, last line replay and practice', () => run('pause-dashboard.js').trim() === 'Pause dashboard passed' ? null : 'Unexpected pause output'],
