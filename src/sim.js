@@ -9588,7 +9588,12 @@
         const floatOver =
           l &&
           gap < 1.3 &&
-          this.crossLog.some(c => c.kind === 'O' && c.t > l.t1 - 0.25 && c.t < a.t0 + 0.25) &&
+          this.crossLog.some(c =>
+            c.kind === 'O' && c.t > l.t1 - 0.25 && c.t < a.t0 + 0.25 &&
+            // Only separate a full Roll (the normal 360 +/- 50 range). Keep partial
+            // reversals and genuine floats intact, even when a Barani came first.
+            !(a.ax === 'R' && l.t1 <= c.baraniEnd && c.baraniEnd <= a.t0 && Math.abs(a.raw - 360) <= 50)
+          ) &&
           ![...this.toks, ...this.cur.filter(Boolean)].some(
             x => x.ax !== a.ax && x.raw >= 150 && x.t0 >= l.t1 - 0.05 && x.t1 <= a.t0 + 0.05
           ); // a yaw/roll at the peak (claimed or not) is its own token   // throttle-cut float over the top of a loop
@@ -10318,7 +10323,10 @@
           if (Math.abs(c.t - p.tapRef.t) < 0.12) c.tap = true;
         });
       for (const k of this.toks) if (k.t1 < p.t0 - 0.05) k.usedUntil = Math.max(k.usedUntil, k.t1); // leftovers before this trick
-      if (p.part) p.part.slice(0, -1).forEach(c => (c.used = true)); // the last pass may start the next trick
+      if (p.part) p.part.slice(0, -1).forEach(c => {
+        c.used = true; // the last pass may start the next trick
+        if (p.name === 'Barani' && c.kind === 'O') c.baraniEnd = p.tDone;
+      });
       // …and one move is one obstacle trick: the passes of OTHER objects made during it are used up too (a Matty over a sakura
       // tree in front of a shop also went over and back under the shop's awning, window and trim, and the over-then-under
       // fallback called three Mattys for one flip: the bot's run on Clappy Park, 2026-11-18)
