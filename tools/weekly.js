@@ -22,7 +22,7 @@ const PROG = path.join(os.tmpdir(), 'pw-weekly-progress-' + process.pid + '.json
 const STEPS = [
   { id: 'pull', title: 'Update the game and the data', what: 'git pull in both folders' },
   { id: 'library', title: 'Rebuild the trick library', what: 'the demos and every label become examples, then the flights are re-flown to check its maybe calls' },
-  { id: 'community', title: 'The community learner', what: 'every labelled flight re-flown with each change it tries' },
+  { id: 'community', title: 'The community learner', what: 'every labelled flight re-flown, and each trick\'s confidence floor chosen again' },
   { id: 'save', title: 'Save the results', what: 'reports copied to the results folder, the game folder put back' }
 ];
 const st = {

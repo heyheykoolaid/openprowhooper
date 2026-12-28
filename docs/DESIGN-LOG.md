@@ -4,6 +4,17 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-28: the community learner rechecks its confidence floors (bob: "can you run an audit on the community learner?", then "Yes.")
+**Found** (390 labelled flights): the learner's only lasting effect is the minimum confidence ("floor") on 14 tricks. They stop 47 rejected calls and
+cost 10 right ones, but floors chosen without a pilot and tried on that pilot stopped 27 right and 18 wrong. They only ever rose, were set without
+the witness that votes in the game, and counted one person per rejection. The seven loosening knobs took most of a 3 h run and never changed.
+**Built** (tools and tests only): every floor is chosen afresh each run from calls made with none, and kept only while it holds without any one
+person; knobs only with `--loosen`; the report shows what each floor stops now and would stop. **Not changed**: community/profile.json, so the
+game plays as before until bob has seen the trade. **First full run** (429 flights, 68 min on 4 cores): not one
+of the 14 holds without any one person, so the strict rule would drop them all: 21 right calls back, 51 rejected ones back. Whole flights hold many
+calls nobody judged (554 under a floor), which weigh against a floor. **bob to decide**: keep today's 14 until more people have answered, or drop them. **Left open**: calls a floor stops are not saved with a flight, so nobody can say one was
+right; saving them and asking about a few in the Review Hub changes the game.
+
 ## 2026-12-27: only people who agree count as support for a learned change (bob: "Proceed on the supporters")
 The weekly learner keeps a change only when 2 pilots back what it newly finds, but it counted everyone who had judged those moments, the person
 who said no included. **Built**: a pooled moment lists supporters, dissenters and everyone apart; only supporters count, and two contrary answers
