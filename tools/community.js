@@ -1,5 +1,5 @@
 // The community learner: what every pilot's flying teaches the detector, as one profile all games start from.
-//   node tools/community.js <data folders or files…> [--write] [--min-pilots=2] [--rounds=3] [--out=community] [--jobs=N] [--plain=60|all] [--plain-days=14] [--plain-per=5]
+//   node tools/community.js <data folders or files…> [--write] [--min-pilots=2] [--loosen] [--rounds=3] [--out=community] [--jobs=N] [--plain=60|all] [--plain-days=14] [--plain-per=5]
 // Reads everything that comes in through the drop-offs (all of it untrusted: parsed as data, never run):
 //   pro-whooper-flight/1          live flights: the trace, every call with its Watcher confidence, F flags (call wrong)
 //                                 and Q flags (a trick was missed here)
@@ -10,18 +10,19 @@
 // nobody named 0.3 ("something here"); a call nobody flagged or reviewed 0.1 ("probably fine"); no single pilot may carry
 // more than 6 labels' worth on one trick. Every flight is re-flown through the CURRENT detector with the CURRENT community
 // profile, so the live evidence (what was called then) and the measured evidence (what the detector sees now) meet.
-// The learner then tries, one notch at a time, the same knobs the in-game learner uses (looser only) and keeps a notch
-// only if the weighted score goes up, what it costs in labelled evidence (confirmed tricks lost, rejected calls back) is
-// at most a quarter of what it gains (labels are weights, not vetoes: TRADE), and the gain comes from
-// at least --min-pilots different pilots. It also TIGHTENS: a trick's Watcher-confidence floor rises when calls of it
-// below that confidence were rejected by at least --min-pilots pilots and no confirmed call sits under it. Last guard: the
-// synthetic benchmark (npm run bench) must not drop. Writes community/profile.json and community/REPORT.md with --write;
-// the owner approves the change (the weekly job opens a pull request).
+// What it learns every run is the confidence floors: a call of a trick under its floor is not made. Every floor is chosen afresh from calls
+// made with NO floors (bob, 2026-12-28: they only ever went up, on rules long since changed), with the same witnesses voting as in the
+// game, and kept only if at least --min-pilots people rejected calls under it, the confirmed calls it costs are worth at most a quarter of
+// the rejected ones it stops (TRADE), and all of that still holds with any one person's flights and answers left out (chooseFloors).
+// With --loosen (hours; five weekly runs changed nothing with it) it first tries, one notch at a time, the same knobs the in-game learner
+// uses and keeps a notch only if the weighted score goes up, it costs at most TRADE of what it gains, and --min-pilots people back it.
+// Last guard: the benchmark (npm run bench, with the library and the witness voting) must not drop. Writes community/profile.json and
+// community/REPORT.md with --write; the report lists what each changed floor would stop and give back; the owner approves the change.
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 require('../src/tricks.js'); require('../src/sim.js'); require('../src/maps.js'); const S = globalThis.Sim;
 const ROOT = path.join(__dirname, '..'), args = process.argv.slice(2), opt = (k, d) => { const a = args.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const TRADE = 0.25;   // a change may cost labelled evidence worth at most a quarter of what it gains (labels are weights, not vetoes)
-const WRITE = args.includes('--write'), MIN_P = +opt('min-pilots', 2), ROUNDS = +opt('rounds', 3), OUT = path.resolve(opt('out', path.join(ROOT, 'community')));
+const WRITE = args.includes('--write'), MIN_P = +opt('min-pilots', 2), ROUNDS = +opt('rounds', 3), LOOSEN = args.includes('--loosen'), OUT = path.resolve(opt('out', path.join(ROOT, 'community')));
 const { W, CONFIRM, backers } = require('./evidence.js');
 const files = []; const walk = p => { if (!fs.existsSync(p)) return; const st = fs.statSync(p); if (st.isDirectory()) { for (const f of fs.readdirSync(p)) if (f !== '.git') walk(path.join(p, f)); } else if (p.endsWith('.json')) files.push(p); };
 args.filter(a => !a.startsWith('--')).forEach(walk);
@@ -31,6 +32,8 @@ const NEUTRAL = { format: 'pro-whooper-community/1', learn: { tol: 0, rev: 0, cr
 const { load, capEvidence } = require('./evidence.js');
 // re-fly with the trick library as the game has it: its votes are part of every call's confidence
 try { S.setLibrary(JSON.parse(fs.readFileSync(path.join(ROOT, 'library', 'library.json'), 'utf8'))); } catch { /* no library yet */ }
+// ...and the learned witness, which has voted in the game since 2026-12-02 (shipped only when live, as build.py does)
+try { const w = JSON.parse(fs.readFileSync(path.join(ROOT, 'community', 'witness.json'), 'utf8'), S.canonReviver); if (w.live === true) S.setWitness(w); } catch { /* no witness yet */ }
 
 // ---------- 2. re-fly and score
 // Each run is re-flown in windows around its evidence and around anything a change of rules could touch (calls, big
@@ -50,7 +53,12 @@ function fly(run, community, wins) {
   try {
     for (const [a, b] of wins || [[run.T0, run.T1]]) {
       const R = S.replayTrace(run.rows, { world: run.world, camTilt: run.camTilt, pilot: run.own, from: a, to: b, tail: 1.8, debug: false, open: true });
-      for (const e of R.events) if (e.name !== 'near' && e.name !== 'Crash' && !events.some(x => x.name === e.name && Math.abs(x.t - e.t) < 0.3)) events.push({ name: e.name, t: e.t, conf: e.watch ? e.watch.conf : 1 });
+      for (const e of R.events) {
+        if (e.name === 'near' || e.name === 'Crash') continue;
+        const conf = e.watch ? e.watch.conf : 1, twin = events.find(x => x.name === e.name && Math.abs(x.t - e.t) < 0.3);
+        if (twin) twin.low = Math.min(twin.low, conf);
+        else events.push({ name: e.name, t: e.t, dur: e.dur || 0, conf, low: conf });   // dur: a lap trick is called when it ends
+      }
     }
   } finally { Pr.finishTok = ft; }
   const T0 = run.rows[0][0], abs = toks.map(k => ({ ax: k.ax, raw: k.raw, a: k.t0 + T0, b: k.t1 + T0 }));
@@ -91,11 +99,61 @@ const STEPS = [
   { key: 'air', what: 'more air allowed between segments', step: c => { const a = c.air || 0.45; if (a >= 0.85) return false; c.air = +(a + 0.15).toFixed(2); return true; } },
 ];
 const clone = c => JSON.parse(JSON.stringify(c));
+// the guard judges with the voters the game has (test/benchmark.js runs without them unless told)
+const VOTERS = {};
+{ const lib = path.join(ROOT, 'library', 'library.json'), wit = path.join(ROOT, 'community', 'witness.json');
+  if (fs.existsSync(lib)) VOTERS.PW_LIBRARY = lib;
+  try { if (JSON.parse(fs.readFileSync(wit, 'utf8')).live === true) VOTERS.PW_WITNESS = wit; } catch { /* no witness yet */ } }
 function bench(profile) {
   const tmp = path.join(require('os').tmpdir(), 'pw-community-' + process.pid + '.json'); fs.writeFileSync(tmp, JSON.stringify(profile));
-  try { const o = cp.execFileSync(process.execPath, [path.join(ROOT, 'test', 'benchmark.js')], { env: { ...process.env, PW_COMMUNITY: tmp }, encoding: 'utf8', maxBuffer: 1 << 26 }); const m = /weighted score ([\d.]+)%/.exec(o); return m ? +m[1] : null; }
+  try { const o = cp.execFileSync(process.execPath, [path.join(ROOT, 'test', 'benchmark.js')], { env: { ...process.env, PW_COMMUNITY: tmp, ...VOTERS }, encoding: 'utf8', maxBuffer: 1 << 26 }); const m = /weighted score ([\d.]+)%/.exec(o); return m ? +m[1] : null; }
   catch { return null; } finally { try { fs.unlinkSync(tmp); } catch { /* gone */ } }
 }
+
+// ---------- 3b. the confidence floors
+const FLOORS = [0.4, 0.5, 0.6, 0.7, 0.8];
+// what people said about each call the detector made: good (confirmed), bad (rejected) or plain (nobody said)
+function judged(runs, flown) {
+  const out = [];
+  runs.forEach((run, i) => {
+    for (const e of flown[i].events) {
+      const at = x => x.name === e.name && e.t >= x.a - 0.7 && e.t - (e.dur || 0) <= x.b + 2.4;
+      const yes = run.ev.find(x => x.kind === 'want' && at(x)), no = yes ? null : run.ev.find(x => x.kind === 'not' && at(x)), x = yes || no;
+      out.push({ name: e.name, conf: e.conf, kind: yes ? 'good' : no ? 'bad' : 'plain', w: x ? x.w : W.keep, people: x ? x.supporters || [x.author] : [], flyer: run.pilot, bot: run.pilot === 'bot' });
+    }
+  });
+  return out;
+}
+// the floors one trick's calls allow: { floor: gain }. Lowest first; the first that costs too many confirmed calls ends it
+function allowed(calls, minP) {
+  const out = {};
+  for (const f of FLOORS) {
+    const under = calls.filter(c => c.conf < f), sum = k => under.reduce((s, c) => s + (c.kind === k ? c.w : 0), 0), good = sum('good'), bad = sum('bad');
+    if (!bad) continue;
+    if (good > TRADE * bad + 1e-9) break;
+    const gain = bad * 1.5 - good - sum('plain'), who = new Set(under.flatMap(c => c.kind === 'bad' ? c.people : []));
+    if (gain > 0 && who.size >= minP) out[f] = gain;
+  }
+  return out;
+}
+// everything one person brought taken away: their own flights and their answers about others' (a moment other people judged too stays)
+const without = (calls, p) => calls.filter(c => c.flyer !== p).map(c => c.people.includes(p) ? { ...c, people: c.people.filter(x => x !== p) } : c).filter(c => c.kind === 'plain' || c.people.length);
+// per trick the best floor that is allowed on all calls and with any one person left out: { floor, held: [why a good-looking one was not kept] }
+function chooseFloors(calls, minP = MIN_P) {
+  const per = {}, floor = {}, held = [], best = o => Object.keys(o).sort((a, b) => o[b] - o[a] || a - b)[0];
+  for (const c of calls) (per[c.name] = per[c.name] || []).push(c);
+  for (const [name, list] of Object.entries(per)) {
+    const all = allowed(list, minP), top = best(all); if (!top) continue;
+    const people = [...new Set(list.flatMap(c => [c.flyer, ...c.people]))].filter(p => p !== 'bot'), leans = {};
+    for (const p of people) { const rest = allowed(without(list, p), minP); for (const f of Object.keys(all)) if (!rest[f]) (leans[f] = leans[f] || []).push(p); }
+    const sure = Object.fromEntries(Object.entries(all).filter(([f]) => !leans[f])), pick = best(sure);
+    if (pick) floor[name] = +pick;
+    if (pick !== top) held.push(`${name} under ${Math.round(top * 100)}%: does not hold without ${leans[top].join(' / ')}`);
+  }
+  return { floor, held };
+}
+// calls each profile's floors stop, on calls made with none
+const stops = (calls, floor) => { const o = { good: 0, bad: 0, plain: 0 }; for (const c of calls) if (!c.bot && floor[c.name] && c.conf < floor[c.name]) o[c.kind]++; return o; };
 
 // ---------- 2b. speed (owner, 2026-11-30): flights are re-flown on worker threads (--jobs, default every core), every labelled
 // or flagged flight is kept, and of the unlabelled ones a sample (--plain=60, --plain=all for every one): their calls only count as
@@ -117,13 +175,13 @@ async function startFleet(files, pick, pre, log) {
   })));
   const pos = new Map(pre.order.map((id, i) => [id, i])), runs = got.flatMap(g => g.runs).sort((a, b) => pos.get(a.id) - pos.get(b.id));
   capEvidence(runs);   // the per-pilot cap over every run at once, as load() does
-  const call = (cmd, profile, what) => new Promise((res, rej) => {
-    const k = ++seq, t = Date.now(); let n = 0;
+  const call = (cmd, profile, what, ids) => new Promise((res, rej) => {
+    const k = ++seq, t = Date.now(), total = ids ? ids.length : runs.length; let n = 0;
     if (what) passes++;
     const pn = passes;
-    prog = what ? () => { n++; progress({ step: 'community', pass: `pass ${pn} · ${what}`, done: n, total: runs.length }, n === runs.length); if (n % 25 === 0 || n === runs.length) log(`    ${what}: ${n}/${runs.length} flights, ${((Date.now() - t) / 1000).toFixed(0)} s`); } : null;
+    prog = what ? () => { n++; progress({ step: 'community', pass: `pass ${pn} · ${what}`, done: n, total }, n === total); if (n % 25 === 0 || n === total) log(`    ${what}: ${n}/${total} flights, ${((Date.now() - t) / 1000).toFixed(0)} s`); } : null;
     waits.set(k, { parts: [], res: byId => res(runs.map(r => byId[r.id])), rej });
-    for (const w of workers) w.postMessage({ seq: k, cmd, profile });
+    for (const w of workers) w.postMessage({ seq: k, cmd, profile, ids });
   });
   return { runs, nFlights: pre.order.length, call, stop: () => workers.forEach(w => w.terminate()) };
 }
@@ -134,6 +192,7 @@ function workerMain() {
     parentPort.on('message', m => {
       const res = {};
       for (const r of runs) {
+        if (m.ids && !m.ids.includes(r.id)) continue;
         // one flight the detector throws on is left out of this pass (and said so), never the end of a two-hour run (2026-12-13)
         try {
           if (m.cmd === 'full') { const f = fly(r, m.profile, null); r.wins = windowsOf(r, f); res[r.id] = f; }
@@ -153,7 +212,7 @@ function customToks(run, x) {
 }
 if (!isMainThread) workerMain();
 
-module.exports = { score, MIN_P };   // test/supporters.js; requiring this file starts nothing
+module.exports = { score, MIN_P, judged, chooseFloors, stops };   // test/supporters.js, test/floors.js; requiring this file starts nothing
 if (isMainThread && require.main === module) (async () => {
   const t0 = Date.now(), log = (...a) => process.stderr.write(a.join(' ') + '\n');
   progress({ step: 'community', pass: 'loading the flights', done: 0, total: 0 }, true);
@@ -162,42 +221,45 @@ if (isMainThread && require.main === module) (async () => {
   const before = { ...NEUTRAL, ...(readProfile() || {}) }, cur0 = S.setCommunity(before) || S.setCommunity(NEUTRAL);
   const evAll = runs.flatMap(r => r.ev), pilotsFlying = new Set(runs.map(r => r.pilot)), authors = new Set(evAll.filter(e => e.kind === 'want' || e.kind === 'not').flatMap(e => e.authors || [e.author]));
   log(`community: ${runs.length} flights (${nFlights} found), ${pilotsFlying.size} pilots flying, ${authors.size} labelling; ${evAll.length} pieces of evidence`);
-  // full re-fly with the current profile: the baseline, and where else a rule change could matter
-  await call('full', cur0, 'full re-fly');   // each worker keeps its runs' windows (windowsOf) from this pass
-  const flyAll = (c, what) => call('fly', c, what), base = await flyAll(cur0, 'baseline');   // windowed like every candidate, so the comparison is fair
-  const s0 = score(runs, base, base);
-  let cur = clone(cur0), best = s0, flown = base; const changes = [], rejected = [], backing = [];
-  // a change's backing in counts: supporters decide (--min-pilots); dissent and whose flights they are is only told
-  const count = (k, one, many = one + 's') => `${k} ${k === 1 ? one : many}`, backed = sc => `${count(sc.gainAuthors.size, 'supporter')}, ${count(sc.gainDissent.size, 'person', 'people')} said otherwise, flights of ${count(sc.gainFlyers.size, 'pilot')}`;
-  for (let round = 0; round < ROUNDS; round++) {
-    let pick = null;
-    for (const st of STEPS) { const cand = clone(cur); if (!st.step(cand)) continue;
-      log(`  round ${round + 1}: trying ${st.what}`); const f = await flyAll(cand, `round ${round + 1}: ${st.what}`), sc = score(runs, f, base);
-      const cost = sc.lostW + Math.max(0, sc.wrong - s0.wrong), ok = sc.value > best.value + 0.05 / CONFIRM && cost <= TRADE * sc.gainW + 1e-9;   // a trade, not a veto: labels are weights
-      if (!ok) continue;
-      if (sc.gainAuthors.size < MIN_P) { rejected.push(`${st.what}: helps ${[...sc.gainAuthors].join(', ') || 'nobody'} only (needs ${MIN_P} pilots; ${backed(sc)})`); continue; }
-      if (!pick || sc.value > pick.sc.value) pick = { st, cand, sc, f }; }
-    if (!pick) break; cur = pick.cand; best = pick.sc; flown = pick.f; changes.push(pick.st.what); backing.push(`${pick.st.what}: ${backed(pick.sc)}`);
+  let cur = clone(cur0); const changes = [], rejected = [], backing = [];
+  if (LOOSEN) {
+    // full re-fly with the current profile: the baseline, and where else a rule change could matter
+    await call('full', cur0, 'full re-fly');   // each worker keeps its runs' windows (windowsOf) from this pass
+    const flyAll = (c, what) => call('fly', c, what), base = await flyAll(cur0, 'baseline');   // windowed like every candidate, so the comparison is fair
+    const s0 = score(runs, base, base); let best = s0;
+    // a change's backing in counts: supporters decide (--min-pilots); dissent and whose flights they are is only told
+    const count = (k, one, many = one + 's') => `${k} ${k === 1 ? one : many}`, backed = sc => `${count(sc.gainAuthors.size, 'supporter')}, ${count(sc.gainDissent.size, 'person', 'people')} said otherwise, flights of ${count(sc.gainFlyers.size, 'pilot')}`;
+    for (let round = 0; round < ROUNDS; round++) {
+      let pick = null;
+      for (const st of STEPS) { const cand = clone(cur); if (!st.step(cand)) continue;
+        log(`  round ${round + 1}: trying ${st.what}`); const f = await flyAll(cand, `round ${round + 1}: ${st.what}`), sc = score(runs, f, base);
+        const cost = sc.lostW + Math.max(0, sc.wrong - s0.wrong), ok = sc.value > best.value + 0.05 / CONFIRM && cost <= TRADE * sc.gainW + 1e-9;   // a trade, not a veto: labels are weights
+        if (!ok) continue;
+        if (sc.gainAuthors.size < MIN_P) { rejected.push(`${st.what}: helps ${[...sc.gainAuthors].join(', ') || 'nobody'} only (needs ${MIN_P} pilots; ${backed(sc)})`); continue; }
+        if (!pick || sc.value > pick.sc.value) pick = { st, cand, sc, f }; }
+      if (!pick) break; cur = pick.cand; best = pick.sc; changes.push(pick.st.what); backing.push(`${pick.st.what}: ${backed(pick.sc)}`);
+    }
   }
-  // tighten: per-trick Watcher-confidence floors from rejected calls
-  const floorNotes = []; cur.floor = { ...(cur.floor || {}) };
-  { const byTrick = {};
-    runs.forEach((run, i) => { for (const e of flown[i].events) { const T = byTrick[e.name] || (byTrick[e.name] = { bad: [], good: [], plain: [] }), sp = x => e.t >= x.a - 0.7 && e.t - (e.dur || 0) <= x.b + 2.4;   // a lap trick is called when it ends: it covers every label along its laps
-      const no = run.ev.find(x => x.kind === 'not' && x.name === e.name && sp(x)), yes = run.ev.find(x => x.kind === 'want' && x.name === e.name && sp(x));
-      if (yes) T.good.push({ c: e.conf, w: yes.w }); else if (no) T.bad.push({ c: e.conf, w: no.w, author: no.author }); else T.plain.push(e.conf); } });
-    for (const [name, T] of Object.entries(byTrick)) { if (!T.bad.length) continue;
-      let pick = null; for (const f of [0.4, 0.5, 0.6, 0.7, 0.8]) { const dropped = T.bad.filter(b => b.c < f), who = new Set(dropped.map(b => b.author)); if (!dropped.length) continue;
-        const goodW = T.good.filter(g => g.c < f).reduce((s, g) => s + g.w, 0), badW = dropped.reduce((s, b) => s + b.w, 0);   // confirmed calls the floor would drop: a cost, weighed
-        if (goodW > TRADE * badW + 1e-9) break;
-        const gain = badW * 1.5 - goodW - T.plain.filter(c => c < f).length * W.keep;
-        if (gain > 0 && who.size >= MIN_P && (!pick || gain > pick.gain)) pick = { f, gain, n: dropped.length, who, plain: T.plain.filter(c => c < f).length };
-        else if (gain > 0 && who.size < MIN_P) floorNotes.push(`${name} under ${Math.round(f * 100)}%: rejected by ${[...who].join(', ')} only (needs ${MIN_P} pilots)`); }
-      if (pick && (cur.floor[name] || 0) < pick.f) { cur.floor[name] = pick.f; changes.push(`${name} needs ${Math.round(pick.f * 100)}% Watcher confidence (drops ${pick.n} rejected call${pick.n > 1 ? 's' : ''}, ${pick.plain} unreviewed)`); } } }
-  // last guard: the synthetic benchmark must not drop
+  // every flight once with no floors, so a call an old floor hides is weighed again like any other. A profile's floors can only change a
+  // flight that has a call under one of them, so only those are flown again to see what comes out instead
+  const noFloor = c => ({ ...clone(c), floor: {} }), under = (f, floor) => f.events.some(e => floor[e.name] && e.low < floor[e.name]);
+  const withFloors = async (c, from, what) => { const ids = runs.filter((r, i) => under(from[i], c.floor)).map(r => r.id); if (!ids.length) return from; const got = await call('full', c, what, ids); return from.map((f, i) => got[i] || f); };
+  const same = !changes.length, openNow = await call('full', noFloor(cur0), 'every call, no floors'), openNew = same ? openNow : await call('full', noFloor(cur), 'every call, loosened');
+  const calls = judged(runs, openNew), old = cur0.floor || {}, { floor, held } = chooseFloors(calls); cur.floor = floor;
+  const plainNow = await withFloors(cur0, openNow, 'the floors as they are'), s0 = score(runs, plainNow, plainNow);
+  let flown = await withFloors(cur, openNew, 'the new floors');
+  const pc = f => f ? Math.round(f * 100) + '%' : 'none', trade = [];
+  for (const name of [...new Set([...Object.keys(old), ...Object.keys(floor)])].sort()) {
+    const a = stops(calls, { [name]: old[name] }), b = stops(calls, { [name]: floor[name] });
+    trade.push(`| ${name} | ${pc(old[name])} | ${pc(floor[name])} | ${a.bad} → ${b.bad} | ${a.good} → ${b.good} | ${a.plain} → ${b.plain} |`);
+    if (old[name] !== floor[name]) changes.push(`${name}: confidence floor ${pc(old[name])} → ${pc(floor[name])}`);
+  }
+  { const a = stops(calls, old), b = stops(calls, floor); trade.push(`| **all** | | | **${a.bad} → ${b.bad}** | **${a.good} → ${b.good}** | ${a.plain} → ${b.plain} |`); }
+  // last guard: the benchmark must not drop
   let benchBefore = null, benchAfter = null;
   if (changes.length) progress({ step: 'community', pass: 'checking the synthetic benchmark', done: 0, total: 0 }, true);
-  if (changes.length) { benchBefore = bench(cur0); benchAfter = bench(cur); if (benchBefore != null && benchAfter != null && benchAfter < benchBefore - 0.05) { changes.push(`REVERTED: benchmark fell ${benchBefore}% → ${benchAfter}%`); cur = clone(cur0); flown = base; best = s0; } }
-  const after = score(runs, flown, base);
+  if (changes.length) { benchBefore = bench(cur0); benchAfter = bench(cur); if (benchBefore != null && benchAfter != null && benchAfter < benchBefore - 0.05) { changes.push(`REVERTED: benchmark fell ${benchBefore}% → ${benchAfter}%`); cur = clone(cur0); flown = plainNow; } }
+  const after = score(runs, flown, plainNow);
   // custom tricks several pilots named: what was measured (each worker re-flies its own runs' custom labels), and a draft pattern for a rule
   const customs = {};
   { const got = await call('custom', null, null); runs.forEach((run, i) => { for (const x of got[i] || []) { const c = customs[x.name] || (customs[x.name] = { label: x.label, n: 0, authors: new Set(), toks: [] }); c.n++; c.authors.add(x.author); c.toks.push(x.toks); } }); }
@@ -206,8 +268,10 @@ if (isMainThread && require.main === module) (async () => {
   const kinds = {}; for (const e of evAll) { const k = e.src || e.kind; kinds[k] = (kinds[k] || 0) + 1; }
   const L = [`# Community learning report`, ``, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${runs.length} flights${pick.plainAll > pick.plain.length ? ` (every labelled or flagged one; ${pick.plain.length} of ${pick.plainAll} unlabelled, recent, from ${pick.pilots} pilots)` : ''} from ${pilotsFlying.size} pilot${pilotsFlying.size === 1 ? "" : "s"} · ${authors.size} pilot${authors.size === 1 ? "" : "s"} labelling · evidence: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, ``,
     `Weighted agreement: **${pct(s0.hit, s0.want)} → ${pct(after.hit, after.want)}** of labelled tricks found; rejected calls still made: ${s0.wrong.toFixed(1)} → ${after.wrong.toFixed(1)} (weighted).`, ``,
-    `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(backing.length ? [``, `Who backs them: ${backing.join('; ')}.`] : []), ...(benchBefore != null ? [``, `Benchmark (synthetic): ${benchBefore}% → ${benchAfter}%`] : []), ``,
-    `## Held back (not enough pilots yet)`, ...(rejected.length || floorNotes.length ? [...rejected, ...floorNotes].map(x => `- ${x}`) : ['- nothing']), ``,
+    `## Changes${changes.length ? '' : ' (none)'}`, ...changes.map(c => `- ${c}`), ...(backing.length ? [``, `Who backs them: ${backing.join('; ')}.`] : []), ...(benchBefore != null ? [``, `Benchmark: ${benchBefore}% → ${benchAfter}%`] : []), ``,
+    `## Confidence floors: what each would stop`, `A call under its trick's floor is not made. Counted on calls made with no floors (bots left out); a stopped call can let the right name through instead, which the totals above include.`, ``,
+    `| trick | floor now | floor new | wrong calls stopped | right calls stopped | nobody said |`, `|---|---|---|---|---|---|`, ...trade, ``,
+    `## Held back (leans on too few people)`, ...(rejected.length || held.length ? [...rejected, ...held].map(x => `- ${x}`) : ['- nothing']), ``,
     `## Per trick (weighted)`, `| trick | labelled | found before | found after | rejected calls | still called |`, `|---|---|---|---|---|---|`,
     ...names.map(n => { const a = s0.per[n] || {}, b = after.per[n] || {}; return `| ${n} | ${(a.want || 0).toFixed(1)} | ${pct(a.hit || 0, a.want)} | ${pct(b.hit || 0, b.want)} | ${(a.not || 0).toFixed(1)} | ${(a.wrong || 0).toFixed(1)} → ${(b.wrong || 0).toFixed(1)} |`; }), ``,
     `## Custom tricks pilots named`, ...(Object.keys(customs).length ? Object.values(customs).sort((a, b) => b.authors.size - a.authors.size || b.n - a.n).map(c => `- **${c.label}** · ${c.n}× by ${c.authors.size} pilot${c.authors.size > 1 ? 's' : ''}${c.authors.size >= MIN_P ? ' · ready for a draft rule' : ''} · measured: ${[...new Set(c.toks)].slice(0, 6).join(' | ')}`) : ['- none yet']), ``,

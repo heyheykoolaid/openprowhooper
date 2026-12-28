@@ -1500,6 +1500,11 @@ unlabelled ones (`--plain=60`, `--plain=all`; owner, same day: "a rolling sample
 before the newest flight, only maps not hidden, at most `--plain-per` 5 a pilot, picked by a hash of the flight id; their calls only count as faint
 keeps; on 2026-11-30's data 60 of 362 from 17 pilots), and a progress line every 25 flights per pass. Same report as the old serial run on the same flights (checked on 12); 1.5x on
 2 cores there. The per-pilot cap is applied over all runs in the main thread (`capEvidence` in tools/evidence.js; `load(files, { only, noCap })`).
+**The floors are chosen afresh every run** (bob, 2026-12-28, after an audit; `judged` / `chooseFloors` / `stops` in tools/community.js,
+test/floors.js; **this replaces the notes above and elsewhere on floors that only rise and on the knobs being tried each week**): flown with no
+floors and with the witness voting as in the game, kept only while they hold with any one person's flights and answers left out. The report's
+"Confidence floors" table shows what each stops now and would stop: show bob that trade before a new profile.json goes in. The loosening knobs
+are only tried with `--loosen`. A lap trick's `dur` is now carried, so labels on its laps count.
 **Judge the community** (main menu, only when the pilot name is heyheykoolaid, like the Flight desk; `JG` in dropoff.js): today's posted leaderboard runs on the current map are re-flown;
 moments where the game now calls something else, no longer calls it, makes a new call, or is unsure (< 75%) are
 listed (not the pilot's own runs); each opens as a guest review of that one call. Its verdicts, like the Flight desk's, are

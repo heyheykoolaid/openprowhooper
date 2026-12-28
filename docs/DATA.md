@@ -100,14 +100,15 @@ counts and is never a library counter-example. Only what a pilot actually decide
 trick, deleting a call in review, F) counts as a verdict, and even then by its weight.
 
 A pilot is their chosen name (one person may fly from several browsers); no pilot carries more than 6 labels' worth
-on one trick. The learner tries the in-game learner's knobs (angle tolerance, short-reading rolls/flips, how early an
-over/under may be, slower rotations, more air) one notch at a time and keeps a notch only if the weighted score rises,
-what it costs in labelled evidence (confirmed tricks lost + rejected calls back, weighted) is at most a quarter of what it
-gains (`TRADE`: a trade, not a veto), at least 2 different pilots back what it newly finds
-(`--min-pilots`; supporters, above), and the synthetic benchmark does not drop. It also tightens: `floor[trick]` is the Watcher confidence
-a call needs, raised where pilots (2 or more) rejected calls under it and the confirmed calls under it weigh at most a quarter of
-the rejected ones. The report
-lists what changed, what was held back for want of pilots, per-trick agreement before → after, custom tricks pilots
+on one trick. What the learner sets each run is the **confidence floors**: `floor[trick]` is the Watcher confidence a call
+needs. Every flight is flown once with no floors and with the voters the game has (library, and the witness while it is
+live), and each floor is chosen afresh from those calls (`chooseFloors`, test/floors.js; since 2026-12-28, before that they
+only ever went up). One is kept only if 2 or more people rejected calls under it (`--min-pilots`; supporters, above), the
+confirmed calls under it weigh at most a quarter of the rejected ones (`TRADE`: a trade, not a veto), and both still hold
+with any one person's flights and answers left out. With `--loosen` (hours; it changed nothing in five weekly runs) it
+first tries the in-game learner's knobs (angle tolerance, short-reading rolls/flips, how early an over/under may be, slower
+rotations, more air) one notch at a time, by the same trade and backing. The benchmark must not drop. The report
+lists what changed, what was held back for leaning on too few people, what each floor stops now and would stop, per-trick agreement before → after, custom tricks pilots
 named (with what was measured: the start of a draft rule), and the still-missed list (the to-do list for rule work).
 `tools/signatures.js` and `tools/flights.js` re-fly with the community profile, as the game does.
 
