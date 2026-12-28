@@ -4314,6 +4314,7 @@
                 narrow: +narrow.toFixed(3),
                 nAlign: +nAlign.toFixed(2),
                 spd: vl,
+                vy: d.vel.y,
                 flat: Math.abs(g.n.y) > 0.7 || undefined,
                 sq: g.round || Math.min(g.hu, g.hv) / Math.max(g.hu, g.hv) >= 0.7 || undefined,
                 low: o.low || undefined
@@ -6298,12 +6299,12 @@
       });
     }
     // A Half Matty that did not come back under. Missed: it pulled out short, was upright again, and then flew back over the very thing; or
-    // it dived in from above, through an opening that lies flat, before any other. Going over a thing on its back is only the way in, and
+    // it dived in from above on its back, through an opening that lies flat, before any other, and passed under nothing after it. Going over a thing on its back is only the way in, and
     // in empty air, or in at one side of a stack and out at another, it counts (bob's 20 blind clips, 2026-12-28).
     halfMattyMissed(a, e, u) {
       const X = this.crossLog.filter(c => c.t >= a && c.t <= e + HM_UNDER),
         first = X.find(c => c.kind === 'G');
-      if (first && first.flat && first.dir < 0 && first.t < e) return true;
+      if (first && first.flat && first.vy < 0 && first.up.y < 0 && first.t < e && !X.some(c => c.kind === 'U' && c.t > first.t)) return true;
       return !u && X.some(c => c.kind === 'O' && c.t > e + 0.1 && (c.hOver ?? 9) < HM_SKIM);
     }
     // The table's Half Matty: the pass under comes after its roll began, and it stays on its back between the roll and the flip out

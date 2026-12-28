@@ -3390,6 +3390,7 @@ only with a pass over the same object within 3 s: pilots' big loops round the lo
 More than 2.5 m over an object a loop queues as "open air" while it is still going; the later reading of the same trick that knows the object is still dropped as a repeat, but the waiting call takes its
 `obstacle` name. Only the name: `openAir`, time, grade and claims stay (swapping in the whole reading lost a right trick). It counts for K.W.A.D. and for the same-object reduction.
 
-## A Half Matty comes back under (2026-12-28, from bob's judged clips; `halfMattyMissed`, `halfMattyOK`, `HM_SKIM` 1 m in sim.js; test/camview.js)
-Read from the picture it is nothing when the only thing it met is one it skimmed OVER by under 1 m, or when it fell through a flat opening on its back; the table's needs its pass under after the
-roll began and no upright flying between roll and flip. Nothing smaller is called for the same turns. In empty air or through a doorway it still counts (bob, 2026-12-13).
+## A Half Matty comes back (2026-12-28, bob's 20 blind clips; `halfMattyMissed`, `halfMattyOK`, `HM_SKIM` 1 m in sim.js; test/camview.js)
+Over the thing on its back is only the way in, in at one side of a stack and out at another counts, and so does empty air. The picture's is nothing when it was upright again and then went back over
+the thing by under 1 m, or dived in on its back through a flat opening (`vy`, `up` on the gap crossing, never the gap's drawn direction) and passed under nothing after. The table's needs its pass
+under after the roll began and no upright flying between roll and flip; refused, it uses up its turns, so nothing smaller is called.

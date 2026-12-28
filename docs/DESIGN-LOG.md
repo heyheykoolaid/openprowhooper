@@ -4,15 +4,15 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
-## 2026-12-28: a Half Matty that never comes back under is nothing (the job board's failed returns, after bob's judged clips)
-**Found**: three of bob's 66 clips still read Half Matty though he gave them none. One pulled out 0.4 m over House's Track Loop instead of under it,
-one fell down through the flat openings of the IGOW stack on its back, and one used a pass under made before its roll and was flown upright between
-the roll and the flip. **Built** (not live: bob to decide): the picture's Half Matty is nothing when the only thing it met is one it skimmed over by less
-than 1 m (`HM_SKIM`), or when it fell through a flat opening on its back; the table's needs its pass under after the roll began, and no upright flying between
-roll and flip (`halfMattyMissed`, `halfMattyOK`). Nothing smaller is given for the same turns. In empty air, or through a doorway, it still counts (bob, 2026-12-13).
-**Measured**: the three go and nothing else changes in the 66 clips. On the labelled flights no confirmed trick is lost, one rejected Half Matty
-goes, and 14 unlabelled ones go (four of those moments now read a Half Matty on a later pass, a Split S, a Power Switch or an Immelloop). **Left open**: one clip's second Half Matty still
-reads Matty Twister (its roll turned 294 deg to the camera, inside the Twister's range); a Roll inside a failed trick is still called.
+## 2026-12-28: a Half Matty that never comes back is nothing (the job board's failed returns; bob's 20 blind clips; ChatGPT's review)
+**Found**: some Half Mattys were given for moves that never came back. The first version took too much: bob judged 20 clips blind and called five of
+the ones it removed real. Going over the thing on its back is only the way in, and in at one side of a stack and out at another counts.
+**Built** (not live: bob to decide): the picture's Half Matty is nothing when the quad was upright again and then flew back over the thing by less than 1 m
+(`HM_SKIM`) with nothing passed under, or when it dived in from above, on its back, through a flat opening before any other and passed under nothing after it
+(`halfMattyMissed`; ChatGPT found that the first version went by which way the opening was drawn and refused one entered upright). The table's needs its pass
+under after the roll began and no upright flying between roll and flip (`halfMattyOK`); refused, it uses up its turns, so no other trick is read from them.
+**Contradiction**: benchmark clip D11 (House's Track Loop) says failed, bob's blind answer to the same moment says Half Matty: the newer answer is followed.
+**Left open**: one clip's second Half Matty reads Matty Twister; a Roll inside a failed trick is still called.
 
 ## 2026-12-28: the community learner rechecks its confidence floors (bob: "can you run an audit on the community learner?", then "Yes.")
 **Found** (390 labelled flights): the learner's only lasting effect is the minimum confidence ("floor") on 14 tricks. They stop 47 rejected calls and

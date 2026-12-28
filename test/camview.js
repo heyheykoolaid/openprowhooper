@@ -89,11 +89,13 @@ for (const tilt of [47, 30, 20]) for (const [over, want] of [[7.5, true], [5, tr
   ok(`${tilt} deg camera, bar's top at ${over} m, flown at 8 m: ${want ? 'Half Matty' : 'nothing'} (got ${got})`, want ? got.includes('Half Matty') : got.length === 0);
 }
 { // the move runs from 1 s to 2 s. Dived in from above through an opening that lies flat, or upright again and back over the thing: nothing
-  const d = new S.TrickDetector({ objs: [], prims: [] }), side = { kind: 'G', t: 1.8, dir: 1 }, hole = { kind: 'G', flat: true, dir: -1, t: 1.5 };
+  const d = new S.TrickDetector({ objs: [], prims: [] }), side = { kind: 'G', t: 1.8, dir: 1 }, hole = { kind: 'G', flat: true, vy: -2, up: { y: -0.8 }, t: 1.5 };
   const missed = (u, ...X) => { d.crossLog = X; return d.halfMattyMissed(1, 2, u); };
   ok('dived in through a flat opening, out at the side: no Half Matty', missed(side, hole, side));
   ok('in at one side of the stack, down inside it, out at another side: still one', !missed(side, { ...side, t: 1.1 }, hole, side));
-  ok('up through a flat opening: still one', !missed(side, { ...hole, dir: 1 }, side));
+  ok('up through a flat opening: still one', !missed(side, { ...hole, vy: 2 }, side));
+  ok('through a flat opening upright, on the way in: still one', !missed(side, { ...hole, up: { y: 0.46 } }, side));
+  ok('dived in through a flat opening, then back under a bar: still one', !missed(side, hole, { kind: 'U', t: 2.1 }));
   ok('out through a side opening alone: still one', !missed(side, side));
   ok('upright again, then back over the top of the thing: no Half Matty', missed(null, { kind: 'O', t: 2.4, hOver: 0.2 }));
   ok('over the thing on its back, close above it: still one', !missed(null, { kind: 'O', t: 1.6, hOver: 0.2 }));
