@@ -83,6 +83,27 @@ for (const tilt of [47, 40, 30, 20]) {
   const two = fly(tilt, [cruise(1), ...one, ...one, ...one, cruise(1.5)], 5, way, [bar, near]);
   ok(`${tilt} deg camera: from one bar to another of the same name and back is no Pendulum (got ${two})`, two.filter(n => n === 'Half Matty').length === 3 && !two.includes('Half Matty Pendulum'));
 }
+// a Half Matty that never came back under (bob's clips, 2026-12-28): skimming over the top of the thing instead is nothing, and nothing smaller
+// made of the same turns; well above it, or under it, it is still a Half Matty
+for (const tilt of [47, 30, 20]) for (const [over, want] of [[7.5, false], [5, true], [8.5, true]]) {
+  const got = fly(tilt, [cruise(1), rollCam(180, 0.5), pull(-180, 0.6), cruise(2.5)], 5, true, [{ ...bar, obstacle: { ...bar.obstacle, under: over - 0.1, over } }]);
+  ok(`${tilt} deg camera, bar's top at ${over} m, flown at 8 m: ${want ? 'Half Matty' : 'nothing'} (got ${got})`, want ? got.includes('Half Matty') : got.length === 0);
+}
+{ // falling through an opening that lies flat while on its back, out of the side of a tower: a dive, not a Half Matty. Up through one is not that
+  const d = new S.TrickDetector({ objs: [], prims: [] }), side = { kind: 'G', t: 2.2, dir: 1 }, hole = { kind: 'G', flat: true, t: 1.5 };
+  const missed = (...X) => { d.crossLog = X; return d.halfMattyMissed(1, 2, side); };
+  ok('down through a flat opening on its back: no Half Matty', missed({ ...hole, dir: -1 }, side));
+  ok('out through a side opening alone: still one', !missed(side));
+  ok('up through a flat opening: still one', !missed({ ...hole, dir: 1 }, side));
+  ok('down through one after it was upright again: still one', !missed(side, { ...hole, dir: -1, t: 2.3 }));
+}
+{ // the table's: the pass under comes after the roll began, and it is not flown upright between the roll and the flip
+  const d = new S.TrickDetector({ objs: [], prims: [] }), roll = { t0: 1, t1: 1.5 }, flip = { t0: 2, t1: 2.5 };
+  const at = (u, up) => { d.fbIn = () => [{ up: v3(0, up, 0), f: v3(0, 0, -1) }]; return d.halfMattyOK([roll, flip], [{ kind: 'U', t: u }]); };
+  ok('a pass under after the roll, on its back between: a Half Matty', at(2.4, -1));
+  ok('a pass under only before the roll: not one', !at(0.4, -1));
+  ok('upright between the roll and the flip: not one', !at(2.4, 1));
+}
 { const got = fly(30, [cruise(1), pull(-180, 0.4), rollCam(180, 0.5), cruise(2.5)], 5, true); ok(`30 deg: a Juicy Flick is no Half Matty (got ${got})`, !got.includes('Half Matty')); }
 { const got = fly(30, [cruise(1), rollCam(360, 0.8), cruise(2.5)], 5, true); ok(`30 deg: a whole roll is no Half Matty (got ${got})`, !got.includes('Half Matty')); }
 console.log(`camview: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

@@ -3596,7 +3596,8 @@
     HM_BACK = 0.3,
     HM_UNDER = 1.5,
     HM_WAIT = 0.4,
-    HM_UP = 0.25;
+    HM_UP = 0.25,
+    HM_SKIM = 1; // m over the top of an object at most, for a pass over it to be a missed pass under
   const HM_OVER = new Set([
     'Roll',
     'Flip',
@@ -4363,6 +4364,7 @@
                 !this.fb.some(x => x.t >= tv[0].t0 && x.t <= part[1].t && x.up.y < 0)
               )
                 continue;
+              if (tr.name === 'Half Matty' && this.halfMattyOK && !this.halfMattyOK(tv, part)) continue;
               if (tr.name === 'Mavvelmann' && this.mavvelOK && !this.mavvelOK(tv, part)) continue;
               if (MAV_FIRST.has(tr.name) && this.mavFirstOK && !this.mavFirstOK(tv, part)) continue;
               if (tr.name === 'Half Mavvy' && this.noseSpeed && this.noseSpeed(tv[0].t0) > 0) continue; // it rolls while flying backward
@@ -6077,6 +6079,7 @@
       this.pend = (this.pend || []).filter(
         p => !(HM_OVER.has(p.name) && p.t0 < e && (p.tDone > a + 0.2 || (p.toks || []).some(k => k.t1 > a - 0.1)))
       );
+      if (this.halfMattyMissed(a, e, u)) return; // the pass back under never came: nothing, and nothing smaller made of the same turns
       const pd = pendulumStep(this.hmChain, {
         name: 'Half Matty',
         obstacle: u ? u.name : 'open air',
@@ -6100,6 +6103,21 @@
         obstacle: u ? u.name : 'open air',
         openAir: !u
       });
+    }
+    // A Half Matty that did not come back under (bob's clips; the job of 2026-12-28). In empty air there is nothing to go under and it still
+    // counts. Missed: it skimmed over the top of the very thing (HM_SKIM) as it pulled out, and never went under or through anything; or it
+    // fell through an opening that lies flat while still on its back, a dive down the inside of a tower.
+    halfMattyMissed(a, e, u) {
+      const X = this.crossLog.filter(c => c.t >= a && c.t <= e + HM_UNDER);
+      if (X.some(c => c.kind === 'G' && c.flat && c.dir < 0 && c.t < e)) return true;
+      return !u && X.some(c => c.kind === 'O' && (c.hOver ?? 9) < HM_SKIM);
+    }
+    // The table's Half Matty: the pass under comes after its roll began, and it stays on its back between the roll and the flip out
+    halfMattyOK(tv, part) {
+      const roll = tv[0],
+        flip = tv[tv.length - 1];
+      if (part[0].t < roll.t0 - 0.15) return false;
+      return !this.fbIn(roll.t1, flip.t0).some(x => this.camUpY(x) > UP_UPRIGHT);
     }
     // where the object of a logged pass stands: its line on the ground (a crown: its centre), for pendulumStep; null when it is not known
     passLine(c) {

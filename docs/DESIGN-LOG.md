@@ -4,6 +4,16 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-28: a Half Matty that never comes back under is nothing (the job board's failed returns, after bob's judged clips)
+**Found**: three of bob's 66 clips still read Half Matty though he gave them none. One pulled out 0.4 m over House's Track Loop instead of under it,
+one fell down through the flat openings of the IGOW stack on its back, and one used a pass under made before its roll and was flown upright between
+the roll and the flip. **Built** (not live: bob to decide): the picture's Half Matty is nothing when the only thing it met is one it skimmed over by less
+than 1 m (`HM_SKIM`), or when it fell through a flat opening on its back; the table's needs its pass under after the roll began, and no upright flying between
+roll and flip (`halfMattyMissed`, `halfMattyOK`). Nothing smaller is given for the same turns. In empty air, or through a doorway, it still counts (bob, 2026-12-13).
+**Measured**: the three go and nothing else changes in the 66 clips. On the labelled flights no confirmed trick is lost, one rejected Half Matty
+goes, and 14 unlabelled ones go (four of those moments now read a Half Matty on a later pass, a Split S, a Power Switch or an Immelloop). **Left open**: one clip's second Half Matty still
+reads Matty Twister (its roll turned 294 deg to the camera, inside the Twister's range); a Roll inside a failed trick is still called.
+
 ## 2026-12-28: the community learner rechecks its confidence floors (bob: "can you run an audit on the community learner?", then "Yes.")
 **Found** (390 labelled flights): the learner's only lasting effect is the minimum confidence ("floor") on 14 tricks. They stop 47 rejected calls and
 cost 10 right ones, but floors chosen without a pilot and tried on that pilot stopped 27 right and 18 wrong. They only ever rose, were set without
