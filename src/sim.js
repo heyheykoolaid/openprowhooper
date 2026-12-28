@@ -9795,6 +9795,38 @@
       const d = this.lastD;
       return !!d && (this.nearObstacle(d, 3) || this.crossLog.some(c => this.time - c.t < 3));
     }
+    // Integrated body pitch at an exact instant. A missing or sparse approach
+    // trace cannot distinguish a pull-up from a turn after levelling out.
+    approachPitchAt(t) {
+      const h = this.attLog;
+      if (!h) return NaN;
+      const i = h.findIndex(row => row[0] >= t);
+      if (i < 1) return NaN;
+      const a = h[i - 1], b = h[i], dt = b[0] - a[0];
+      if (!(dt > 0 && dt <= 0.035)) return NaN;
+      return a[4] + (b[4] - a[4]) * ((t - a[0]) / dt);
+    }
+    // Banking inside an inverted yaw can make the final two rotations
+    // look like a Half Mavvy. Recheck the approach on the same passes.
+    baraniApproach(N, half) {
+      const [up, yaw, roll, out] = N.slice(-4);
+      if (!out || up.ax !== 'P' || yaw.ax !== 'Y' || roll.ax !== 'R' || out.ax !== 'P') return half;
+      if (half.toks[0] !== roll || half.toks[1] !== out || !yaw.inv || !roll.inv ||
+          yaw.t0 > roll.t0 || yaw.t1 < roll.t1) return half;
+      const [entry, over, back] = half.part;
+      if (!back || entry.kind !== 'U' || over.kind !== 'O' || back.kind !== 'U' ||
+          entry.obj !== over.obj || entry.obj !== back.obj || !(entry.t < yaw.t0 && yaw.t0 < over.t)) return half;
+      const pitch = this.approachPitchAt(yaw.t0) - this.approachPitchAt(entry.t);
+      if (!Number.isFinite(pitch) || pitch < 90) return half;
+      const full = this.matchObstacle([up, yaw, out], this.crossWindow(up.t0));
+      if (full?.name !== 'Barani' || full.toks.length !== 3 ||
+          full.part.at(-2) !== over || full.part.at(-1) !== back) return half;
+      // The full reading supplies the name and grade. Keep the original
+      // movement boundaries so the bank cannot join a later Roll and the
+      // detector waits the same amount of time for a longer exit sequence.
+      full.consumeToks = half.toks;
+      return full;
+    }
     candidates(N, obstOnly) {
       const out = [];
       {
@@ -9875,7 +9907,8 @@
                 break;
               }
         }
-        const ob = this.matchObstacle(suf, this.crossWindow(suf[0].t0));
+        let ob = this.matchObstacle(suf, this.crossWindow(suf[0].t0));
+        if (ob?.name === 'Half Mavvy' && ob.ct1 >= suf[0].t0 - 0.15) ob = this.baraniApproach(N, ob);
         const def = ob && OBSTACLE_TRICKS.find(x => x.name === ob.name);
         if (ob && (ob.ct1 >= suf[0].t0 - 0.15 || (def && def.passFirst && ob.ct1 >= suf[0].t0 - 1.0))) {
           // passFirst: the pass, some air, then the rotation
@@ -9933,7 +9966,7 @@
           best = next;
         }
       }
-      best.spans = best.toks.flatMap(x => x.spans || []);
+      best.spans = (best.consumeToks || best.toks).flatMap(x => x.spans || []);
       best.claims = best.claims || [];
       if (best.t0 === undefined) best.t0 = best.toks.length ? best.toks[0].t0 : (best.ct0 ?? t); // a reading with no tokens of its own (bob's weekly run, 2026-12-13, crashed here)
       best.tDone = Math.max(best.tDone ?? -1e9, best.toks.length ? best.toks[best.toks.length - 1].t1 : -1e9, best.ct1 || -1e9);
