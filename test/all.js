@@ -97,6 +97,7 @@ const checks = [
   ['Map Editor building tools: face and edge snapping, My assets', () => { const o = run('build4.js'); const m = o.match(/(\d+)\/(\d+) building checks/); return m && m[1] === m[2] ? null : o; }],
   ['Map Editor layer: move, turn, scale, remove, add; tags and colliders follow', () => { const o = run('mapedit.js'); const m = o.match(/(\d+)\/(\d+) map edit checks/); return m && m[1] === m[2] ? null : o; }],
   ['Maverick Loop judged by its top (upright and backward over it, never on its back)', () => { const o = run('maverick.js'); const m = o.match(/(\d+)\/(\d+) maverick checks/); return m && m[1] === m[2] ? null : o; }],
+  ['Barani approach and independent exit', () => run('baraniapproach.js').trim() === 'Barani approach checks passed' ? null : 'Unexpected Barani approach result'],
   ['Barani as pilots fly it (front half loop, inverted half yaw, sloppy Matty out)', () => { const o = run('barani.js'); const m = o.match(/(\d+)\/(\d+) barani checks/); return m && m[1] === m[2] ? null : o; }],
   ['Bot replica: a checked trick re-flown from its recorded state with the recorded sticks', () => { const o = run('replica.js'); const m = o.match(/(\d+)\/(\d+) replica checks/); return m && m[1] === m[2] ? null : o; }],
   ['rates types: KISS by Betaflight\'s formula, ACTUAL and BETAFLIGHT unchanged', () => { const o = run('rates.js'); const m = o.match(/(\d+)\/(\d+) rates checks/); return m && m[1] === m[2] ? null : o; }],
