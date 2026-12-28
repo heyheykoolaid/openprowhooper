@@ -3821,9 +3821,201 @@
       .concat(['Wall Tap', 'Face Punch'])
   );
 
+  // Some bridges are three independent scoring lines. Identify a solid deck with
+  // one full-length collision rail on each side, even on older or rotated maps.
+  // Ambiguous assemblies keep their normal independent readings.
+  function bridgeParts(world) {
+    const spans = [];
+    for (const obj of world.objs || []) {
+      const tag = obj.obstacle;
+      if (obj.round || obj.gap || !tag || tag.ring || !tag.a || !tag.b || !obj.prims) continue;
+      const { a, b, under, over } = tag,
+        dx = b.x - a.x,
+        dz = b.z - a.z,
+        length = Math.hypot(dx, dz);
+      if (!(length > 0 && under > 0 && over > under)) continue;
+      const ux = dx / length,
+        uz = dz / length,
+        x = (a.x + b.x) / 2,
+        z = (a.z + b.z) / 2;
+      spans.push({
+        obj,
+        ux,
+        uz,
+        x,
+        z,
+        length,
+        under,
+        over,
+        along: p => (p.x - x) * ux + (p.z - z) * uz,
+        across: p => (p.z - z) * ux - (p.x - x) * uz
+      });
+    }
+    function isRail(r, p) {
+      const end = v => Math.abs(r.across(v)) < 0.02 && Math.abs(Math.abs(r.along(v)) - r.length / 2) < 0.02;
+      return (
+        p.type === 'capsule' &&
+        !p.noCollide &&
+        Math.abs(p.a.y - p.b.y) < 0.02 &&
+        Math.abs(p.a.y - p.r - r.under) < 0.02 &&
+        Math.abs(p.a.y + p.r - r.over) < 0.02 &&
+        end(p.a) &&
+        end(p.b) &&
+        r.along(p.a) * r.along(p.b) < 0
+      );
+    }
+    const rails = spans.filter(r => r.over - r.under <= 0.25 && r.obj.prims.some(p => isRail(r, p)));
+    if (rails.length < 2) return null;
+    const decks = [],
+      owners = new Map();
+    for (const s of spans)
+      for (const p of s.obj.prims) {
+        if (
+          p.type !== 'box' ||
+          p.noCollide ||
+          !p.m ||
+          !p.aabb ||
+          Math.abs(p.aabb.min.y - s.under) > 0.03 ||
+          Math.abs(p.aabb.max.y - s.over) > 0.03
+        )
+          continue;
+        if (Math.hypot(p.c.x - s.x, p.c.z - s.z) > 0.03 || Math.abs(p.m[4]) < 0.999) continue;
+        const ax = Math.abs(s.ux * p.m[0] + s.uz * p.m[6]),
+          az = Math.abs(s.ux * p.m[2] + s.uz * p.m[8]);
+        if (Math.max(ax, az) < 0.9999) continue;
+        const length = (ax > az ? p.h.x : p.h.z) * 2,
+          half = ax > az ? p.h.z : p.h.x;
+        if (Math.abs(length - s.length) > 0.05 || half <= 0.1 || s.length <= 2 * half) continue;
+        const sides = [];
+        for (const r of rails) {
+          if (r.obj === s.obj || r.under < s.over || r.under - s.over > 1.5 || r.length < s.length * 0.9 || r.length > s.length + 0.05)
+            continue;
+          const dot = s.ux * r.ux + s.uz * r.uz,
+            offset = s.across(r);
+          if (
+            Math.abs(dot) < 0.9999 ||
+            Math.abs(Math.abs(offset) - half) > 0.12 ||
+            Math.abs(offset) < half * 0.75 ||
+            Math.abs(s.along(r)) > 0.15
+          )
+            continue;
+          sides.push({ span: r, sign: Math.sign(dot), offset });
+        }
+        if (sides.length !== 2) continue;
+        sides.sort((a, b) => a.offset - b.offset);
+        const [left, right] = sides;
+        if (
+          left.offset >= 0 ||
+          right.offset <= 0 ||
+          Math.abs(left.offset + right.offset) > 0.06 ||
+          Math.abs(left.span.under - right.span.under) > 0.05
+        )
+          continue;
+        const members = [left, { span: s, sign: 1 }, right];
+        for (const { span } of members) owners.set(span.obj.id, (owners.get(span.obj.id) || 0) + 1);
+        decks.push({ members, s, half, top: Math.max(left.span.over, right.span.over) });
+      }
+    const parts = new Map();
+    for (const deck of decks) {
+      if (deck.members.some(m => owners.get(m.span.obj.id) !== 1)) continue;
+      deck.members.forEach((m, index) => parts.set(m.span.obj.id, { ...m, index, deck }));
+    }
+    return parts.size ? parts : null;
+  }
+
+  // A passage needs the near rail, centre, then far rail, all above or
+  // all below. Retain only the latest passage in each band on each deck.
+  class BridgePasses {
+    constructor(parts) {
+      this.parts = parts;
+      this.active = new Map();
+      this.over = new Map();
+      this.under = new Map();
+    }
+    clear() {
+      this.active.clear();
+      this.over.clear();
+      this.under.clear();
+      this.last = null;
+    }
+    inside(deck, p, kind) {
+      return Math.abs(deck.s.along(p)) < deck.s.length / 2 && (kind === 'U' ? p.y > 0 && p.y < deck.s.under : p.y > deck.top);
+    }
+    tick(d, t, log, first) {
+      if (!d.armed || d.crashed) {
+        this.clear();
+        return;
+      }
+      const p = d.pos;
+      if (this.active.size)
+        for (const [deck, a] of this.active) {
+          const progress = a.dir * deck.s.across(p);
+          if (
+            d.contactThisStep ||
+            !this.inside(deck, p, a.kind) ||
+            progress < a.progress - 0.03 ||
+            progress > deck.half + 0.18 ||
+            t - a.start > 4.5
+          )
+            this.active.delete(deck);
+          else a.progress = Math.max(a.progress, progress);
+        }
+      if (d.contactThisStep) return;
+      for (let i = Math.max(0, first); i < log.length; i++) {
+        const c = log[i],
+          m = this.parts.get(c.obj);
+        if (!m || (c.kind !== 'U' && c.kind !== 'O')) continue;
+        const { deck, index, sign, span } = m,
+          dir = sign * c.dir,
+          k = dir === 1 ? index : 2 - index;
+        const a = this.active.get(deck),
+          band = c.kind === 'O' ? this.over : this.under;
+        if (!this.inside(deck, p, c.kind) || Math.abs(span.along(p)) >= span.length / 2) {
+          this.active.delete(deck);
+        } else if (k === 0) {
+          band.delete(deck);
+          this.active.set(deck, { start: t, dir, kind: c.kind, progress: dir * deck.s.across(p) });
+        } else if (a) {
+          if (a.dir === dir && a.kind === c.kind && k === 1 && !a.mid) {
+            a.mid = true;
+            continue;
+          }
+          if (a.dir === dir && a.kind === c.kind && k === 2 && a.mid) band.set(deck, { start: a.start, end: t, dir });
+          this.active.delete(deck);
+        }
+      }
+    }
+    claim(p) {
+      if (p.name !== 'Matty Twister' || p.part?.length !== 2) return null;
+      const [o, u] = p.part,
+        rail = this.parts.get(o.obj);
+      if (!rail || rail.index === 1 || o.obj !== u.obj || o.kind !== 'O' || u.kind !== 'U') return null;
+      return { deck: rail.deck, index: rail.index, o: o.t, u: u.t, start: p.t0, end: p.tDone };
+    }
+    duplicate(b) {
+      const a = this.last;
+      if (!a || a.deck !== b.deck || a.index === b.index) return false;
+      const over = this.over.get(a.deck),
+        under = this.under.get(a.deck);
+      if (!over || !under || over.dir !== -under.dir || over.end >= under.start) return false;
+      // Exact crossing ticks, not award times. A new lap has a new overpass.
+      return (
+        a.index === (under.dir === 1 ? 0 : 2) &&
+        a.o === over.end &&
+        b.o === over.start &&
+        a.u === under.start &&
+        b.u === under.end &&
+        Math.max(a.start, b.start) <= over.end &&
+        Math.min(a.end, b.end) >= under.start
+      );
+    }
+  }
+
   class TrickDetector {
     constructor(world) {
       this.world = world;
+      const parts = world && bridgeParts(world);
+      this.bridgePasses = parts ? new BridgePasses(parts) : null;
       this.reset();
       if (COMMUNITY && this.setPilot) this.setPilot(null);
     }
@@ -3851,6 +4043,7 @@
       this.deadMute = null;
       this.siteHold = this.siteMute = this.siteLast = this.siteTok = this.mattyLap = this.mattyWait = null;
       this.lastMattyArc = null;
+      this.bridgePasses?.clear();
       this.yHist = [];
       this.lastTap = -10;
       this.time = 0;
@@ -4132,6 +4325,7 @@
         this.crossLog = this.crossLog.filter(c => t - c.t < 20);
         firstNew -= before - this.crossLog.length;
       }
+      if (this.bridgePasses) this.bridgePasses.tick(d, t, this.crossLog, firstNew);
       return firstNew;
     }
     // the most upside-down the quad was from UP_WIN before a pass (the attitude log) to now; the StreamDetector carries it on
@@ -7187,6 +7381,7 @@
       return null;
     }
     emit(ev) {
+      if (this.bridgePasses && ev.name !== 'near') this.bridgePasses.last = null;
       ev.t = this.time;
       if (this.m3 && this.m3.on && ev.name !== 'Crash' && ev.name !== 'near') ev.inv3d = true; // read in the mirrored frame (3D mode, flown from inverted)
       this.out.push(ev);
@@ -10270,6 +10465,12 @@
     }
     commit(p, t) {
       this.pend = this.pend.filter(x => x !== p);
+      const rail = this.bridgePasses?.claim(p);
+      if (rail && this.bridgePasses.duplicate(rail)) {
+        // Only retire the old overpass. The return can start a new trick.
+        p.part[0].used = true;
+        return;
+      }
       // One descent can cross both rails and the deck. A later rail can still have
       // an unused overpass, or be queued already. A new lap has its own overpass.
       const matty =
@@ -10431,6 +10632,7 @@
         draft: !!p.draft || name === 'Half Matty Pendulum',
         watch: { conf: rv.conf, votes: rv.votes, fails: rv.checks.filter(k => !k.ok).map(k => k.id), t0: rv.t0, t1: rv.t1 }
       }); // t0 / t1: the window the Watcher judged (the detector's clock)
+      if (rail && g.exec !== 'MISSED' && g.exec !== 'CRASH') this.bridgePasses.last = rail;
     }
     pushReview(rv) {
       this.reviews.push(rv);
