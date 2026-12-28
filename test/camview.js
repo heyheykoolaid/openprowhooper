@@ -83,19 +83,21 @@ for (const tilt of [47, 40, 30, 20]) {
   const two = fly(tilt, [cruise(1), ...one, ...one, ...one, cruise(1.5)], 5, way, [bar, near]);
   ok(`${tilt} deg camera: from one bar to another of the same name and back is no Pendulum (got ${two})`, two.filter(n => n === 'Half Matty').length === 3 && !two.includes('Half Matty Pendulum'));
 }
-// a Half Matty that never came back under (bob's clips, 2026-12-28): skimming over the top of the thing instead is nothing, and nothing smaller
-// made of the same turns; well above it, or under it, it is still a Half Matty
-for (const tilt of [47, 30, 20]) for (const [over, want] of [[7.5, false], [5, true], [8.5, true]]) {
+// going over the thing on its back, close or well above it, is only the way in: still a Half Matty (bob's blind clips, 2026-12-28)
+for (const tilt of [47, 30, 20]) for (const [over, want] of [[7.5, true], [5, true], [8.5, true]]) {
   const got = fly(tilt, [cruise(1), rollCam(180, 0.5), pull(-180, 0.6), cruise(2.5)], 5, true, [{ ...bar, obstacle: { ...bar.obstacle, under: over - 0.1, over } }]);
   ok(`${tilt} deg camera, bar's top at ${over} m, flown at 8 m: ${want ? 'Half Matty' : 'nothing'} (got ${got})`, want ? got.includes('Half Matty') : got.length === 0);
 }
-{ // falling through an opening that lies flat while on its back, out of the side of a tower: a dive, not a Half Matty. Up through one is not that
-  const d = new S.TrickDetector({ objs: [], prims: [] }), side = { kind: 'G', t: 2.2, dir: 1 }, hole = { kind: 'G', flat: true, t: 1.5 };
-  const missed = (...X) => { d.crossLog = X; return d.halfMattyMissed(1, 2, side); };
-  ok('down through a flat opening on its back: no Half Matty', missed({ ...hole, dir: -1 }, side));
-  ok('out through a side opening alone: still one', !missed(side));
-  ok('up through a flat opening: still one', !missed({ ...hole, dir: 1 }, side));
-  ok('down through one after it was upright again: still one', !missed(side, { ...hole, dir: -1, t: 2.3 }));
+{ // the move runs from 1 s to 2 s. Dived in from above through an opening that lies flat, or upright again and back over the thing: nothing
+  const d = new S.TrickDetector({ objs: [], prims: [] }), side = { kind: 'G', t: 1.8, dir: 1 }, hole = { kind: 'G', flat: true, dir: -1, t: 1.5 };
+  const missed = (u, ...X) => { d.crossLog = X; return d.halfMattyMissed(1, 2, u); };
+  ok('dived in through a flat opening, out at the side: no Half Matty', missed(side, hole, side));
+  ok('in at one side of the stack, down inside it, out at another side: still one', !missed(side, { ...side, t: 1.1 }, hole, side));
+  ok('up through a flat opening: still one', !missed(side, { ...hole, dir: 1 }, side));
+  ok('out through a side opening alone: still one', !missed(side, side));
+  ok('upright again, then back over the top of the thing: no Half Matty', missed(null, { kind: 'O', t: 2.4, hOver: 0.2 }));
+  ok('over the thing on its back, close above it: still one', !missed(null, { kind: 'O', t: 1.6, hOver: 0.2 }));
+  ok('upright again and well above the thing: still one', !missed(null, { kind: 'O', t: 2.4, hOver: 3 }));
 }
 { // the table's: the pass under comes after the roll began, and it is not flown upright between the roll and the flip
   const d = new S.TrickDetector({ objs: [], prims: [] }), roll = { t0: 1, t1: 1.5 }, flip = { t0: 2, t1: 2.5 };

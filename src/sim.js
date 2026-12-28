@@ -4558,7 +4558,6 @@
                 !this.fb.some(x => x.t >= tv[0].t0 && x.t <= part[1].t && x.up.y < 0)
               )
                 continue;
-              if (tr.name === 'Half Matty' && this.halfMattyOK && !this.halfMattyOK(tv, part)) continue;
               if (tr.name === 'Mavvelmann' && this.mavvelOK && !this.mavvelOK(tv, part)) continue;
               if (MAV_FIRST.has(tr.name) && this.mavFirstOK && !this.mavFirstOK(tv, part)) continue;
               if (tr.name === 'Half Mavvy' && this.noseSpeed && this.noseSpeed(tv[0].t0) > 0) continue; // it rolls while flying backward
@@ -6298,13 +6297,14 @@
         openAir: !u
       });
     }
-    // A Half Matty that did not come back under (bob's clips; the job of 2026-12-28). In empty air there is nothing to go under and it still
-    // counts. Missed: it skimmed over the top of the very thing (HM_SKIM) as it pulled out, and never went under or through anything; or it
-    // fell through an opening that lies flat while still on its back, a dive down the inside of a tower.
+    // A Half Matty that did not come back under. Missed: it pulled out short, was upright again, and then flew back over the very thing; or
+    // it dived in from above, through an opening that lies flat, before any other. Going over a thing on its back is only the way in, and
+    // in empty air, or in at one side of a stack and out at another, it counts (bob's 20 blind clips, 2026-12-28).
     halfMattyMissed(a, e, u) {
-      const X = this.crossLog.filter(c => c.t >= a && c.t <= e + HM_UNDER);
-      if (X.some(c => c.kind === 'G' && c.flat && c.dir < 0 && c.t < e)) return true;
-      return !u && X.some(c => c.kind === 'O' && (c.hOver ?? 9) < HM_SKIM);
+      const X = this.crossLog.filter(c => c.t >= a && c.t <= e + HM_UNDER),
+        first = X.find(c => c.kind === 'G');
+      if (first && first.flat && first.dir < 0 && first.t < e) return true;
+      return !u && X.some(c => c.kind === 'O' && c.t > e + 0.1 && (c.hOver ?? 9) < HM_SKIM);
     }
     // The table's Half Matty: the pass under comes after its roll began, and it stays on its back between the roll and the flip out
     halfMattyOK(tv, part) {
@@ -10588,6 +10588,7 @@
           own = p.part[0].obj;
         for (const c of this.crossLog) if (c.obj !== own && c.t >= a0 && c.t <= a1) c.used = true;
       }
+      if (p.name === 'Half Matty' && p.part && p.part.length && !this.halfMattyOK(p.toks, p.part)) return; // it uses up its turns, and earns nothing
       // a hit on the way out is a bump too (owner, 2026-11-21, from pilots' grades: 11 calls the game graded clean were graded bump,
       // and in four the quad hit something between the end of the move and the call, which is made a little later): any contact
       // during the move, and a real knock (BUMP_AFTER) after it up to now
