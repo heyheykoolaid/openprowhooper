@@ -6311,6 +6311,7 @@
     halfMattyOK(tv, part) {
       const roll = tv[0],
         flip = tv[tv.length - 1];
+      if (!roll) return true;
       if (part[0].t < roll.t0 - 0.15) return false;
       return !this.fbIn(roll.t1, flip.t0).some(x => this.camUpY(x) > UP_UPRIGHT);
     }
