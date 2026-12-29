@@ -3394,3 +3394,8 @@ More than 2.5 m over an object a loop queues as "open air" while it is still goi
 Over the thing on its back is only the way in, in at one side of a stack and out at another counts, and so does empty air. The picture's is nothing when it was upright again and then went back over
 the thing by under 1 m, or dived in on its back through a flat opening (`vy`, `up` on the gap crossing, never the gap's drawn direction) and passed under nothing after. The table's needs its pass
 under after the roll began and no upright flying between roll and flip; refused, it uses up its turns, so nothing smaller is called.
+
+## A new flight remembers nothing of the last one (bob, 2026-12-28, found by ChatGPT; `reset`, `resetMotion`, `AIM0` in sim.js; test/flightreset.js)
+The detector's clock starts at 0 at every reset, so anything timed that is kept is read as the new flight's own: old rotation samples voted on new calls and a real Roll was lost. **Anything the detector
+stores during a flight must be cleared in `reset()`** (the test compares a used detector with a new one and names what is left). Kept on purpose: the pilot's profile, camera tilt, the Watcher's learned pace.
+Round obstacles go back to the line they were built with. A portal jump clears only `resetMotion()`.

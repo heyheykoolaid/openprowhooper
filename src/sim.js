@@ -4177,6 +4177,7 @@
               st.az = az;
               delete this.prevSide[o.id];
               const rr = R.box ? Math.min(R.box.hx / Math.max(0.05, Math.abs(az)), R.box.hz / Math.max(0.05, Math.abs(ax))) : R.r; // a rectangle is as wide as it is across this approach
+              if (o.obstacle && !AIM0.has(o)) AIM0.set(o, o.obstacle); // (a ring built without a line keeps its last one: the bot needs one)
               o.obstacle = {
                 a: v3(R.c.x + az * rr, 0, R.c.z - ax * rr),
                 b: v3(R.c.x - az * rr, 0, R.c.z + ax * rr),
@@ -6273,7 +6274,7 @@
       this.pend = (this.pend || []).filter(
         p => !(HM_OVER.has(p.name) && p.t0 < e && (p.tDone > a + 0.2 || (p.toks || []).some(k => k.t1 > a - 0.1)))
       );
-      if (this.halfMattyMissed(a, e, u)) return; // the pass back under never came: nothing, and nothing smaller made of the same turns
+      if (this.halfMattyMissed(a, e, H.i1[0])) return; // the pass back under never came: nothing, and nothing smaller made of the same turns
       const pd = pendulumStep(this.hmChain, {
         name: 'Half Matty',
         obstacle: u ? u.name : 'open air',
@@ -6298,14 +6299,17 @@
         openAir: !u
       });
     }
-    // A Half Matty that did not come back under. Missed: it pulled out short, was upright again, and then flew back over the very thing; or
-    // it dived in from above on its back, through an opening that lies flat, before any other, and passed under nothing after it. Going over a thing on its back is only the way in, and
-    // in empty air, or in at one side of a stack and out at another, it counts (bob's 20 blind clips, 2026-12-28).
-    halfMattyMissed(a, e, u) {
+    // A Half Matty that did not come back under. Missed: it pulled out short, was upright again, and then flew back over the very thing with
+    // nothing passed under or through since it was on its back (tb, its most upside-down moment: a pass before that is the way in); or it dived in
+    // from above on its back, through an opening that lies flat, before any other (one that lies flat and was gone through upright is no way in
+    // at a side), and passed under nothing after it. Going over a thing on its back is only the way in, and in empty air, or in at one side of a
+    // stack and out at another, it counts (bob's 20 blind clips, 2026-12-28).
+    halfMattyMissed(a, e, tb) {
       const X = this.crossLog.filter(c => c.t >= a && c.t <= e + HM_UNDER),
-        first = X.find(c => c.kind === 'G');
-      if (first && first.flat && first.vy < 0 && first.up.y < 0 && first.t < e && !X.some(c => c.kind === 'U' && c.t > first.t)) return true;
-      return !u && X.some(c => c.kind === 'O' && c.t > e + 0.1 && (c.hOver ?? 9) < HM_SKIM);
+        first = X.find(c => c.kind === 'G' && !(c.flat && c.up.y >= 0));
+      if (first && first.flat && first.vy < 0 && first.t < e && !X.some(c => c.kind === 'U' && c.t > first.t)) return true;
+      if (X.some(c => (c.kind === 'U' || c.kind === 'G') && c.t >= tb)) return false;
+      return X.some(c => c.kind === 'O' && c.t > e + 0.1 && (c.hOver ?? 9) < HM_SKIM);
     }
     // The table's Half Matty: the pass under comes after its roll began, and it stays on its back between the roll and the flip out
     halfMattyOK(tv, part) {
@@ -7697,8 +7701,35 @@
     for (const x of A) for (const y of B) if (x.tok === y.tok && Math.min(x.b, y.b) - Math.max(x.a, y.a) > 0.03) return true;
     return false;
   }
+  // A round obstacle's over/under line is turned toward each approach (trackCrossings), on the map's own object: how it stood when built
+  const AIM0 = new WeakMap();
+
   class StreamDetector extends TrickDetector {
+    // A new flight: nothing seen in the last one is left. The clock starts at 0 again, so a sample, call or due time kept from before
+    // would be read as this flight's own. Kept on purpose: the pilot's profile, the camera tilt and the Watcher's learned pace.
     reset() {
+      this.resetMotion();
+      this.lib = null; // rotation samples: the library's and the witness's vote on a call reads them by time
+      this.callLog = []; // what was already called, and when
+      this.chalLog = [];
+      this.maybes = [];
+      this.chals = [];
+      this.attLog = [];
+      this.totRot = this.viewRot = this.ryRot = 0;
+      this.axRot = [0, 0, 0];
+      this.uh = null;
+      this.jv = this.jvT = null;
+      this.hm = this.hmT = null;
+      this.jrLast = this.jrLastP = null;
+      this.tbLast = null;
+      this.lastCradle = null;
+      this.lastRc = null;
+      this.prunedAt = 0;
+      this.roundSt = {};
+      for (const o of this.world.objs) if (o.round && AIM0.has(o)) o.obstacle = AIM0.get(o);
+    }
+    // What a jump through a portal also clears, in the middle of a flight (its clock and what was called so far run on)
+    resetMotion() {
       super.reset();
       this.cur = [null, null, null];
       this.toks = [];
@@ -9327,7 +9358,7 @@
       }
       if (this.world.portals && this.lastD && Math.abs(d.pos.x-this.preTransitX)>50) {
         const elapsed = this.time, pending = this.out;
-        StreamDetector.prototype.reset.call(this);
+        this.resetMotion();
         this.time = elapsed;
         this.out = pending;
       }

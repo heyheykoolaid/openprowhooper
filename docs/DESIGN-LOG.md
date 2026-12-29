@@ -14,6 +14,13 @@ under after the roll began and no upright flying between roll and flip (`halfMat
 **Contradiction**: benchmark clip D11 (House's Track Loop) says failed, bob's blind answer to the same moment says Half Matty: the newer answer is followed.
 **Left open**: one clip's second Half Matty reads Matty Twister; a Roll inside a failed trick is still called.
 
+## 2026-12-28: a new flight remembers nothing of the last one (ChatGPT's find; bob: "i'll get claude working on the reset issue in parallel")
+**Found**: the detector's reset left the last flight's rotation samples, list of calls and a few timers in place, while its clock went back
+to 0. They were then read as the new flight's own: old samples voted on new calls, and a trick already called at that second was "taken".
+**Measured**: 47 real flights of 25 pilots, each flown right after that pilot's previous one: about 1 trick in 20 (40 of 765) was lost or
+renamed against a fresh start, in 23 of the 47 flights. After the fix none is lost; one extra Roll comes from the learned pace, kept on purpose.
+**Kept**: the pilot's profile, the learned pace, and everything a portal jump kept before. Points, rules and names are unchanged.
+
 ## 2026-12-28: the community learner rechecks its confidence floors (bob: "can you run an audit on the community learner?", then "Yes.")
 **Found** (390 labelled flights): the learner's only lasting effect is the minimum confidence ("floor") on 14 tricks. They stop 47 rejected calls and
 cost 10 right ones, but floors chosen without a pilot and tried on that pilot stopped 27 right and 18 wrong. They only ever rose, were set without
