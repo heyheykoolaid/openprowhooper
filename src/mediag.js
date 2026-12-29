@@ -132,7 +132,7 @@ addEventListener(
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     e.stopImmediatePropagation();
     e.preventDefault();
-    const job = telCapture('mapedit');
+    const job = captureMapExit('mapedit');
     if (job) procFlight(job, openMapEditor);
     else openMapEditor();
   },

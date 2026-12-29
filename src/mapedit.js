@@ -1453,7 +1453,7 @@ document.addEventListener('click', e => {
     const b = e.target.closest('[data-act="mapedit"]');
     if (b) {
       // every pilot's (bob, 2026-12-13, when phase 4 was done)
-      const job = mode === 'paused' ? telCapture('mapedit') : null;
+      const job = mode === 'paused' ? captureMapExit('mapedit') : null;
       if (job) procFlight(job, openMapEditor);
       else openMapEditor();
     }

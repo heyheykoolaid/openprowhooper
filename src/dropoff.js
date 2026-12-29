@@ -1594,7 +1594,7 @@ function judgeClip(i) {
     store.set('judgePending', { map: c.map, id: c.id, t: c.t });
     if (c.map !== MAP_ID) store.set('map', c.map);
     else store.set('layoutOffOnce', true);
-    procFlight(telCapture('map'), () => {
+    procFlight(captureMapExit(), () => {
       $('#loading').textContent = 'Loading ' + S.MAPS[c.map].title + '…';
       show('#loading');
       setTimeout(() => location.reload(), 300);
@@ -1654,7 +1654,7 @@ async function lbPlay(id, map, d) {
     store.set('lbPending', { id, day, map });
     if (map !== MAP_ID) store.set('map', map);
     else store.set('layoutOffOnce', true);
-    procFlight(telCapture('map'), () => {
+    procFlight(captureMapExit(), () => {
       $('#loading').textContent = 'Loading ' + S.MAPS[map].title + '…';
       show('#loading');
       setTimeout(() => location.reload(), 300);
@@ -1664,6 +1664,7 @@ async function lbPlay(id, map, d) {
   if (paused) {
     if (!confirm('Watching a run ends the flight you paused. Is that okay?')) return;
     // as Quit to menu does
+    finishImmelExit();
     mtLogRun('free');
     drone.armed = false;
     await new Promise(done => procFlight(telCapture('menu'), done));

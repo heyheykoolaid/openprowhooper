@@ -357,7 +357,7 @@ function openOptions() {
       ${optRow('Show "maybe" guesses while flying', "The trick library's guesses (never scored). They always wait for you in SKITTLES mode.", optChk('optMaybe', store.get('maybeFlash', false), false), { chk: 1 })}`,
     perf: `<h3>Performance</h3>${gpuBanner}
       ${optRow('Performance overlay', 'Frame rate and where the time goes. Key: F3.', optChk('optPerf', PERF.on, false), { chk: 1 })}
-      ${optRow('Trick detection on its own core', 'Smoother on slower computers. Untick it if tricks stop being called, then tell us.', optChk('optDetW', store.get('detWorker', true), true), { chk: 1 })}
+      ${optRow('Trick detection on its own core', 'Smoother on slower computers. Untick it if tricks stop being called, then tell us.' + `<strong id="detSwitchNote" role="status">${DW.switchAfterReset === null ? '' : ' Applies on respawn or next flight.'}</strong>`, optChk('optDetW', store.get('detWorker', true), true), { chk: 1 })}
       ${optRow("Keep the scenery's shadows", 'Draws them once instead of every frame. The same picture, less work. Untick it if a shadow looks wrong, then tell us.', optChk('optShCache', SHADOW_CACHE.on, true), { chk: 1 })}
       ${optRow('Low-latency display', 'About a frame less input lag where the browser supports it. May tear. Applies after a reload.', optChk('optLowLat', store.get('lowLatency', false), false), { chk: 1 })}
       <p class="oNote">Map lights and resolution are under Graphics.</p>`,
@@ -524,10 +524,9 @@ document.addEventListener('change', e => {
   if (e.target.id === 'optBreakup') lookSet(null, e.target.checked);
   if (e.target.id === 'optDetW') {
     store.set('detWorker', e.target.checked);
-    if (e.target.checked) {
-      DW.dead = false;
-      dwStart();
-    } else dwStop(false);
+    const applied = dwSelect(e.target.checked);
+    $('#detSwitchNote').textContent = applied ? '' : ' Applies on respawn or next flight.';
+    if (!applied) return;
     flash(`<b>TRICK DETECTION ${DW.on ? 'ON ITS OWN CORE' : 'IN THE PAGE'}</b>`, 'near');
   }
   if (e.target.id === 'optLowLat') {

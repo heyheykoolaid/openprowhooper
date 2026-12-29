@@ -223,8 +223,17 @@ document.addEventListener('keydown', e => {
     if (Math.abs(dx) > 50) mapCarGo(mapCar.i + (dx < 0 ? 1 : -1));
   });
 }
+// Called only after committing to a different map or leaving a test flight.
+// Capture can be disabled, and a reload can happen before a pending call arrives.
+function captureMapExit(reason = 'map') {
+  if (detector.immelPreview && !recap.guest && !race.on && !session?.finished && (mode === 'paused' || mode === 'fly')) {
+    finishImmelExit();
+    mtLogRun('free');
+  }
+  return telCapture(reason);
+}
 function mapGoLoad(next) {
-  procFlight(telCapture('map'), () => {
+  procFlight(captureMapExit(), () => {
     $('#loading').textContent = 'Loading ' + next + '…';
     show('#loading');
     setTimeout(() => location.reload(), 350);
@@ -332,6 +341,7 @@ function ownerMenus() {
 }
 // a shared flight is packed and sent BEFORE the next one starts (no stutter in the air)
 function startFly(withSession) {
+  finishImmelExit();
   const job = telCapture('restart');
   if (job) procFlight(job, () => startFlyGo(withSession));
   else startFlyGo(withSession);
@@ -367,7 +377,7 @@ function startFlyGo(withSession, restarting = false) {
   pauseDashboard.reset();
   sess3d = tune.flightMode === '3d';
   kwadShow();
-  detector.reset();
+  resetFlightDetector();
   meFlyBegin(); // a test flight from the Map Editor, or not (mediag.js)
   drone.reset(meFlyStart());
   flightTime = 0;
@@ -403,6 +413,7 @@ function resume() {
 }
 function endSession() {
   if (!session || session.finished) return;
+  finishImmelBoundary();
   session.finished = true;
   cancelRetry();
   const previous = homeBestOn(MAP_ID);
@@ -473,6 +484,7 @@ document.addEventListener('click', e => {
   if (a === 'retrySession') restartSession();
   if (a === 'resume') resume();
   if (a === 'menu') {
+    finishImmelExit();
     if (mode === 'fly' || mode === 'paused') mtLogRun('free');
     procFlight(telCapture('menu'), () => setTimeout(pilotWarmAsk, 0)); // once the menu is up
     if (race.on || activeWorld !== world) raceOff();

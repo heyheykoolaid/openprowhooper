@@ -99,7 +99,9 @@ function recapEvent(ev) {
   if (mode !== 'fly' || race.on || ev.name === 'near' || ev.name === 'Crash') return;
   const toks = ev.toks || [],
     t = Number.isFinite(ev.t) && ev.t <= detector.time ? drone.time - (detector.time - ev.t) : drone.time, // the call's own moment (a worker's answer can come a little after it)
-    t0 = toks.length ? t - (detector.time - Math.min(...toks.map(k => k.t0))) : t - (ev.laps ? ev.laps * 4 : 1.5);
+    t0 = detector.immelPreview && (ev.immelSettled || (ev.name === 'Immelmatt' && Number.isFinite(ev.t0)))
+      ? drone.time - (detector.time - (ev.t0 ?? ev.watch.t0))
+      : toks.length ? t - (detector.time - Math.min(...toks.map(k => k.t0))) : t - (ev.laps ? ev.laps * 4 : 1.5);
   recap.events.push({
     t: +t.toFixed(3),
     t0: +Math.max(recap.trace.length ? recap.trace[0][0] : 0, t0).toFixed(3),
@@ -168,11 +170,24 @@ const recapItems = () =>
       pb = b.kind === 'miss' || b.e.flag || b.e.maybe ? 0 : b.e.conf != null && b.e.conf < 0.7 ? 1 : 2;
     return pa - pb || a.t - b.t;
   });
-function openRecap(from) {
+function openRecap(from, quick = false) {
   if (!$('#judgeBox').classList.contains('hide')) stopJudge(); /* Judge the Bot's panel never stays over a review */
   if (recap.trace.length < TRACE_HZ) {
-    flash('<b>NOTHING TO REPLAY YET</b><small>fly first</small>', 'near');
+    flash(quick ? '<b>NOTHING TO CHECK YET</b><small>fly first</small>' : '<b>NOTHING TO REPLAY YET</b><small>fly first</small>', 'near');
     return;
+  }
+  // Closing this player's review resets the detector. Save the call before
+  // either picker reads the timeline, never while just browsing the pause menu.
+  if (!recap.guest && (from || 'pause') === 'pause') finishImmelExit();
+  let initial;
+  if (quick) {
+    const list = quickPick();
+    if (!list.length) {
+      flash('<b>NOTHING TO CHECK</b><small>no calls waiting for an answer in this run</small>', 'near');
+      return;
+    }
+    recap.quick = { list: list.map(x => x.i), k: 0, n: 0 };
+    initial = list[0];
   }
   recap.back = from || 'pause';
   mode = 'recap';
@@ -185,7 +200,7 @@ function openRecap(from) {
   recapClipsReset();
   recap.rec = null;
   recap.review = !recap.guest && store.get('recapReview', true);
-  const first = recap.review ? skPending()[0] || recapChrono()[0] : null;
+  const first = initial || (recap.review ? skPending()[0] || recapChrono()[0] : null);
   if (first) recapPlay(first);
   else {
     const [T0] = recapSpan();
@@ -2374,7 +2389,9 @@ function quickPick() {
   return first.concat(rest).slice(0,QUICK_N);
 }
 function quickCount() {
-  return recap.guest ? 0 : Math.min(QUICK_N, recap.events.filter(e => !e.hidden && !quickDecided(e)).length);
+  if (recap.guest) return 0;
+  const pending = mode === 'paused' && !session?.finished && !race.on && recap.trace.length >= TRACE_HZ && pendingImmel();
+  return Math.min(QUICK_N, recap.events.filter(e => !e.hidden && !quickDecided(e)).length + (pending ? 1 : 0));
 }
 function quickLabels() {
   // the buttons and the menu line say how many calls are waiting and how today's goal is going
@@ -2401,21 +2418,6 @@ function quickLabels() {
       q.n >= QUICK_GOAL
         ? `Quick checks today: <b>${q.n}</b> ✓ thanks, that helps the trick detection<div class="qgBar"><i style="width:100%"></i></div>`
         : `Quick checks today: <b>${q.n} / ${QUICK_GOAL}</b> · after a run, press Quick check<div class="qgBar"><i style="width:${Math.round((100 * q.n) / QUICK_GOAL)}%"></i></div>`;
-}
-function openQuick(from) {
-  if (recap.trace.length < TRACE_HZ) {
-    flash('<b>NOTHING TO CHECK YET</b><small>fly first</small>', 'near');
-    return;
-  }
-  const list = quickPick();
-  if (!list.length) {
-    flash('<b>NOTHING TO CHECK</b><small>no calls waiting for an answer in this run</small>', 'near');
-    return;
-  }
-  recap.quick = { list: list.map(x => x.i), k: 0, n: 0 };
-  openRecap(from);
-  recapPlay(list[0]);
-  renderRecap();
 }
 function quickGo(k) {
   const Q = recap.quick;
@@ -2504,7 +2506,7 @@ document.addEventListener('click', e => {
     return;
   }
   const o = e.target.closest('[data-act="quick"]');
-  if (o) openQuick(mode === 'paused' && !$('#resultsScreen').classList.contains('hide') ? 'results' : mode === 'menu' ? 'menu' : 'pause');
+  if (o) openRecap(mode === 'paused' && !$('#resultsScreen').classList.contains('hide') ? 'results' : mode === 'menu' ? 'menu' : 'pause', true);
 });
 document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.qkfix !== undefined && recap.quick) quickAnswer(+e.target.dataset.qkfix, e.target.value);
