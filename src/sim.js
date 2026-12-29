@@ -2390,6 +2390,7 @@
   const ROLLBACK_ROLL = 100; // deg of roll travel between the two passes
   const ROLLBACK_IN = 0.4; // how forward the pass under is (fwdDot, the sign turned when it is made upside-down)
   // tricks read from the site's words at the pass back under (`siteTick`; bob, 2026-12-23)
+  const ATT_INTERVAL = 0.01;
   const SITE_MAX = 6, // s from the pass under to the pass back under
     SITE_AGAIN = 0.8, // s: one call for a rail, a deck and the other rail
     SITE_OUT_UP = 0.4, // how upright the passes under are
@@ -6598,14 +6599,23 @@
     }
     // a call already made of this stretch stands, and so does a more exact one waiting to be said
     siteTaken(e, u2) {
+      const replace = this.immelHold && e.name === 'Immelmatt' && this.immelReturn(e, u2) ? this.immelHold.call : null;
       return (
         // (a Rollback comes straight out of other tricks: one that was mostly over before its spin, only said late, is not this stretch)
-        (this.callLog || []).some(c => c.t1 > e.start + 0.4 && c.name && !(e.chain && (c.t0 + c.t1) / 2 < e.start)) ||
+        (this.callLog || []).some(c => c !== replace && c.t1 > e.start + 0.4 && c.name && !(e.chain && (c.t0 + c.t1) / 2 < e.start)) ||
         (this.pend || []).some(q => SITE_YIELD.has(q.name) && q.t0 < u2.t && q.tDone > e.start + 0.4)
       );
     }
     siteSay(e, u2, t) {
       if (this.siteTaken(e, u2)) return;
+      const upgrade = this.immelHold && e.name === 'Immelmatt' && this.immelReturn(e, u2);
+      let originalStart;
+      if (upgrade) {
+        const h = this.immelHold;
+        originalStart = Math.min(e.start, h.ev.watch.t0, ...h.ev.toks.map(k => k.t0));
+        this.callLog.splice(this.callLog.indexOf(h.call), 1);
+        this.immelHold = null;
+      }
       this.siteLast = u2.t;
       if (e.chain) this.rbT = t; // the next rail of the same bridge is not another one
       this.siteMute = { a: e.start, b: u2.t, u: t + 0.5 };
@@ -6619,6 +6629,7 @@
         name: e.name,
         exec: hit ? 'BUMP' : 'CLEAN',
         clean: hit ? 55 : 86,
+        ...(upgrade ? { t0: originalStart } : {}),
         obstacle: u2.name,
         toks: [],
         dur: +(u2.t - e.start).toFixed(2),
@@ -7276,6 +7287,7 @@
       });
     }
     onArmChange(d, armed) {
+      if (this.immelHold) this.immelFinish();
       const t = this.time,
         speed = len(d.vel);
       if (!armed && !d.crashed && !d.contactThisStep && t - (this.lastTouch ?? -9) > 0.2)
@@ -7382,6 +7394,7 @@
       return null;
     }
     emit(ev) {
+      if (this.immelHold && ev.name !== 'near') this.immelFinish();
       if (this.bridgePasses && ev.name !== 'near') this.bridgePasses.last = null;
       ev.t = this.time;
       if (this.m3 && this.m3.on && ev.name !== 'Crash' && ev.name !== 'near') ev.inv3d = true; // read in the mirrored frame (3D mode, flown from inverted)
@@ -7685,6 +7698,7 @@
     // A new flight: nothing seen in the last one is left. The clock starts at 0 again, so a sample, call or due time kept from before
     // would be read as this flight's own. Kept on purpose: the pilot's profile, the camera tilt and the Watcher's learned pace.
     reset() {
+      this.immelHold = null;
       this.resetMotion();
       this.lib = null; // rotation samples: the library's and the witness's vote on a call reads them by time
       this.callLog = []; // what was already called, and when
@@ -9334,6 +9348,7 @@
         }
       }
       if (this.world.portals && this.lastD && Math.abs(d.pos.x-this.preTransitX)>50) {
+        if (this.immelHold) this.immelFinish();
         const elapsed = this.time, pending = this.out;
         this.resetMotion();
         this.time = elapsed;
@@ -9357,6 +9372,7 @@
       if (LIBRARY || CHALLENGES) this.libTick(d, t, rates, dt);
       const firstNew = this.trackCrossings(d, t);
       const newCross = firstNew < this.crossLog.length;
+      if (this.immelHold) this.immelStep(d, firstNew);
       this.continuousDetectors(d, dt, t, rc, firstNew);
       if (d.contactThisStep && d.armed) this.contacts.push({ t, owner: d.contactOwner, impact: d.lastImpact, n: d.contactNormal, up });
       if (this.contacts.length && t - this.contacts[0].t >= 6) {
@@ -9401,7 +9417,7 @@
           this.viewRot = (this.viewRot || 0) + ((rates[0] || 0) * ct - (rates[2] || 0) * st) * dt;
           this.ryRot = (this.ryRot || 0) + Math.hypot(rates[0] || 0, rates[2] || 0) * dt;
         }
-        if (!l || t - l[0] >= 0.01) {
+        if (!l || t - l[0] >= ATT_INTERVAL) {
           H.push([t, up.y, this.totRot, A[0], A[1], A[2], this.viewRot, this.ryRot]);
           if (H.length > 1100) H.splice(0, 100);
         }
@@ -10660,7 +10676,71 @@
         draft: !!p.draft || name === 'Half Matty Pendulum',
         watch: { conf: rv.conf, votes: rv.votes, fails: rv.checks.filter(k => !k.ok).map(k => k.id), t0: rv.t0, t1: rv.t1 }
       }); // t0 / t1: the window the Watcher judged (the detector's clock)
+      if (this.immelPreview && name === 'Immelmann') this.immelBegin(p);
       if (rail && g.exec !== 'MISSED' && g.exec !== 'CRASH') this.bridgePasses.last = rail;
+    }
+    // Local trial. The original call still owns its tokens and blocks competing
+    // moves. Only the output queue is deferred. No provisional score or refund.
+    immelBegin(p) {
+      const ev = this.out.at(-1), w = ev?.watch;
+      if (!w || !['CLEAN', 'SLOPPY'].includes(ev.exec) || this.lastD?.crashed || !this.lastD?.armed) return;
+      const tops = this.crossLog.filter(c => c.kind === 'O' && c.name === ev.obstacle && Math.abs(c.t - w.t1) < .002);
+      if (tops.length !== 1) return;
+      const top = tops[0];
+      if (p.obj != null && top.obj !== p.obj) return;
+      const f = this.siteFirst(top, this.crossLog.indexOf(top), SITE_MAX);
+      if (!f || f.O.length || f.same || this.contacts.some(c => c.t >= f.u1.t)) return;
+      // An earlier call would still own this stretch at siteTaken. Do not hold
+      // the new one when an upgrade is already impossible.
+      if (this.callLog.slice(0, -1).some(c => c.name && c.t1 > f.u1.t + .1)) return;
+      const r = this.siteTurn(f.u1.t, this.time, .8);
+      if (!r || r.t0 >= top.t || r.t1 <= w.t0 || r.p[1] >= .25 || r.q[1] <= .25 || this.time >= r.t1 + .6) return;
+      const start = this.attAt(r.t1);
+      if (!start || this.time >= f.u1.t + SITE_MAX) return;
+      this.immelHold = {
+        ev: this.out.pop(), call: this.callLog.at(-1), entry: f.u1, top,
+        until: f.u1.t + SITE_MAX + SITE_HOLD + .002, pitchBy: r.t1 + .6, pitch: start[4],
+        pitched: this.attLog.some(k => k[0] >= r.t1 && start[4] - k[4] >= 45)
+      };
+    }
+    immelFinish() {
+      if (!this.immelHold) return;
+      this.out.push({ ...this.immelHold.ev, immelSettled: true });
+      this.immelHold = null;
+    }
+    immelStep(d, first) {
+      const h = this.immelHold;
+      // The page checks for late bumps before this delayed call reaches it.
+      // Keep the original impact window, even if the worker reports it later.
+      if (d.contactThisStep && d.armed && d.lastImpact >= BUMP_AFTER && this.time - h.ev.t <= BUMP_LATE) {
+        h.ev.exec = 'BUMP';
+        h.ev.clean = Math.min(h.ev.clean ?? 55, 55);
+      }
+      if (d.crashed || !d.armed || d.contactThisStep || this.time > h.until) return this.immelFinish();
+      if (!h.pitched) {
+        const a = this.attLog.at(-1);
+        if (a && a[0] <= h.pitchBy && h.pitch - a[4] >= 45) h.pitched = true;
+        // Once the next sample cannot enter the pitch window, the remaining
+        // fraction of the interval cannot add evidence. Keep ties eligible.
+        else if (this.time >= h.pitchBy || (a && a[0] + ATT_INTERVAL > h.pitchBy + 1e-9)) return this.immelFinish();
+      }
+      for (let i = Math.max(0, first); i < this.crossLog.length; i++) {
+        const c = this.crossLog[i];
+        if (c.obj !== h.top.obj || c.t <= h.top.t || c.kind === 'G') continue;
+        if (c.kind !== 'U' || c.fwdDot >= -.4 || c.dir !== h.entry.dir || c.upY <= SITE_OUT_UP) return this.immelFinish();
+        h.until = Math.min(h.until, c.t + SITE_HOLD + .002);
+      }
+    }
+    immelReturn(e, u) {
+      const h = this.immelHold;
+      if (!h.pitched || u.obj !== h.top.obj || u.fwdDot >= -.4 || u.dir !== h.entry.dir ||
+          h.call.t1 <= e.start + .4 || !this.callLog.includes(h.call)) return false;
+      const f = this.siteFirst(u, this.crossLog.indexOf(u), SITE_MAX);
+      if (!f || f.u1 !== h.entry || f.O.length !== 1 || f.O[0] !== h.top) return false;
+      const r = this.siteTurn(f.u1.t, u.t, .8);
+      if (!r || r.t0 >= h.top.t || r.t1 <= h.ev.watch.t0 || r.p[1] >= .25 || r.q[1] <= .25) return false;
+      const start = this.attAt(r.t1);
+      return !!start && this.attLog.some(k => k[0] >= r.t1 && k[0] <= Math.min(u.t, r.t1 + .6) && start[4] - k[4] >= 45);
     }
     pushReview(rv) {
       this.reviews.push(rv);
@@ -10676,10 +10756,13 @@
       if (this.debug.length > 12) this.debug.shift();
     }
     provisional() {
-      return this.pend.map(p => p.name);
+      const names = this.pend.map(p => p.name);
+      if (this.immelHold) names.push('Immelmann');
+      return names;
     }
     busy() {
       return (
+        !!this.immelHold ||
         this.pend.length > 0 ||
         this.cur.some(c => c && c.raw > 45) ||
         !!this.live ||

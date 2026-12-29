@@ -208,6 +208,9 @@ let params = S.buildDrone(spec);
 const drone = new S.Drone(params, tune, world);
 drone.crashImpact = 9.5; // a ducted whoop bounces off more than the bare number used by the tests (pilot: crashing should be more forgiving)
 const detector = new S.TrickDetector(world);
+// Local prototype only. Ordinary launches and shared replays keep the shipped rules.
+detector.immelPreview = ['127.0.0.1', 'localhost'].includes(location.hostname) &&
+  new URLSearchParams(location.search).get('immel') === '1';
 let activeWorld = world; // the playground, or a race track's room + gates (raceedit.js useWorld)
 let score = new S.ScoreKeeper();
 // Daily K.W.A.D. (owner, 2026-11-20): the day's four tricks for a map, the same for everyone (S.dailyKwad: the board's UTC day + the

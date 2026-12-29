@@ -99,7 +99,9 @@ function recapEvent(ev) {
   if (mode !== 'fly' || race.on || ev.name === 'near' || ev.name === 'Crash') return;
   const toks = ev.toks || [],
     t = Number.isFinite(ev.t) && ev.t <= detector.time ? drone.time - (detector.time - ev.t) : drone.time, // the call's own moment (a worker's answer can come a little after it)
-    t0 = toks.length ? t - (detector.time - Math.min(...toks.map(k => k.t0))) : t - (ev.laps ? ev.laps * 4 : 1.5);
+    t0 = detector.immelPreview && (ev.immelSettled || (ev.name === 'Immelmatt' && Number.isFinite(ev.t0)))
+      ? drone.time - (detector.time - (ev.t0 ?? ev.watch.t0))
+      : toks.length ? t - (detector.time - Math.min(...toks.map(k => k.t0))) : t - (ev.laps ? ev.laps * 4 : 1.5);
   recap.events.push({
     t: +t.toFixed(3),
     t0: +Math.max(recap.trace.length ? recap.trace[0][0] : 0, t0).toFixed(3),

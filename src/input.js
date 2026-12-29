@@ -511,8 +511,9 @@ function respawn() {
     raceRespawn();
     return;
   }
+  finishImmelBoundary();
   drone.reset(activeWorld === world ? meFlyStart() : activeWorld.spawn, true);
-  detector.reset();
+  resetFlightDetector();
   crashLock = false;
   if (coach.on) coachClock();
 }

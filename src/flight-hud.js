@@ -15,6 +15,18 @@ const flightHUD = (() => {
     if (el.textContent !== value) el.textContent = value;
   };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Quote the trick through the same isolated calculator as live laps.
+  // Only a final call grants bonuses, changes streaks or gets saved.
+  let quote = null;
+  function pendingImmel() {
+    const ev = detector.immelPreview && (DW.on ? DW.immel : DW.retiringImmel || detector.immelHold?.ev);
+    if (!ev || buzzLate(ev)) return (quote = null);
+    if (quote?.ev !== ev || quote.score !== score || quote.count !== score.log.length || quote.streak !== score.streak) {
+      const net = score.lapPreview(ev)?.net ?? 0;
+      quote = { ev, score, net, count: score.log.length, streak: score.streak };
+    }
+    return quote;
+  }
   let style = '',
     last = null,
     bank = null,
@@ -42,6 +54,7 @@ const flightHUD = (() => {
       ? OSD.presentation
       : '';
   function reset() {
+    quote = null;
     last = bank = fill = sum = null;
     letter = stamp = '';
     letterTime = linkTime = scoreTarget = scoreFrom = scoreAt = finalPoints = pointsFrom = pointsAt = 0;
@@ -153,7 +166,13 @@ const flightHUD = (() => {
       cls = '',
       gain = null,
       id = 0;
-    if (!active && bank && now - bank.at < 1650) {
+    const estimate = pendingImmel();
+    if (estimate) {
+      title = 'Immelmann…';
+      mark = 'Pending';
+      gain = estimate.net;
+      cls = 'tentative';
+    } else if (!active && bank && now - bank.at < 1650) {
       const b = bank;
       id = b.id;
       cls = b.bailed ? 'recovery' : 'bank';
@@ -227,10 +246,16 @@ const flightHUD = (() => {
     let collected = 0;
     panel.classList.toggle('sticks', stickUI.on);
     text(clock, $('#sessionT').textContent);
-    text(panel.querySelector('.tagline'), session ? 'SESSION SCORE' : 'SCORE');
-    if (scoreTarget !== score.total) {
-      scoreFrom = scoreTarget;
-      scoreTarget = score.total;
+    const estimate = style !== 'goggles' && pendingImmel();
+    let live = score.total;
+    if (estimate) {
+      const mult = score.switchMult();
+      live += Math.round((score.trickScore + estimate.net) * mult) - Math.round(score.trickScore * mult);
+    }
+    text(panel.querySelector('.tagline'), estimate ? 'PENDING' : session ? 'SESSION SCORE' : 'SCORE');
+    if (scoreTarget !== live) {
+      scoreFrom = estimate ? live : scoreTarget;
+      scoreTarget = live;
       scoreAt = now;
     }
     text(total, num(tween(scoreTarget, scoreFrom, now - scoreAt)));

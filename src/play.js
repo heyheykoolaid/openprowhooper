@@ -1301,6 +1301,10 @@ function onTrick(ev) {
   if (r.exec === 'BUMP') comboEnd(true); // a bump ends the combo and the streak (official rules)
   lateTrick =
     r.exec === 'CLEAN' || r.exec === 'SLOPPY' ? { until: drone.time + S.BUMP_LATE, name: r.name, i: recap.events.length - 1 } : null;
+  if (lateTrick && ev.immelSettled) {
+    lateTrick.until -= Math.max(0, detector.time - ev.t);
+    if (lateTrick.until < drone.time) lateTrick = null;
+  }
   if (r.kwadHit) {
     const count = Object.keys(score.kwad).length;
     rewardSound(count - 1);
@@ -1700,6 +1704,8 @@ function detArm(on) {
 let chList = null; // the trick challenges the detector listens for (src/challenge.js `chApply`)
 const DW = {
   on: false,
+  switchAfterReset: null,
+  retiringImmel: null,
   dead: false,
   w: null,
   events: [],
@@ -1747,7 +1753,7 @@ function dwStart() {
   const plain = x => { try { return structuredClone(x); } catch (e) { return JSON.parse(JSON.stringify(x, (k, v) => typeof v === 'function' ? undefined : v)); } };
   const rehydrate = s => Object.setPrototypeOf(s, S.Drone.prototype);
   self.onmessage = e => { const m = e.data;
-    if (m.t === 'init') { if (m.community) S.setCommunity(m.community); if (m.library) S.setLibrary(m.library); if (m.witness) S.setWitness(m.witness); if (m.chal) S.setChallenges(m.chal); det = new S.TrickDetector(m.world); det.camTilt = m.camTilt; if (m.pilot) det.setPilot(m.pilot); return; }
+    if (m.t === 'init') { if (m.community) S.setCommunity(m.community); if (m.library) S.setLibrary(m.library); if (m.witness) S.setWitness(m.witness); if (m.chal) S.setChallenges(m.chal); det = new S.TrickDetector(m.world); det.immelPreview = !!m.immel; det.camTilt = m.camTilt; if (m.pilot) det.setPilot(m.pilot); return; }
     if (!det) return;
     if (m.t === 'world') { det.world = m.world; det.reset(); return; }
     if (m.t === 'reset') { det.reset(); return; }
@@ -1757,8 +1763,14 @@ function dwStart() {
     if (m.t === 'debug') { det.debug = m.v; return; }
     if (m.t === 'stall') { const end = performance.now() + m.ms; while (performance.now() < end); return; }
     if (m.t === 'steps') { if (m.want && !Array.isArray(det.debug)) det.debug = []; for (const s of m.items) { if (s.arm !== undefined) { det.onArmChange(rehydrate(s.s), s.arm); continue; } rehydrate(s); det.update(s, DTS, s.rc); det.postStep(s); }
+      if (m.finishImmel) det.immelFinish();
       const r = { t: 'out', g: m.g, events: det.drain(), maybes: det.drainMaybes ? det.drainMaybes() : [], chals: det.drainChallenges ? det.drainChallenges() : [], busy: det.busy(), time: det.time, prov: det.provisional(), live: det.liveState ? det.liveState() : [],
         cross: fresh(det.crossLog, 40), passes: fresh(det.passes, 40) };
+      if (det.immelHold && !sent.has(det.immelHold.ev)) {
+        sent.add(det.immelHold.ev);
+        r.immel = det.immelHold.ev;
+      }
+      if (det.immelPreview && !det.immelHold) r.immel = null;
       if (m.want) { r.toks = (det.toks || []).slice(-40); r.cur = (det.cur || []).filter(Boolean); r.debug = (det.debug || []).slice(-8); }
       self.postMessage(plain(r)); } };
 })();`;
@@ -1777,6 +1789,7 @@ function dwStart() {
       DW.chals.push(...(r.chals || []));
       DW.busy = r.busy;
       DW.prov = r.prov;
+      if ('immel' in r) DW.immel = r.immel;
       DW.live = r.live;
       detector.time = r.time;
       for (const c of r.cross) DW.cross.push(c);
@@ -1791,6 +1804,7 @@ function dwStart() {
     };
     DW.w.onerror = err => {
       console.warn('trick detector worker failed, back to the page:', err && err.message);
+      finishImmelBoundary();
       dwStop(true);
     };
     const D = detector,
@@ -1800,6 +1814,7 @@ function dwStart() {
       wld = D.world;
     DW.w.postMessage({
       t: 'init',
+      immel: D.immelPreview,
       world: wld,
       camTilt: tilt,
       community: S.community || null,
@@ -1835,6 +1850,7 @@ function dwStart() {
       DW.chals.length = 0;
       DW.busy = false;
       DW.prov = [];
+      DW.immel = null;
       DW.live = [];
       DW.cross.length = 0;
       DW.passes.length = 0;
@@ -1888,6 +1904,7 @@ window.__pwDW = {
   },
   shadowOn: () => {
     DW.shadow = new S.TrickDetector(world);
+    DW.shadow.immelPreview = detector.immelPreview;
     DW.shadow.camTilt = detector.camTilt;
     DW.shadow.setPilot(store.get('pilot', null));
     DW.shadowEv = [];
@@ -1895,6 +1912,27 @@ window.__pwDW = {
   }
 };
 setTimeout(dwStart, 0);
+// A detector cannot inherit the other one's open move or its obstacle history.
+// Keep the return and exit on the same detector if the pilot changes this option.
+function dwSelect(on, afterReset = false) {
+  DW.switchAfterReset = null;
+  if (on === DW.on) return true;
+  if (!afterReset && detector.immelPreview && mode === 'paused' &&
+      (DW.immel || detector.immelHold || DW.retiringImmel || DW.pending || DW.events.length || DW.late.length)) {
+    DW.switchAfterReset = on;
+    return false;
+  }
+  if (on) {
+    DW.dead = false;
+    dwStart();
+  } else dwStop(false);
+  return true;
+}
+function resetFlightDetector() {
+  detector.reset();
+  const on = DW.switchAfterReset;
+  if (on !== null) dwSelect(on, true);
+}
 function dwStop(dead, keep) {
   if (DW.w && !keep)
     try {
@@ -1908,6 +1946,7 @@ function dwStop(dead, keep) {
   DW.dead = DW.dead || dead;
   if (!DW.on) return;
   DW.on = false;
+  DW.immel = null;
   // back to the page's own detector: the routed methods go back to the class's own, from a clean start
   const D = detector;
   for (const k of ['reset', 'setPilot', 'onArmChange', 'drain', 'drainMaybes', 'drainChallenges', 'busy', 'provisional', 'liveState'])
@@ -1927,15 +1966,31 @@ function dwSlow(lag) {
   const w = DW.w,
     g = DW.gen;
   let left = DW.q.length;
+  if (detector.immelPreview) {
+    // An immediate respawn can beat the worker's final answer. Retain only its
+    // last acknowledged hold until the matching settlement or upgrade arrives.
+    DW.retiringImmel = DW.immel;
+    DW.late.push(...DW.events.splice(0).map(ev => ({ ev })));
+    left++;
+    w.postMessage({ t: 'steps', g, items: [], finishImmel: true });
+  }
   DW.old = w;
   w.onmessage = e => {
     const r = e.data;
     if (!r || r.t !== 'out') return;
-    if (r.g === g && DW.gen === g)
+    if (r.g === g && DW.gen === g) {
+      if ('immel' in r) DW.retiringImmel = r.immel;
       DW.late.push(...r.events.map(x => ({ ev: x })), ...r.maybes.map(x => ({ m: x })), ...(r.chals || []).map(x => ({ h: x })));
+    }
     if (--left <= 0) dwOldDone();
   };
-  w.onerror = () => dwOldDone();
+  w.onerror = () => {
+    if (DW.gen === g && DW.retiringImmel) {
+      DW.late.push({ ev: { ...DW.retiringImmel, immelSettled: true } });
+      DW.retiringImmel = null;
+    }
+    dwOldDone();
+  };
   // the page's detector carries on the worker's clock from the step after the ones the worker still has: the late calls,
   // maybes and their tokens are in that clock, and recapEvent / recapMaybe place them by detector.time (a page clock restarted
   // at 0 put their review spans tens of seconds off, start after end)
@@ -1946,6 +2001,7 @@ function dwSlow(lag) {
   D.reset = function () {
     DW.gen++;
     DW.late.length = 0;
+    DW.retiringImmel = null;
     return S.TrickDetector.prototype.reset.call(this);
   };
   if (!left) dwOldDone();
@@ -2020,6 +2076,32 @@ function buzzTick(now) {
 }
 // tests: the session and its score, to drive the buzzer from a headless browser
 window.__pwBuzz = { get: () => ({ session, score, mode, armed: drone.armed }), late: buzzLate };
+function drainLateCalls() {
+  if (!DW.late.length) return;
+  for (const x of DW.late.splice(0)) {
+    if (x.ev) onTrick(x.ev);
+    else if (x.m) recapMaybe(x.m);
+    else if (x.h) chHit(x.h);
+  }
+}
+// Called only at a hard boundary, immediately before reset or the results sheet.
+// The worker mirror is a fallback for an acknowledged but still provisional call.
+function finishImmelBoundary() {
+  if (!detector.immelPreview || race.on || mode !== 'fly') return;
+  drainLateCalls();
+  if (DW.retiringImmel) {
+    const ev = DW.retiringImmel;
+    DW.retiringImmel = null;
+    onTrick({ ...ev, immelSettled: true });
+  }
+  if (!DW.on) detector.immelFinish();
+  for (const e of detector.drain()) onTrick(e);
+  if (DW.on && DW.immel) {
+    const ev = DW.immel;
+    DW.immel = null;
+    onTrick({ ...ev, immelSettled: true });
+  }
+}
 function detFlush(now) {
   if (detQ.length && DW.on) {
     const items = detQ.splice(0);
@@ -2060,12 +2142,7 @@ function detFlush(now) {
     detQ.length = 0;
   }
   if (mode !== 'fly' || race.on) return;
-  if (DW.late.length)
-    for (const x of DW.late.splice(0)) {
-      if (x.ev) onTrick(x.ev);
-      else if (x.m) recapMaybe(x.m);
-      else if (x.h) chHit(x.h);
-    }
+  drainLateCalls();
   for (const ev of detector.drain()) onTrick(ev);
   lapTick();
   if (detector.maybes && detector.maybes.length)

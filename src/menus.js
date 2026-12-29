@@ -367,7 +367,7 @@ function startFlyGo(withSession, restarting = false) {
   pauseDashboard.reset();
   sess3d = tune.flightMode === '3d';
   kwadShow();
-  detector.reset();
+  resetFlightDetector();
   meFlyBegin(); // a test flight from the Map Editor, or not (mediag.js)
   drone.reset(meFlyStart());
   flightTime = 0;
@@ -403,6 +403,7 @@ function resume() {
 }
 function endSession() {
   if (!session || session.finished) return;
+  finishImmelBoundary();
   session.finished = true;
   cancelRetry();
   const previous = homeBestOn(MAP_ID);
