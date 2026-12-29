@@ -11,6 +11,9 @@ the ones it removed real. Going over the thing on its back is only the way in, a
 (`HM_SKIM`) with nothing passed under, or when it dived in from above, on its back, through a flat opening before any other and passed under nothing after it
 (`halfMattyMissed`; ChatGPT found that the first version went by which way the opening was drawn and refused one entered upright). The table's needs its pass
 under after the roll began and no upright flying between roll and flip (`halfMattyOK`); refused, it uses up its turns, so no other trick is read from them.
+**ChatGPT's recheck, 2026-12-29**: a pass under from before the quad was on its back no longer saves a missed one, and a flat opening gone through upright no
+longer hides a later dive on its back. Its count of 11 removed calls against 10 here is one Moose flight: the tree it used stood elsewhere then.
+**Still a hard line**: 0.99 m over the thing is a miss, 1.01 m is not; and the rule goes by the order and pose of the passes, not by which object they were.
 **Contradiction**: benchmark clip D11 (House's Track Loop) says failed, bob's blind answer to the same moment says Half Matty: the newer answer is followed.
 **Left open**: one clip's second Half Matty reads Matty Twister; a Roll inside a failed trick is still called.
 

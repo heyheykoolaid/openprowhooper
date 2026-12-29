@@ -3392,8 +3392,8 @@ More than 2.5 m over an object a loop queues as "open air" while it is still goi
 
 ## A Half Matty comes back (2026-12-28, bob's 20 blind clips; `halfMattyMissed`, `halfMattyOK`, `HM_SKIM` 1 m in sim.js; test/camview.js)
 Over the thing on its back is only the way in, in at one side of a stack and out at another counts, and so does empty air. The picture's is nothing when it was upright again and then went back over
-the thing by under 1 m, or dived in on its back through a flat opening (`vy`, `up` on the gap crossing, never the gap's drawn direction) and passed under nothing after. The table's needs its pass
-under after the roll began and no upright flying between roll and flip; refused, it uses up its turns, so nothing smaller is called.
+the thing by under 1 m, or dived in on its back through a flat opening (`vy`, `up` on the gap crossing, never the gap's drawn direction) and passed under nothing after. A pass under or through saves
+it only once it is on its back; a flat opening gone through upright is skipped, a later inverted dive still counts against it. The table's needs its pass under after the roll began and no upright flying between roll and flip; refused, it uses up its turns, so nothing smaller is called.
 
 ## A new flight remembers nothing of the last one (bob, 2026-12-28, found by ChatGPT; `reset`, `resetMotion`, `AIM0` in sim.js; test/flightreset.js)
 The detector's clock starts at 0 at every reset, so anything timed that is kept is read as the new flight's own: old rotation samples voted on new calls and a real Roll was lost. **Anything the detector
