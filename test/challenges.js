@@ -4,6 +4,31 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const { S, loadLabels, replayTrace } = require('./lib');
 const { workerProfile, learnedFlag } = require('../tools/recognition/worker-profile');
 const root = path.resolve(__dirname, '..');
+// A previously confirmed challenge is still on disk when the weekly library runs.
+// Its maker and both passers used to become training examples.
+function weeklyExamples() {
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'opw-retired-'));
+  try {
+    const input = path.join(tmp, 'input'), out = path.join(tmp, 'output');
+    const put = (folder, id, row) => {
+      fs.mkdirSync(path.join(input, folder), { recursive: true });
+      fs.writeFileSync(path.join(input, folder, id + '.json'), JSON.stringify(row));
+    };
+    const enc = s => Buffer.from(s).toString('base64url');
+    const name = 'Yaw Roll Yaw', id = `1795000000000.pmaker1.${enc(name)}.${enc('Maker')}.moose`;
+    const sig = { d: 1, c: Array(72).fill(17), u: Array(24).fill(1), ps: '' };
+    put('challenges', id, { format: 'pro-whooper-challenge/1', name, by: 'Maker', pilot: 'pmaker1', map: 'moose', sig });
+    for (const [i, pilot, by] of [[1, 'pone111', 'One'], [2, 'ptwo222', 'Two']]) {
+      put('challenge-tries', `${id}~${1795000001000 + i}.${pilot}.${enc(by)}`,
+        { format: 'pro-whooper-challenge-try/1', challenge: id, by, pilot, sig });
+    }
+    require('node:child_process').execFileSync(process.execPath, ['tools/library.js', input, '--write', '--out=' + out], { cwd: root });
+    const { examples } = JSON.parse(fs.readFileSync(path.join(out, 'library.json'), 'utf8'));
+    return examples.length > 0 && !examples.some(e => e.t === name || /^c\d+$/.test(e.p));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
 let ok = 0, n = 0; const check = (name, pass, extra = '') => { n++; if (pass) ok++; console.log(`${pass ? '✓' : '✗'} ${name}${extra ? '  ' + extra : ''}`); };
 (async () => {
   // ---- names
@@ -28,6 +53,7 @@ let ok = 0, n = 0; const check = (name, pass, extra = '') => { n++; if (pass) ok
     check(kind + ' removed', clean(kind, payload) === null && (await relay('', {kind, payload})).status === 400);
   }
   check('no storage operations', writes === 0);
+  check('weekly library ignores archived challenge and attempts', weeklyExamples());
   const sk = new S.ScoreKeeper();
   check('no challenge matching or bonus', !S.setChallenges && !sk.community && !('commBonus' in sk));
   const ui = ['src/index.template.html','src/recap.js','src/play.js','src/menus.js','build.py']
