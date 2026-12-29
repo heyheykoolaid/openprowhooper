@@ -3384,58 +3384,6 @@
     }
     return false;
   }
-  // ---- Trick challenges (owner, 2026-11-23; src/challenge.js, the relay's /challenges): a pilot posts a new trick they named, other
-  // pilots try it; a try passes when the game's own signature match puts the move within CH_PASS of the original (libDist, the
-  // trick library's distance). CH_CONFIRM pilots other than the creator passing makes it a community trick, live at once at
-  // CH_PTS points (the owner can change them): called in any flight where no book trick was called, nearer than CH_LIVE and nearer
-  // to it than to any trick in the library, scored on its own line (ScoreKeeper.community), never in the TPW trick score.
-  // setChallenges([{ id, name, sig, live, try, pts }]): `try` = the one the pilot is attempting now, `live` = confirmed. Untrusted
-  // input (the relay's list): every field is checked; absent (Node tests, tools) = nothing happens.
-  const CH_PASS = 0.3,
-    CH_LIVE = 0.25,
-    CH_PTS = 200,
-    CH_CONFIRM = 2;
-  let CHALLENGES = null;
-  function chSig(g) {
-    if (!g || typeof g !== 'object' || !Array.isArray(g.c) || g.c.length !== LIB_N * 3 || !g.c.every(Number.isFinite) || !(+g.d > 0))
-      return null;
-    const o = {
-      d: clamp(+g.d, 0.05, 12),
-      c: g.c.map(v => clamp(Math.round(v), -5000, 5000)),
-      u: Array.isArray(g.u) && g.u.length === LIB_N && g.u.every(Number.isFinite) ? g.u.map(v => clamp(Math.round(v), -100, 100)) : null
-    };
-    if (typeof g.ps === 'string' && /^[OUG]{0,8}$/.test(g.ps)) o.ps = g.ps;
-    return o;
-  }
-  function setChallenges(L) {
-    CHALLENGES = null;
-    if (!Array.isArray(L)) return null;
-    const out = [];
-    for (const c of L.slice(0, 60)) {
-      if (
-        !c ||
-        typeof c.id !== 'string' ||
-        !/^[A-Za-z0-9_.~-]{1,160}$/.test(c.id) ||
-        typeof c.name !== 'string' ||
-        c.name.length < 2 ||
-        c.name.length > 40 ||
-        badName(c.name)
-      )
-        continue;
-      const sig = chSig(c.sig);
-      if (!sig || !(c.live || c.try)) continue;
-      out.push({
-        id: c.id,
-        name: c.name,
-        sig,
-        live: !!c.live,
-        try: !!c.try,
-        pts: Number.isFinite(+c.pts) ? clamp(Math.round(+c.pts), 0, 5000) : CH_PTS
-      });
-    }
-    CHALLENGES = out.length ? out : null;
-    return CHALLENGES;
-  }
   // the pilot's own profile over the community's: each loosening knob takes the looser value; the rest is the pilot's
   function mergeProfiles(c, p) {
     if (!c) return p || null;
@@ -7411,6 +7359,8 @@
         L.n = 0;
         if (L.buf.length > LIB_HZ * 14) L.buf.splice(0, L.buf.length - LIB_HZ * 12);
       }
+      // The learned vote needs the rotation buffer even without library matching.
+      if (!LIBRARY) return;
       const on = Math.hypot(rates[0], rates[1], rates[2]) >= LIB_ON && !d.crashed;
       if (on) {
         L.quiet = 0;
@@ -7482,57 +7432,11 @@
       }
       return sig;
     }
-    drainChallenges() {
-      const o = this.chals || [];
-      this.chals = [];
-      return o;
-    }
-    // trick challenges (see CHALLENGES): the move just judged by the library's ear, against the one being tried (any flight, even
-    // where the rules called something: the pilot's own move is what is compared) and the confirmed ones (only where nothing was called)
-    chalJudge(q, t) {
-      if (!CHALLENGES) return;
-      const covered = (a, b) => (this.callLog || []).some(c => c.t1 >= a - 0.3 && c.t0 <= b + 0.3),
-        seen = this.chalLog || (this.chalLog = []),
-        sigs = q.cands.map(c => this.libSigOf(c.a, c.b));
-      for (const ch of CHALLENGES) {
-        let best = null;
-        q.cands.forEach((c, i) => {
-          const g = sigs[i];
-          if (!g) return;
-          const dd = libDist(g, ch.sig);
-          if (!best || dd < best.d) best = { c, d: dd, g };
-        });
-        if (!best || seen.some(x => x.id === ch.id && x.t1 >= best.c.a - 0.2)) continue;
-        const hit = {
-          chal: ch.id,
-          name: ch.name,
-          t0: +best.c.a.toFixed(3),
-          t1: +best.c.b.toFixed(3),
-          at: +t.toFixed(3),
-          dist: +best.d.toFixed(3),
-          sig: { d: best.g.d, c: best.g.c, u: best.g.u, ps: best.g.ps }
-        };
-        if (ch.try && best.d <= CH_PASS) {
-          (this.chals || (this.chals = [])).push({ ...hit, try: true });
-          seen.push({ id: ch.id, t1: best.c.b });
-          continue;
-        }
-        if (ch.live && best.d <= CH_LIVE && !covered(best.c.a, best.c.b)) {
-          const lib = LIBRARY ? libMatch(best.g).find(x => x.name !== ch.name) : null;
-          if (lib && lib.pos <= best.d) continue; // it is nearer to a trick the game already knows (its own examples in the library do not count against it)
-          (this.chals || (this.chals = [])).push({ ...hit, live: true, pts: ch.pts });
-          seen.push({ id: ch.id, t1: best.c.b });
-        }
-      }
-      if (seen.length > 30) seen.splice(0, seen.length - 30);
-    }
     libJudge(q, t) {
-      this.chalJudge(q, t);
       if (!LIBRARY) return;
       const covered = (a, b) =>
         (this.callLog || []).some(c => c.t1 >= a - 0.3 && c.t0 <= b + 0.3) ||
-        (this.maybeLog || []).some(c => c.t1 >= a - 0.3 && c.t0 <= b + 0.3) ||
-        (this.chalLog || []).some(c => c.t1 >= a - 0.3 && c.t1 <= b + 0.3); // a live community trick already called it
+        (this.maybeLog || []).some(c => c.t1 >= a - 0.3 && c.t0 <= b + 0.3);
       let pick = null;
       for (const c of q.cands) {
         if (covered(c.a, c.b)) return; // the rules called something here (or a maybe already went out): nothing to add
@@ -7688,9 +7592,9 @@
       this.resetMotion();
       this.lib = null; // rotation samples: the library's and the witness's vote on a call reads them by time
       this.callLog = []; // what was already called, and when
-      this.chalLog = [];
+
       this.maybes = [];
-      this.chals = [];
+
       this.attLog = [];
       this.totRot = this.viewRot = this.ryRot = 0;
       this.axRot = [0, 0, 0];
@@ -9354,7 +9258,7 @@
         up = d.up(),
         trates = this.tokRates(d, rates);
       TOL_X = this.learned.tol;
-      if (LIBRARY || CHALLENGES) this.libTick(d, t, rates, dt);
+      if (LIBRARY || WITNESS?.live) this.libTick(d, t, rates, dt);
       const firstNew = this.trackCrossings(d, t);
       const newCross = firstNew < this.crossLog.length;
       this.continuousDetectors(d, dt, t, rc, firstNew);
@@ -11901,13 +11805,13 @@
       this.gapBonus = 0;
       this.gapN = 0;
       this.gapSeen = {};
-      this.commBonus = 0;
-      this.commN = 0;
+
+
       this.invBonus = 0;
       this.invN = 0;
       this.invBest = 0;
-      this.commSeen = {};
-      this.comms = [];
+
+
       this.gapBest = null;
       this.log = [];
       this.totwCounts = {};
@@ -11955,7 +11859,7 @@
     }
     retotal() {
       this.total = Math.round(
-        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
+        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.invBonus
       );
     }
     add(ev) {
@@ -12059,7 +11963,7 @@
       } else this.chain = null;
       this.trickScore += net;
       this.total = Math.round(
-        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
+        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.invBonus
       );
       const rec = { ...ev, base, net, execM, repeatM, b2bM, obsM, streakM, totwM, kwadHit, chainHit, ...(held !== null ? { held } : {}) };
       if (!this.biggest || net > this.biggest.net) this.biggest = rec;
@@ -12069,24 +11973,8 @@
     chainBreak() {
       this.chain = null;
       this.gapSeen = {};
-      this.commSeen = {};
+
     }
-    // a confirmed community trick (a trick challenge two other pilots matched: CHALLENGES): its own line, like gaps, so the TPW trick
-    // score stays the calculator's. The same one again in one combo is halved each time, like a gap.
-    community(name, pts) {
-      const rep = this.commSeen[name] || 0,
-        base = clamp(Math.round(+pts || CH_PTS), 0, 5000),
-        got = Math.round(base * Math.pow(0.5, rep));
-      this.commSeen[name] = rep + 1;
-      this.commBonus += got;
-      this.commN++;
-      const r = { name, pts: got, base, repeat: rep };
-      this.comms.push(r);
-      this.total = Math.round(
-        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
-      );
-      return r;
-    } // the combo banked: a new set starts from one, and every gap is fresh again
     gap(c, qW) {
       // a gap flown through: { label, pts, base, repeat }
       const k = c.obj,
@@ -12099,7 +11987,7 @@
       const r = { label: gapLabel(c.name, c.low), pts, base, repeat: rep };
       if (!this.gapBest || base > this.gapBest.base) this.gapBest = r;
       this.total = Math.round(
-        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
+        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.invBonus
       );
       return r;
     }
@@ -12114,7 +12002,7 @@
       this.gapN++;
       this.goalN = (this.goalN || 0) + 1;
       this.total = Math.round(
-        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
+        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.invBonus
       );
       return { label: 'He Shoots, He Scores', pts, base: GOAL_PTS, repeat: rep };
     }
@@ -12136,7 +12024,7 @@
       this.streakCount = 0;
       this.last = null;
       this.total = Math.round(
-        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
+        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.invBonus
       );
       return back;
     }
@@ -12161,7 +12049,7 @@
       this.invN++;
       this.invBest = Math.max(this.invBest, run | 0);
       this.total = Math.round(
-        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.commBonus + this.invBonus
+        this.trickScore * this.switchMult() + this.kwadBonus + this.chainBonus + this.gapBonus + this.invBonus
       );
       return p;
     }
@@ -12679,7 +12567,6 @@
       out = [],
       dbg = [],
       maybes = [],
-      chals = [],
       hasV = rows[0].length >= 24;
     let k = 0,
       prev = null,
@@ -12740,7 +12627,6 @@
       det.postStep(d);
       for (const e of det.drain()) out.push({ ...e, t });
       if (det.maybes && det.maybes.length) for (const m of det.drainMaybes()) maybes.push({ ...m, t });
-      if (det.chals && det.chals.length) for (const c of det.drainChallenges()) chals.push({ ...c, t });
       if (opts.debug !== false && det.debug && det.debug.length && det.debug[det.debug.length - 1] !== dbg[dbg.length - 1]?.src)
         dbg.push({ ...det.debug[det.debug.length - 1], tAbs: t, src: det.debug[det.debug.length - 1] });
     }
@@ -12761,7 +12647,7 @@
           t: t1 + (opts.tail ?? 1.6)
         });
     }
-    return { events: out, debug: dbg, det, maybes, chals };
+    return { events: out, debug: dbg, det, maybes };
   }
 
   // ---- Learning from the pilot's own review labels.
@@ -12957,14 +12843,6 @@
     secondPilotSpans,
     queueMoments,
     SECOND_PILOTS,
-    setChallenges,
-    get challenges() {
-      return CHALLENGES;
-    },
-    CH_PASS,
-    CH_LIVE,
-    CH_PTS,
-    CH_CONFIRM,
     BUMP_AFTER,
     BUMP_LATE,
     INV_PTS,

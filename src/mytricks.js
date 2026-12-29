@@ -93,7 +93,7 @@ function mtCountOk() {
 function mtCount(r) {
   if (!r || !r.name || !mtCountOk()) return;
   const n = S.canonTrick(String(r.name));
-  if (!mtMeta(n)) return; // book tricks only (community challenge tricks have their own line)
+  if (!mtMeta(n)) return; // book tricks only
   const run = (score._mt = score._mt || { tr: {} });
   const rt = (run.tr[n] = run.tr[n] || [0, 0]);
   rt[1]++;
