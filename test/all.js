@@ -13,6 +13,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
 const checks = [
   ['Provisional Immelmann and completed Immelmatt', () => run('immel-preview.js').trim() === 'Immelmann preview checks passed' ? null : 'Unexpected provisional scoring result'],
   ['Pending Immelmann across detector changes', () => run('immel-handoff.js').trim() === 'Immelmann handoff checks passed' ? null : 'Unexpected detector handoff result'],
+  ['Pending Immelmann impacts and paused exits', () => run('immel-scoring.js').trim() === 'Pending Immelmann scoring checks passed' ? null : 'Unexpected pending score'],
   ['Separate bridge Twister laps', () => run('twister-rails.js').trim() === 'Bridge Twister checks passed' ? null : 'Unexpected bridge Twister result'],
   ['Separate exit Rolls after a completed Barani', () => run('baraniexit.js').trim() === 'Barani exit checks passed' ? null : 'Unexpected exit Roll result'],
   ['a new flight remembers nothing of the last one', () => /(\d+)\/\1 flight reset checks/.test(run('flightreset.js')) ? null : run('flightreset.js')],

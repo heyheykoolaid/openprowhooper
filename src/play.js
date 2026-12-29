@@ -926,10 +926,14 @@ function renderCombo() {
 // a knock just after a call makes it a bump (owner, 2026-11-21): the points and the streak are put right, the recorded call
 // says BUMP (with `late`), and the pilot is told
 let lateTrick = null;
+function pendingImmel() {
+  return detector.immelPreview && (DW.on ? DW.immel : DW.retiringImmel || detector.immelHold?.ev);
+}
 function lateBumpCheck() {
   const L = lateTrick;
   if (!L) return;
-  if (drone.time > L.until || mode !== 'fly') {
+  // The hold is already a newer call. Its detector owns the exit impact.
+  if (drone.time > L.until || mode !== 'fly' || pendingImmel()) {
     lateTrick = null;
     return;
   }
@@ -960,8 +964,11 @@ const BUMP_WAIT = 2,
   ]);
 let bumpWait = null;
 function betweenBumpCheck() {
-  if (bumpWait || lateTrick || mode !== 'fly' || race.on || !score || !drone.armed || drone.crashed || score.streak <= 1) return;
-  if ((drone.lastImpact || 0) >= S.BUMP_AFTER) bumpWait = { until: drone.time + BUMP_WAIT };
+  if (bumpWait || lateTrick || mode !== 'fly' || race.on || !score || !drone.armed || drone.crashed) return;
+  if (!((drone.lastImpact || 0) >= S.BUMP_AFTER)) return;
+  const held = pendingImmel();
+  // Even the first clean call will have built a streak by the time we settle it.
+  if (score.streak > 1 || held) bumpWait = { until: drone.time + BUMP_WAIT, afterImmel: held?.t };
 }
 function betweenBumpApply() {
   bumpWait = null;
@@ -1270,7 +1277,9 @@ function onTrick(ev) {
   coachEvent(ev);
   if (bumpWait && ev.name !== 'near' && !buzzOn()) {
     if (TOUCH_TRICKS.has(ev.name) || ev.exec === 'BUMP' || ev.exec === 'CRASH') bumpWait = null;
-    else betweenBumpApply();
+    // A knock beyond the exit window happened AFTER this award. Keep the
+    // normal touch grace for the next trick, including a possible wall tap.
+    else if (!(ev.immelSettled && ev.t === bumpWait.afterImmel)) betweenBumpApply();
   }
   if (ev.name === 'near') {
     flash(`<b>SO CLOSE</b><small>${ev.near}</small>`, 'near');
@@ -2073,6 +2082,19 @@ function drainLateCalls() {
   for (const x of DW.late.splice(0)) {
     if (x.ev) onTrick(x.ev);
     else if (x.m) recapMaybe(x.m);
+  }
+}
+// Leaving a paused run must finish its calls before capture, recap and run log.
+// Both recapEvent and mtCount require flight mode. No frame runs during this
+// synchronous drain, and ordinary pause/resume keeps the upgrade opportunity.
+function finishImmelExit() {
+  if (!detector.immelPreview || race.on || session?.finished || (mode !== 'fly' && mode !== 'paused')) return;
+  const previous = mode;
+  try {
+    mode = 'fly';
+    finishImmelBoundary();
+  } finally {
+    mode = previous;
   }
 }
 // Called only at a hard boundary, immediately before reset or the results sheet.

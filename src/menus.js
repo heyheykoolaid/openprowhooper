@@ -332,6 +332,7 @@ function ownerMenus() {
 }
 // a shared flight is packed and sent BEFORE the next one starts (no stutter in the air)
 function startFly(withSession) {
+  finishImmelExit();
   const job = telCapture('restart');
   if (job) procFlight(job, () => startFlyGo(withSession));
   else startFlyGo(withSession);
@@ -474,6 +475,7 @@ document.addEventListener('click', e => {
   if (a === 'retrySession') restartSession();
   if (a === 'resume') resume();
   if (a === 'menu') {
+    finishImmelExit();
     if (mode === 'fly' || mode === 'paused') mtLogRun('free');
     procFlight(telCapture('menu'), () => setTimeout(pilotWarmAsk, 0)); // once the menu is up
     if (race.on || activeWorld !== world) raceOff();

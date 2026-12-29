@@ -1664,6 +1664,7 @@ async function lbPlay(id, map, d) {
   if (paused) {
     if (!confirm('Watching a run ends the flight you paused. Is that okay?')) return;
     // as Quit to menu does
+    finishImmelExit();
     mtLogRun('free');
     drone.armed = false;
     await new Promise(done => procFlight(telCapture('menu'), done));

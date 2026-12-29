@@ -29,6 +29,7 @@ const env = {
   warm: {},
   train: {},
   respawn: () => respawns++,
+  finishImmelExit() {},
   telCapture: () => null,
   procShow() {},
   procHide() {},
@@ -77,7 +78,10 @@ async function run() {
     assert(!env.canRetry());
   }
   env.session = {};
+  let settled = false;
+  env.finishImmelExit = () => { settled = true; };
   env.telCapture = (why, packed) => {
+    assert(settled, 'settle pending awards before packing the previous run');
     assert.equal(why, 'restart');
     release = packed;
     return new Promise(() => {});

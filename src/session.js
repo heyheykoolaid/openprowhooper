@@ -51,6 +51,7 @@ async function restartSession() {
   cancelRetry();
   if (!canRetry() || !(mode === 'fly' || (mode === 'paused' && !$('#pause').classList.contains('hide')))) return;
   retry.busy = true;
+  finishImmelExit();
   mode = 'paused';
   // Finish reading the old recap and packing its rows before the next takeoff. Upload can continue independently.
   try {
