@@ -1053,8 +1053,6 @@ function lbSessionOver(r) {
       chain: r.chainBonus || 0,
       gaps: r.gapBonus || 0,
       gapN: r.gapN || 0,
-      community: r.commBonus || 0,
-      communityN: r.commN || 0,
       inverted: r.invBonus || 0,
       invertedN: r.invN || 0,
       streak: +r.maxStreak.toFixed(2),

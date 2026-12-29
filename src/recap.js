@@ -265,12 +265,6 @@ function closeRecap() {
       judgeRender();
       return;
     }
-    if (src === 'challenge') {
-      mode = 'menu';
-      show('#chScreen');
-      chRender();
-      return;
-    }
     if (src === 'desk') {
       mode = 'menu';
       show('#deskScreen');
@@ -357,9 +351,7 @@ const RECAP_VARIANTS = [
   'Double Rolling Trippy Spin (open air)',
   'Orbit x1'
 ];
-// Tricks the book does not have (a Rollback, a local move, something new): the pilot types the name once and it is
-// offered from then on (kept in this browser). Labels carry `custom: true`; the detector has no rule for them yet, so
-// they are the raw material for writing one (tools/signatures.js lists what was measured in each).
+// Prior labels may use names that are no longer offered for new labels.
 const recapCustom = () => (store.get('customTricks', []) || []).filter(x => typeof x === 'string').slice(0, 60);
 const recapCleanTrick = v =>
   String(v || '')
@@ -367,16 +359,6 @@ const recapCleanTrick = v =>
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 40);
-function recapAddCustom(v) {
-  const n = recapCleanTrick(v);
-  if (n.length < 2) return null;
-  const L = recapCustom();
-  const have = [...ALL_TRICKS().map(x => nameOf(x)), ...RECAP_VARIANTS, ...L].find(x => x.toLowerCase() === n.toLowerCase());
-  if (have) return have;
-  L.push(n);
-  store.set('customTricks', L);
-  return n;
-}
 // names other pilots gave the moment being reviewed (a queue row: "toasty.fpv labelled it Dolphin Dive 360"): offered in this review's
 // lists so the reviewer can agree with a trick the book and their own browser do not have (owner, 2026-12-06). Other people's text:
 // cleaned here, escaped where drawn.
@@ -394,18 +376,9 @@ const recapNames = () => {
   return abcSort([
     ...base,
     ...RECAP_VARIANTS.filter(v => !base.includes(v)),
-    ...recapCustom().filter(v => !base.includes(v)),
     ...recapOffered().filter(v => !low.has(v.toLowerCase()) && !RECAP_VARIANTS.includes(v) && !recapCustom().includes(v))
   ]);
 };
-// a trick the pilot named themselves, in their own run: post it to the trick board (src/challenge.js)
-const recapChBtn = nm =>
-  nm && !recap.guest && recapCustom().includes(nm)
-    ? `<button data-rc="challenge" title="Put this new trick on the trick board: other pilots watch it and try it; once 2 of them match it, it is a community trick">🏆 Post as a challenge</button>`
-    : '';
-// k / i: the row it belongs to (the list's rows); none: the picked trick (the bar under the view)
-const recapNewHtml = (k, i) =>
-  `<span class="rcNew"><input data-rcnew="1" maxlength="40" placeholder="or name a new trick…" onkeydown="event.stopPropagation(); if (event.key === 'Enter') this.nextElementSibling.click()"><button data-rc="newtrick"${k ? ` data-k="${k}" data-i="${i}"` : ''} title="Use this name for this trick (it is remembered for next time)">Use</button></span>`;
 function recapVariant(name) {
   if (
     name &&
@@ -868,7 +841,7 @@ function skPanel(sel, names, T0) {
   const selBox = !sel
     ? '<span class="note">Click a trick to pick it. Drag it to move it, drag an end to stretch it, zoom in for fine work. Add a trick at the red line with ＋.</span>'
     : sel.kind === 'miss'
-      ? `<b>${sel.f.added ? 'Added' : 'Missed'} @ ${fmtT(recapSpanOf(sel)[0] - T0)}</b><select data-rcmiss="${sel.i}"><option value="">what was it?</option>${names.map(n => `<option ${sel.f.actual === n ? 'selected' : ''}>${n}</option>`).join('')}</select>${recapNewHtml()}${recapChBtn(sel.f.actual)}${recapTileHtml(sel, names)}<span class="rcExec" title="How was it flown?">${[
+      ? `<b>${sel.f.added ? 'Added' : 'Missed'} @ ${fmtT(recapSpanOf(sel)[0] - T0)}</b><select data-rcmiss="${sel.i}"><option value="">what was it?</option>${names.map(n => `<option ${sel.f.actual === n ? 'selected' : ''}>${n}</option>`).join('')}</select>${recapTileHtml(sel, names)}<span class="rcExec" title="How was it flown?">${[
           ['CLEAN', 'clean'],
           ['SLOPPY', 'sloppy'],
           ['BUMP', 'bump'],
@@ -881,7 +854,7 @@ function skPanel(sel, names, T0) {
           .join(
             ''
           )}</span><button data-rc="then" title="Add the next trick of this combo, starting where this one ends (T)">＋ then…</button><button data-rc="remove" title="Take this off the timeline (Delete key)">🗑 Delete</button>`
-      : `<b>${esc(sel.e.name)} @ ${fmtT(recapSpanOf(sel)[0] - T0)}</b>${recapYesBtn(sel.i, sel.e)}${recapCallSelect(sel.i, sel.e, names)}${recapNewHtml()}${recapChBtn(sel.e.verdict === 'no' ? sel.e.actual : null)}${recapTileHtml(sel, names)}${recapExecBtns(sel.i, sel.e)}<button data-rc="then" title="It was really a combo: add the next trick, starting where this one ends (T)">＋ then…</button>${sel.e.span ? '<button data-rc="unspan" title="Put it back where the game had it">Reset timing</button>' : ''}<button data-rc="remove" title="Take this off the timeline: it was not a trick (Delete key)">🗑 Delete</button>`;
+      : `<b>${esc(sel.e.name)} @ ${fmtT(recapSpanOf(sel)[0] - T0)}</b>${recapYesBtn(sel.i, sel.e)}${recapCallSelect(sel.i, sel.e, names)}${recapTileHtml(sel, names)}${recapExecBtns(sel.i, sel.e)}<button data-rc="then" title="It was really a combo: add the next trick, starting where this one ends (T)">＋ then…</button>${sel.e.span ? '<button data-rc="unspan" title="Put it back where the game had it">Reset timing</button>' : ''}<button data-rc="remove" title="Take this off the timeline: it was not a trick (Delete key)">🗑 Delete</button>`;
   const pending = skPending().filter(it => recapKey(it) !== recap.play.key);
   const next = skNext();
   const start = next ? pending.findIndex(it => recapKey(it) === recapKey(next)) : 0;
@@ -1047,7 +1020,6 @@ function renderRecap() {
         if (it.kind === 'miss') {
           const f = it.f;
           return `<div class="rvItem pilot ${on ? 'on' : ''} ${pk} ${gr}" data-rvkey="${it.kind + it.i}"><span class="t">${fmtT(recapSpanOf(it)[0] - T0)}</span>${gTag}<b>${f.added ? 'You added a trick' : 'You flagged a missed trick'}</b><div class="row"><button data-rc="go" data-k="miss" data-i="${it.i}">▶</button><select data-rcmiss="${it.i}"><option value="">what was it?</option>${names.map(n => `<option ${f.actual === n ? 'selected' : ''}>${n}</option>`).join('')}</select><button data-rc="delmiss" data-i="${it.i}">✕</button></div>
-          ${on || !f.actual || recapCustom().includes(f.actual) ? `<div class="row">${recapNewHtml('miss', it.i)}${on ? recapChBtn(f.actual) : ''}</div>` : ''}
           <div class="row">${thenB}<span class="rcExec" title="How was it flown?">${[
             ['CLEAN', 'clean'],
             ['SLOPPY', 'sloppy'],
@@ -1064,7 +1036,7 @@ function renderRecap() {
           cls = e.verdict === 'yes' ? 'ok' : e.verdict === 'no' ? 'bad' : '',
           unsure = e.conf != null && e.conf < 0.7;
         return `<div class="rvItem ${cls} ${on ? 'on' : ''} ${pk} ${gr}" data-rvkey="${it.kind + it.i}"><span class="t">${fmtT(recapSpanOf(it)[0] - T0)}</span>${gTag}<b>${esc(e.name)}</b> <small>${e.exec}${e.obstacle ? ' · ' + e.obstacle : ''}${e.flag ? ' · <span style="color:#ff8b7d">you flagged this</span>' : e.maybe ? ' · <span style="color:#7fd0f2">maybe: the trick library\'s guess, not scored</span>' : unsure ? ' · <span style="color:#ffd34d">the game wasn\'t sure</span>' : ''}</small>
-        ${recapSaidHtml(e)}<div class="row">${recapYesBtn(it.i, e)}<button data-rc="go" data-k="call" data-i="${it.i}" title="Play it">▶</button>${recapCallSelect(it.i, e, names)}${recapExecBtns(it.i, e)}${thenB}</div>${on ? `<div class="row">${recapNewHtml('call', it.i)}${recapChBtn(e.verdict === 'no' ? e.actual : null)}</div>` : ''}</div>`;
+        ${recapSaidHtml(e)}<div class="row">${recapYesBtn(it.i, e)}<button data-rc="go" data-k="call" data-i="${it.i}" title="Play it">▶</button>${recapCallSelect(it.i, e, names)}${recapExecBtns(it.i, e)}${thenB}</div></div>`;
       })
       .join('')}</details>
     <div class="row">${recap.guest ? '' : `<button data-rc="allyes" class="ghost" title="Mark every call you haven't judged as correct">✓ The rest were right</button>`}${recapHiddenN() ? `<button data-rc="restore" class="ghost" title="Put every deleted trick back on the timeline">↩ Bring back deleted (${recapHiddenN()})</button>` : ''}</div>
@@ -1865,26 +1837,6 @@ document.addEventListener('click', e => {
       }
       if (a === 'restore') recapRestoreAll();
       if (a === 'tiledel') recapTileDel(recapSel(), +b.dataset.k);
-      if (a === 'challenge') {
-        const it = recapSel();
-        if (it) {
-          const nm = it.kind === 'call' ? it.e.actual : it.f.actual,
-            sp = recapSpanOf(it);
-          chPost(nm, [sp[0], sp[1]]);
-        }
-      }
-      if (a === 'newtrick') {
-        const inp = b.parentElement.querySelector('[data-rcnew]'),
-          nm = recapAddCustom(inp && inp.value),
-          it = b.dataset.k ? recapItems().find(x => x.kind === b.dataset.k && x.i === +b.dataset.i) : recapSel();
-        if (nm && it) {
-          if (it.kind === 'call') recapSetCall(it.i, nm);
-          else {
-            it.f.actual = nm;
-            recap.dirty = true;
-          }
-        }
-      }
     }
     renderRecap();
     return;

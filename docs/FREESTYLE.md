@@ -2,6 +2,24 @@
 
 Run this alongside the controlled detector benchmark for scoring or recognition changes. It measures decisions on difficult, previously judged windows. It cannot estimate the percentage of normal flights scored correctly. These clips influenced development. Keep a separate, unexamined sample for validation.
 
+## Isolate the learned vote
+
+These offline checks model the background worker with zero library examples and the shipped
+community profile. Keep the motion buffer active on both sides. The off setting clears only the
+learned model's eligible trick names, in the test process. There is no gameplay setting.
+
+```sh
+node test/benchmark.js --learned=on
+node test/benchmark.js --learned=off
+node tools/recognition/freestyle.js --base=. --base-learned=off --learned=on
+node tools/recognition/freestyle.js --base=../base-worktree --learned=on
+```
+
+The third command isolates the vote on one revision. The fourth checks the game change against
+an earlier build with motion sampling active. The earlier worker depended on loading a challenge.
+The runner emulates that condition without issuing challenge awards. Omitting the flags keeps the
+original benchmark defaults. Do not compare those defaults directly against a worker run.
+
 ## Before opening a recognition PR
 
 1. Use two clean, trusted game worktrees. Record the exact base and candidate commits. Use the same runner for both. On this team’s review machine the private fixture directory is configured through local Git config. Elsewhere, use an authorized copy via OPW_FREESTYLE_DATA or --data. No upload is needed.

@@ -414,7 +414,7 @@ function endSession() {
   const best = store.get('best', 0);
   if (r.total > best) store.set('best', r.total);
   $('#results').innerHTML = `${sessionCard(r, previous)}<div id="finishSheet" class="panel" hidden><h2>Run details</h2>
-    <p>Trick score ${r.trickScore.toLocaleString()} × switch ${r.switchMult()} + K.W.A.D. ${r.kwadBonus}${Object.keys(r.kwad).length ? ' (' + ['K', 'W', 'A', 'D'].filter(L => r.kwad[L]).join(' ') + ')' : ''}${r.chainBonus ? ` + ${r.chains.map(c => c.title + ' ×' + c.n).join(', ')} ${r.chainBonus.toLocaleString()}` : ''}${r.gapBonus ? ` + ${r.gapN} gap${r.gapN > 1 ? 's' : ''} ${r.gapBonus.toLocaleString()}` : ''}${r.commBonus ? ` + ${r.commN} community trick${r.commN > 1 ? 's' : ''} ${r.commBonus.toLocaleString()}` : ''}${r.invBonus ? ` + INVERTED ${r.invN}s ${r.invBonus.toLocaleString()} (longest ${r.invBest}s)` : ''}</p>
+    <p>Trick score ${r.trickScore.toLocaleString()} × switch ${r.switchMult()} + K.W.A.D. ${r.kwadBonus}${Object.keys(r.kwad).length ? ' (' + ['K', 'W', 'A', 'D'].filter(L => r.kwad[L]).join(' ') + ')' : ''}${r.chainBonus ? ` + ${r.chains.map(c => c.title + ' ×' + c.n).join(', ')} ${r.chainBonus.toLocaleString()}` : ''}${r.gapBonus ? ` + ${r.gapN} gap${r.gapN > 1 ? 's' : ''} ${r.gapBonus.toLocaleString()}` : ''}${r.invBonus ? ` + INVERTED ${r.invN}s ${r.invBonus.toLocaleString()} (longest ${r.invBest}s)` : ''}</p>
     <p>Biggest trick: <b>${r.biggest ? r.biggest.name + ' (' + r.biggest.net + ')' : '—'}</b> · Max streak ×${r.maxStreak.toFixed(2)} · Obstacles ${r.uniqueObs.size}</p>
     <p>Overall personal best: <b>${Math.max(best, r.total).toLocaleString()}</b></p>
     <ol>${r.log

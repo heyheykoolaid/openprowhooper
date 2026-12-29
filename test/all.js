@@ -52,7 +52,7 @@ const checks = [
   ['INVERTED: 3D mode, 200 a second upside-down in the air, a touch ends it', () => { const o = run('inverted.js', []); return /(\d+)\/\1 INVERTED checks/.test(o) ? null : o; }],
   ['scoring: the official rules (streak by base value to x2, bumps / fails end it, repeats, Trick of the Week)', () => { const o = run('scoring.js', []); return /(\d+)\/\1 scoring rule checks/.test(o) ? null : o; }],
   ['bumps: a knock on the way out of a move makes its call a bump, a soft touch does not', () => { const o = run('bumps.js', []); return /(\d+)\/\1 bump checks/.test(o) ? null : o; }],
-  ['challenges: trick challenges (the name word list in the game and on the relay, matching a move, the community score line, the relay board and moderation)', () => { const o = run('challenges.js', []); return /(\d+)\/\1 challenge checks/.test(o) ? null : o; }],
+  ['community trick retirement, worker voting and relay', () => { const o = run('challenges.js', []); return /(\d+)\/\1 challenge checks/.test(o) ? null : o; }],
   ['rubiks: a Rubik\'s Cube with a long roll or a short flip out is still one, and a stall or eject reading never takes its middle', () => { const o = run('rubiks.js', []); return /rubiks: (\d+)\/\1/.test(o) ? null : o; }],
   ['camtilt: on a high camera a yaw riding inside a roll is part of the roll, and an open Split S waits for the travel to come round', () => { const o = run('camtilt.js', []); return /camtilt: (\d+)\/\1/.test(o) ? null : o; }],
   ['camview: a Split S read from what the camera sees (rolled upside down round its line of sight, down through the ground, out the other way), not a roll, an Immelmann or an inverted yaw spin', () => { const o = run('camview.js', []); return /camview: (\d+)\/\1/.test(o) ? null : o; }],
