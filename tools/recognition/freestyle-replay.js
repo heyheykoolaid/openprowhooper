@@ -5,10 +5,11 @@ const path = require('node:path');
 const { gunzipSync } = require('node:zlib');
 const { createHash } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
-const [root, dir, shard, count] = process.argv.slice(2);
+const [root, dir, shard, count, learned] = process.argv.slice(2);
 const dataset = require(path.resolve(root, 'tools/recognition/dataset.js'));
-dataset.configure();
 const S = globalThis.Sim;
+const profile = learned ? require('./worker-profile').workerProfile(S, root, learned) : null;
+if (!profile) dataset.configure();
 const labels = require('./freestyle-cases.json');
 const commit = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const output = [];
@@ -41,4 +42,4 @@ for (const [i, id] of Object.keys(labels).sort().entries()) {
     }));
   output.push({ id, hash, map, a, b, events });
 }
-process.stdout.write(JSON.stringify({ commit, output }));
+process.stdout.write(JSON.stringify({ commit, profile, output }));

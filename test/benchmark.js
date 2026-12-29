@@ -4,6 +4,12 @@
 // pilot-confirmed sim calibration 0.9, demo GIFs 0.8, Judge-the-Bot verdicts 0.7, the bot's own flights 0.4.
 //   node test/benchmark.js [--bot=3] [--json=report.json] [files or folders…]   (default: calibration/, test/fixtures/)
 const U = require('../tools/unify.js'), fs = require('fs'), path = require('path');
+const { learnedFlag, workerProfile } = require('../tools/recognition/worker-profile');
+const learned = learnedFlag(process.argv.slice(2));
+if (learned && (process.env.PW_WITNESS || process.env.PW_LIBRARY || process.env.PW_COMMUNITY))
+  throw Error('Cannot combine --learned with PW_* overrides');
+const profile = learned && workerProfile(globalThis.Sim, path.resolve(__dirname, '..'), learned);
+if (profile) console.error('Replay profile', profile);
 if (process.env.PW_WITNESS) globalThis.Sim.setWitness(JSON.parse(fs.readFileSync(process.env.PW_WITNESS, 'utf8'), globalThis.Sim && globalThis.Sim.canonReviver));   // the learned witness's vote
 if (process.env.PW_LIBRARY) globalThis.Sim.setLibrary(JSON.parse(fs.readFileSync(process.env.PW_LIBRARY, 'utf8'), globalThis.Sim && globalThis.Sim.canonReviver));   // the trick library's votes in the Watcher
 if (process.env.PW_COMMUNITY) globalThis.Sim.setCommunity(JSON.parse(fs.readFileSync(process.env.PW_COMMUNITY, 'utf8'), globalThis.Sim && globalThis.Sim.canonReviver));   // tools/community.js checks a candidate profile here
@@ -34,4 +40,4 @@ const cs = Object.entries(conf).sort((a, b) => b[1] - a[1]).slice(0, 15); if (cs
 const W = rows.reduce((a, r) => a + r.weight, 0), score = rows.reduce((a, r) => a + r.weight * r.recall * (r.tp + r.fp ? r.precision : 1), 0) / Math.max(1e-9, W);
 console.log(`\nBENCHMARK weighted score ${(score * 100).toFixed(1)}% (recall × precision, weighted by trust and reps)`);
 for (const [k, v] of Object.entries(bySrc)) console.log(`  ${k.padEnd(16)} ${v.right}/${v.labels} labels agree`);
-if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify({ at: new Date().toISOString(), score, rows, confusions: conf, sources: bySrc }, null, 1));
+if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify({ at: new Date().toISOString(), profile, score, rows, confusions: conf, sources: bySrc }, null, 1));

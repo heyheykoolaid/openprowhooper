@@ -12,19 +12,24 @@ const option = key =>
     .slice(1)
     .join('=');
 const jobs = Number(option('jobs') || 3);
-async function replay(dir, data) {
+const { learnedFlag } = require('./worker-profile');
+const learned = learnedFlag(process.argv.slice(2));
+const baseLearned = learnedFlag(process.argv.slice(2), 'base-learned') ?? learned;
+if (baseLearned && !learned) throw Error('--base-learned requires --learned');
+async function replay(dir, data, vote) {
   const parts = await Promise.all(
     Array.from({ length: jobs }, async (_, i) => {
       const result = await promisify(execFile)(
         process.execPath,
-        [path.join(__dirname, 'freestyle-replay.js'), path.resolve(dir), data, String(i), String(jobs)],
+        [path.join(__dirname, 'freestyle-replay.js'), path.resolve(dir), data, String(i), String(jobs), vote || ''],
         { maxBuffer: 32 * 1024 * 1024 }
       );
       return JSON.parse(result.stdout);
     })
   );
   if (new Set(parts.map(p => p.commit)).size !== 1) throw Error('Version changed during replay');
-  return { commit: parts[0].commit, output: parts.flatMap(p => p.output).sort((a, b) => a.id.localeCompare(b.id)) };
+  if (new Set(parts.map(p => JSON.stringify(p.profile))).size !== 1) throw Error('Replay profile changed');
+  return { commit: parts[0].commit, profile: parts[0].profile, output: parts.flatMap(p => p.output).sort((a, b) => a.id.localeCompare(b.id)) };
 }
 async function main() {
   const base = option('base');
@@ -40,14 +45,18 @@ async function main() {
   for (const dir of versions) {
     const changes = execFileSync(
       'git',
-      ['-C', dir, 'status', '--porcelain', '--', 'src', 'data', 'maps', 'community', 'tools/recognition/dataset.js'],
+      ['-C', dir, 'status', '--porcelain', '--', 'src', 'data', 'maps', 'community', 'library/library.json', 'tools/recognition/dataset.js', 'tools/recognition/worker-profile.js'],
       { encoding: 'utf8' }
     );
     if (changes) throw Error('Commit detector and map changes before comparing ' + dir);
   }
-  const [old, next] = await Promise.all(versions.map(p => replay(p, path.resolve(data))));
+  const [old, next] = await Promise.all(versions.map((p, i) => replay(p, path.resolve(data), i ? learned : baseLearned)));
   const { compare } = require('./freestyle-score');
   const report = compare(old, next, labels);
+  if (learned) {
+    report.profiles = { base: old.profile, candidate: next.profile };
+    console.log(report.profiles);
+  }
   for (const [i, run] of [old, next].entries()) {
     if (execFileSync('git', ['-C', versions[i], 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() !== run.commit)
       throw Error('Checkout changed during replay');

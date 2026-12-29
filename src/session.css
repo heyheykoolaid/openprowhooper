@@ -340,8 +340,7 @@ body:has(#resultsScreen:not(.hide)) #music {
 }
 .skActive strong { font-size:18px; display:block; margin-bottom:8px; }
 #recapSide .skActive .row { margin-top:10px; gap:6px; }
-.skActive :is(select,input,.rcTile,.rcNew) { max-width:100%; min-width:0; }
-.skActive .rcNew { display:flex; }
+.skActive :is(select,input,.rcTile) { max-width:100%; min-width:0; }
 #recapSide .skPick {
   display:flex; width:100%; align-items:center; gap:10px; text-align:left;
   padding:9px; background:#21252e; color:white; margin:3px 0; font-size:13px;
