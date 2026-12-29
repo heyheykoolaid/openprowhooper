@@ -1643,6 +1643,7 @@ document.addEventListener('keydown', e => {
 // pilot has their own layout loaded) asks first, then reloads into the right map and carries on (store 'lbPending').
 async function lbPlay(id, map, d) {
   if (!/^[A-Za-z0-9_-]{10,140}$/.test(id) || !S.MAPS[map]) return;
+  const pilotReturn = pilotRoom.replayLink();
   const day = /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : LB.day || lbToday(),
     paused = LB.from === 'pause' && mode === 'paused'; // the board was opened over a flight: watching a run ends it
   if (map !== MAP_ID || MAP_EDITS) {
@@ -1651,7 +1652,7 @@ async function lbPlay(id, map, d) {
         ? `Watching this run will change your map to ${S.MAPS[map].title}. Is that okay?`
         : 'Watching this run uses the official map, so the community map you are on is switched off until the next reload. Is that okay?';
     if (!confirm((paused ? 'Watching a run ends the flight you paused. ' : '') + q)) return;
-    store.set('lbPending', { id, day, map });
+    store.set('lbPending', { id, day, map, pilotReturn });
     if (map !== MAP_ID) store.set('map', map);
     else store.set('layoutOffOnce', true);
     procFlight(captureMapExit(), () => {
@@ -1673,7 +1674,8 @@ async function lbPlay(id, map, d) {
   }
   LB.view = map;
   await lbPick(id, day);
-  await lbWatch();
+  if (pilotReturn && !pilotRoom.replayLink()) return;
+  if (LB.open?.id === id) await lbWatch(pilotReturn);
 }
 setTimeout(async () => {
   const P = store.get('lbPending', null);
@@ -1684,9 +1686,9 @@ setTimeout(async () => {
   LB.view = P.map;
   LB.day = P.day;
   await lbPick(P.id, P.day);
-  await lbWatch();
+  if (LB.open?.id === P.id) await lbWatch(P.pilotReturn);
 }, 1500);
-async function lbWatch() {
+async function lbWatch(pilotReturn = null) {
   // a board run plays as it was flown, in the main flying view with the live HUD and scoring (owner, 2026-12-01: "it should just replay
   // as the run was flown with the games main UI"); ✎ Review the calls opens the review player for votes
   const R = LB.open;
@@ -1716,7 +1718,7 @@ async function lbWatch() {
       day: R.day || LB.day,
       posted: R.run.score,
       badges: R.run.totals && R.run.totals.badges, // the pilot's pinned trick badges (My tricks), cleaned where drawn
-      back: 'board',
+      back: 'board', pilotReturn,
       review: () => guestOpen(rows, R.run.events, { name: R.run.name, flight: R.run.flight || R.id, source: 'board', ref: R.id }, true)
     });
   } catch {
@@ -2539,6 +2541,7 @@ document.addEventListener('click', e => {
     if (a === 'watch') lbWatch();
     if (a === 'prev' || a === 'next') lbView(a === 'next' ? 1 : -1);
     if (a === 'close') {
+      if (LB.from === 'pilot') return pilotRoom.returnFromBoard();
       if (LB.from === 'results' && LB.last) show('#resultsScreen');
       else if (LB.from === 'pause' && mode === 'paused') show('#pause');
       else {

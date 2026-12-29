@@ -2,6 +2,10 @@ const THREE = window.THREE; // three.js r160 (UMD) is loaded by a plain <script>
 const S = window.Sim;
 const $ = s => document.querySelector(s);
 const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); // every bit of remote or typed text that goes into HTML
+// Trial hardware and rates live only in memory. Even shortcuts like a mode
+// switch, which normally save the whole tune, must leave the pilot's copy alone.
+let pilotTrial = null;
+const trialProtected = new Set(['spec','tune','setups','showFrame','ui.sticks','flown','runLog','myTricks']);
 const store = {
   get(k, d) {
     try {
@@ -12,6 +16,7 @@ const store = {
     }
   },
   set(k, v) {
+    if (pilotTrial && trialProtected.has(k)) return;
     try {
       localStorage.setItem('pw.' + k, JSON.stringify(v));
     } catch {}
@@ -141,7 +146,7 @@ function createFrequencyEffects() {
 // 2026-11-21; coach.js marks a lesson's run with recap.fsRun)
 let garageTestPage = null;
 function noKeepRun() {
-  if (garageTestPage) return true;
+  if (garageTestPage || pilotTrial) return true;
   if (MAP_ID === 'training' || S.MAPS[MAP_ID]?.privatePreview) return true;
   try {
     return !!recap.fsRun && recap.fsRun === recap.id;

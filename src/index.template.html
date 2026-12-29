@@ -1520,6 +1520,12 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <p>Kept on their own lines, apart from the trick score: points for every gap you fly through (tighter pays more), INFINITY LOOPS and BIG BEN for five Powerloops or Matty Flips in a row, and in 3D mode <b>INVERTED</b>: 200 for the first full second upside-down in the air and 50 more for each second after it, until you touch something or crash. Only the first 10 seconds of a stretch pay. Each stretch counts as one INVERTED: your second stretch in a run pays 75 %, the third 50 %, after that nothing, and a stretch straight after another with no trick between is back to back (half, and your streak ends). Flying many different objects in a run multiplies the trick score a little; many tricks in a row on one object pay less.</p>
   </div></div></div>
 <div id="fsScreen" class="screen hide"><div class="panel" id="fsPanel"></div></div>
+<style>
+#pilotRoom.screen{padding:0;display:block;overflow:auto;background:#100f0f;overscroll-behavior:contain}
+#pilotPanel:has(#psPublic){max-width:1190px!important}
+body:has(:is(#pilotRoom,#pilotScreen):not(.hide)) :is(#music:not(.open),#fbTab,#hud,#scan,#fps){display:none!important}
+</style>
+<div id="pilotRoom" class="screen hide"></div>
 <div id="mtScreen" class="screen hide"><div id="mtPanel"></div></div>
 <div id="lbScreen" class="screen hide"><div class="panel" style="max-width:940px" id="lbPanel"></div></div>
 <div id="pilotScreen" class="screen hide"><div class="panel" style="max-width:940px" id="pilotPanel"></div></div>

@@ -15,6 +15,27 @@ const ctx={store,BD,window:{},document:{addEventListener:(k,f)=>listeners[k]=f,q
 vm.runInNewContext(fs.readFileSync(__dirname+'/../src/showcase.js','utf8')+'\n;window.opwEnamel=opwEnamel;',ctx);
 (async()=>{
   assert.equal(ctx.passRuns('ACE').length,2);
+  // A private snapshot is never read by a session post. Only explicitly shared
+  // fields can travel, even when an older card contains extra settings.
+  store.set('pilotCard:ace',{kit:{build:{frame:'air'},rates:{type:'ACTUAL'}}});
+  assert.equal(ctx.passPost().build,undefined);
+  assert.equal(ctx.passPost().rates,undefined);
+  const axis={center:120,max:800,expo:.1,rcRate:1.2,superRate:.75,rcExpo:.25,pid:11};
+  for(const type of ['ACTUAL','BETAFLIGHT','KISS']){
+    const rates={type,roll:axis,pitch:axis,yaw:axis,privateNote:'private'};
+    store.set('showcase:ace',{rates,setupName:'private',tune:{idle:.12}});
+    const post=ctx.passPost();
+    assert.equal(post.rates.type,type);
+    assert.equal(post.build,undefined);
+    assert.equal(post.tune,undefined);
+    assert.equal(post.setupName,undefined);
+    assert.equal(post.rates.privateNote,undefined);
+    for(const ax of ['roll','pitch','yaw'])
+      assert.deepEqual(Object.keys(post.rates[ax]),type==='ACTUAL'?['center','max','expo']:['rcRate','superRate','rcExpo']);
+    for(const yaw of [null,{}, {...axis,rcExpo:1.1,expo:NaN},{...axis,center:'120',rcRate:0}])
+      assert.equal(ctx.passClean({rates:{...rates,yaw}}).rates,undefined);
+  }
+  store.delete('showcase:ace');
   assert.match(ctx.passEditor(),/Personal best/);
   store.set('showcase:ace',settings);
   assert.equal(ctx.passPost().picks.length,3);

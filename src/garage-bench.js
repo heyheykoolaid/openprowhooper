@@ -32,6 +32,7 @@ function garageEndTest(){
  drone.armed=false;ghostOff();drone.reset(world.spawn);acc=0;armReady=false;kb.thr=0;
  for(const k of Object.keys(keys))keys[k]=false;
  $('#hud').classList.add('hide');$('#returnGarage').hidden=true;
+ if(pilotTrial)return pilotRoom.endTrial();
  recapReset();garageTestPage=null;
  mode='menu';camMode='fpv';lastT=performance.now();openGarage(page)
 }

@@ -2,12 +2,41 @@
 const passColors = ['Nitro', 'Lagoon', 'Sunset'];
 const passCache = new Map();
 const passKey = () => 'showcase:' + (pilotName() || '').toLowerCase();
+// Only public hardware IDs, colours and the nine numbers for the chosen rate model.
+// Never serialize a Garage setup, its name, inactive rate fields or the full tune.
+function passGear(src) {
+  const result = {};
+  if (src?.build && typeof src.build === 'object' &&
+      ['camera','canopy'].every(k=>src.build[k] == null || typeof src.build[k] === 'string')) {
+    const clean = garSetupClean({spec:src.build,tune:{}});
+    if (clean) result.build = clean.spec;
+  }
+  const r = src?.rates;
+  if (r && ['ACTUAL','BETAFLIGHT','KISS'].includes(r.type)) {
+    const actual = r.type === 'ACTUAL';
+    const limits = actual ? [[0,1998],[0,1998],[0,1]] : [[0.01,2.55],[0,0.99],[0,1]];
+    const fields = actual ? ['center','max','expo'] : ['rcRate','superRate','rcExpo'];
+    const rates = {type:r.type};
+    for (const axis of ['roll','pitch','yaw']) {
+      const row = {};
+      for (const [i,k] of fields.entries()) {
+        const v = r[axis]?.[k];
+        if (!Number.isFinite(v) || v < limits[i][0] || v > limits[i][1]) return result;
+        row[k] = v;
+      }
+      rates[axis] = row;
+    }
+    result.rates = rates;
+  }
+  return result;
+}
 function passClean(v) {
   const short = x => typeof x === 'string' && x.length <= 140 ? x : '';
   return {
     color: [0,1,2].includes(v?.color) ? v.color : 0,
     picks: Array.isArray(v?.picks) ? [...new Set(v.picks.slice(0,3).map(short).filter(Boolean))] : null,
-    favorite: short(v?.favorite), run: short(v?.run), frame: short(v?.frame), title: short(v?.title)
+    favorite: short(v?.favorite), run: short(v?.run), frame: short(v?.frame), title: short(v?.title),
+    ...passGear(v)
   };
 }
 function passDraft() { return passClean(store.get(passKey(), {})); }
@@ -195,6 +224,10 @@ async function passPublic(name) {
   if (!box || !last) return;
   const render = (v,pins) => {
     if (BD.pilot!==name || $('#psPublic')!==box) return;
+    if (typeof pilotRoom !== 'undefined') {
+      const choices=passClean(v);
+      return pilotRoom.publicCard(box,name,runs,choices,passAwards(name,runs,pins,choices.picks||[]));
+    }
     box.innerHTML = passHero(name,runs,passClean(v),passAwards(name,runs,pins,passClean(v).picks||[]),false);
   };
   const cached = passCache.get(last.id);

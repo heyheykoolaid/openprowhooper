@@ -1147,12 +1147,16 @@ function trNewWords(L) {
     what = !b ? ['trophy', 'trophies'] : b === L.length ? ['badge', 'badges'] : ['', 'trophies and badges'];
   return L.length > 1 ? `${L.length} new ${what[1]}` : `New ${what[0]}`;
 }
+function trWaiting() {
+  const scopes = [document, document.getElementById('pilotRoom')?.shadowRoot, document.getElementById('psPublic')?.shadowRoot];
+  return scopes.flatMap(scope => scope ? Array.from(scope.querySelectorAll('.trWait')) : []);
+}
 async function trPump() {
   if (TR.busy || !TR.want.size) return;
   if (mode === 'fly') return trWake(1500);
   // what is waited for and in sight; what no page waits for any more is forgotten
   const at = new Map();
-  for (const el of document.querySelectorAll('.trWait')) {
+  for (const el of trWaiting()) {
     const k = el.dataset.trart;
     at.set(k, at.get(k) || !!el.parentElement?.getClientRects().length);
   }
@@ -1182,7 +1186,7 @@ async function trPump() {
       URL.revokeObjectURL(u);
       TR.art.delete(k);
     }
-    for (const el of document.querySelectorAll('.trWait')) if (el.dataset.trart === key) el.outerHTML = trImg(url);
+    for (const el of trWaiting()) if (el.dataset.trart === key) el.outerHTML = trImg(url);
   } catch (e) {
     // no WebGL here: the old drawings stay
     console.warn('trophies', e);
