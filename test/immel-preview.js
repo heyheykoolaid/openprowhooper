@@ -1,5 +1,5 @@
 'use strict';
-// Local-only detector tests. No private flight fixtures.
+// Gameplay defaults and deterministic movement examples. No private flight fixtures.
 const assert = require('node:assert/strict');
 require('../src/tricks.js');
 require('../src/sim.js');
@@ -9,8 +9,7 @@ const exit = pass('U', 3.5, 1, -.9);
 const move = { name: 'Immelmatt', start: .7 };
 function candidate() {
   const d = new S.TrickDetector(world);
-  assert(!d.immelPreview);
-  d.immelPreview = true;
+  assert.equal(d.immelPreview, true);
   d.time = 2.5;
   d.lastD = { armed: true };
   d.crossLog = [pass('U', 1, 1, .9), pass('O', 2, -1, .9)];

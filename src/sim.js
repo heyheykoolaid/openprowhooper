@@ -7599,6 +7599,11 @@
   const AIM0 = new WeakMap();
 
   class StreamDetector extends TrickDetector {
+    constructor(world) {
+      super(world);
+      // Gameplay and offline replays must agree on which call owns the move.
+      this.immelPreview = true;
+    }
     // A new flight: nothing seen in the last one is left. The clock starts at 0 again, so a sample, call or due time kept from before
     // would be read as this flight's own. Kept on purpose: the pilot's profile, the camera tilt and the Watcher's learned pace.
     reset() {
@@ -10583,7 +10588,7 @@
       if (this.immelPreview && name === 'Immelmann') this.immelBegin(p);
       if (rail && g.exec !== 'MISSED' && g.exec !== 'CRASH') this.bridgePasses.last = rail;
     }
-    // Local trial. The original call still owns its tokens and blocks competing
+    // The original call still owns its tokens and blocks competing
     // moves. Only the output queue is deferred. No provisional score or refund.
     immelBegin(p) {
       const ev = this.out.at(-1), w = ev?.watch;
