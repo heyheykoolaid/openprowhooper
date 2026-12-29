@@ -4176,6 +4176,7 @@
               st.az = az;
               delete this.prevSide[o.id];
               const rr = R.box ? Math.min(R.box.hx / Math.max(0.05, Math.abs(az)), R.box.hz / Math.max(0.05, Math.abs(ax))) : R.r; // a rectangle is as wide as it is across this approach
+              if (o.obstacle && !AIM0.has(o)) AIM0.set(o, o.obstacle); // (a ring built without a line keeps its last one: the bot needs one)
               o.obstacle = {
                 a: v3(R.c.x + az * rr, 0, R.c.z - ax * rr),
                 b: v3(R.c.x - az * rr, 0, R.c.z + ax * rr),
@@ -7677,8 +7678,35 @@
     for (const x of A) for (const y of B) if (x.tok === y.tok && Math.min(x.b, y.b) - Math.max(x.a, y.a) > 0.03) return true;
     return false;
   }
+  // A round obstacle's over/under line is turned toward each approach (trackCrossings), on the map's own object: how it stood when built
+  const AIM0 = new WeakMap();
+
   class StreamDetector extends TrickDetector {
+    // A new flight: nothing seen in the last one is left. The clock starts at 0 again, so a sample, call or due time kept from before
+    // would be read as this flight's own. Kept on purpose: the pilot's profile, the camera tilt and the Watcher's learned pace.
     reset() {
+      this.resetMotion();
+      this.lib = null; // rotation samples: the library's and the witness's vote on a call reads them by time
+      this.callLog = []; // what was already called, and when
+      this.chalLog = [];
+      this.maybes = [];
+      this.chals = [];
+      this.attLog = [];
+      this.totRot = this.viewRot = this.ryRot = 0;
+      this.axRot = [0, 0, 0];
+      this.uh = null;
+      this.jv = this.jvT = null;
+      this.hm = this.hmT = null;
+      this.jrLast = this.jrLastP = null;
+      this.tbLast = null;
+      this.lastCradle = null;
+      this.lastRc = null;
+      this.prunedAt = 0;
+      this.roundSt = {};
+      for (const o of this.world.objs) if (o.round && AIM0.has(o)) o.obstacle = AIM0.get(o);
+    }
+    // What a jump through a portal also clears, in the middle of a flight (its clock and what was called so far run on)
+    resetMotion() {
       super.reset();
       this.cur = [null, null, null];
       this.toks = [];
@@ -9307,7 +9335,7 @@
       }
       if (this.world.portals && this.lastD && Math.abs(d.pos.x-this.preTransitX)>50) {
         const elapsed = this.time, pending = this.out;
-        StreamDetector.prototype.reset.call(this);
+        this.resetMotion();
         this.time = elapsed;
         this.out = pending;
       }
