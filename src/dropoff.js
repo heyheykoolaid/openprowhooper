@@ -1594,7 +1594,7 @@ function judgeClip(i) {
     store.set('judgePending', { map: c.map, id: c.id, t: c.t });
     if (c.map !== MAP_ID) store.set('map', c.map);
     else store.set('layoutOffOnce', true);
-    procFlight(telCapture('map'), () => {
+    procFlight(captureMapExit(), () => {
       $('#loading').textContent = 'Loading ' + S.MAPS[c.map].title + '…';
       show('#loading');
       setTimeout(() => location.reload(), 300);
@@ -1654,7 +1654,7 @@ async function lbPlay(id, map, d) {
     store.set('lbPending', { id, day, map });
     if (map !== MAP_ID) store.set('map', map);
     else store.set('layoutOffOnce', true);
-    procFlight(telCapture('map'), () => {
+    procFlight(captureMapExit(), () => {
       $('#loading').textContent = 'Loading ' + S.MAPS[map].title + '…';
       show('#loading');
       setTimeout(() => location.reload(), 300);

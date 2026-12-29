@@ -223,8 +223,17 @@ document.addEventListener('keydown', e => {
     if (Math.abs(dx) > 50) mapCarGo(mapCar.i + (dx < 0 ? 1 : -1));
   });
 }
+// Called only after committing to a different map or leaving a test flight.
+// Capture can be disabled, and a reload can happen before a pending call arrives.
+function captureMapExit(reason = 'map') {
+  if (detector.immelPreview && !recap.guest && !race.on && !session?.finished && (mode === 'paused' || mode === 'fly')) {
+    finishImmelExit();
+    mtLogRun('free');
+  }
+  return telCapture(reason);
+}
 function mapGoLoad(next) {
-  procFlight(telCapture('map'), () => {
+  procFlight(captureMapExit(), () => {
     $('#loading').textContent = 'Loading ' + next + '…';
     show('#loading');
     setTimeout(() => location.reload(), 350);

@@ -829,7 +829,7 @@ function hubReloadTo(map, sec, key) {
   store.set('hubPending', { sec, key });
   if (map !== MAP_ID) store.set('map', map);
   else store.set('layoutOffOnce', true);
-  procFlight(telCapture('map'), () => {
+  procFlight(captureMapExit(), () => {
     $('#loading').textContent = 'Loading ' + hubMapT(map) + '…';
     show('#loading');
     setTimeout(() => location.reload(), 300);
