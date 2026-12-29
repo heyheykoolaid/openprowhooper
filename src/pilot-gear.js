@@ -59,7 +59,9 @@
     const kit=p.visitor?p:p.kit,sp=kit?.build,r=kit?.rates;
     if(!sp&&!r)return '';
     const tag=shown=>p.visitor?'':'<small class="visibility '+(shown?'shared':'')+'">'+(shown?'On next post':'Hidden')+'</small>';
-    return '<div class="gear '+(sp&&r?'':'single')+'">'+
+    const warning=!p.visitor&&passHiddenHere.has(passKey(p.name))?
+      '<p class="hint warn" role="status">Sharing changes are temporary in this tab. Save again before reloading.</p>':'';
+    return warning+'<div class="gear '+(sp&&r?'':'single')+'">'+
       (sp?'<section class="box hardware">'+heading('Featured build',tag(p.build)+(!p.visitor?btn('gear','Choose build '+icon('edit'),'link'):''))+parts(sp)+'</section>':'')+
       (r?'<section class="box sticks">'+heading('Rates',tag(p.rates)+(!p.visitor?btn('gear','Sharing '+icon('go'),'link'):''))+rateView(r)+
       '<div class="copy">'+btn('copy','Copy rates','link')+'<small role="status"></small></div></section>':'')+'</div>';
@@ -78,7 +80,7 @@
       '<label><input type="checkbox" name="showBuild" '+(p.build?'checked':'')+'>Show build publicly</label>'+
       '<label><input type="checkbox" name="showRates" '+(p.rates?'checked':'')+'>Share rates publicly</label></div>'+
       '<p class="hint">These choices apply to your next posted 2:00 session. Earlier posts stay as they were. The replay still includes the quad and camera you flew. Your setup name stays private.</p>'+
-      '<div class="bottom">'+btn('close','Cancel','dark')+btn('apply','Save to profile','primary')+'</div>');
+      '<p class="hint warn" role="status"></p><div class="bottom">'+btn('close','Cancel','dark')+btn('apply','Save to profile','primary')+'</div>');
     const field=name=>box.querySelector('[name="'+name+'"]'),select=field('source'),get=()=>choices[+select.value][1];
     const refresh=()=>{
       const kit=get();
@@ -89,10 +91,7 @@
     select.onchange=refresh;refresh();
     box.querySelector('[data-go=apply]').onclick=()=>{
       const kit=get(),show=field('showBuild').checked;
-      const pref=store.get(cosmeticKey(p.name),{})||{};
-      store.set(cosmeticKey(p.name),{...pref,kit});
-      store.set(passKey(),passClean({...passDraft(),frame:show?kit.build.frame:'',build:show?kit.build:null,rates:field('showRates').checked?kit.rates:null}));
-      box.close();
+      saveProfile(box,p,{kit},{frame:show?kit.build.frame:'',build:show?kit.build:null,rates:field('showRates').checked?kit.rates:null});
     };
   }
   function trialControls(p){
@@ -205,6 +204,9 @@
       const plan=trialSetup(p,choice);
       if(!plan){status.textContent='This setup is incompatible with this version of the game.';return}
       const copy=trialCopy(plan,p.name,choice);
+      // Capture the previous Free Fly with its own camera before noKeepRun()
+      // starts excluding the trial. hubKeepRun snapshots before its first await.
+      hubKeepRun();
       pilotTrial={spec,tune,params,showFrame,sticks:stickUI.on,score,session,camMode,trigger,
         choice,y:$('#pilotPanel').scrollTop,screenY:$('#pilotScreen').scrollTop,exitText:exit.textContent};
       trigger.blur();

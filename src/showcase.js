@@ -1,7 +1,9 @@
 // Public display choices travel only with a posted session. Never serialize the local logbook.
 const passColors = ['Nitro', 'Lagoon', 'Sunset'];
 const passCache = new Map();
-const passKey = () => 'showcase:' + (pilotName() || '').toLowerCase();
+const passKey = (name = pilotName()) => 'showcase:' + (name || '').toLowerCase();
+// A failed opt-out must still protect previews and posts in this tab.
+const passHiddenHere = new Map();
 // Only public hardware IDs, colours and the nine numbers for the chosen rate model.
 // Never serialize a Garage setup, its name, inactive rate fields or the full tune.
 function passGear(src) {
@@ -39,7 +41,12 @@ function passClean(v) {
     ...passGear(v)
   };
 }
-function passDraft() { return passClean(store.get(passKey(), {})); }
+function passDraft(key = passKey(), stored = store.get(key, {})) {
+  const v = passClean(stored), hidden = passHiddenHere.get(key);
+  if (hidden?.build) { delete v.build; v.frame = ''; }
+  if (hidden?.rates) delete v.rates;
+  return v;
+}
 function passPost() {
   const v = passDraft();
   if (v.title && !fsProg().passed[v.title]) v.title = '';

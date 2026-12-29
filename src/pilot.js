@@ -207,6 +207,63 @@ const pilotRoom = (() => {
     box.showModal();
     return box;
   }
+  // Profile storage has separate private and public records. The game's
+  // general store deliberately ignores errors, so verify each write here.
+  function saveProfile(box,p,privateEdits,publicEdits,name=p.name){
+    const key=passKey(name), current=passKey(p.name), sharing='kit' in privateEdits;
+    const undo=[];
+    try{
+      const read=k=>localStorage.getItem('pw.'+k);
+      const write=(k,value)=>{
+        const before=read(k),after=JSON.stringify(value);
+        if(before===after)return;
+        localStorage.setItem('pw.'+k,after);
+        undo.push([k,before,after]);
+        if(read(k)!==after)throw Error('Profile write failed');
+      };
+      if(cleanName(JSON.parse(read('pilotName')))!==p.name)throw Error('Callsign changed');
+      const card=cosmeticKey(name),saved=read(key);
+      if(key!==current&&(read(card)!==null||saved!==null)){
+        const existing=passDraft(key,JSON.parse(saved));
+        const shared=[existing.build&&'build',existing.rates&&'rates'].filter(Boolean).join(' and ');
+        const warning=shared?' The next post will share this pilot’s '+shared+'.':'';
+        if(!confirm('Switch to this callsign without replacing its saved profile?'+warning))return;
+      }else{
+        const prefs=JSON.parse(read(cosmeticKey(p.name)))||{};
+        const draft=passDraft(current,JSON.parse(read(current)));
+        const next=passClean({...draft,...publicEdits});
+        // Release space first when hiding gear at quota. Otherwise keep the
+        // public write last so a failed private save cannot enable sharing.
+        const shrinking=sharing&&!next.build&&!next.rates;
+        if(shrinking)write(key,next);
+        write(card,{...prefs,...privateEdits});
+        if(!shrinking)write(key,next);
+      }
+      // Never switch names until both destination records are safe.
+      if(name!==p.name)write('pilotName',name);
+    }catch{
+      for(const [k,before,after] of undo.reverse()){
+        try{
+          const id='pw.'+k;
+          if(localStorage.getItem(id)!==after)continue;
+          if(before===null)localStorage.removeItem(id);
+          else localStorage.setItem(id,before);
+        }catch{} // Storage can also be blocked during recovery.
+      }
+      if(sharing){
+        const old=passHiddenHere.get(key);
+        const build=old?.build||(!publicEdits.build&&!!(p.build||p.frame));
+        const rates=old?.rates||(!publicEdits.rates&&!!p.rates);
+        if(build||rates)passHiddenHere.set(key,{build,rates});
+      }
+      box.querySelector('[role=status]').textContent='Not saved. Check browser storage and retry.'+
+        (sharing&&passHiddenHere.has(key)?' Unchecked items stay hidden in this tab only. Recheck sharing after reload.':'');
+      return;
+    }
+    if(sharing)passHiddenHere.delete(key);
+    if(name!==p.name)pilotShowName();
+    box.close();
+  }
   function editor(p){
     const opts=(k,title,list)=>'<label>'+title+'<select name="'+k+'">'+list.map(([v,t])=>'<option value="'+esc(v)+'" '+(p[k]===v?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
     const same=a=>a.map(x=>[x,x]);
@@ -236,22 +293,8 @@ const pilotRoom = (() => {
         msg.textContent='Use 2–24 letters or numbers, spaces, dots, dashes or underscores.';
         return form.elements.call.focus();
       }
-      const rename=next.name.toLowerCase()!==p.name.toLowerCase();
-      if(rename && (store.get(cosmeticKey(next.name),null)||store.get('showcase:'+next.name.toLowerCase(),null))){
-        if(!confirm('This callsign has saved choices here. Switch to it without replacing its profile?'))return;
-        store.set('pilotName',next.name);
-      }else{
-        if(rename)next.run='';
-        const prev=passDraft();
-        const draft={...passClean(next),frame:prev.frame,picks:prev.picks};
-        store.set('showcase:'+next.name.toLowerCase(),draft);
-        // Editing the banner alone leaves empty slots available for newly earned patches.
-        const previous=store.get(cosmeticKey(p.name),{});
-        store.set(cosmeticKey(next.name),{art:next.art,custom:true,pins:previous?.pins,kit:previous?.kit});
-        if(next.name!==p.name)store.set('pilotName',next.name);
-      }
-      if(next.name!==p.name)pilotShowName();
-      box.close();
+      const run=passKey(next.name)===passKey(p.name)?next.run:'';
+      saveProfile(box,p,{art:next.art,custom:true},{color,title:next.title,favorite:next.favorite,run},next.name);
     }
     form.oninput=preview;
     form.onsubmit=e=>{e.preventDefault();save()};
@@ -270,7 +313,7 @@ const pilotRoom = (() => {
     box.addEventListener('close',()=>ac.abort(),{once:true});return ac.signal;
   }
   function cabinet(p,slot){
-    const box=dialog('Arrange trophy case','<div id="tray"></div>'),tray=box.querySelector('#tray');
+    const box=dialog('Arrange trophy case','<div id="tray"></div><p class="hint warn" role="status"></p>'),tray=box.querySelector('#tray');
     const draft={...p,pins:p.pins.slice()};
     function draw(){
       tray.innerHTML=pins(draft,true,slot)+`<p>Pick a patch for slot ${slot+1}. Equipped patches swap places.</p>
@@ -283,10 +326,7 @@ const pilotRoom = (() => {
       const go=e.target.closest('[data-go]')?.dataset.go||'';
       if(go==='close')return;
       if(go==='save'){
-        const pref=store.get(cosmeticKey(p.name),{})||{};
-        store.set(cosmeticKey(p.name),{...pref,pins:draft.pins});
-        store.set(passKey(),passClean({...passDraft(),picks:draft.pins.filter(id=>id&&!id.startsWith('local/'))}));
-        box.close();return;
+        return saveProfile(box,p,{pins:draft.pins},{picks:draft.pins.filter(id=>id&&!id.startsWith('local/'))});
       }
       if(go.startsWith('slot:'))slot=Number(go.slice(5));
       else if(go==='remove')draft.pins[slot]='';

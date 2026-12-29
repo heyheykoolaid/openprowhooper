@@ -11,6 +11,9 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['Pilot profile saves and sharing', () => /privacy and storage checks passed/.test(run('pilot-profile.js')) ? null : 'Profile checks failed'],
+  ['Pilot trials and previous Free Fly', () => /preserve Free Fly/.test(run('pilot-trial.js')) ? null : 'Trial checks failed'],
+  ['Pilot ranks and targets', () => /replacement and clear passed/.test(run('pilot-ranks.js')) ? null : 'Pilot rank checks failed'],
   ['Provisional Immelmann and completed Immelmatt', () => run('immel-preview.js').trim() === 'Immelmann preview checks passed' ? null : 'Unexpected provisional scoring result'],
   ['Pending Immelmann across detector changes', () => run('immel-handoff.js').trim() === 'Immelmann handoff checks passed' ? null : 'Unexpected detector handoff result'],
   ['Pending Immelmann impacts and paused exits', () => run('immel-scoring.js').trim() === 'Pending Immelmann scoring checks passed' ? null : 'Unexpected pending score'],

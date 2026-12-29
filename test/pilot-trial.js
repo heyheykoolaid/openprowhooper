@@ -84,4 +84,36 @@ assert.equal(slots,JSON.stringify(prior));
 assert.equal(build.look.props,'#ffffff');
 assert.equal(rates.yaw.max,850);
 assert.equal(JSON.stringify([ctx.spec,ctx.tune]),original);
-console.log('Pilot test flights respect visibility, validate parts and isolate the local tune.');
+// Free Fly -> menu -> borrowed setup. Use the real keep guard and asynchronous
+// hub writer, with synthetic rows and an in-memory stand-in for IndexedDB.
+const hub=read('hub'), kept=[];
+const flight={id:'free',trace:Array(1000).fill([1]),events:[{name:'Roll'}],flags:[]};
+Object.assign(ctx,{
+  S:{...S,MAPS:{park:{}}},mode:'menu',visible:()=>true,$:()=>({}),params:{},showFrame:true,stickUI:{},score:{},session:null,camMode:'fpv',
+  recap:flight,TRACE_HZ:100,TRACE_COLS:[],MAP_EDITS:null,HUB_MINE:10,HUB:{},flash(){},
+  FlightLog:{pack:async rows=>rows.length},
+  idb:{async put(table,row){kept.push([table,row])},async all(){return []}},
+  applyTrialSetup(parts,settings){ctx.tune=settings},
+  garageStartTest(){
+    ctx.hubKeepRun(); // normal startFlyGo guard
+    ctx.recap={...flight,id:'trial',events:[]};
+    ctx.hubKeepRun(); // the trial itself must also be excluded
+  }
+});
+vm.runInNewContext(game.slice(game.indexOf('let pilotTrial'),game.indexOf('const store ='))+
+  game.slice(game.indexOf('let garageTestPage'),game.indexOf('function fsActive'))+
+  hub.slice(hub.indexOf('async function hubKeepRun'),hub.indexOf('async function hubLoadMine'))+
+  src.slice(src.indexOf('  function startTrial')),ctx);
+const trigger={blur(){},closest:()=>({querySelector:()=>({})})};
+ctx.startTrial({name:'Guest'},'both',trigger);
+assert.equal(ctx.noKeepRun(),false);
+ctx.startTrial({name:'Guest',build,rates},'both',trigger);
+assert.equal(ctx.noKeepRun(),true);
+setImmediate(()=>{
+  assert.equal(kept.length,1);
+  assert.equal(kept[0][0],'runs');
+  assert.equal(kept[0][1].run,'free');
+  assert.equal(kept[0][1].packed,1000);
+  assert.equal(kept[0][1].events[0].name,'Roll');
+  console.log('Pilot test flights preserve Free Fly, respect visibility and isolate the local tune.');
+});
