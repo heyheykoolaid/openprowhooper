@@ -237,15 +237,15 @@ function openOptions() {
       ${optRow('Motor sound', 'The whoop: motors, wind, hits.', `<input id="optVol" type="range" min="0" max="1" step="0.01" value="${store.get('vol', 0.25)}" data-def="0.25">`)}
       ${optRow(
         'Motor model',
-        'Choppoop follows each motor and prop. Classic restores the original sound.',
+        'Classic uses the original motor sound. Choppoop follows each motor and prop.',
         optSel(
           'optMotorVoice',
           [
-            ['choppoop', 'Choppoop'],
-            ['classic', 'Classic']
+            ['classic', 'Classic'],
+            ['choppoop', 'Choppoop']
           ],
           motorVoice,
-          'choppoop'
+          DEFAULT_MOTOR_VOICE
         )
       )}
       ${optRow('Reward volume', 'KWAD letters and banked combos. Set to zero to mute.', `<input id="optRewards" type="range" min="0" max="1" step="0.01" value="${rewardLevel}" data-def="0.25">`)}

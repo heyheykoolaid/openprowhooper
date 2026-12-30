@@ -440,7 +440,8 @@ function meowTick(dt) {
 }
 // Per-motor synthesis from the Choppoop listening test. The sim already integrates
 // torque, motor inertia and battery sag. Use its actual shaft speeds, including 3D.
-let motorVoice = store.get('motorVoice', 'choppoop'),
+const DEFAULT_MOTOR_VOICE = 'classic';
+let motorVoice = store.get('motorVoice', DEFAULT_MOTOR_VOICE),
   propAudio = null;
 function setMotorVoice(value) {
   motorVoice = value;
