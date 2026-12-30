@@ -116,7 +116,7 @@ const flightHUD = (() => {
       const detail = cls === 'rough' || cls === 'bump' || !cls ? last?.detail : '';
       const badge = label ? '<span class="grade">' + esc(label) + '</span>' : '';
       const info = detail ? '<span class="where">' + esc(detail) + '</span>' : '';
-      const total = active && combo.names.length > 1 ? '<span class="sum"><span></span><b></b></span>' : '';
+      const total = active && (combo.names.length > 1 || cls === 'spin') ? '<span class="sum"><span></span><b></b></span>' : '';
       const meta = badge + info + total;
       card.innerHTML =
         '<div class="compactCall ' + cls + '">' +
@@ -179,6 +179,12 @@ const flightHUD = (() => {
       title = b.bailed ? num(b.pts) + ' pts kept' : '+' + num(b.pts);
       mark = b.bailed ? 'Bailed · streak lost' : b.n > 1 ? b.n + ' trick combo · banked' : 'Landed';
       if (b.bailed && fresh && last.grade.startsWith('BUMP')) mark = 'Bump · ' + last.title;
+    } else if (active && lapEntry >= 0 && score.lapHeld?.name === 'Trippy Spin') {
+      // One running trick. Use the banked combo total, never the live
+      // detector's unadjusted estimate or a second per-lap points popup.
+      cls = 'spin';
+      title = style === 'arcade' ? score.lapHeld.name : combo.names[lapEntry];
+      mark = 'Lap ' + score.lapHeld.laps;
     } else if (prompt && (!fresh || now - last.at > 650)) {
       title = prompt;
       cls = 'tentative';

@@ -5196,13 +5196,7 @@ const winter = (() => {
     stick([-49, 5.5, 48], [-49, 21, 48], 0.46, 0x685161, false, 0.08);
     const top = fir(-49, 48, 23, 6, 5.5, true);
     star(top[0], 23, top[2], 1.4);
-    for (let [x, z] of [
-      [-48, 42],
-      [24, 20],
-      [48, 54],
-      [17, 49],
-      [35, 0]
-    ]) {
+    for (const [x, z] of world.snowmen) {
       for (const [r, y] of [
         [0.75, 0.65],
         [0.55, 1.56],
