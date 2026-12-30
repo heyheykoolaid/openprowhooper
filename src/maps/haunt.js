@@ -23,7 +23,15 @@
     const K = kit(),
       { O, box, pipe, ball, disc, together } = K,
       { bar } = parts(K),
-      zones = [];
+      zones = [],
+      // Shared by the collision shapes below and the winter scenery.
+      snowmen = [
+        [-48, 42],
+        [24, 20],
+        [48, 54],
+        [19.6, 49.7], // beside the Skate Shack, clear of the eaves and the candy cane approach
+        [35, 0]
+      ];
     let seed = 20261128;
     const rnd = () => {
         seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -1770,13 +1778,7 @@
       for (let z of [19, 24, 32, 37])
         for (let s of [-1, 1]) pipe(support, P(28 + s * 2.28, 2.45, z), P(28 + s * 1.36, 3.51, z), 0.08, 'coasterWood', opts);
 
-      for (let [x, z] of [
-        [-48, 42],
-        [24, 20],
-        [48, 54],
-        [17, 49],
-        [35, 0]
-      ]) {
+      for (const [x, z] of snowmen) {
         pipe(support, P(x, 0.55, z), P(x, 1.44, z), 0.62, 'hoodWhite', opts);
         pipe(support, P(x, 1.55, z), P(x, 2.76, z), 0.35, 'hoodWhite', opts);
       }
@@ -1798,6 +1800,7 @@
       title: 'Koolaid School Haunt',
       theme: 'pnw',
       zones,
+      snowmen,
       spawn: { pos: v3(TX(28), 0.03, TZ(6.5)), yaw: 0.9 },
       bounds: { x: [-66, 92], z: [-48, 88] }
     });
