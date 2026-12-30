@@ -15,6 +15,8 @@ const flightHUD = (() => {
     if (el.textContent !== value) el.textContent = value;
   };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Use the existing confirmed-call priority window, including worker batches.
+  const priorityMs = 650;
   // Quote the trick through the same isolated calculator as live laps.
   // Only a final call grants bonuses, changes streaks or gets saved.
   let quote = null;
@@ -29,6 +31,7 @@ const flightHUD = (() => {
   }
   let style = '',
     last = null,
+    previous = null,
     bank = null,
     letter = '',
     letterTime = 0,
@@ -55,7 +58,7 @@ const flightHUD = (() => {
       : '';
   function reset() {
     quote = null;
-    last = bank = fill = sum = null;
+    last = previous = bank = fill = sum = null;
     letter = stamp = '';
     letterTime = linkTime = scoreTarget = scoreFrom = scoreAt = finalPoints = pointsFrom = pointsAt = 0;
     card.replaceChildren();
@@ -82,12 +85,18 @@ const flightHUD = (() => {
   }
   function confirm(r) {
     if (!sync()) return false;
+    const at = performance.now();
+    // Combo names are replaced at a break. Keep only two confirmed calls,
+    // never a live lap, provisional estimate or a call from another combo.
+    previous = combo.active && last?.group === combo.names && at - last.at <= priorityMs ? last : null;
     last = {
+      // Bumps are announced after comboEnd has already created the next group.
+      group: combo.active ? combo.names : null,
       title: (r.inv3d ? '3D ' : '') + r.name,
       grade: r.exec + (Number.isFinite(r.clean) ? ' · ' + r.clean + '%' : ''),
       gain: r.net,
       detail: r.exec === 'SLOPPY' && r.notes?.includes('uneven rotation speed') ? 'Uneven rotation' : r.obstacle || '',
-      at: performance.now(),
+      at,
       id: ++serial
     };
     if (r.kwadHit) {
@@ -100,21 +109,28 @@ const flightHUD = (() => {
   function finish(bailed, n, pts) {
     if (!sync()) return;
     bank = { bailed, n, pts, best: !bailed && n > 1 && pts > (score.comboBest?.pts || 0), at: performance.now(), id: ++serial };
-    last = null;
+    last = previous = null;
     linkTime = 0;
     finalPoints = 0;
   }
   function link() {
     if (style && combo.active) linkTime = performance.now() + 480;
   }
-  function draw(title, gain, label, cls, active, roll) {
+  function awardPart(call) {
+    const rough = call.grade.startsWith('SLOPPY') ? ' roughGain' : '';
+    return `<span class="awardPart"><span>${esc(call.title)}</span><span class="gain${rough}">+${num(call.gain)}</span></span>`;
+  }
+  function draw(title, gain, label, cls, active, roll, paired) {
     const length = title.length + (gain != null ? String(gain).length + 2 : 0);
     const size = length > 27 ? 'tiny' : length > 18 ? 'long' : '';
     const digits = gain == null ? '' : '<span class="gain">+' + num(gain) + '</span>';
-    const heading = '<div class="heading ' + size + '">' + esc(title) + digits + '</div>';
+    const heading = paired
+      ? '<div class="heading rapid">' + awardPart(previous) + awardPart(last) + '</div>'
+      : '<div class="heading ' + size + '">' + esc(title) + digits + '</div>';
     if (style === 'arcade') {
       const detail = cls === 'rough' || cls === 'bump' || !cls ? last?.detail : '';
-      const badge = label ? '<span class="grade">' + esc(label) + '</span>' : '';
+      const mixed = paired && previous.grade.split(' · ')[0] !== last.grade.split(' · ')[0];
+      const badge = label && !mixed ? '<span class="grade">' + esc(label) + '</span>' : '';
       const info = detail ? '<span class="where">' + esc(detail) + '</span>' : '';
       const total = active && (combo.names.length > 1 || cls === 'spin') ? '<span class="sum"><span></span><b></b></span>' : '';
       const meta = badge + info + total;
@@ -154,7 +170,7 @@ const flightHUD = (() => {
       .filter(l => !(l.laps !== undefined && l.counts && lapEntry >= 0))
       .at(-1);
     const pending = detector.provisional().at(-1);
-    const fresh = last && now - last.at < 1800;
+    const fresh = last && (!active || last.group === combo.names) && now - last.at < 1800;
     const prompt = live
       ? live.name.replace(' x2', '') +
         (live.laps != null ? ' ×' + live.laps : live.meters != null ? ' ' + live.meters.toFixed(1) + ' m' : '')
@@ -185,7 +201,7 @@ const flightHUD = (() => {
       cls = 'spin';
       title = style === 'arcade' ? score.lapHeld.name : combo.names[lapEntry];
       mark = 'Lap ' + score.lapHeld.laps;
-    } else if (prompt && (!fresh || now - last.at > 650)) {
+    } else if (prompt && (!fresh || now - last.at > priorityMs)) {
       title = prompt;
       cls = 'tentative';
       mark = live ? 'In progress' : '';
@@ -213,10 +229,11 @@ const flightHUD = (() => {
         if (mark === 'BUMP') cls = 'bump';
       }
     }
+    const paired = active && !!id && !!previous;
     const key = [title, mark, gain, cls, n, active, id].join('|');
     if (stamp !== key) {
       stamp = key;
-      draw(title, gain, mark, cls, active, !!id);
+      draw(title, gain, mark, cls, active, !!id, paired);
     }
     if (active && fill) {
       const linked = now < linkTime,
@@ -231,7 +248,8 @@ const flightHUD = (() => {
           finalPoints = combo.pts;
           pointsAt = now;
         }
-        text(sum.lastElementChild, num(tween(finalPoints, pointsFrom, now - pointsAt)));
+        // A pair can arrive in one frame. Show the sum alongside both gains immediately.
+        text(sum.lastElementChild, num(paired ? finalPoints : tween(finalPoints, pointsFrom, now - pointsAt)));
       }
       const width = 'scaleX(' + Number(factor.toFixed(3)) + ')';
       if (fill.style.transform !== width) fill.style.transform = width;
