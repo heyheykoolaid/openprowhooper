@@ -1048,6 +1048,9 @@ function lapTick() {
   if (live) {
     lapGone = 0;
     if (buzzOn()) return;
+    // The same combo slot can change type mid-orbit. Replace the whole
+    // previous bank, including when the repeat ladder pays zero.
+    const previous = lapEntry >= 0 ? score.lapHeld?.net ?? 0 : 0;
     const b = score.lapBank(live.name, live.laps, live.obstacle);
     if (!b) return;
     const label = lapLabel(b.name, b.laps);
@@ -1057,11 +1060,12 @@ function lapTick() {
       lapEntry = combo.names.length - 1;
       combo.chain = null;
     }
-    combo.pts = Math.max(0, combo.pts + b.add);
+    combo.pts = Math.max(0, combo.pts + b.net - previous);
     combo.active = true;
     combo.lastT = now / 1000;
     renderCombo();
-    flash(`<b>${esc(b.name.replace(' x2', '').toUpperCase())} · LAP ${b.laps}</b><div class="pRow"><em>+${b.add}</em></div>`, 'gapPop');
+    if (b.name !== 'Trippy Spin' && b.add > 0)
+      flash(`<b>${esc(b.name.replace(' x2', '').toUpperCase())} · LAP ${b.laps}</b><div class="pRow"><em>+${b.add}</em></div>`, 'gapPop');
     return;
   }
   if (!score.lapHeld) return;
@@ -1292,8 +1296,8 @@ function onTrick(ev) {
     const row = r || (ev.exec==='CRASH' && score.log[score.log.length-1]);
     if (row) finishCalls.set(row,{event:recap.events[callIndex],group:combo.names});
   }
-  const held = h0 && !score.lapHeld ? h0.net : 0; // the laps this call settles were already in the score and the combo
-  if (held) lapSettle(r, held);
+  const settledLap = h0 && !score.lapHeld;
+  if (settledLap) lapSettle(r, h0.net);
   if (r && ev.inv3d) r.inv3d = true;
   if (ev.exec === 'CRASH') {
     comboEnd(true);
@@ -1303,7 +1307,7 @@ function onTrick(ev) {
   }
   if (!r) return;
   mtCount(r); // My tricks: clean calls toward the trick's badge (mytricks.js)
-  if (!held) comboAdd(r);
+  if (!settledLap) comboAdd(r);
   pauseDashboard.scored(r, recap.events[callIndex]);
   if (mapEffects && world.id === mapEffects.entry.id && !race.on && r.exec === 'CLEAN')
     mapEffects.trick(r, combo.names.length, drone.pos);

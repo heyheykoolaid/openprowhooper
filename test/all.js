@@ -11,6 +11,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['Live Trippy Spin combo scoring', () => run('trippy-combo.js').trim() === 'Live Trippy Spin combo checks passed' ? null : 'Unexpected live lap result'],
   ['Provisional Immelmann and completed Immelmatt', () => run('immel-preview.js').trim() === 'Immelmann preview checks passed' ? null : 'Unexpected provisional scoring result'],
   ['Pending Immelmann across detector changes', () => run('immel-handoff.js').trim() === 'Immelmann handoff checks passed' ? null : 'Unexpected detector handoff result'],
   ['Pending Immelmann impacts and paused exits', () => run('immel-scoring.js').trim() === 'Pending Immelmann scoring checks passed' ? null : 'Unexpected pending score'],
