@@ -33,6 +33,19 @@ var flightDeck = (() => {
   fly.querySelector('.fdHero').append(launch);
   for(const [k,name] of [['prev','Previous map'],['next','Next map']])fly.querySelector('[data-deck="'+k+'"]').setAttribute('aria-label',name);
   const pad=n=>String(n).padStart(2,'0');
+  // Match the weekly event board. The selected map only scopes the hero's map rank.
+  function weeklyBoard(ev,entries,me){
+    const title=button('event',icon('cup')+'<span>Weekly leaderboard</span>'+icon('go'),'fdLink');
+    const mine=entries.findIndex(x=>homeIsMe(x.c,me));
+    const event=ev?'<div class="fdEvent"><strong>'+esc(ev.map?lbMapTitle(ev.map):ev.name)+'</strong>'+
+      (mine>=3?'<b>You #'+(mine+1)+'</b>':'')+'<time>'+esc(bdEventLeft(ev))+'</time></div>':'';
+    const rows=entries.slice(0,3).map(({c,v},i)=>
+      '<button class="fdLine'+(i===mine?' fdMe':'')+'" data-pfname="'+esc(c.n)+'">'+
+      '<b>'+pad(i+1)+'</b><span>'+esc(c.n)+'</span><em>'+esc(bdEventVal(ev,v))+'</em></button>').join('');
+    const empty=!lbBase()?'Online standings unavailable':!ev?'No event scheduled':
+      BD.msg?'Could not refresh standings':!BD.data?'Loading standings…':'Be the first to enter this week';
+    return title+event+(rows||'<p role="status">'+esc(empty)+'</p>');
+  }
   function home(){
     const m=deskPreview??MAP_ID,custom=deskPreview===null&&(MY_MAP||COMM_MAP);
     const name=$('#menuMap').textContent.trim(),words=name.split(/\s+/),last=words.pop();
@@ -45,7 +58,8 @@ var flightDeck = (() => {
     scene.querySelector('.fdHero>small').innerHTML='<i></i> Freestyle <em>//</em> Map '+esc($('#serial').textContent);
     const best=custom?null:homeBestOn(m),ranks=custom?[]:bdBest(m,bdPeriod('week')),me=homeMe();
     const place=ranks.findIndex(c=>homeIsMe(c,me));
-    scene.querySelector('.fdStats').innerHTML='<div>'+icon('flag')+'<span>Personal best<b>'+(best?homeN(best.s):'—')+'</b></span></div><div>'+icon('cup')+'<span>Weekly rank<b>'+(place<0?'—':'#'+(place+1))+'</b></span></div>';
+    const mapRank=custom?'':'<div>'+button('weekly',icon('cup')+'<span>Map rank · week<b>'+(place<0?'—':'#'+(place+1))+'</b></span>','fdMapRank')+'</div>';
+    scene.querySelector('.fdStats').innerHTML='<div>'+icon('flag')+'<span>Personal best<b>'+(best?homeN(best.s):'—')+'</b></span></div>'+mapRank;
     const frame=S.PARTS.frames[spec.frame],label=frame.name.replace(/ frame$/i,'');
     const fitted=garSetupNow(''),set=fitted&&garSetups().find(s=>garSetupSig(s)===garSetupSig(fitted));
     const shot=pilotRoom.buildPicture(spec);
@@ -54,9 +68,8 @@ var flightDeck = (() => {
       button('camera',icon('camera')+'Camera <b>'+tune.camTilt+'° / '+tune.camFov+'°</b>');
     $('#fdWeek').innerHTML=button('tricks','Tricks of the week'+icon('go'),'fdLink')+
       totwNow().tricks.map((t,i)=>button('trick:'+i,'<b>★</b><span>'+esc(t)+'</span><em>'+[2,2,1.5][i]+'×</em>','fdLine')).join('');
-    $('#fdRanks').innerHTML=button('weekly','This week'+icon('go'),'fdLink')+
-      (ranks.slice(0,3).map((c,i)=>'<button class="fdLine" data-pfname="'+esc(c.n)+'"><b>'+pad(i+1)+'</b><span>'+esc(c.n)+'</span><em>'+homeN(c.s)+'</em></button>').join('')||
-      '<p>'+(custom?'Official maps only':BD.data?'No posted sessions yet.':esc(BD.msg||'Loading standings…'))+'</p>');
+    const ev=bdEventNow();
+    $('#fdRanks').innerHTML=weeklyBoard(ev,ev&&BD.data?S.eventStandings(ev,bdCards()):[],me);
     const art=$('#deskArt');
     if(ART.clappy){art.hidden=false;art.src=ART.clappy.src}
     $('#fdFoot [data-deck=controls] span').textContent=$('#deskInput').textContent.split(' ·')[0];
