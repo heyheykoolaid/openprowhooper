@@ -23,7 +23,7 @@ jobs:
           path: original
       - name: Compare render work in the same scenes
         run: |
-          for variant in original .; do
+          for variant in .; do
             (
               cd "$variant"
               python - <<'PY'

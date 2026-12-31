@@ -1357,7 +1357,7 @@ function mats() {
         g.font='italic 18px cursive';g.fillStyle='#334357';
         g.fillText('1120 mm',79,47);g.fillText('680',201,118);g.fillText('x 4',39,205);
       },1,1);
-      MAT.tcPaintedTrim = new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6});
+      MAT.tcPaintedTrim = new THREE.MeshLambertMaterial({vertexColors:true});
       MAT.tcPolishedStone = TR(256,128,(g,w,h)=>{
         const r=lcg(479);
         g.fillStyle='#48484a';g.fillRect(0,0,w,h);
@@ -1948,6 +1948,15 @@ function mats() {
       },
       1, 1, { roughness: 0.63 }
     );
+    // The shop floor already bakes strip pools and wear. Skip specular work
+    // on the broad matte surfaces, retaining their maps and received shadows.
+    if (world.id === 'tcwarehouse' || world.id === 'tcreal') {
+      for (const key of ['tcFloor', 'tcWall', 'tcOSB']) {
+        const old = MAT[key];
+        MAT[key] = new THREE.MeshLambertMaterial({map:old.map, shadowSide:old.shadowSide});
+        old.dispose();
+      }
+    }
     MAT.tcDeck = TR(
       256,
       256,
@@ -5896,14 +5905,14 @@ function tcDetailKit(out, origin, scale = 1, yaw = 0) {
   };
   function rod(m,a,b,r,tip=r,n=8) {
     const dir=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));
-    const geo=new THREE.CylinderGeometry(tip,r,dir.length(),n);
+    const geo=new THREE.CylinderGeometry(tip,r,dir.length(),r < 0.03 ? Math.min(n,5) : n);
     const mesh=put(geo,m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);
     mesh.quaternion.multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize()));
     return mesh;
   }
   function path(m,points,r,steps=12){
     const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
-    put(new THREE.TubeGeometry(curve,steps,r,6,false),m,0,0,0);
+    put(new THREE.TubeGeometry(curve,steps,r,r < 0.02 ? 4 : 6,false),m,0,0,0);
   }
   function cut(m,points,z,depth,bevel=0.006) {
     const shape=new THREE.Shape(points.map(p=>new THREE.Vector2(...p)));
@@ -6458,8 +6467,10 @@ function buildObjects(merge = MERGE_STATIC) {
       if (!m) continue;
       // The small untextured enamel fittings share one finish. Batch their colour
       // per vertex instead of creating a second set of shadowless draws per paint.
-      if (shop && merge && v.noShadow && !v.col && !v.decal && !v.prio &&
-          ['tcBlack','tcSticker','tcWhite'].includes(v.mat)) {
+      if (shop && merge && !v.col && !v.decal && !v.prio && !v.glow && !v.alpha &&
+          !m.material.map && !m.material.transparent && !m.material.vertexColors &&
+          ['tcBlack','tcSticker','tcWhite','tcRed','tcBlue','tcGreen','tcDoorGreen','tcDoorWhite',
+           'tcChair','tcOffice','tcCeil','tcForkRed'].includes(v.mat)) {
         const n = m.geometry.attributes.position.count, tint = new Float32Array(n * 3);
         for (let j = 0; j < n; j++) m.material.color.toArray(tint, 3 * j);
         m.geometry.setAttribute('color', new THREE.BufferAttribute(tint, 3));
