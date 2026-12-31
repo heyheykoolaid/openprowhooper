@@ -910,7 +910,8 @@ function comboAdd(r) {
   combo.pts += r.net;
   combo.lastT = performance.now() / 1000;
   combo.active = true;
-  renderCombo();
+  // A bump ends the chain first. Other awards immediately paint the final call in trickPop.
+  renderCombo(r.exec !== 'BUMP');
 }
 function comboEnd(bailed) {
   if (!combo.active) return;
@@ -934,8 +935,10 @@ function comboEnd(bailed) {
   renderCombo();
   if (score && score.chainBreak) score.chainBreak();
 }
-function renderCombo() {
+function renderCombo(confirming = false) {
   if (combo.active) pauseDashboard.line();
+  // Keep the legacy combo display current. The flight HUD owns its own confirmation.
+  if (confirming && flightHUD.sync()) return;
   if (flightHUD.render()) return;
   const el = $('#combo');
   const prov = mode === 'fly' ? detector.provisional() : [],
@@ -1393,7 +1396,12 @@ function trickPop(r) {
     );
   }
 }
+function toggleBreakdown() {
+  if (!$('#breakdown').classList.toggle('hide')) updateBreakdown();
+}
 function updateBreakdown() {
+  // The score log is authoritative. Build these rows on opening and while visible.
+  if ($('#breakdown').classList.contains('hide')) return;
   const rows = score.log
     .slice(-14)
     .reverse()

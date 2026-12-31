@@ -10148,6 +10148,18 @@ function parkMats() {
     MAT.rodPlaque = new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.45, metalness: 0.55 });
   }
 }
+// BoxGeometry faces are +X, -X, +Y, -Y, +Z, -Z. Keep each material's triangle
+// order, but submit all four walls together and the two horizontal faces together.
+// This runs once before upload. Each tower keeps its own bounds and transform.
+function parkTowerGroups(geo) {
+  const indices = geo.index.array;
+  const caps = indices.slice(12, 24);
+  indices.copyWithin(12, 24, 36);
+  indices.set(caps, 24);
+  geo.clearGroups();
+  geo.addGroup(0, 24, 0);
+  geo.addGroup(24, 12, 1);
+}
 // the city round the block: low blocks past the map's edge, towers beyond, hazy; clouds in the sky (drawn behind everything)
 function parkBackdrop() {
   const R = (() => {
@@ -10166,7 +10178,7 @@ function parkBackdrop() {
     roofM = new THREE.MeshStandardMaterial({ color: 0x9a989a, roughness: 1 });
   const mats = [0xb8b4b0, 0xa4acb8, 0xbcb4a6, 0x9ca6b2, 0xc4bcb4].map(col => {
     const side = new THREE.MeshStandardMaterial({ map: t, color: col, roughness: 0.95, emissive: 0x8c98a6, emissiveIntensity: 0.18 });
-    return [side, side, roofM, roofM, side, side];
+    return [side, roofM];
   }); // pre-hazed: pale, soft, a little blue
   const CX = 5,
     placed = [],
@@ -10198,6 +10210,7 @@ function parkBackdrop() {
       else if (Math.abs(n.getY(k)) > 0.5) uv.setXY(k, 0, 0);
       else uv.setXY(k, X / 19, Y / 22);
     }
+    parkTowerGroups(geo);
     const m = new THREE.Mesh(geo, mats[i % 5]);
     m.position.set(x, H / 2, z);
     playRoot.add(m);
