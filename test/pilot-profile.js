@@ -25,8 +25,8 @@ function dialog(title,html){
   assert.match(html,/role="status"/);
   message={};closed=false;
   fields={form:{},'[role=status]':message,'[name="source"]':{value:'0'},'.sample':{},
-    '[name="showBuild"]':{checked:false},'[name="showRates"]':{checked:false},'[data-go=apply]':{},'#tray':{}};
-  return {querySelector:key=>fields[key],close(){closed=true},addEventListener(){}};
+    '[name="showBuild"]':{checked:false},'[name="showRates"]':{checked:false},'[data-go=apply]':{},'#tray':{querySelector:()=>({focus(){}})}};
+  return {classList:{add(){}},querySelector:key=>fields[key],close(){closed=true},addEventListener(){}};
 }
 const ctx={
   window:{addEventListener(){}},document:{addEventListener(){}},location:{hostname:'localhost'},
@@ -121,4 +121,15 @@ reject=null;
 apply();failed();
 assert.equal(ctx.passPost().rates.roll.max,800);
 assert.equal(db.get('pw.showcase:other'),JSON.stringify(saved['pw.showcase:ace']));
-console.log('Pilot profile privacy and storage checks passed.');
+reset();
+const original=['a','b','local/clappy'];
+const earned=original.map(id=>({id,label:id,icon:'*',detail:'earned'}));
+const choose=go=>fields['#tray'].onclick({target:{closest:()=>({dataset:{go}})}});
+ctx.cabinet({...pilot,pins:original,awards:earned},0);
+choose('pick:1');
+assert.deepEqual(original,['a','b','local/clappy']);
+assert.deepEqual(JSON.parse(db.get('pw.pilotCard:ace')).pins,['a']);
+choose('save');
+assert.deepEqual(JSON.parse(db.get('pw.pilotCard:ace')).pins,['b','a','local/clappy']);
+assert.deepEqual(JSON.parse(db.get('pw.showcase:ace')).picks,['b','a']);
+console.log('Pilot profile privacy, trophy swaps and storage checks passed.');

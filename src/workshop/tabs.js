@@ -19,7 +19,7 @@ mapList.onchange = () => {
   if (mode !== 'menu' || mapList.value === MAP_ID) return;
   persist();
   try {
-    sessionStorage.setItem('pw.garageReturn', JSON.stringify({ map: mapList.value, page: view }));
+    sessionStorage.setItem('pw.garageReturn', JSON.stringify({ map: mapList.value, page: view, settings:document.body.dataset.fd==='settings' }));
   } catch {}
   loadOfficialMap(mapList.value);
 };
@@ -84,8 +84,9 @@ function labSync(soft) {
     oldPose = null;
   }
   if (view === 'rates') mountRates();
-  if (view === 'camera') mountCamera();
+  if (view === 'camera') {camEntry=sectionValues();mountCamera()}
   if (view === 'tune' || view === 'feel') mountPhysics();
+  if(special)mountDefaults();
   draw();
 }
 function tickLab(now) {
@@ -98,6 +99,70 @@ function storeDraft() {
   saveTune();
   persist();
   redraw(true);
+  updateDefaults();
+}
+// Save a section, never the whole Garage or a named setup. Undo is only
+// offered while the values still match what this reset actually applied.
+const resetCache=new Map();
+function sectionValues(factory=false) {
+  const src=factory?garTuneDefaults():tune;
+  const video=factory?{frame:true,look:'clean',breakup:true}:labBridge.video;
+  const safe=garSetupClean({spec:live(),tune:src,video});
+  const keys=view==='camera'?['camTilt','camFov','camBuzz']:groupKeys(view,safe,safe);
+  const values={};
+  for(const key of keys)if(Object.hasOwn(safe.tune,key))values[key]=safe.tune[key];
+  return view==='camera'?{values,video:safe.video}:{values};
+}
+function sectionUndo(){
+  const key='reset.'+view;
+  if(!resetCache.has(key))resetCache.set(key,store.get(key,null));
+  return resetCache.get(key);
+}
+function rememberReset(data){
+  const key='reset.'+view;resetCache.set(key,data);store.set(key,data);
+}
+function applySection(snapshot) {
+  const safe=garSetupClean({spec:live(),tune:snapshot.values,video:snapshot.video});
+  if(!safe)return;
+  const allowed={...sectionValues().values,...sectionValues(true).values};
+  for(const k of Object.keys(allowed)){
+    if(Object.hasOwn(safe.tune,k))tune[k]=clone(safe.tune[k]);
+    else delete tune[k];
+  }
+  if(view==='camera'&&safe.video)labBridge.video=safe.video;
+  if(view==='rates')tune.rateProfile='';
+  stats.clear();
+  storeDraft();
+  if(view==='camera')mountCamera();
+  else if(view==='rates')mountRates();
+  else mountPhysics();
+  mountDefaults();draw();
+}
+function mountDefaults(){
+  const label={camera:'Camera',rates:'Rates',tune:'Tune',feel:'Feel'}[view];
+  const txt=view==='camera'?'20° tilt · 118° FOV · Clean':'Only '+label.toLowerCase()+' settings change';
+  pane.insertAdjacentHTML('beforeend','<div id="sectionDefaults"><div><b>'+label+' defaults</b><small>'+txt+'</small></div><button id="factoryReset">↺ Restore defaults</button><button id="resetUndo">Undo reset</button></div>');
+  $('factoryReset').onclick=()=>{
+    const before=sectionValues(),target=sectionValues(true);
+    applySection(target);
+    rememberReset({before,after:sectionValues()});updateDefaults();
+    $('resetUndo').focus({preventScroll:true});
+  };
+  $('resetUndo').onclick=()=>{
+    const undo=sectionUndo();
+    if(undo?.before?.values&&JSON.stringify(undo.after)===JSON.stringify(sectionValues())){
+      applySection(undo.before);rememberReset(null);updateDefaults();
+      $('factoryReset').focus({preventScroll:true});
+    }
+  };
+  updateDefaults();
+}
+function updateDefaults(){
+  if(!$('sectionDefaults')||!labTabs.includes(view))return;
+  const current=JSON.stringify(sectionValues()),undo=sectionUndo();
+  $('factoryReset').disabled=current===JSON.stringify(sectionValues(true));
+  $('resetUndo').hidden=!undo?.before?.values||JSON.stringify(undo.after)!==current;
+  if(view==='camera')$('resetCam').disabled=JSON.stringify(camEntry)===current;
 }
 function makeSlider(key, name, v, min, max, step = 1, units = '', mult = 1) {
   return `<label class="adjust"><span>${name}</span><output>${+(v * mult).toFixed(2)}${units}</output><input type=range aria-label="${name}" min="${min}" max="${max}" step="${step}" data-param="${key}" data-units="${units}" data-mult="${mult}" value="${v}"></label>`;

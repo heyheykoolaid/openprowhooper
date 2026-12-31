@@ -16,18 +16,17 @@ const pilotRoom = (() => {
     const name=pilotName(), prefs=store.get(cosmeticKey(name),{})||{}, v=passDraft();
     const runs=name?passRuns(name).filter(c=>c.p&&c.p===telPilot()):[];
     const awards=[...passAwards(name,runs,mtPinsPosted()),starter];
-    if(mtRuns().length)awards.push({id:'local/flight',label:'First flight',detail:'Logbook',icon:patch(4)});
+    if(mtRuns().length)awards.push({id:'local/flight',label:'First flight',detail:'Logbook',how:'Finish a scored flight in OPW.',icon:patch(4)});
     const saved=passGear(prefs.kit);
     const kit=saved.build?saved:snapshot(garSetupNow(''));
-    const badges=[];
-    for(const n of mtBook()){
+    for(const n of new Set(mtBook())){
       const tier=mtTier(n);
       if(!tier.i||awards.some(a=>a.id==='b/'+n))continue;
       const a=trBadgeAward(n,tier);
-      if(a)badges.push({...a,icon:psMedal(tier.i,'trick',n)});
+      if(a)awards.push({...a,id:'b/'+n,icon:psMedal(tier.i,'trick',n)});
     }
     const pins=Array.isArray(prefs.pins)?prefs.pins:v.picks??awards.slice(0,3).map(a=>a.id);
-    return {...v,name,runs,awards,badges,kit,frozen:!!saved.build,art:art.includes(prefs.art)?prefs.art:art[0],frame:kit.build?.frame||'',
+    return {...v,name,runs,awards,kit,frozen:!!saved.build,art:art.includes(prefs.art)?prefs.art:art[0],frame:kit.build?.frame||'',
       favorite:prefs.custom?v.favorite:v.favorite||MT.st.pins[0]||'',pins:[0,1,2].map(i=>typeof pins[i]==='string'?pins[i]:'')};
   };
   function hero(p,preview=false){
@@ -46,7 +45,7 @@ const pilotRoom = (() => {
     return '<div class="pins">'+p.pins.map((id,i)=>{
       const a=p.awards.find(x=>x.id===id);
       if(!a&&p.visitor)return '';
-      return awardBtn(a,(edit?'slot:':'pin:')+i,slot===i?'chosen':'',edit?'Slot '+(i+1):'','aria-label="'+esc('Slot '+(i+1)+' '+(a?.label||'Choose patch'))+'"');
+      return awardBtn(a,(edit?'slot:':'pin:')+i,slot===i?'chosen':'','','data-slot="'+(i===0?'01 · Lead':'0'+(i+1))+'" aria-label="'+esc('Slot '+(i+1)+' '+(a?.label||'Choose patch'))+'"');
     }).join('')+'</div>';
   }
   function targetLabel(run){
@@ -85,6 +84,7 @@ const pilotRoom = (() => {
       ${btn('practice','My tricks '+icon('go'),'dark')}</section>`;
   }
   function collection(p){
+    if(p.visitor)return '';
     const items=[...p.awards,...(p.badges||[])].filter(a=>a.tro);
     const rest=items.filter(a=>!p.pins.includes(a.id));
     const rail=rest.length?'<div class="rail"><small>Also earned</small>'+rest.map(a=>btn('trophy:'+items.indexOf(a),a.icon+'<span>'+esc(a.label)+'</span>','','title="'+esc(a.detail)+'"')).join('')+'</div>':'';
@@ -94,11 +94,43 @@ const pilotRoom = (() => {
     const items=[...p.awards,...(p.badges||[])].filter(a=>a.tro).map(a=>({...a,own:!p.visitor,loose:true}));
     if(items[index])trOpen(items,index);
   }
+  function localVisitor(data,label){
+    BD.pilot=null;BD.pilotFrom='#pilotRoom';
+    $('#pilotPanel').innerHTML='<div class="pfWrap psProfile" data-local-preview><div class="pfTop"><span class="pfSub">'+esc(label)+' · Only on this device</span><span class="sp"></span><button data-bdpback class="bdBack">◂ My pilot</button></div><div id="psPublic"></div></div>';
+    show('#pilotScreen');
+    publicCard($('#psPublic'),data.name,data.runs,{...data,preview:false,localCard:true},data.awards);
+    $('#pilotPanel').scrollTop=0;
+  }
+  function trySetupCode(){
+    if(!localDemo)return;
+    const box=dialog('Try setup code','<label class="source">Garage code<input autocomplete="off" maxlength="62000" placeholder="PWSETUP1-…"></label>'+
+      '<p>Paste a code from Garage → Copy setup code. Preview the parts and rates before flying. Your camera and tune stay fitted.</p>'+
+      '<p role="status" class="hint warn"></p><div class="bottom">'+btn('close','Cancel','dark')+btn('read','View setup','primary')+'</div>');
+    const input=box.querySelector('input'),read=box.querySelector('[data-go=read]');
+    input.focus();
+    read.onclick=async()=>{
+      read.disabled=true;
+      let setup;
+      try{setup=await garSetupRead(input.value)}catch{}
+      if(!box.open||!visible('#pilotRoom'))return;
+      if(!setup){
+        box.querySelector('[role=status]').textContent='Could not read this code. Copy the full PWSETUP1- code from Garage.';
+        read.disabled=false;input.select();return;
+      }
+      const kit=snapshot(setup);
+      box.close();
+      localVisitor({...kit,name:'Shared setup',frame:kit.build.frame,color:1,art:'Whoop',pins:[],awards:[],runs:[],fromCode:true},'Garage code');
+    };
+    input.onkeydown=e=>{if(e.key==='Enter')read.click()};
+  }
   function publicPreview(p){
-    const posted=passPost(),awards=passAwards(p.name,p.runs,mtPinsPosted(),posted.picks||[]);
-    const data={...posted,name:p.name,visitor:true,preview:true,art:'Clappy',runs:p.runs,awards,
-      favorite:p.runs.some(r=>r.tr?.includes(posted.favorite))?posted.favorite:'',
-      pins:posted.picks??awards.slice(0,3).map(a=>a.id)};
+    const posted=passPost(),awards=p.pins.map(id=>p.awards.find(a=>a.id===id)).filter(Boolean);
+    const data={...posted,name:p.name,visitor:true,preview:true,art:p.art,runs:p.runs,awards,
+      favorite:p.favorite,pins:p.pins.slice()};
+    if(localDemo)return localVisitor(data,'Visitor preview');
+    const shared=passAwards(p.name,p.runs,mtPinsPosted(),posted.picks||[]);
+    Object.assign(data,{art:'Clappy',awards:shared,pins:posted.picks??shared.slice(0,3).map(a=>a.id),
+      favorite:p.runs.some(r=>r.tr?.includes(posted.favorite))?posted.favorite:''});
     const box=dialog('Public preview','<p class="hint">What a new session post would show. Nothing is uploaded here.</p>'+card(data));
     box.classList.add('wide');
     box.querySelectorAll('[data-go^="watch:"]').forEach(b=>b.disabled=true);
@@ -110,11 +142,11 @@ const pilotRoom = (() => {
     if(key==='trophy')return inspect(p,+n);
     const a=p.awards.find(x=>x.id===p.pins[n]);
     if(a?.tro)return inspect(p,p.awards.filter(x=>x.tro).indexOf(a));
-    if(p.visitor){if(a)alert(a.how);return}
+    if(p.visitor){if(a)showDetail(a);return}
     cabinet(p,+n);
   }
   function rankings(p){
-    if(!p.visitor||!p.runs.length)return '';
+    if(!p.runs.length)return '';
     const source=BD.pilotFrom==='#lbScreen'&&!p.preview?LB.view:null;
     const preferred=source||p.runs.find(c=>c.id===p.run)?.m||p.runs[0].m;
     const ranks=bdPilotRanks(p.name,preferred);
@@ -126,7 +158,7 @@ const pilotRoom = (() => {
       const map=lbMapTitle(r.run.m);
       const desc=label+' · '+map+' · #'+r.place+' of '+r.total;
       const text=content+'<span><b>#'+bdNum(r.place)+'</b> / '+bdNum(r.total)+'</span>';
-      if(p.preview)return '<div class="place">'+text+'</div>';
+      if(p.preview||!p.visitor)return '<div class="place">'+text+'</div>';
       return btn('rank',text,'place','data-map="'+esc(r.run.m)+'" data-tab="'+tab+'" data-id="'+esc(r.run.id)+'" data-day="'+esc(r.run.d)+'" aria-label="Open '+esc(desc)+'" title="'+esc(desc)+'"');
     }
     function row(m){
@@ -141,10 +173,18 @@ const pilotRoom = (() => {
     return '<section class="rankings box" aria-label="Leaderboard rankings">'+row(first)+more+event+'</section>';
   }
   function card(p){
+    if(p.fromCode)return '<div class="profile codeView"><div class="identity">'+gear(p)+'</div><div class="loadout">'+trialControls(p)+'</div></div>';
     const has=p.pins.some(id=>p.awards.some(x=>x.id===id));
-    return `<div class="profile ${p.visitor?'guest':''}"><section class="box">${hero(p)}
+    const setup=gear(p), ranks=rankings(p);
+    const lead=p.localCard&&p.awards.find(a=>a.id===p.pins[0]);
+    const sample=lead?'<div class="leadSample"><small>Leaderboard preview</small><strong>'+esc(p.name||'Guest pilot')+'</strong>'+lead.icon+'</div>':'';
+    const run=p.visitor&&!p.runs.length?'':feature(p);
+    return `<div class="profile ${p.visitor?'guest':''}"><div class="identity"><section class="box">${hero(p)}
       <div class="case">${heading('Trophy case',p.visitor?'':btn('awards','Arrange '+icon('go'),'link'))}
-      ${p.visitor&&!has?'<p>No awards on display yet.</p>':pins(p)}${collection(p)}</div></section>${p.visitor&&!p.runs.length?'<aside class="box blank"><h2>Featured run</h2><p>No posted sessions yet.</p></aside>':feature(p)}</div>${rankings(p)}${trialControls(p)}${gear(p)}`;
+      ${p.visitor&&!has?'<p>No awards on display yet.</p>':pins(p)}${collection(p)}</div></section>${sample}</div>
+      <div class="loadout">${setup||run}${trialControls(p)}
+      ${p.visitor&&(!p.build||!p.rates)?'<p class="hint privacy">'+(!p.build&&!p.rates?'No build or rates shared.':!p.build?'Build not shared.':'Rates not shared.')+(p.localCard?' Choose what to show in My pilot → Choose & share.':'')+'</p>':''}</div></div>
+      ${ranks}${setup&&run?'<div class="reel">'+run+'</div>':''}`;
   }
   function bar(){
     return `<header><nav>${btn('menu','OP<span>W</span>','logo','aria-label="OPW main menu"')}
@@ -157,7 +197,7 @@ const pilotRoom = (() => {
     const signatures=bdSignatures(log.map(r=>Object.keys(r.tr||{}))).filter(([name])=>mtMeta(name)).slice(0,3);
     root.innerHTML=`<style>${css}</style>${bar()}<main>
       <div class="top"><h1>Pilot profile</h1><div class="actions">${btn('preview','Public preview','dark')}${btn('log',icon('book')+'Logbook','dark')}${btn('edit',icon('edit')+'Edit profile','primary')}</div></div>
-      ${localDemo?'<div class="demoLink">'+btn('demo','Test fly a demo pilot’s setup '+icon('go'),'link')+'</div>':''}
+      <div class="browseBar">${btn('browse','Browse pilots '+icon('go'),'link')}${localDemo?btn('code','Try setup code '+icon('go'),'link'):''}<small>${localDemo?'Local game · Public boards read only':'Posted sessions'}</small></div>
       ${card(p)}
       ${logHighlights(stats,signatures)}
       <p class="hint" role="status">Local profile · ${last?'Last flight on '+esc(mtMapName(last.map)):'Your logbook stays in this browser'}</p>
@@ -167,7 +207,8 @@ const pilotRoom = (() => {
       if(!el||el.closest('dialog'))return;
       focus=el.dataset.go;
       const [key,n]=focus.split(':');
-      if(key==='demo')demoPilot();
+      if(key==='browse')browsePilots();
+      if(key==='code')trySetupCode();
       if(key==='edit') editor(p);
       if(key==='pin'||key==='trophy')viewAward(p,focus);
       if(key==='awards')cabinet(p,0);
@@ -274,7 +315,7 @@ const pilotRoom = (() => {
       ${opts('favorite','Favourite trick',[['','Hidden'],...same(mtBook().sort())])}
       <div><label>Banner colour</label><div class="chips">${palettes.map((c,i)=>btn('color:'+i,'<i style="background:'+c+'"></i>'+passColors[i],'','aria-pressed="'+(p.color===i)+'"')).join('')}</div></div>
       ${opts('run','Featured session',[['','Best available'],...p.runs.map(c=>[c.id,lbMapTitle(c.m)+' · '+bdNum(c.s)+' · '+c.d])])}
-      </form><p class="hint">Banner art stays on this device. Public choices update when you post a 2:00 session. Check Public preview before posting.</p>
+      </form><p class="hint">${localDemo?'Changes stay in this browser. Public preview shows your selected trophies and shared setup.':'Banner art stays on this device. Public choices update when you post a 2:00 session.'}</p>
       <div class="bottom"><span class="hint warn" role="status"></span>${btn('close','Cancel','dark')}${btn('save','Save profile','primary')}</div>`);
     const form=box.querySelector('form'),msg=box.querySelector('[role=status]');
     let color=p.color;
@@ -312,14 +353,73 @@ const pilotRoom = (() => {
     const ac=new AbortController();
     box.addEventListener('close',()=>ac.abort(),{once:true});return ac.signal;
   }
+  function detailBox(mount,title,content){
+    const box=document.createElement('dialog');
+    box.setAttribute('aria-label',title);
+    box.innerHTML=heading(esc(title),btn('close',icon('close'),'square','aria-label="Close"'))+content;
+    box.querySelector('[data-go=close]').onclick=()=>box.close();
+    box.onclose=()=>box.remove();
+    box.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+    mount.append(box);box.showModal();
+  }
+  function showDetail(a){
+    const mount=$('#psPublic')?.shadowRoot;
+    if(mount)detailBox(mount,a.label,'<div class="medal">'+a.icon+'</div><p>'+esc(a.how||a.detail)+'</p>');
+  }
+  function compareRates(data,mount){
+    const mine=snapshot(garSetupNow('')).rates;
+    detailBox(mount,'Compare rates','<h3>'+esc(data.name||'Visitor')+'</h3>'+rateView(data.rates)+
+      '<h3>My fitted setup</h3>'+rateView(mine)+(mine&&mine.type!==data.rates.type?'<p>These models use different scales.</p>':''));
+  }
+  let directory=null;
+  function browsePilots(){
+    const box=dialog('Browse pilots','<label class="source">Find a pilot<input type="search" placeholder="Callsign" maxlength="60"></label><p class="hint" role="status"></p><div class="directory"></div>');
+    box.classList.add('browsing');
+    const input=box.querySelector('input'),list=box.querySelector('.directory'),status=box.querySelector('[role=status]');
+    const prior=directory;directory=null;
+    input.value=prior?.q||'';
+    function draw(){
+      if(!box.open)return;
+      const groups=new Map();
+      for(const c of bdCards()){
+        if(!c.n||typeof c.n!=='string'||!c.n.toLowerCase().includes(input.value.trim().toLowerCase()))continue;
+        const key=c.n.toLowerCase(),x=groups.get(key)||{best:c,maps:new Set(),last:c};
+        x.maps.add(c.m);
+        if(c.s>x.best.s)x.best=c;
+        if(c.d>x.last.d||(c.d===x.last.d&&c.at>x.last.at))x.last=c;
+        groups.set(key,x);
+      }
+      const pilots=[...groups.values()].sort((a,b)=>a.last.n.localeCompare(b.last.n));
+      status.textContent=BD.data?(pilots.length?pilots.length+' pilots · Best posted sessions':'No matching pilots.'):BD.msg||'Loading public sessions…';
+      list.innerHTML=pilots.map(({last,best,maps},i)=>btn('visit:'+i,
+        '<span><strong>'+esc(last.n)+'</strong><small>'+esc(lbMapTitle(best.m))+' · '+maps.size+' map'+(maps.size===1?'':'s')+'</small></span>'+
+        '<b>'+bdNum(best.s)+' pts</b>'+icon('go'),'directoryRow')).join('');
+      list.onclick=e=>{
+        const row=e.target.closest('button');if(!row)return;
+        const name=pilots[+row.dataset.go.split(':')[1]].last.n;
+        directory={q:input.value,y:box.scrollTop};
+        box.close();bdPilotOpen(name);
+      };
+    }
+    input.oninput=draw;input.focus();draw();
+    bdLoad().then(()=>{draw();if(prior)box.scrollTop=prior.y});
+  }
+  function backToDirectory(){
+    render();if(directory)browsePilots();
+  }
   function cabinet(p,slot){
     const box=dialog('Arrange trophy case','<div id="tray"></div><p class="hint warn" role="status"></p>'),tray=box.querySelector('#tray');
     const draft={...p,pins:p.pins.slice()};
+    box.classList.add('arranging');
     function draw(){
-      tray.innerHTML=pins(draft,true,slot)+`<p>Pick a patch for slot ${slot+1}. Equipped patches swap places.</p>
-        <div class="pins gallery">${p.awards.map((a,i)=>awardBtn(a,'pick:'+i,draft.pins[slot]===a.id?'chosen':'')).join('')}</div>
-        <p class="hint">Clappy is yours from day one. Log a scored trick to unlock First flight. Pin earned badges in My tricks to add them here.</p>
-        <div class="bottom">${btn('remove','Clear slot','dark')}${btn('close','Cancel','dark')}${btn('save','Save display','primary')}</div>`;
+      tray.innerHTML='<p class="hint">Pick a slot, then an earned award. Picking a featured award swaps the two.</p>'+pins(draft,true,slot)+
+        heading('Earned awards',btn('remove','Clear slot '+(slot+1),'link'))+
+        '<div class="pins gallery">'+p.awards.map((a,i)=>{
+          const at=draft.pins.indexOf(a.id);
+          return awardBtn(a,'pick:'+i,at===slot?'chosen':'','',at>=0?'data-slot="Slot '+(at+1)+'"':'');
+        }).join('')+'</div>'+
+        '<p class="hint">Your first scored flight unlocks First flight. Land 10 clean examples of a trick on official maps to earn its first badge.</p>'+
+        '<div class="bottom">'+btn('close','Cancel','dark')+btn('save','Save display','primary')+'</div>';
     }
     draw();
     tray.onclick=e=>{
@@ -340,11 +440,11 @@ const pilotRoom = (() => {
   }
   function publicCard(box,name,runs,v,awards){
     const mount=box.shadowRoot||box.attachShadow({mode:'open'});
-    const data={...v,name,runs,awards,visitor:true,art:'Clappy',
-      favorite:runs.some(r=>Array.isArray(r.tr)&&r.tr.includes(v.favorite))?v.favorite:'',
-      pins:v.picks??awards.slice(0,3).map(a=>a.id)};
+    const data={...v,name,runs,awards,visitor:true,art:v.localCard?v.art:'Clappy',
+      favorite:v.localCard||runs.some(r=>Array.isArray(r.tr)&&r.tr.includes(v.favorite))?v.favorite:'',
+      pins:v.localCard?v.pins:v.picks??awards.slice(0,3).map(a=>a.id)};
     mount.innerHTML='<style>'+css+'</style>'+card(data);
-    const controls=mount.querySelectorAll('.profile,.gear,.rankings,.trial');
+    const controls=mount.querySelectorAll('.profile,.rankings,.reel');
     for(const section of controls)section.onclick=e=>{
       const [key,n]=(e.target.closest('[data-go]')?.dataset.go||'').split(':');
       if(key==='trial')return startTrial(data,n,e.target.closest('[data-go]'));
@@ -376,9 +476,11 @@ const pilotRoom = (() => {
       if(key==='watch')return watch(runs[n]);
       if(key==='pin'||key==='trophy')viewAward(data,key+':'+n);
       if(key==='copy')copyRates(data.rates,e.target.closest('[data-go]'));
+      if(key==='compare')compareRates(data,mount);
     };
   }
   function open(from){
+    directory=null;
     origin=from==='#lbScreen'&&LB.from!=='pilot'?'#lbScreen':'#mainMenu';
     focus='edit';excursion='';
     show('#pilotRoom');room.scrollTop=0;render();
@@ -458,5 +560,5 @@ const pilotRoom = (() => {
     else if(log)resumeCard();
     else leave();
   },true);
-  return {open,endTrial,openEditor,returnFrom,rememberBoard,restoreBoard,returnFromBoard,publicCard,replayLink,afterReplay};
+  return {open,endTrial,openEditor,returnFrom,rememberBoard,restoreBoard,returnFromBoard,publicCard,replayLink,afterReplay,backToDirectory,leave,buildPicture:portrait};
 })();

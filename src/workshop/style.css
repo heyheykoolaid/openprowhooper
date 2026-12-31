@@ -370,3 +370,20 @@ header{gap:clamp(14px,2.8vw,50px)}
 #advanced{margin-left:10px}
 #fork:has(+ #update[hidden]){background:var(--a);color:#151515}
 @media(max-width:760px){#advanced,#back{font-size:12px;padding:6px}#labMap{max-width:28vw;min-width:0}#toolRail{min-width:0;gap:4px}footer{gap:4px}#radio span{display:none}}
+
+/* Shared game navigation and scoped setup recovery */
+.work{--a:#ddfa38;min-height:calc(100dvh - var(--fdOffset,0px))}
+:host-context(body[data-fd="settings"]) header{display:none}
+:host-context(body[data-fd="settings"]) .work{--bar:0px}
+@media(min-width:901px){.layout{height:calc(100dvh - var(--fdOffset,0px) - var(--bar) - var(--foot));min-height:420px}}
+#sectionDefaults{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#202326;border:1px solid #41464c;padding:14px;margin-top:18px}
+#sectionDefaults div{flex-basis:100%}
+#sectionDefaults small{display:block;color:#c1c4ca;margin-top:3px}
+#sectionDefaults button,#camExtra summary{cursor:pointer}
+#sectionDefaults button[disabled]{cursor:default}
+#sectionDefaults button[hidden]{display:none}
+#sectionDefaults #factoryReset{border:1px solid var(--a);color:var(--a);background:#262b1c;padding:9px 13px}
+#camExtra summary{padding:14px 0;color:#bfe6f4;font-weight:600}
+#flyLab{background:var(--a);color:#161918}
+.pages button[aria-pressed=true]{background:#dfff3710;color:var(--a)}
+#labPanel input{accent-color:var(--a)}

@@ -58,12 +58,12 @@
   function gear(p){
     const kit=p.visitor?p:p.kit,sp=kit?.build,r=kit?.rates;
     if(!sp&&!r)return '';
-    const tag=shown=>p.visitor?'':'<small class="visibility '+(shown?'shared':'')+'">'+(shown?'On next post':'Hidden')+'</small>';
+    const tag=shown=>p.visitor?'':'<small class="visibility '+(shown?'shared':'')+'">'+(shown?(localDemo?'In preview':'On next post'):'Private')+'</small>';
     const warning=!p.visitor&&passHiddenHere.has(passKey(p.name))?
       '<p class="hint warn" role="status">Sharing changes are temporary in this tab. Save again before reloading.</p>':'';
     return warning+'<div class="gear '+(sp&&r?'':'single')+'">'+
-      (sp?'<section class="box hardware">'+heading('Featured build',tag(p.build)+(!p.visitor?btn('gear','Choose build '+icon('edit'),'link'):''))+parts(sp)+'</section>':'')+
-      (r?'<section class="box sticks">'+heading('Rates',tag(p.rates)+(!p.visitor?btn('gear','Sharing '+icon('go'),'link'):''))+rateView(r)+
+      (sp?'<section class="box hardware">'+heading('Featured build',tag(p.build)+(!p.visitor?btn('gear','Choose & share '+icon('edit'),'link'):''))+parts(sp)+'</section>':'')+
+      (r?'<section class="box sticks">'+heading('Rates',tag(p.rates)+(!p.visitor?btn('gear','Sharing '+icon('go'),'link'):p.preview?'':btn('compare','Compare to mine '+icon('go'),'link')))+rateView(r)+
       '<div class="copy">'+btn('copy','Copy rates','link')+'<small role="status"></small></div></section>':'')+'</div>';
   }
   async function copyRates(r,el){
@@ -79,7 +79,7 @@
       '</select></label><div class="sample"></div><div class="sharing">'+
       '<label><input type="checkbox" name="showBuild" '+(p.build?'checked':'')+'>Show build publicly</label>'+
       '<label><input type="checkbox" name="showRates" '+(p.rates?'checked':'')+'>Share rates publicly</label></div>'+
-      '<p class="hint">These choices apply to your next posted 2:00 session. Earlier posts stay as they were. The replay still includes the quad and camera you flew. Your setup name stays private.</p>'+
+      (localDemo?'<p class="hint">Only checked items appear in Public preview on this device. Try the saved setup there. Your Garage name, camera settings and tune stay private. Nothing uploads.</p>':'<p class="hint">These choices apply to your next posted 2:00 session. Earlier posts stay as they were. The replay still includes the quad and camera you flew. Your setup name stays private.</p>')+
       '<p class="hint warn" role="status"></p><div class="bottom">'+btn('close','Cancel','dark')+btn('apply','Save to profile','primary')+'</div>');
     const field=name=>box.querySelector('[name="'+name+'"]'),select=field('source'),get=()=>choices[+select.value][1];
     const refresh=()=>{
@@ -102,17 +102,6 @@
       (p.build?btn('trial:build','Build only','dark','title="Their parts with your rates"'):'')+
       (p.rates?btn('trial:rates','Rates only','dark','title="Your build with their rates"'):'')+
       (p.build&&p.rates?btn('trial:both','▶ Try both','primary'):'')+'</div></section>';
-  }
-  function demoPilot(){
-    if(!localDemo||mode!=='menu')return;
-    const [label,center,max,expo]=RATE_PRESETS.freestyle;
-    const kit=passGear({build:{...S.PRESETS['75mm build'],look:{props:'#ff562e',frame:'#42d3eb',canopy:'#f5eee0'}},
-      rates:{type:'ACTUAL',...Object.fromEntries(AX3.map(a=>[a,{center,max,expo}]))}});
-    BD.pilot=null;BD.pilotFrom='#pilotRoom';
-    $('#pilotPanel').innerHTML='<div class="pfWrap psProfile" data-demo-pilot><div class="pfTop"><span class="pfSub">Local demo · Air75 / '+esc(label)+' rates</span><span class="sp"></span><button data-bdpback class="bdBack">◂ My pilot</button></div><div id="psPublic"></div></div>';
-    show('#pilotScreen');
-    publicCard($('#psPublic'),'Demo pilot',[],{...kit,frame:kit.build.frame,color:1},[]);
-    $('#pilotPanel').scrollTop=0;
   }
   function trialSetup(p,choice){
     const kit=passGear(p);

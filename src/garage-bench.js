@@ -20,6 +20,7 @@ function garageView(){
  return labBridge.preview?.()||'park';
 }
 function garageStartTest(page){
+ $('#returnGarage').textContent=document.body.dataset.fd==='settings'?'ESC / Back to Settings':'ESC / Back to Garage';
  garageTestPage=page;
  kb.thr=0;armReady=false;
  for(const k of Object.keys(keys))keys[k]=false;
@@ -44,7 +45,9 @@ function garageAfterMap(){
   sessionStorage.removeItem('pw.garageReturn');
   const next=JSON.parse(raw);
   if(next?.map!==MAP_ID)return false;
-  openGarage(next.page);return true
+  if(next.settings&&next.page==='camera')flightDeck.settings('camera');
+  else openGarage(next.page);
+  return true
  }catch{return false}
 }
 
@@ -66,7 +69,7 @@ function makeBench(screen){
  const live=()=>structuredClone(spec);
  const leave=()=>screen.querySelector('[data-act=back]').click();
  const advanced=()=>{
-  activeBench.release();screen.classList.remove('bench');GAR.tab='rates';GAR.q='';screen.querySelector('#gSearch').value='';renderGarage()
+  activeBench.release();screen.classList.remove('bench');GAR.tab='rates';GAR.q='';screen.querySelector('#gSearch').value='';renderGarage();flightDeck.sync()
  };
  return (function(){
  const $=id=>root.getElementById(id);
@@ -313,6 +316,7 @@ root.append(Object.assign(document.createElement('style'),{textContent:null/*WOR
 $('advanced').onclick=advanced;
 $('back').onclick=leave;
 function backFromBench(){
+ if(document.body.dataset.fd==='settings'&&view==='camera'){leave();return}
  if(view!=='build'||listOpen)homeSheet();else leave();
 }
 root.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!e.repeat){e.preventDefault();backFromBench()}});

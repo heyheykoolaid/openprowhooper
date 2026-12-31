@@ -322,6 +322,7 @@ function show(id) {
   }
   if (id === '#mainMenu') ownerMenus();
   pauseDashboard.screen(id);
+  flightDeck?.sync();
 } // Judge the community, Tools & labs and RaceGOW: the project owner's for now
 // owner-only buttons (owner, 2026-11-18): shown only when the pilot name is heyheykoolaid
 function ownerMenus() {

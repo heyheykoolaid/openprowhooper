@@ -749,7 +749,11 @@ function bdPilotOpen(name) {
   bdPilotRender();
   const el = $('#pilotScreen .panel');
   if (el) el.scrollTop = 0;
-  Promise.all([bdLoad(), LB.runs ? null : lbLoad(lbToday())]).then(bdPilotRender);
+  const current=$('#psPublic');
+  const history=BD.data,today=LB.runs;
+  Promise.all([bdLoad(), LB.runs ? null : lbLoad(lbToday())]).then(()=>{
+    if(BD.pilot===name&&current===$('#psPublic')&&(history!==BD.data||today!==LB.runs))bdPilotRender();
+  });
 }
 function bdPilotRender() {
   const el = $('#pilotPanel');
@@ -858,6 +862,7 @@ document.addEventListener('click', e => {
     BD.pilot = null;
     show(to);
     if (to === '#lbScreen') pilotRoom.restoreBoard();
+    if (to === '#pilotRoom') pilotRoom.backToDirectory();
     if (to === '#mainMenu' && typeof homeRender === 'function') homeRender();
     return;
   }
@@ -873,7 +878,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && (BD.pilot || $('#pilotPanel [data-demo-pilot]')) && !$('#pilotScreen').classList.contains('hide')) {
+  if (e.key === 'Escape' && (BD.pilot || $('#pilotPanel [data-local-preview]')) && !$('#pilotScreen').classList.contains('hide')) {
     const b = $('#pilotPanel [data-bdpback]');
     if (b) b.click();
   }

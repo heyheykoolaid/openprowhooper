@@ -231,3 +231,86 @@ button.place:hover{background:#343422}button.place:hover b{text-decoration:under
 .signatures b{font:15px var(--mono);color:var(--cyan)}
 @media(max-width:660px){.highlights{padding:15px;gap:14px}.myStats{width:100%;justify-content:space-between;gap:8px}.myStats strong{font-size:14px}.highlights .signatures button{margin:0}}
 @media(max-width:660px){.trialCopy{gap:12px}.trialCopy label,.trialCopy .tested{flex-basis:100%}.trialCopy .choices{gap:9px}.trialCopy strong{font-size:14px}}
+/* The owner and public player use the same two-column workbench. */
+.profile{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+.profile .identity,.profile .loadout{min-width:0}
+:host-context(body[data-fd="pilot"]) header{display:none}
+:host-context(body[data-fd="pilot"]) .top{margin-top:12px}
+:host-context(body[data-fd="pilot"]) .top h1:before{content:"My ";color:var(--acid)}
+.leadSample{display:flex;align-items:center;gap:10px;padding:10px 13px;margin:12px 0 0;background:#191818;border:1px solid var(--edge)}
+.leadSample strong{font:15px var(--fat);overflow-wrap:anywhere}
+.leadSample small{margin-right:auto;color:var(--muted)}
+.leadSample svg,.leadSample img,.leadSample .trWait{width:40px;height:40px;object-fit:contain;flex:none}
+.profile .hero{min-height:clamp(180px,23vh,235px)}
+.profile .name{font-size:clamp(23px,calc(55cqw / var(--length)),56px)}
+.profile .info{padding:23px 5%}
+.profile .illustration{width:55%}
+.profile .case{padding:17px}
+.profile .case .section{margin-bottom:13px}
+.profile .gear{grid-template-columns:minmax(0,1fr);margin:0;gap:13px}
+.profile .gear .box{padding:15px}
+.profile .gear .section{margin-bottom:10px}
+.profile .gear .rig{gap:12px}
+.profile .gear .portrait{min-height:158px}
+.profile .gear dl{gap:5px 8px}
+.profile .gear dd{font-size:13px}
+.profile .gear .portrait b{bottom:22px;left:7px;font-size:13px}
+.profile .gear .portrait small{left:7px;bottom:6px}
+.profile .gear .portrait img{height:79%}
+.profile .gear table td,.profile .gear table th{padding-block:5px}
+.profile .gear tbody tr:first-child th{color:#ff8655}
+.profile .gear tbody tr:nth-child(2) th{color:#62d6fc}
+.profile .gear tbody tr:last-child th{color:var(--acid)}
+.profile .pins button:not(.empty),.arranging .pins button:not(.empty){background:radial-gradient(ellipse at 50% 40%,#54402575,#201d19 78%),repeating-linear-gradient(115deg,#fff1 0 1px,transparent 1px 5px)}
+.pins button[data-slot]{position:relative}
+.pins button[data-slot]::before{content:attr(data-slot);position:absolute;top:3px;left:5px;font:12px var(--mono);color:var(--muted)}
+.pins button.chosen[data-slot]::before,.gallery [data-slot]::before{background:var(--acid);color:#141310;padding:2px 5px}
+.arranging .pins button[data-slot]{padding-top:26px}
+.pins button.chosen:not(.empty),.pins button.chosen.empty{border:1px solid var(--acid);box-shadow:inset 0 0 0 1px var(--acid)}
+dialog.arranging{width:min(910px,94vw);border-top:4px solid var(--acid)}
+.arranging #tray>.section{margin:18px 0 8px}
+.arranging .bottom{position:sticky;bottom:-26px;background:#1a1918;padding:14px 0;z-index:2}
+.arranging .gallery{gap:9px;max-height:33vh;overflow:auto;padding:3px}
+.arranging .gallery button{padding:10px 4px;justify-content:center;font-size:12px}
+.arranging .gallery button[data-slot]{padding-top:22px}
+.arranging .gallery button .psCup,.arranging .gallery button .trWait,.arranging .gallery svg,.arranging .gallery img{height:57px;width:67px;object-fit:contain}
+.arranging .gallery button[data-slot]::before{color:#141310}
+.rail button{min-width:0;flex-direction:column}
+.rail button .psCup,.rail button .trWait{width:69px;height:56px;object-fit:contain}
+.rail small{flex:none}
+.arranging .pins small{color:#eed297}
+.browseBar{display:flex;align-items:center;margin:-4px 0 13px;flex-wrap:wrap;gap:14px 25px}
+.browseBar small{margin-left:auto}
+.codeView .trial{margin-top:0}
+.browseBar small{color:var(--muted);font-size:12px}
+.browseBar .link{padding:0}
+.browsing{width:min(690px,94vw)}
+.browsing input{display:block;width:100%;margin-top:8px}
+.directoryRow{width:100%;display:flex;align-items:center;text-align:left;border-top:1px solid var(--edge);padding:12px}
+.directoryRow span{flex:1;display:grid;gap:6px;overflow-wrap:anywhere}
+.directoryRow b{font:17px var(--mono);color:var(--cyan)}
+.directoryRow small{color:var(--muted);font:14px var(--mono)}
+.directoryRow:hover{background:#302d28}
+.reel{margin-top:15px}.reel .feature{display:grid;grid-template-columns:1fr 1fr}
+.reel .map{min-height:156px}
+.privacy{padding:12px;border-left:2px solid var(--cyan);background:#1c1b1a}
+.profile .trial{padding:14px;gap:10px}.profile .trial .choices{flex-wrap:wrap}
+@media(max-width:960px){
+.profile{grid-template-columns:minmax(0,1fr)}
+.profile .hero{min-height:180px}
+}
+@media(max-width:660px){
+.profile .case{padding:12px}.profile .pins button{font-size:10px}
+.profile .case .pins button[data-slot]{padding-top:19px}
+.profile .hero .specs{max-width:100%;gap:10px}
+.profile .specs div+div{padding-left:7px}
+.profile .case .pins button[data-slot]::before{font-size:10px}
+.leadSample strong{font-size:12px}
+.profile .gear .portrait{min-height:185px}
+.arranging .gallery{grid-template-columns:repeat(3,minmax(0,1fr))}.arranging .gallery button{font-size:10px}
+.arranging .bottom{bottom:-13px}
+.profile .info{padding:19px 4%}
+.directoryRow{padding:12px 1px;font-size:12px}
+.directoryRow b{font-size:14px}
+.reel .feature{grid-template-columns:minmax(0,1fr)}
+}
