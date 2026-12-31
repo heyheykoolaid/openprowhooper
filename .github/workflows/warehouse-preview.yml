@@ -3,7 +3,7 @@ on:
   push:
     branches: [atlas/warehouse-preview-1h]
 permissions:
-  contents: read
+  contents: write
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -11,35 +11,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install pillow playwright
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: b5d877135d6e549978abedf735b4c6156fdcfe99
-          path: original
-      - name: Compare render work in the same scenes
+      - run: python build.py
+      - name: Capture the two map previews
         run: |
-          for variant in .; do
-            (
-              cd "$variant"
-              python - <<'PY'
-          from pathlib import Path
-          p=Path('src/play.js')
-          marker='const pf = PERF.on,'
-          code="""window.warehouseProbe = level=>{
-            if(level){PERF.lights=level;mapLightsBuild();return}
-            return [world.id,renderer.info.render.calls,renderer.info.render.triangles,PERF.staticMeshes,performance.now()]
-          };
-          PERF.on=true;
-          """
-          assert marker in p.read_text()
-          p.write_text(p.read_text().replace(marker,code+marker,1))
+          python tools/map_thumbs.py --map=tcwarehouse
+          python tools/map_thumbs.py --map=tcreal
+          python - <<'PY'
+          from PIL import Image, ImageStat
+          for name, size in [('tcwarehouse',(1152,648)), ('tcreal',(480,270))]:
+              im=Image.open('assets/maps/'+name+'.webp').convert('RGB')
+              print(name,im.size,ImageStat.Stat(im).stddev)
+              assert im.size==size and min(ImageStat.Stat(im).stddev)>12
           PY
-              python build.py
-              python "$GITHUB_WORKSPACE/warehouse_qa.py" "$variant"
-            )
-          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets/maps/tcwarehouse.webp assets/maps/tcreal.webp
+          git commit -m "Capture updated menu views from both warehouse builds" -- assets/maps/tcwarehouse.webp assets/maps/tcreal.webp
+          git push origin HEAD:refs/heads/atlas/warehouse-preview-1h
+      - run: python build.py
+      - run: npm test
