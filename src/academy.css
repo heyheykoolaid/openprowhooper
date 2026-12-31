@@ -2,7 +2,7 @@ body.plMode > :not(#pl, #view, #controls, #vignette, #scan) {
   display: none !important;
 }
 #pl {
-  --lime: #dafb38;
+  --lime: var(--opwGreen,#a3e635);
   --milk: #fff2d8;
   --fire: #ff512e;
   position: fixed;
@@ -719,9 +719,10 @@ body.plMode > :not(#pl, #view, #controls, #vignette, #scan) {
     font-size: 22px;
   }
 }
+#rgScreen { --lime: var(--opwGreen,#a3e635); }
 #rgScreen .panel {
   background: #121216fa;
-  border-top: 4px solid #dafe39;
+  border-top: 4px solid var(--lime);
 }
 #rgScreen h2 {
   font: italic 34px Bungee;
@@ -752,7 +753,7 @@ body.plMode > :not(#pl, #view, #controls, #vignette, #scan) {
 }
 #rgBody .rgGo,
 #rgBody .rgFmt .on {
-  background: #daff38;
+  background: var(--lime);
   color: #121217;
 }
 #rgBody .rgGo {
@@ -774,11 +775,11 @@ body:has(#rgScreen:not(.hide)) :is(#music, #feedback) {
   display: none !important;
 }
 #rgBody table.rgList tr.sel td {
-  background: #dafe3921;
-  color: #daff39;
+  background: #a3e63521;
+  color: var(--lime);
 }
 #rgBody table.rgList tr.sel td:first-child {
-  box-shadow: inset 3px 0 #daff39;
+  box-shadow: inset 3px 0 var(--lime);
 }
 #pl.academy {
   pointer-events: auto;
@@ -905,7 +906,7 @@ body:has(#rgScreen:not(.hide)) :is(#music, #feedback) {
   padding: 14px 20px;
 }
 #pl .acGrid button.recommended {
-  border-color: #dbfc3c;
+  border-color: var(--lime);
 }
 #pl .acGrid button:hover {
   background: #353a3c;
@@ -913,7 +914,7 @@ body:has(#rgScreen:not(.hide)) :is(#music, #feedback) {
 }
 .acGrid i {
   margin-left: auto;
-  color: #dbfe39;
+  color: var(--lime);
   font: bold 21px var(--mono);
 }
 .acCard {

@@ -1,6 +1,11 @@
 const rateOrientation = new THREE.Quaternion();
-const labTabs = ['rates', 'camera', 'tune', 'feel'];
-for (const k of labTabs) $(k + 'Tab').onclick = () => tab(k);
+const directTabs = ['rates', 'camera'];
+// Keep the original section keys for test flights, saved setups and reset history.
+const advancedSections = { tune: 'Flight physics', feel: 'Flight feel' };
+const labTabs = [...directTabs, ...Object.keys(advancedSections)];
+let lastAdvanced = 'tune';
+for (const k of directTabs) $(k + 'Tab').onclick = () => tab(k);
+$('advancedTab').onclick = () => tab(lastAdvanced);
 const toolRail = document.createElement('div');
 toolRail.id = 'toolRail';
 toolRail.innerHTML =
@@ -52,7 +57,10 @@ function labSync(soft) {
   const special = labTabs.includes(view);
   shelf.hidden = special || view === 'build';
   holder.hidden = pane.hidden = !special;
-  for (const k of labTabs) $(k + 'Tab').setAttribute('aria-pressed', view === k);
+  const advanced = Object.hasOwn(advancedSections, view);
+  if (advanced) lastAdvanced = view;
+  $('advancedTab').setAttribute('aria-pressed', advanced);
+  for (const k of directTabs) $(k + 'Tab').setAttribute('aria-pressed', view === k);
   $('radio').querySelector('span').textContent =
     { keyboard: 'Keyboard', radio: 'Radio', gamepad: 'Gamepad' }[labBridge.device] || 'Controls';
   if (soft) return;
@@ -85,7 +93,7 @@ function labSync(soft) {
   }
   if (view === 'rates') mountRates();
   if (view === 'camera') {camEntry=sectionValues();mountCamera()}
-  if (view === 'tune' || view === 'feel') mountPhysics();
+  if (advanced) mountPhysics();
   if(special)mountDefaults();
   draw();
 }
@@ -139,9 +147,10 @@ function applySection(snapshot) {
   mountDefaults();draw();
 }
 function mountDefaults(){
-  const label={camera:'Camera',rates:'Rates',tune:'Tune',feel:'Feel'}[view];
+  const label=advancedSections[view] || {camera:'Camera',rates:'Rates'}[view];
   const txt=view==='camera'?'20° tilt · 118° FOV · Clean':'Only '+label.toLowerCase()+' settings change';
-  pane.insertAdjacentHTML('beforeend','<div id="sectionDefaults"><div><b>'+label+' defaults</b><small>'+txt+'</small></div><button id="factoryReset">↺ Restore defaults</button><button id="resetUndo">Undo reset</button></div>');
+  const container = $('advancedFields') || pane;
+  container.insertAdjacentHTML('beforeend','<div id="sectionDefaults"><div><b>'+label+' defaults</b><small>'+txt+'</small></div><button id="factoryReset">↺ Restore defaults</button><button id="resetUndo">Undo reset</button></div>');
   $('factoryReset').onclick=()=>{
     const before=sectionValues(),target=sectionValues(true);
     applySection(target);

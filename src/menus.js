@@ -1,5 +1,4 @@
-// RaceGOW (track builder and racing) is switched off in the interface for now, at the pilot's request: its button in
-// Tools & labs is hidden and its menu will not open. The code, tracks and tests stay; set this to true to bring it back.
+// Fly and the track editor share RaceGOW eligibility.
 const RACEGOW_ON = true; // RaceGOW racing (src/racegow.js + src/raceedit.js), redesigned 2026-11-18
 // pilots besides the owner who see RaceGOW, by pilot name (owner, 2026-12-03: MoPenguinz), like TRICK_TRAINERS
 const RACEGOW_PILOTS = ['mopenguinz'];
@@ -188,7 +187,7 @@ document.addEventListener('click', e => {
   else if (d) mapCarGo(+d.dataset.mapdot);
 });
 document.addEventListener('keydown', e => {
-  if ($('#mapScreen').classList.contains('hide')) return;
+  if ($('#mapScreen').classList.contains('hide') || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape' && !e.defaultPrevented && !e.target.closest('input,textarea,select,[contenteditable]')) {
     e.preventDefault();
     $('#mapScreen [data-act=back]').click();
@@ -470,7 +469,7 @@ document.addEventListener('click', e => {
     const sub = a === 'bulletin' ? '#menuBulletin' : a === 'settings' ? '#menuSettings' : a === 'training' ? '#menuTraining' : null;
     $('#desk').classList.toggle('hide', !!sub);
     for (const id of ['#menuSettings', '#menuTraining', '#menuBulletin']) $(id).classList.toggle('hide', id !== sub);
-    if (sub === '#menuBulletin') homeRender();
+    if (sub === '#menuBulletin') openUpdates();
     if (sub) {
       ownerMenus();
       $(sub).scrollTop = 0;
@@ -478,7 +477,7 @@ document.addEventListener('click', e => {
     }
   }
   if (a === 'garage') openGarage();
-  if (a === 'controls') openControls();
+  if (a === 'controls') openControls(!!b.closest('#optionsScreen'));
   if (a === 'tricks') openTricks();
   if (a === 'rules') show('#rulesScreen');
   if (a === 'school') lessonStudio.open();
@@ -513,6 +512,12 @@ document.addEventListener('click', e => {
     drone.armed = false;
     $('#hud').classList.add('hide');
     show('#mainMenu');
+  }
+  if (a === 'back' && b.closest('#controls') && controlsFromSettings) {
+    controlsFromSettings = false;
+    clearInterval(ctlTimer);
+    openOptions();
+    return;
   }
   if (a === 'back' && b.closest('#controls') && garageControlsReturn) {
     const page = garageControlsReturn;
@@ -685,15 +690,43 @@ function creditsTicker() {
   setTimeout(set, 1500);
 }
 creditsTicker();
-// the News box (news.txt, shipped by build.py as window.PW_NEWS; plain text, always escaped)
-{
-  const nw = String(window.PW_NEWS || '').trim(),
-    el = $('#menuNews');
-  if (el && nw) {
-    $('#menuNewsText').textContent = nw;
-    el.classList.remove('hide');
-  }
+// Dated entries are bundled with the game so standalone pilots see the same history.
+function updateEntries() {
+  const { notice, items = [] } = window.PW_NEWS || {};
+  return notice ? [{id:'notice:'+notice, type:'News', category:'Announcement', title:notice, lines:[]}, ...items] : items;
 }
+function hasUnreadUpdates() {
+  const read = store.get('updatesRead', []);
+  return updateEntries().some(item => !Array.isArray(read) || !read.includes(item.id));
+}
+function renderUpdates(filter) {
+  const panel = $('#menuBulletin');
+  for (const button of panel.querySelectorAll('[data-feed]'))
+    button.setAttribute('aria-pressed', button.dataset.feed === filter);
+  const entries = updateEntries().filter(item => filter === 'All' || item.type === filter);
+  $('#updatesFeed').innerHTML = entries.map(item => {
+    const date = item.date ? new Date(item.date+'T00:00:00Z').toLocaleDateString('en-CA',
+      { timeZone:'UTC', day:'numeric', month:'short', year:'numeric' }) : 'Pinned';
+    const body = item.lines.length > 1
+      ? '<ul>'+item.lines.map(line => '<li>'+esc(line)+'</li>').join('')+'</ul>'
+      : item.lines.length ? '<p>'+esc(item.lines[0])+'</p>' : '';
+    return `<article class="${item.type === 'News' ? 'newsPost' : 'releasePost'}">
+      <div class="postMeta"><b>${esc(item.type)}</b><span>${esc(date)}</span></div>
+      <div><small>${esc(item.category)}</small><h3>${esc(item.title)}</h3>${body}</div></article>`;
+  }).join('') || '<p>No updates yet.</p>';
+  panel.scrollTop = 0;
+}
+function openUpdates() {
+  renderUpdates('All');
+  const read = store.get('updatesRead', []);
+  const previous = Array.isArray(read) ? read.filter(id => typeof id === 'string' && !id.startsWith('notice:')) : [];
+  store.set('updatesRead', [...new Set([...previous, ...updateEntries().map(item => item.id)])]);
+  flightDeck.updateNewsBadge();
+}
+$('#menuBulletin').addEventListener('click', e => {
+  const button = e.target.closest('[data-feed]');
+  if (button) renderUpdates(button.dataset.feed);
+});
 // ============================================================ Advanced physics (the Garage's Tune and Feel tabs since 2026-12-07; drawn by garage.js)
 // Everything that shapes how the whoop flies beyond the parts and the PIDs, in tabs, with sliders and button rows rather
 // than drop-downs. The Betaflight tab uses Betaflight's own settings (src/sim.js FlightController; imported from a diff all
@@ -1169,7 +1202,9 @@ document.addEventListener('click', e => {
 
 // ---------------- controls
 let ctlTimer = null;
-function openControls() {
+let controlsFromSettings = false;
+function openControls(fromSettings = false) {
+  controlsFromSettings = fromSettings === true;
   SC.W = SC.undo = null;
   show('#controls');
   renderControls();
@@ -1239,7 +1274,9 @@ function renderControls() {
       <button id="cCal">Calibrate: move all sticks to every corner, then click again</button>
       ${cur ? `<h3>${isR ? 'Channel monitor' : 'Raw axes'}</h3><div class="chmon">${cur.axes.map((_, i) => `<div><span>${isR ? 'CH' + (i + 1) : 'A' + i}</span><div class="bar"><i id="raw_${i}"></i></div></div>`).join('')}</div>` : ''}`;
   }
-  $('#cBody').innerHTML = `<div class="tabs">${tabs}</div>${body}
+  const menuSticks = mode === 'radio' ? `<label class="chk fdStickOption"><input type="checkbox" id="menuSticks" ${store.get('menuSticks',false)?'checked':''}>
+    <span>Radio navigation on Fly<small>Keep throttle low. Tap roll or pitch to move, then centre the sticks. Hold yaw right to select or yaw left to close Tools or All maps.</small></span></label>` : '';
+  $('#cBody').innerHTML = `<div class="tabs">${tabs}</div>${menuSticks}${body}
     <div class="keys"><b>Keyboard</b> W/S throttle (assist: climb / sink, let go to hover) · A/D yaw · ↑↓ pitch · ←→ roll · Space arm / disarm · Shift faster · X cut · Space arm · T flip over · R respawn · 1 / 2 / 3 acro, angle, 3D mode · C chase cam · H show / hide the frame · V stick overlay · F flag the last call as wrong · Q flag a missed trick · Tab score breakdown · G trick debug · Esc pause</div>`;
 }
 let calib = null,
@@ -1370,6 +1407,7 @@ document.addEventListener('change', e => {
     delete sw.th;
   }
   if (t.dataset.swtog !== undefined && t.matches('[data-swtog]')) P.arm.toggle = t.checked;
+  if (t.id === 'menuSticks') return flightDeck.setSticks(t.checked);
   if (t.id === 'autoArmOn') {
     store.set('autoArm', t.checked);
     return;
@@ -1427,6 +1465,8 @@ function deskInputRender() {
       : word(inputCfg.mode) + (inputCfg.mode === 'keyboard' ? '' : padSeen ? ' not connected' : ': move a stick');
   if (el.textContent !== t + ' · Controls') el.textContent = t + ' · Controls';
   el.title = (cur || other || { name: '' }).name;
+  const visible = $('#fdFoot [data-deck=controls] span');
+  if (visible && visible.textContent !== t) visible.textContent = t;
 }
 function updateMenuDevice() {
   deskInputRender();

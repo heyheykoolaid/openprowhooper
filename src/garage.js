@@ -543,7 +543,7 @@ function garCameraHtml() {
   return `${optRow('Camera tilt', 'How far the camera points up, in degrees. More tilt: you see ahead while flying fast, and the picture drops in a hover', `<input type=range data-t="camTilt" min=0 max=60 step=1 value="${tune.camTilt}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camTilt}°</b>`)}
     ${optRow('Field of view', 'How wide the camera sees, side to side. Wider feels slower and shows more; narrower feels faster', `<input type=range data-t="camFov" min=80 max=160 step=1 value="${tune.camFov}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camFov}°</b>`)}
     ${optRow('Show the frame in FPV', 'Your whoop’s own ducts and props at the edge of the picture (H while flying). Off: a clean picture', garSw('id="gShowFrame"', showFrame), { chk: true })}
-    <p class="oNote gLoose">The camera’s look (clean, analog, HD) and video breakup are in Options → Graphics.</p>`;
+    <p class="oNote gLoose">The camera’s look (clean, analog, HD) and video breakup are in Settings → Camera.</p>`;
 }
 const garSegRow = (name, help, key, opts, cur) => optRow(name, help, advSeg(key, opts, cur));
 const LPF_TYPES = [

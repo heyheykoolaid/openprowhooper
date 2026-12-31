@@ -49,7 +49,7 @@ const hd = find('header'),
   topBar = find('.top'),
   panel = find('.panel');
 hd.innerHTML =
-  '<div class="brand row"></div><div class=pages><button id=buildTab>Build</button><button id=ratesTab>Rates</button><button id=cameraTab>Camera</button><button id=tuneTab>Tune</button><button id=feelTab>Feel</button><button id=libTab>My setups <i id=count></i></button></div>';
+  '<div class="brand row"></div><div class=pages><button id=buildTab>Build</button><button id=ratesTab>Rates</button><button id=cameraTab>Camera</button><button id=advancedTab>Advanced</button><button id=libTab>My setups <i id=count></i></button></div>';
 const tools = find('.tools');
 panel.prepend(tools);
 topBar.firstElementChild.hidden = true;
@@ -62,7 +62,7 @@ topBar.insertAdjacentHTML(
     'Save changes</button></div>'
 );
 panel.insertAdjacentHTML('afterend', '<div id=shelf></div>');
-find('footer').innerHTML = '<span></span><button id=advanced>Advanced</button><button id=back>Back</button>';
+find('footer').innerHTML = '<span></span><button id=advanced>Classic<span> Garage</span></button><button id=back>Back</button>';
 $('explode').insertAdjacentHTML('beforebegin', '<span id=gap></span>');
 const shelf = $('shelf'),
   previews = new Map();
@@ -138,8 +138,7 @@ function redraw(preserveControls = false) {
   $('fork').disabled = state.list.length >= 30;
   for (const [k, t] of [
     ['libTab', 'library'],
-    ['buildTab', 'build'],
-    ['tuneTab', 'tune']
+    ['buildTab', 'build']
   ])
     $(k).setAttribute('aria-pressed', view === t);
   panel.hidden = view !== 'build';
@@ -264,7 +263,6 @@ function tab(t) {
 }
 $('buildTab').onclick = () => tab('build');
 $('libTab').onclick = () => tab('library');
-$('tuneTab').onclick = () => tab('tune');
 $('fork').onclick = () => tab('copy');
 
 shelf.onclick = e => {

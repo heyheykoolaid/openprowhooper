@@ -13,6 +13,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
 const checks = [
   ['Cradle resets, pole height, braking and duplicate awards', () => { run('cradle-boundaries.js'); return null; }],
   ['Cradle swings and independent exit Rolls', () => run('cradle.js').trim() === 'Cradle checks passed' ? null : 'Unexpected Cradle output'],
+  ['Fly and Tools navigation', () => run('flightdeck.js').trim() === 'Flight deck navigation passed' ? null : 'Unexpected navigation result'],
   ['Pilot profile saves and sharing', () => /privacy, trophy swaps and storage checks passed/.test(run('pilot-profile.js')) ? null : 'Profile checks failed'],
   ['Pilot trials and previous Free Fly', () => /preserve Free Fly/.test(run('pilot-trial.js')) ? null : 'Trial checks failed'],
   ['Pilot ranks and targets', () => /replacement and clear passed/.test(run('pilot-ranks.js')) ? null : 'Pilot rank checks failed'],

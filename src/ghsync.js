@@ -183,16 +183,14 @@ function renderGhStatus() {
 // per setting (label, one line of help, the control on the right), Bungee only for headings. Every control keeps its old id, so the
 // change / input / click handlers below are unchanged. `data-def` on a control is its default for "Back to defaults".
 const OPT = { tab: store.get('optTab', 'pilot'), q: '' };
-const OPT_TABS = [
-  ['pilot', 'Pilot & sharing'],
-  ['sound', 'Sound'],
-  ['graphics', 'Graphics'],
-  ['camera', 'Camera'],
-  ['osd', 'OSD'],
-  ['hud', 'HUD & gameplay'],
-  ['perf', 'Performance'],
-  ['owner', 'Owner']
-];
+// Shared navigation. Keep individual section keys for defaults, undo and saved preferences.
+function settingsTabs() {
+  return [['controls','Controls'], ['camera','Camera'], ['sound','Audio'],
+    ['graphics','Graphics'], ['hud','HUD'], ['pilot','General']];
+}
+function settingsGroup(key) {
+  return key === 'perf' ? 'graphics' : key === 'osd' ? 'hud' : key;
+}
 function optRow(label, help, ctl, opts = {}) {
   const q = (label + ' ' + (help || ''))
     .toLowerCase()
@@ -212,7 +210,10 @@ function openOptions() {
     train.pausedForList = true;
   }
   const own = nameOwner();
-  if ((OPT.tab === 'owner' && !own) || !OPT_TABS.some(([k]) => k === OPT.tab)) OPT.tab = 'pilot';
+  const tabs = settingsTabs();
+  if (own) tabs.push(['owner', 'Owner']);
+  OPT.tab = settingsGroup(OPT.tab);
+  if (OPT.tab === 'controls' || !tabs.some(([k]) => k === OPT.tab)) OPT.tab = 'pilot';
   const resCur = PERF.resAuto ? 'auto' : [1, 0.85, 0.7, 0.5].find(v => Math.abs(PERF.res - v) < 0.01) || 1;
   const gpuBanner = GPU_SOFT
     ? `<div class="oBanner"><b>Your graphics card isn't being used.</b> The browser has hardware acceleration off, so the game draws slowly on the
@@ -220,7 +221,7 @@ function openOptions() {
        General → Performance.</div>`
     : '';
   const sec = {
-    pilot: `<h3>Pilot</h3>
+    pilot: `<h3>Pilot &amp; privacy</h3>
       <div class="oRow wide"><span class="oTxt"><b>Pilot name</b><small>Shown on the board and with anything you share.</small></span><span class="oCtl"><input id="optPilotName" maxlength="24" value="${esc(pilotName())}" onkeydown="event.stopPropagation()"></span></div>
       ${optRow('Share flight telemetry', 'Send your runs to the project, so the trick rules can be tuned to real flying.', `<input type="checkbox" class="oSw" id="telOn" ${tel.on ? 'checked' : ''}>`, { chk: 1 })}
       ${optRow('Let other pilots review your runs', "They see the replay, your pilot name and the game's calls, and say what each trick was.", `<input type="checkbox" class="oSw" id="reviewOkOn" ${reviewOkOn() ? 'checked' : ''}>`, { chk: 1 })}
@@ -230,10 +231,8 @@ function openOptions() {
         <p><b>Not sent:</b> no e-mail or device details, never any access token. Runs carry your pilot name and a random id made in this browser (<code>${esc(tel.pilot || 'made when you turn this on')}</code>).</p>
       </details>
       <p class="oNote" id="telStatus"></p>
-      <div class="row"><button id="telExport" class="ghost">Save waiting flights as a file</button><button id="telForget" class="ghost">Delete flights kept here</button><button id="telCollect" class="ghost hide">Download everything in the project database</button></div>
-      <h3>More settings</h3>
-      <div class="row"><button data-act="garage" class="ghost">Garage & Tune ▸</button><button data-act="controls" class="ghost">Controls / Radio ▸</button></div>`,
-    sound: `<h3>Sound</h3>
+      <div class="row"><button id="telExport" class="ghost">Save waiting flights as a file</button><button id="telForget" class="ghost">Delete flights kept here</button><button id="telCollect" class="ghost hide">Download everything in the project database</button></div>`,
+    sound: `<h3>Audio</h3>
       ${optRow('Motor sound', 'The whoop: motors, wind, hits.', `<input id="optVol" type="range" min="0" max="1" step="0.01" value="${store.get('vol', 0.25)}" data-def="0.25">`)}
       ${optRow(
         'Motor model',
@@ -305,7 +304,7 @@ function openOptions() {
       ${optRow('Video breakup', 'With Analog or HD: the picture breaks up far away or behind buildings, like a real video link.', optChk('optBreakup', LOOK.breakup, true), { chk: 1 })}
       ${optRow('Field of view', 'How wide the camera sees, side to side.', `<input type=range data-t="camFov" data-def="118" min=60 max=170 step=1 value="${tune.camFov}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camFov}°</b>`)}
       ${optRow('Camera tilt', 'How far the camera points up.', `<input type=range data-t="camTilt" data-def="20" min=0 max=80 step=1 value="${tune.camTilt}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camTilt}°</b>`)}`,
-    osd: `<h3>OSD</h3>
+    osd: `<h3>On-screen display (OSD)</h3>
       ${optRow(
         'Flight HUD',
         'Free Fly and Sessions. Training, races and replays keep their own layouts.',
@@ -355,12 +354,12 @@ function openOptions() {
       ${optRow('Show My tricks while flying', 'Your three pinned tricks (or the closest to their next badge) under the K.W.A.D. list, with clean landings this flight. Pick them in My profile.', optChk('optMtOsd', store.get('mtOsd', false), false), { chk: 1 })}
       ${optRow('Show what counted while flying', 'Each over, under, gap and pole pass as the game logs it. Key: Z.', optChk('optPass', passUI.on, true), { chk: 1 })}
       ${optRow('Show "maybe" guesses while flying', "The trick library's guesses (never scored). They always wait for you in SKITTLES mode.", optChk('optMaybe', store.get('maybeFlash', false), false), { chk: 1 })}`,
-    perf: `<h3>Performance</h3>${gpuBanner}
+    perf: `<h3>Performance</h3>
       ${optRow('Performance overlay', 'Frame rate and where the time goes. Key: F3.', optChk('optPerf', PERF.on, false), { chk: 1 })}
       ${optRow('Trick detection on its own core', 'Smoother on slower computers. Untick it if tricks stop being called, then tell us.' + `<strong id="detSwitchNote" role="status">${DW.switchAfterReset === null ? '' : ' Applies on respawn or next flight.'}</strong>`, optChk('optDetW', store.get('detWorker', true), true), { chk: 1 })}
       ${optRow("Keep the scenery's shadows", 'Draws them once instead of every frame. The same picture, less work. Untick it if a shadow looks wrong, then tell us.', optChk('optShCache', SHADOW_CACHE.on, true), { chk: 1 })}
       ${optRow('Low-latency display', 'About a frame less input lag where the browser supports it. May tear. Applies after a reload.', optChk('optLowLat', store.get('lowLatency', false), false), { chk: 1 })}
-      <p class="oNote">Map lights and resolution are under Graphics.</p>`,
+`,
     owner: own
       ? `<h3>Owner</h3><div class="row"><input id="optOwnerKey" type="password" placeholder="${store.get('ownerKey', '') ? 'owner key saved' : 'owner key'}" autocomplete="off"><button data-owner="save">Save</button>${store.get('ownerKey', '') ? '<button data-owner="forget" class="ghost">Forget</button>' : ''}</div><p class="oNote" id="ownerMsg">${ownerStatus()}</p>
       <div id="ghSection" class="${ghMenus() ? '' : 'hide'}">
@@ -387,11 +386,13 @@ function openOptions() {
     `
       : ''
   };
-  const tabs = OPT_TABS.filter(([k]) => k !== 'owner' || own);
+  const sections = ['camera','sound','graphics','perf','hud','osd','pilot'];
+  if (own) sections.push('owner');
+  const resetLabels = { graphics:'graphics', perf:'performance', hud:'HUD', osd:'OSD' };
   $('#optBody').innerHTML = `<div class="opt">
     <nav class="optNav"><input id="optSearch" type="search" placeholder="Search settings" value="${esc(OPT.q)}" onkeydown="event.stopPropagation()">
-      ${tabs.map(([k, l]) => `<button data-opttab="${k}" class="${OPT.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>
-    <div class="optMain">${tabs.map(([k]) => `<section data-ot="${k}" class="${OPT.tab === k ? '' : 'hide'}">${sec[k]}${['sound', 'graphics', 'camera', 'osd', 'hud', 'perf'].includes(k) ? `<div class="oFoot"><button class="ghost" data-optdef="${k}">Restore defaults</button><button class="ghost" data-optundo="${k}" hidden>Undo reset</button></div>` : ''}</section>`).join('')}</div>
+      ${tabs.map(([k, l]) => `<button ${k === 'controls' ? 'data-act="controls"' : `data-opttab="${k}"`} class="${OPT.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>
+    <div class="optMain">${sections.map(k => `<section data-ot="${k}" class="${OPT.tab === settingsGroup(k) ? '' : 'hide'}">${sec[k]}${['sound', 'graphics', 'camera', 'osd', 'hud', 'perf'].includes(k) ? `<div class="oFoot"><button class="ghost" data-optdef="${k}">Restore ${resetLabels[k] ? resetLabels[k] + ' ' : ''}defaults</button><button class="ghost" data-optundo="${k}" hidden>Undo reset</button></div>` : ''}</section>`).join('')}</div>
   </div>`;
   if (OPT.q) optFilter();
   for(const btn of document.querySelectorAll('#optBody [data-optundo]')) optUndoState(btn.closest('section'));
@@ -424,7 +425,7 @@ function optFilter() {
   main.classList.toggle('searching', !!q);
   for (const s of main.querySelectorAll('section')) {
     if (!q) {
-      s.classList.toggle('hide', s.dataset.ot !== OPT.tab);
+      s.classList.toggle('hide', settingsGroup(s.dataset.ot) !== OPT.tab);
       for (const r of s.querySelectorAll('[data-q]')) r.classList.remove('hide');
       continue;
     }
@@ -453,6 +454,8 @@ document.addEventListener('click', e => {
     if (s) s.value = '';
     for (const b of document.querySelectorAll('#optionsScreen [data-opttab]')) b.classList.toggle('on', b === t);
     optFilter();
+    $('#optionsScreen .panel').scrollTop = 0;
+    $('#optionsScreen .optMain').scrollTop = 0;
     osdPrevFit();
     return;
   }

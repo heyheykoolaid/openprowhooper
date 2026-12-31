@@ -453,7 +453,6 @@ details.optExplain > summary { cursor: pointer; color: #cfc6b4; } details.optExp
 #mainMenu .menuCol > .panel { max-height: none; overflow: visible; width: auto; } #mainMenu .menuInfo { padding-bottom: 14px; } #mainMenu .menuBtnPanel { padding-top: 16px; padding-bottom: 12px; }
 #mainMenu .menuBtnPanel #menuDevice { margin: 10px 0 0; }
 #mainMenu .logo { font-size: clamp(30px, min(6vw, 8.5vh), 70px); -webkit-text-stroke: 2px #111; text-shadow: 4px 4px 0 #e2312b, 7px 7px 0 #111; } #mainMenu .logoSub { font-size: 13px; letter-spacing: 7px; margin: 8px 0 26px 8px; }
-#menuNews { margin: 0 0 10px; padding: 7px 10px; border: 1px solid #ffd34d55; border-left: 4px solid #ffd34d; background: #ffd34d12; font: 12.5px/1.45 system-ui, sans-serif; color: #e8dfcc; text-align: left; } #menuNews b { font-family: 'Bungee', sans-serif; color: #ffd34d; font-weight: normal; letter-spacing: 1px; margin-right: 8px; }
 #mainMenu .menuBtns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; max-width: none; } #mainMenu .menuBtns > button { padding-top: 9px; padding-bottom: 9px; white-space: nowrap; } #mainMenu .menuBtns > .primary { grid-column: 1 / -1; } #mainMenu .menuBtns > button { margin: 0; width: 100%; } #mainMenu .menuSub { grid-template-columns: 1fr !important; } #mainMenu .menuSub > button small { display: block; font-size: 11px; opacity: .75; white-space: normal; font-weight: normal; }
 .rpRow { margin: 4px 0; } .rpRow input { flex: 1; min-width: 0; }
 #telAsk { margin: 0 0 12px; padding: 10px 12px; background: #0e0d0c; border: 1px solid #2c2925; border-left: 4px solid var(--cyan); font: 13px/1.5 var(--mono); color: #cfc6b4; } #telAsk p { margin: 0 0 8px; } #telAsk b { color: #fff; }
@@ -801,7 +800,8 @@ body.rcWide #recapBar { right: 12px; }
 #procModal { position: fixed; inset: 0; z-index: 3200; background: #000c; display: flex; align-items: center; justify-content: center; }
 #procModal .procPanel { width: min(480px, 90vw); background: #15130f; border: 3px solid #0b0a09; padding: 18px 20px; color: #eee; font: 14px/1.4 system-ui, sans-serif; text-align: center; } #procModal h3 { margin: 0 0 12px; font-size: 20px; }
 .procBar { height: 14px; background: #0b0a09; border: 1px solid #3a352c; } .procBar i { display: block; height: 100%; background: linear-gradient(90deg, #ff4d2e, #ffd34d); transition: width .12s linear; }
-#meBaseModal { position: fixed; inset: 0; z-index: 3060; background: #000b; display: flex; align-items: center; justify-content: center; }
+#meBaseModal::backdrop { background:#000b }
+#meBaseModal[open] { position: fixed; inset: 0; width:100%; height:100%; max-width:none; max-height:none; border:0; padding:0; margin:0; background:transparent; display:flex; align-items: center; justify-content: center; }
 #meBaseModal .mbPanel { width: min(860px, 95vw); max-height: 90vh; overflow-y: auto; background: #15130f; border: 3px solid #0b0a09; color: #eee; font: 14px/1.4 system-ui, sans-serif; padding: 12px 16px 16px; }
 #meBaseModal .mbHead { display: flex; justify-content: space-between; align-items: center; } #meBaseModal h3 { margin: 0; font-size: 20px; } #meBaseModal h4 { margin: 14px 0 6px; color: #ffd25a; }
 #meBaseModal .mbName { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; } #meBaseModal .mbName input { flex: 1; max-width: 320px; }
@@ -1092,10 +1092,6 @@ body:has(#garage.bench:not(.hide)) :is(#music,#fbTab){display:none!important}
 .hbdF { display: flex; gap: 10px; align-items: center; margin-top: 10px; font: 13px system-ui, sans-serif; color: #e8dfcc; }
 .hbdF .ev { flex: 1; min-width: 0; border-left: 3px solid var(--acid); padding: 4px 10px; background: #ffffff08; } .hbdF .ev b { color: var(--acid); font-weight: 600; }
 .hbdF button { flex: none; font-size: 13px; padding: 7px 12px; }
-#mainMenu #menuNews { margin: 0; padding: 7px 12px; border: 0; border-left: 3px solid #ffd34d; }
-#menuNews .hnLine { display: flex; gap: 10px; align-items: center; } #menuNews .hnLine > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#menuNews .hnMore { flex: none; font: 12px system-ui, sans-serif; padding: 2px 6px; color: #a89f8e; background: transparent; border: 0; box-shadow: none; transform: none; text-transform: none; letter-spacing: 0; }
-#menuNews #menuChamps { display: none; margin: 6px 0 0; } #menuNews.open .hnLine > span { white-space: normal; } #menuNews.open #menuChamps:not(:empty) { display: block; }
 #mainMenu .homeFoot { grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; padding: 0 4px; min-width: 0; }
 #mainMenu .homeFoot .pwCredit { margin: 0; flex: none; } #mainMenu .homeFoot #menuThanks { flex: 1; min-width: 0; margin: 0; border: 0; }
 @media (max-width: 1100px) { #mainMenu .homeTop { grid-template-columns: 1fr; } }
@@ -1339,20 +1335,22 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 <button id="deskBoard" data-hometo="event"><header>This week <span>+</span></header><div id="deskRanks"></div></button>
 </aside>
 </main>
-<footer><button id="deskWarning" class="hide" data-act="bulletin" title="Hardware acceleration is off">Slow graphics?</button><button data-act="controls" id="deskInput"></button>
-<button data-act="bulletin">News &amp; stats <span>+</span></button></footer>
+<footer><button id="deskWarning" class="hide" data-act="controls" title="Hardware acceleration is off">Slow graphics?</button><button data-act="controls" id="deskInput"></button>
+<button data-act="bulletin">What’s New <span>+</span></button></footer>
 </div>
     <button data-act="judge" id="judgeBtn" class="hide" title="Watch moments from other pilots' runs and say what the trick really was">Judge the community</button>
   <div class="panel menuBtns menuSub hide" id="menuTraining"><button data-act="settingsBack" class="ghost">◂ Back</button><button data-act="school" id="fsTrainBtn" class="hide">🎓 Flight School<small>learn the basic tricks, one at a time</small></button><button data-act="tricks">Tricktionary<small>every trick, how it is flown, and what you have learned</small></button><button data-act="rules">How scoring works<small>the official Pro Whooper rules: streaks, repeats, bumps, K.W.A.D.</small></button><button data-act="warmup">Pilot Warm-up<small>teach the game your pace (about a minute)</small></button></div>  <div class="panel menuBtns menuSub hide" id="menuSettings"><button data-act="settingsBack" class="ghost">◂ Back</button><button data-act="garage">Garage &amp; Tune<small>your whoop, parts, rates and physics</small></button><button data-act="controls">Controls / Radio<small>radio, keyboard, gamepad, switches</small></button><button data-act="options">Options<small>pilot name, sharing, sound, graphics</small></button></div><input id="vol" type="hidden">
-<div id="menuBulletin" class="panel menuSub hide">
-<div class="pinTop"><h2>News &amp; stats</h2><button class="ghost" data-act="settingsBack">Back</button></div>
-<div id="menuNews" class="hide"><div class="hnLine"><b>NEWS</b><span id="menuNewsText"></span><button class="hnMore ghost" data-homenews title="Show all of the news">more ▾</button></div><div id="menuChamps"></div></div>
-<div id="homeBoard" class="homeBoard"></div>
-<div id="homeHero" class="homeHero"><p id="menuPilot"></p><div id="homeBest"></div></div>
-<p id="homeTotw"></p><span id="menuMapPic" hidden></span>
-<details id="deskInfo" class="deskInfo"><summary>Controls &amp; browser info</summary><p class="note" id="menuDevice"></p>  <div id="browserNote" class="browserNote" title="Radios (EdgeTX / OpenTX in USB joystick mode) show up through the browser's gamepad support, which works properly in Chrome and Edge">📡 Flying with a radio? Use <b>Chrome</b> or <b>Edge</b>: other browsers may not detect it.</div>  </details>
-<details class="deskInfo"><summary>Credits &amp; community</summary><div class="homeFoot"><p class="pwCredit">Tricks and scoring from <a href="https://prowhooper.com/" target="_blank" rel="noopener" title="Tyrantt's Pro Whooper: the Tricktionary every trick in this game comes from">Tyrantt's Pro Whooper Tricktionary ↗ <b>prowhooper.com</b></a> · v0.1</p><div id="menuThanks" title="Credits: hover to pause"><div class="tkTrack"><span class="tkItem">Thanks and credit to <b>Tyrantt</b> · <b>Pro Whooper</b> · <b>IGOW</b> · <b>RaceGOW</b> · <b>Skittles</b> · <b>Infinity Loops</b> · and <b>the Whoop Community!</b> ✦ Music: <b>8BiT_</b> · Air65 frame: <b>BetaFPV</b> · Beast Brain canopy: <b>_tcmore</b> · Killa 65 frame: <b>BirdyFPV</b> · RaceGOW track layouts: <b>640kfpv</b> · The Murderdome: <b>Dirtbag FPV</b> (their logo on the start flag) and <b>Spider Sugar FPV</b> · Slackvegan City's start box: <b>Static Massive</b> (their logo) · the Playground's sign: <b>Metal Craft FPV</b> · wall art: <b>MoPenguinz FPV</b>, <b>ByTe_Me</b>, <b>FPV Your World</b>, <b>RidgeRipper FPV</b>, <b>RodFpv</b>, <b>Alligator Man</b>, <b>toasty.fpv</b> ✦ </span></div></div></div><p id="menuNiche">Open Pro Whooper doesn't want to take away from many of the great sims out there like Velocidrone, Liftoff, Uncrashed, WebFPV, but we felt like there was still a niche for Open Pro Whooper!</p></details>
-</div></div>
+<section id="menuBulletin" class="panel menuSub hide" aria-labelledby="updatesTitle">
+<header class="updatesHeader"><h2 id="updatesTitle">What’s New</h2>
+<div role="group" aria-label="Filter updates">
+<button data-feed="All" aria-pressed="true">All</button>
+<button data-feed="News" aria-pressed="false">News</button>
+<button data-feed="Changelog" aria-pressed="false">Changelog</button>
+</div></header>
+<div id="updatesFeed"></div>
+</section>
+<span id="menuMapPic" hidden></span>
+</div>
 
 <div id="pause" class="screen hide" role="dialog" aria-modal="true" aria-labelledby="pdHeading">
   <div id="pdShell">
@@ -1368,9 +1366,8 @@ setTimeout(() => window.__pwBootFail(''), 12000);
         <button data-act="mapedit" id="pauseMapEdit" class="hide">Back to map editor</button>
         <span id="pauseRace" class="hide" style="display:contents"><button data-act="raceRestart">Restart race</button><button data-act="raceEditor" id="pauseEditorBtn">Back to editor (B)</button><button data-act="raceExit">Exit to tracks</button></span>
         <button data-act="board" id="pauseBoard">Leaderboards</button>
-        <button data-act="garage">Garage &amp; Tune</button>
-        <button data-act="controls">Controls</button>
-        <button data-act="options">Options</button>
+        <button data-act="garage">Garage</button>
+        <button data-act="options">Settings</button>
         <button data-act="tricks">Tricktionary</button>
         <button data-act="map">Change map</button>
         <button data-act="menu">Quit to menu</button>
@@ -1456,7 +1453,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
 </div></div>
 
 <div id="controls" class="screen hide"><div class="panel" style="max-width:720px">
-  <div class="topbar"><h2>Controls</h2><button data-act="back">Back</button></div><div id="cBody"></div></div></div>
+  <div class="topbar"><h2>Controls</h2><button data-act="back">Back</button></div><div id="cBody"></div><details id="deskInfo" class="deskInfo"><summary>Controls &amp; browser info</summary><p class="note" id="menuDevice"></p>  <div id="browserNote" class="browserNote" title="Radios (EdgeTX / OpenTX in USB joystick mode) show up through the browser's gamepad support, which works properly in Chrome and Edge">📡 Flying with a radio? Use <b>Chrome</b> or <b>Edge</b>: other browsers may not detect it.</div>  </details></div></div>
 
 <div id="tricksScreen" class="screen hide"><section class="panel" aria-label="Tricktionary">
   <header><h2>Tricktionary</h2><span id="tCount" role="status"></span><button data-act="back">Back</button></header>
@@ -1477,12 +1474,10 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <div class="topbar"><h2>Trick Checklist</h2><button data-act="clclose">Back to flying</button></div><div id="clBody"></div></div></div>
 
 <div id="toolsScreen" class="screen hide"><div class="panel" style="max-width:560px">
-  <div class="row" style="justify-content:space-between"><h2>Tools &amp; labs</h2><button data-act="back">Back</button></div>
+  <div class="row" style="justify-content:space-between"><h2>Experimental labs</h2><button data-act="back">Back</button></div>
   <div class="menuBtns toolBtns">
     <button data-act="warmup">Pilot Warm-up<small>teach the game your pace (about a minute)</small></button>
-    <button data-act="bbreplay">Blackbox Replay<small>watch a real flight from its Betaflight log</small></button>
     <button data-act="feellab">Feel Lab<small>your Blackbox log next to the sim: match the feel of your own whoop</small></button>
-    <button data-act="blackbox">Blackbox Lab<small>download logs from your quad over USB</small></button>
     <button data-act="review">Video Review<small>measure tricks in an FPV video</small></button>
     <button data-act="desk" id="deskBtn" class="hide">Flight desk<small>review flights pilots have shared (project owner)</small></button>
     <button data-act="train" class="ghost">Trick Calibration<small>fly each trick five times (playground)</small></button>
@@ -1497,7 +1492,7 @@ setTimeout(() => window.__pwBootFail(''), 12000);
   <p id="mapNote" class="note">← → or swipe to look through the maps. Choosing a map reloads the game into it. A run in progress ends (and is shared first, if sharing is on).</p>
 </div></div>
 <div id="optionsScreen" class="screen hide"><div class="panel" style="max-width:1000px">
-  <div class="topbar"><h2>Settings</h2><button data-act="optclose">Back</button></div><div id="optBody"></div></div></div>
+  <div class="topbar"><h2>Settings</h2><button data-act="optclose">Back</button></div><div id="optBody"></div><details id="optAbout" class="deskInfo"><summary>About OPW · Credits &amp; community</summary><div class="homeFoot"><p class="pwCredit">Tricks and scoring from <a href="https://prowhooper.com/" target="_blank" rel="noopener" title="Tyrantt's Pro Whooper: the Tricktionary every trick in this game comes from">Tyrantt's Pro Whooper Tricktionary ↗ <b>prowhooper.com</b></a> · v0.1</p><div id="menuThanks" title="Credits: hover to pause"><div class="tkTrack"><span class="tkItem">Thanks and credit to <b>Tyrantt</b> · <b>Pro Whooper</b> · <b>IGOW</b> · <b>RaceGOW</b> · <b>Skittles</b> · <b>Infinity Loops</b> · and <b>the Whoop Community!</b> ✦ Music: <b>8BiT_</b> · Air65 frame: <b>BetaFPV</b> · Beast Brain canopy: <b>_tcmore</b> · Killa 65 frame: <b>BirdyFPV</b> · RaceGOW track layouts: <b>640kfpv</b> · The Murderdome: <b>Dirtbag FPV</b> (their logo on the start flag) and <b>Spider Sugar FPV</b> · Slackvegan City's start box: <b>Static Massive</b> (their logo) · the Playground's sign: <b>Metal Craft FPV</b> · wall art: <b>MoPenguinz FPV</b>, <b>ByTe_Me</b>, <b>FPV Your World</b>, <b>RidgeRipper FPV</b>, <b>RodFpv</b>, <b>Alligator Man</b>, <b>toasty.fpv</b> ✦ </span></div></div></div><p id="menuNiche">Open Pro Whooper doesn't want to take away from many of the great sims out there like Velocidrone, Liftoff, Uncrashed, WebFPV, but we felt like there was still a niche for Open Pro Whooper!</p></details></div></div>
 
 <div id="deskScreen" class="screen hide"><div class="panel" style="max-width:1000px" id="deskPanel"></div></div>
 <div id="judgeScreen" class="screen hide"><div class="panel" style="max-width:980px" id="judgePanel"></div></div>

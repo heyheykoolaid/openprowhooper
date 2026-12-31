@@ -20,6 +20,7 @@ const tracks = RG.SAMPLES.map(f => RG.cleanTrack(f()));
 let clicks = 0,
   rc = { thr: 0, yaw: -1, roll: 1 };
 const ctx = {
+  race: { newCups: [] },
   RG,
   THREE,
   store,

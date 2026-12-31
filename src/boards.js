@@ -933,23 +933,6 @@ function bdBeatNote(L) {
     return `<p class="bdBeat won">🎯 You beat ${esc(B.name)}'s ${Number(B.score).toLocaleString()}! Post it and send them a link back.</p>`;
   return `<p class="bdBeat">🎯 ${esc(B.name)}'s ${Number(B.score).toLocaleString()} still stands: ${(B.score - L.total + 1).toLocaleString()} more.</p>`;
 }
-// yesterday's champions, for the main menu's news box (this week's event has its own line under the menu's board since 2026-12-12)
-async function bdChampions() {
-  const d = await bdLoad();
-  const y = bdDay(lbToday(), -1),
-    ids = Object.keys(S.MAPS).filter(k => !S.MAPS[k].hidden);
-  const L = d ? ids.map(m => [m, bdBest(m, c => c.d === y)[0]]).filter(x => x[1]) : [];
-  const el = $('#menuNews'),
-    box = $('#menuChamps'),
-    txt = $('#menuNewsText');
-  if (!el || !L.length) return;
-  const html = `<b>Yesterday's champions</b> ${L.map(([m, c]) => `<span>🥇 ${esc(lbMapTitle(m))}: ${esc(c.n)} ${c.s.toLocaleString()}</span>`).join(' · ')}`;
-  if (txt && !txt.textContent.trim())
-    txt.innerHTML = html.replace('<b>', '<i>').replace('</b>', '</i>'); // no news: the champions are the line
-  else if (box) box.innerHTML = html;
-  el.classList.remove('hide');
-}
-setTimeout(bdChampions, 2500);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-bdtab]');
   if (t) {

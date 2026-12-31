@@ -1,11 +1,11 @@
-let pitchPreview = 15,
-  externalView = false,
+let externalView = false,
   guide = true;
 let camEntry;
 function mountCamera() {
   holder.innerHTML = `<div class=titleLine><h2>Camera</h2><div class=segment><button id=fpvView>FPV</button><button id=bodyView>External</button></div></div>
  <div id=monitor><canvas id=feed></canvas></div>
- <div class=plotFoot><span id=camHint></span><span id=camRead></span></div>`;
+ <div class=plotFoot><span id=camHint></span><span id=camRead></span></div>
+ <label class=check><input type=checkbox id=level> Horizon reference (preview only)</label>`;
   pane.innerHTML = `<div class=titleLine><h2>Lens</h2><button id=resetCam>Revert edits</button></div>
  ${makeSlider('camTilt', 'Tilt', tune.camTilt, 0, 80, 1, '°')}
  ${makeSlider('camFov', 'Horizontal FOV', tune.camFov, 60, 170, 1, '°')}
@@ -16,11 +16,6 @@ function mountCamera() {
  <label class=check><input type=checkbox id=ducts> Show frame in FPV</label>
  <label class=check><input type=checkbox id=breakup> Signal breakup in flight</label>
  </details>`;
-  holder.insertAdjacentHTML('beforeend',`<div class=capLine>Preview only</div>
- ${makeSlider('attitude', 'Nose down', pitchPreview, 0, 60, 1, '°')}
- <label class=check><input type=checkbox id=level> Horizon reference</label>
- <p class=labNote>Preview pitch and horizon guide only affect this view.</p>`);
-  holder.oninput=e=>{if(e.target.dataset.param==='attitude'){pitchPreview=sliderValue(e.target);updateCamera()}};
   $('level').checked = guide;
   $('level').onchange = e => (guide = e.target.checked);
   $('fpvView').onclick = () => {
@@ -51,8 +46,7 @@ function mountCamera() {
   pane.oninput = e => {
     const k = e.target.dataset.param;
     if (!k) return;
-    if (k === 'attitude') pitchPreview = sliderValue(e.target);
-    else tune[k] = sliderValue(e.target);
+    tune[k] = sliderValue(e.target);
     storeDraft();
     updateCamera();
   };
@@ -72,7 +66,7 @@ function mountCamera() {
       const g = cv.getContext('2d');
       g.drawImage(source, 0, 0);
       if (guide) {
-        const y = (h / 2) * (1 + Math.tan(((tune.camTilt - pitchPreview) * Math.PI) / 180) / Math.tan((fpv.fov * Math.PI) / 360));
+        const y = (h / 2) * (1 + Math.tan((tune.camTilt * Math.PI) / 180) / Math.tan((fpv.fov * Math.PI) / 360));
         g.lineWidth = Math.max(1, w * 0.0014);
         g.strokeStyle = '#fffbea';
         g.shadowColor = '#000';
@@ -93,7 +87,7 @@ function mountCamera() {
   };
   labBridge.preview = () => {
     if (externalView || view !== 'camera') return null;
-    pose.q = S.qmul(S.qaxis(S.v3(0, 1, 0), sp.yaw || 0), S.qaxis(S.v3(1, 0, 0), (-pitchPreview * Math.PI) / 180));
+    pose.q = S.qaxis(S.v3(0, 1, 0), sp.yaw || 0);
     return pose;
   };
   updateCamera();
@@ -109,11 +103,11 @@ function updateCamera() {
   $('monitor').hidden = externalView;
   $('camHint').textContent = externalView ? 'Side view · drag to orbit' : S.MAPS[labBridge.location].title;
   $('camRead').textContent = tune.camTilt + '° tilt  /  ' + tune.camFov + '° FOV';
+  rateOrientation.identity();
   if (externalView) {
     yaw = 1.31;
     pitch = 0.05;
     zoom = 1;
-    rateOrientation.setFromAxisAngle(new THREE.Vector3(1, 0, 0), (-pitchPreview * Math.PI) / 180);
-  } else rateOrientation.identity();
-  if (externalView) draw();
+    draw();
+  }
 }

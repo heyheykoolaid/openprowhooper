@@ -439,11 +439,14 @@ function meBasePick() {
     : '';
   document.body.insertAdjacentHTML(
     'beforeend',
-    `<div id="meBaseModal"><div class="mbPanel"><div class="mbHead"><h3>NEW MAP: PICK A BASE</h3><button data-mbclose title="Close (Esc)">✕</button></div>
+    `<dialog id="meBaseModal" aria-labelledby="mbHeading"><div class="mbPanel"><div class="mbHead"><h3 id="mbHeading">Choose a base map</h3><button data-mbclose aria-label="Close" title="Close (Esc)">✕</button></div>
     <p class="note">Every map you make is built on one of the official maps, or on the Empty Lot to start from nothing. The base stays as it is; your changes go in a copy of your own.</p>
     <label class="mbName">Name <input id="mbName" maxlength="40" placeholder="(the base's name + remix)"></label>
-    <div class="mbGrid">${cards}</div>${mine}</div></div>`
+    <div class="mbGrid">${cards}</div>${mine}</div></dialog>`
   );
+  const dialog = $('#meBaseModal');
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  dialog.showModal();
 }
 function meBaseGo(base) {
   const name = (($('#mbName') || {}).value || '').trim() || lbMapTitle(base) + ' remix';
@@ -477,7 +480,7 @@ document.addEventListener(
       return;
     }
     if (!e.target.closest('#meBaseModal')) return;
-    if (e.target.closest('[data-mbclose]') || e.target.id === 'meBaseModal') return $('#meBaseModal').remove();
+    if (e.target.closest('[data-mbclose]') || e.target.id === 'meBaseModal') return $('#meBaseModal').close();
     const b = e.target.closest('[data-mbbase]');
     if (b) return meBaseGo(b.dataset.mbbase);
     const m = e.target.closest('[data-mbmine]');
@@ -499,9 +502,6 @@ document.addEventListener(
   },
   true
 );
-addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('#meBaseModal')) $('#meBaseModal').remove();
-});
 // a new map that needed a reload into its base: open the editor and make the map once the game is up
 {
   const t0 = Date.now(),

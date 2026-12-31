@@ -1,0 +1,88 @@
+[
+  {
+    "id": "menu-polish-radio",
+    "date": "2026-12-31",
+    "type": "Changelog",
+    "category": "Menus",
+    "title": "Green is back on Fly",
+    "lines": [
+      "Look for the new illustrations in Tools. Menu transitions respect your reduced motion setting.",
+      "To try radio navigation, open Settings, choose Controls and select Radio. Keep throttle low, tap roll or pitch to move and hold yaw right to select.",
+      "Fly skips drawing the hidden 3D world while you browse."
+    ]
+  },
+  {
+    "id": "tools-navigation",
+    "date": "2026-12-31",
+    "type": "Changelog",
+    "category": "Tools",
+    "title": "Open the map editor and replay viewer from Tools",
+    "lines": [
+      "Pick a base map or continue a saved build in Map editor. Blackbox replay now opens the flight viewer directly.",
+      "Pilots with RaceGOW access can launch it from Fly or start a track from Tools."
+    ]
+  },
+  {
+    "id": "fly-cleanup",
+    "date": "2026-12-31",
+    "type": "Changelog",
+    "category": "Menus",
+    "title": "A simpler Fly screen and Garage",
+    "lines": [
+      "Select the Active Setup card to open Garage. Tune and Feel now live under Advanced.",
+      "Scrub through a track above the playback controls. Select the track title to open the music library.",
+      "Find Performance under Graphics and OSD under HUD. Each section still has its own reset and undo.",
+      "From Pause, open Settings to reach Controls."
+    ]
+  },
+  {
+    "id": "weekly-podium",
+    "date": "2026-12-30",
+    "type": "News",
+    "category": "Weekly event",
+    "title": "Follow the weekly podium from any map",
+    "lines": [
+      "Switch maps on Fly to check your rank for each one. The podium stays on the weekly event. Select Weekly leaderboard to see the full standings."
+    ]
+  },
+  {
+    "id": "trippy-spin",
+    "date": "2026-12-30",
+    "type": "Changelog",
+    "category": "Scoring",
+    "title": "Trippy Spin laps appear in combos",
+    "lines": [
+      "The combo display now shows Trippy Spin laps. Spins worth zero points are counted only once."
+    ]
+  },
+  {
+    "id": "haunt-snowman",
+    "date": "2026-12-30",
+    "type": "Changelog",
+    "category": "Haunt",
+    "title": "More room at the Skate Shack",
+    "lines": [
+      "The snowman moved clear of the shack. Its collision shape moved with it."
+    ]
+  },
+  {
+    "id": "side-b",
+    "date": "2026-12-23",
+    "type": "News",
+    "category": "Infinite Frequency",
+    "title": "Side B is open to everyone",
+    "lines": [
+      "Load Infinite Frequency and look for the bonus portal. All pilots can now fly Side B."
+    ]
+  },
+  {
+    "id": "leaderboard-return",
+    "date": "2026-12-18",
+    "type": "News",
+    "category": "Community",
+    "title": "Leaderboard service restored",
+    "lines": [
+      "The leaderboard is back online. Thanks for your patience, whoopers!"
+    ]
+  }
+]

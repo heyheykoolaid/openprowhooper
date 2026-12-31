@@ -1,4 +1,5 @@
 import pathlib
+from datetime import date
 root = pathlib.Path(__file__).parent
 t = (root / 'src/index.template.html').read_text()
 # the game module is game.js followed by the track editor / race UI (raceedit.js shares its scope)
@@ -66,12 +67,23 @@ drop = drop if drop and drop.startswith('https://') else ''
 (root / 'dist').mkdir(exist_ok=True)
 (root / 'dist' / 'dropoff-check.html').write_text((root / 'tools' / 'dropoff-check.html').read_text().replace('/*DROPOFF*/""', json.dumps(drop)))
 t = t.replace('<script>/*DROPOFF_URL*/</script>', '<script>window.PW_DROPOFF=' + json.dumps(drop) + ';</script>')
-# the main menu's News box: one plain-text file (news.txt), shown escaped; empty or missing = no box
-news = (root / 'news.txt').read_text().strip() if (root / 'news.txt').exists() else ''
+# Add dated entries to updates.json with a fresh id. news.txt is an optional pinned notice.
+news = (root / 'news.txt').read_text(encoding='utf-8').strip() if (root / 'news.txt').exists() else ''
+updates = json.loads((root / 'updates.json').read_text(encoding='utf-8'))
+seen = set()
+for entry in updates:
+    date.fromisoformat(entry['date'])
+    if (entry['type'] not in ('News', 'Changelog') or entry['id'] in seen
+            or not isinstance(entry['lines'], list) or not entry['lines']
+            or not all(isinstance(x, str) and x.strip() for x in
+                       [entry['id'], entry['title'], entry['category'], *entry['lines']])):
+        raise ValueError(f"Invalid or duplicate update: {entry}")
+    seen.add(entry['id'])
+updates.sort(key=lambda entry: entry['date'], reverse=True)
 # BPM and genre of the radio's tracks (tools/musicinfo.js; archive.org carries neither)
 _mi = root / 'assets' / 'radio-tracks.json'
 t = t.replace('<script>/*NEWS*/</script>', '<script>window.PW_MUSIC=' + (json.dumps(json.loads(_mi.read_text()), separators=(',', ':')) if _mi.exists() else 'null') + ';</script><script>/*NEWS*/</script>', 1)
-t = t.replace('<script>/*NEWS*/</script>', '<script>window.PW_NEWS=' + json.dumps(news).replace('</', '<\\/') + ';</script>')
+t = t.replace('<script>/*NEWS*/</script>', '<script>window.PW_NEWS=' + json.dumps({'notice': news, 'items': updates}).replace('</', '<\\/') + ';</script>')
 # totw.txt: Trick of the Week weeks set by hand (bob, 2026-12-10); weeks not listed rotate on their own
 totw = (root / 'totw.txt').read_text() if (root / 'totw.txt').exists() else ''
 t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_TOTW=' + json.dumps(totw).replace('</', '<\\/') + ';</script><script>/*MOVED*/</script>', 1)

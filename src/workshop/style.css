@@ -34,7 +34,7 @@ i#count{font:15px var(--mono);background:#ffffff14;padding:1px 7px;border-radius
 #field{display:block;margin-top:6px;width:100%;font:600 22px 'Segoe UI';color:white;background:#101115;border-radius:4px}
 #forkForm p{margin-bottom:16px}#error{color:salmon;font-size:14px}.pair{justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
 .slider{display:grid;grid-template-columns:118px 1fr 50px;gap:10px;margin-bottom:14px;align-items:center}.slider output{color:var(--cyan);font:18px var(--mono)}
-#review{margin-top:14px}#notice{display:flex;align-items:center;gap:14px;font:600 15px 'Segoe UI';z-index:14;max-width:95vw;background:#dfff50;color:#121314;padding:9px 15px;border-radius:6px}
+#review{margin-top:14px}#notice{display:flex;align-items:center;gap:14px;font:600 15px 'Segoe UI';z-index:14;max-width:95vw;background:var(--a);color:#121314;padding:9px 15px;border-radius:6px}
 #notice button{background:#181a20;color:white;font-size:14px;padding:5px 13px}
 @media(max-width:1100px){.slot{grid-template-columns:90px 1fr auto;gap:10px;padding:10px}.layout{gap:14px;grid-template-columns:1fr 1fr}.diff{font-size:13px;gap:5px}.desc p{font-size:13px}.demo{letter-spacing:0}.pages button{padding:0 14px}}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.stage{height:38vh;min-height:270px}.readings{margin-bottom:8px}.demo{display:none}header{grid-template-columns:auto 1fr;height:58px}.pages{justify-self:end}.brand{font-size:19px}.brand span{font-size:22px}.top{padding:16px 0;flex-wrap:wrap}.saving button{height:40px;font-size:13px}.slots{max-height:none}}
@@ -325,7 +325,7 @@ header{gap:clamp(14px,2.8vw,50px)}
  .work{padding-bottom:var(--foot)}
  footer{position:fixed;inset:auto 0 0;z-index:8}
  #startover{display:none}
- #radio span{display:none}
+ #radio span,#advanced span{display:none}
  #toolRail{gap:6px}#toolRail #radio{padding:8px}
  #labMap{width:0;flex:1;min-width:0;padding-inline:5px}
  #flyLab{min-width:0;padding:6px 10px;font-size:12px}
@@ -369,10 +369,10 @@ header{gap:clamp(14px,2.8vw,50px)}
 #back{color:var(--ink);border-color:#686968}
 #advanced{margin-left:10px}
 #fork:has(+ #update[hidden]){background:var(--a);color:#151515}
-@media(max-width:760px){#advanced,#back{font-size:12px;padding:6px}#labMap{max-width:28vw;min-width:0}#toolRail{min-width:0;gap:4px}footer{gap:4px}#radio span{display:none}}
+@media(max-width:760px){#advanced,#back{font-size:12px;padding:6px}#labMap{max-width:28vw;min-width:0}#toolRail{min-width:0;gap:4px}footer{gap:4px}#radio span,#advanced span{display:none}}
 
 /* Shared game navigation and scoped setup recovery */
-.work{--a:#ddfa38;min-height:calc(100dvh - var(--fdOffset,0px))}
+.work{--a:var(--opwGreen,#a3e635);min-height:calc(100dvh - var(--fdOffset,0px))}
 :host-context(body[data-fd="settings"]) header{display:none}
 :host-context(body[data-fd="settings"]) .work{--bar:0px}
 @media(min-width:901px){.layout{height:calc(100dvh - var(--fdOffset,0px) - var(--bar) - var(--foot));min-height:420px}}
@@ -382,8 +382,15 @@ header{gap:clamp(14px,2.8vw,50px)}
 #sectionDefaults button,#camExtra summary{cursor:pointer}
 #sectionDefaults button[disabled]{cursor:default}
 #sectionDefaults button[hidden]{display:none}
-#sectionDefaults #factoryReset{border:1px solid var(--a);color:var(--a);background:#262b1c;padding:9px 13px}
+#sectionDefaults #factoryReset{border:1px solid var(--a);color:var(--a);background:#213329;padding:9px 13px}
 #camExtra summary{padding:14px 0;color:#bfe6f4;font-weight:600}
 #flyLab{background:var(--a);color:#161918}
-.pages button[aria-pressed=true]{background:#dfff3710;color:var(--a)}
+.pages button[aria-pressed=true]{background:#a3e63512;color:var(--a)}
 #labPanel input{accent-color:var(--a)}
+
+#advancedSections{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px}
+#advancedSections button{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:8px 10px;text-align:left;font:clamp(13px,1.1vw,16px) var(--mono);background:#222328;border:1px solid var(--line)}
+#advancedSections button::after{content:'+';font-size:18px}
+#advancedSections button[aria-expanded=true]{background:#a3e63512;color:var(--a);border-color:var(--a)}
+#advancedSections button[aria-expanded=true]::after{content:'−'}
+#advancedFields[hidden]{display:none}

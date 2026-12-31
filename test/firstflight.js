@@ -67,6 +67,7 @@ on.gamepadconnected({ gamepad: radio });
 assert.match(toasts[0], /^Radio connected: .*Boxer/);
 assert.equal(pops.length, 0, 'not in the hidden HUD');
 assert.equal($('#deskInput').textContent, 'Radio connected · Controls', 'at once, without a redraw of the menu');
+assert.equal($('#fdFoot [data-deck=controls] span').textContent, 'Radio connected', 'the visible Fly footer updates immediately');
 env.mode = 'paused';
 on.gamepadconnected({ gamepad: radio });
 assert.equal(toasts.length, 2, 'the pause menu covers the HUD');

@@ -14,7 +14,6 @@ let testId = 0,
   testStarted = 0,
   testPending = 0,
   testPlay = true;
-const namesOfKeys = { tune: 'Tune', feel: 'Feel' };
 function mountPhysics() {
   const group = view;
   testId = group === 'tune' ? 2 : 0;
@@ -24,8 +23,28 @@ function mountPhysics() {
  <input type=range aria-label="Compare flight time" id=pairTime min=0 max=1000 value=0><div class=plotFoot><span id=pairDesc></span><span id=pairClock></span></div>
  <div id=pairKey><b>Saved<strong id=firstVal></strong></b><b>Working<strong id=secondVal></strong></b><span id=pairDelta></span></div>
  <p id=pairNote class=labNote></p>`;
-  pane.innerHTML =
-    '<div class=titleLine><h2>' + namesOfKeys[group] + '</h2><button id=resetGroup>Revert</button></div><div id=settings></div>';
+  pane.innerHTML = `<div id="advancedSections" role="group" aria-label="Advanced settings">
+    ${Object.entries(advancedSections).map(([key, label]) =>
+      `<button id="${key}Section" aria-controls="advancedFields" aria-expanded="${key === group}">${label}</button>`
+    ).join('')}
+  </div>
+  <section id="advancedFields" aria-labelledby="${group}Section">
+    <div class="titleLine"><h2>${group === 'tune' ? 'Tune' : 'Feel'}</h2><button id="resetGroup">Revert</button></div>
+    <div id="settings"></div>
+  </section>`;
+  for (const key of Object.keys(advancedSections)) {
+    const button = $(key + 'Section');
+    button.onclick = () => {
+      if (key !== group) {
+        tab(key);
+        $(key + 'Section').focus({ preventScroll: true });
+        return;
+      }
+      const fields = $('advancedFields');
+      fields.hidden = !fields.hidden;
+      button.setAttribute('aria-expanded', !fields.hidden);
+    };
+  }
   const opts = $('settings');
   const fields = () => {
     const expanded = Array.from(opts.querySelectorAll('details[open]'), d => d.firstChild.textContent);

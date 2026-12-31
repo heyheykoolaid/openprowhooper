@@ -2215,9 +2215,13 @@ function frame(now) {
   const benchView=garageView();
   if(benchView==='park'){lastT=now;requestAnimationFrame(frame);return}
 
-  const stillMenu = mode === 'menu' && !MY_MAP && !COMM_MAP && (mapEffects?.entry.stillPreview || mapEffects?.screenshot) &&
-    window.PW_MAPTHUMBS?.[MAP_ID] && world.id === mapEffects.entry.id &&
-    !race.on && !$('#mainMenu').classList.contains('hide');
+  // Fly is opaque. Keep input and detection ticking, but skip the hidden world.
+  // Thumbnail capture and live previews still need the renderer.
+  const stillMenu = mode === 'menu' && !benchView && !race.on && !window.__pwView &&
+    !$('#mainMenu').classList.contains('hide') && (
+      document.body.dataset.fd === 'fly' ||
+      (!MY_MAP && !COMM_MAP && (mapEffects?.entry.stillPreview || mapEffects?.screenshot) &&
+        window.PW_MAPTHUMBS?.[MAP_ID] && world.id === mapEffects.entry.id));
   if (!stillMenu && mapEffects && world.id === mapEffects.entry.id && !race.on) mapEffects.tick(now);
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - lastT) / 1000);
@@ -2313,6 +2317,7 @@ function frame(now) {
   if (mode !== 'fly' && mode !== 'paused') flightHUD.sync();
   if (mode === 'judge') judgeStep(dt);
   if (mode !== 'fly') detFlush(now);
+  if (mode === 'menu') flightDeck?.stickTick(now);
   if (stillMenu) return;
   if (mode === 'editor') {
     editorFrame(dt);

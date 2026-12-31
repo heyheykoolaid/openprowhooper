@@ -1577,10 +1577,10 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
 #lbPanel .bdSkyBox {position:absolute;inset:0;overflow:hidden;border-radius:15px;z-index:-1;background:#211b37}
 #lbPanel .bdSkyBox:after {content:'';position:absolute;inset:0;background:linear-gradient(100deg,#19192c 24%,transparent 68%)}
 #lbPanel .bdSun {position:absolute;right:0;bottom:0;height:100%;width:min(76%,680px)}
-#lbPanel .bdMark {width:100%;color:#dafe48;font:bold 14px monospace;letter-spacing:2px}
+#lbPanel .bdMark {width:100%;color:var(--opwGreen,#a3e635);font:bold 14px monospace;letter-spacing:2px}
 #lbPanel .cbTop h2 {color:#fff9ee;margin:4px 0 0;font:italic 1000 clamp(25px,4vw,56px)/1 system-ui;letter-spacing:-.055em}
 #lbPanel .cbTop .bdBack,#lbPanel .cbTop .cbRef,#lbPanel .cbTop .cbMap {background:#171829;color:white;border:1px solid #505066;border-radius:9px;box-shadow:none;transform:none}
-#lbPanel .cbTabs button.on,#lbPanel .cbYou .cbGo,#lbPanel .bdAim {background:#dafe48;color:#141523;border:0;box-shadow:none;border-radius:7px}
+#lbPanel .cbTabs button.on,#lbPanel .cbYou .cbGo,#lbPanel .bdAim {background:var(--opwGreen,#a3e635);color:#141523;border:0;box-shadow:none;border-radius:7px}
 #lbPanel .cbYou {background:linear-gradient(110deg,#303825,#202332);gap:10px;flex-wrap:wrap}
 #lbPanel .cbYou button,#lbPanel .bdBeat button {font:700 13px system-ui;padding:7px 12px;min-width:0}
 #lbPanel .bdStand {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr);gap:15px;align-items:start}
@@ -1588,10 +1588,10 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
 #lbPanel .bdStand .cbList,#lbPanel .bdPass,#lbPanel .bdPodium {border:1px solid #323447;border-radius:14px;background:#181926;min-width:0}
 #lbPanel .bdStand .cbR {min-height:54px;border-radius:9px;gap:6px}
 #lbPanel .cbR.bdFocus,#lbPanel .cbR:hover {background:#30294b;box-shadow:inset 4px 0 #b599ff}
-#lbPanel .cbR.me .sc,#lbPanel .cbR.me .nm {color:#dafe48}
+#lbPanel .cbR.me .sc,#lbPanel .cbR.me .nm {color:var(--opwGreen,#a3e635)}
 #lbPanel .bdAvatar {display:grid;place-items:center;background:hsl(var(--tone) 85% 74%);color:#12121f;flex:none;width:32px;height:32px;border-radius:11px 4px;font:italic 950 14px system-ui;transform:skew(-7deg)}
 #lbPanel .bdPass {position:sticky;top:0;background:linear-gradient(145deg,#382d5f,#1a1b2b 52%);padding:16px;overflow-wrap:anywhere;max-height:74vh;overflow:auto}
-#lbPanel .bdPass>small,#lbPanel .bdPodium>small,#lbPanel .bdLive {font:700 12px monospace;letter-spacing:1px;color:#dafe48}
+#lbPanel .bdPass>small,#lbPanel .bdPodium>small,#lbPanel .bdLive {font:700 12px monospace;letter-spacing:1px;color:var(--opwGreen,#a3e635)}
 #lbPanel .bdPass h3 {margin:10px 0 3px;font:italic 950 27px/1.1 system-ui;color:#fff}
 #lbPanel .bdShelf,#lbPanel .bdPodium>div {display:flex;gap:6px;justify-content:space-evenly;align-items:center}
 #lbPanel .bdShelf {margin:12px 0;background:#151523;border-bottom:3px solid #625386;padding:9px;border-radius:9px}
@@ -1629,7 +1629,7 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
 #lbPanel .bdShelf small {display:block;font:11px/1.35 system-ui;color:#e0dbef}
 #lbPanel .bdPass .cbDet .f,#lbPanel .bdPass .cbDet .f i,#lbPanel .bdPass .cbDet .vs {color:#d4d0e3;opacity:1}
 #lbPanel .cbTop .cbMapMenu {max-height:min(36vh,320px);overflow:auto}
-#lbPanel .cbR:focus-visible {outline:2px solid #dafe48;outline-offset:-2px}
+#lbPanel .cbR:focus-visible {outline:2px solid var(--opwGreen,#a3e635);outline-offset:-2px}
 
 /* Lift the banner stacking context with its map menu, above the tab strip. */
 #lbPanel .cbTop { z-index:40 }
@@ -1643,7 +1643,7 @@ body:has(#lbScreen:not(.hide), #menuBulletin:not(.hide), #mapScreen.libraryOnly:
 
 /* Weekly competition uses the same standings and pass as map boards. */
 #lbPanel .bdWeekly {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(118deg,#392c61,#191a2b 67%);border:1px solid #514572;border-radius:14px;padding:16px 20px;color:#fff9ee;font:14px/1.4 system-ui}
-#lbPanel .bdWeekly small {color:#dafe48;font:700 12px monospace;text-transform:uppercase;letter-spacing:1px}
+#lbPanel .bdWeekly small {color:var(--opwGreen,#a3e635);font:700 12px monospace;text-transform:uppercase;letter-spacing:1px}
 #lbPanel .bdWeekly h3 {color:white;font:italic 950 clamp(22px,3vw,33px)/1.15 system-ui;margin:6px 0;letter-spacing:-.035em}
 #lbPanel .bdWeekly .bdDates,#lbPanel .bdCourse {display:block;font:12px system-ui;color:#d0c9e5;margin-top:4px}
 #lbPanel .bdWeekly .bdAim {width:auto;padding:12px 19px;margin:0}
