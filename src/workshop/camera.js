@@ -1,22 +1,26 @@
 let pitchPreview = 15,
   externalView = false,
   guide = true;
+let camEntry;
 function mountCamera() {
   holder.innerHTML = `<div class=titleLine><h2>Camera</h2><div class=segment><button id=fpvView>FPV</button><button id=bodyView>External</button></div></div>
  <div id=monitor><canvas id=feed></canvas></div>
  <div class=plotFoot><span id=camHint></span><span id=camRead></span></div>`;
-  pane.innerHTML = `<div class=titleLine><h2>Lens</h2><button id=resetCam>Revert</button></div>
+  pane.innerHTML = `<div class=titleLine><h2>Lens</h2><button id=resetCam>Revert edits</button></div>
  ${makeSlider('camTilt', 'Tilt', tune.camTilt, 0, 80, 1, '°')}
  ${makeSlider('camFov', 'Horizontal FOV', tune.camFov, 60, 170, 1, '°')}
  <div class=capLine>Video</div>
  <div class=segment id=looks><button data-lookmode=clean>Clean</button><button data-lookmode=analog>Analog</button><button data-lookmode=hd>HD</button></div>
+ <details id=camExtra><summary>Advanced camera settings</summary>
  ${makeSlider('camBuzz', 'Motor vibration', tune.camBuzz ?? 0, 0, 2, 0.1, '%', 100)}
  <label class=check><input type=checkbox id=ducts> Show frame in FPV</label>
  <label class=check><input type=checkbox id=breakup> Signal breakup in flight</label>
- <div class=capLine>Preview only</div>
+ </details>`;
+  holder.insertAdjacentHTML('beforeend',`<div class=capLine>Preview only</div>
  ${makeSlider('attitude', 'Nose down', pitchPreview, 0, 60, 1, '°')}
  <label class=check><input type=checkbox id=level> Horizon reference</label>
- <p class=labNote>Fixed hover above spawn. Vibration previews hover load. The horizon line and preview pitch stay in the Garage.</p>`;
+ <p class=labNote>Preview pitch and horizon guide only affect this view.</p>`);
+  holder.oninput=e=>{if(e.target.dataset.param==='attitude'){pitchPreview=sliderValue(e.target);updateCamera()}};
   $('level').checked = guide;
   $('level').onchange = e => (guide = e.target.checked);
   $('fpvView').onclick = () => {
@@ -28,10 +32,7 @@ function mountCamera() {
     updateCamera();
   };
   $('resetCam').onclick = () => {
-    for (const k of ['camTilt', 'camFov', 'camBuzz']) tune[k] = base().tune[k] ?? 0;
-    labBridge.video = base().video || defaultVideo;
-    mountCamera();
-    storeDraft();
+    applySection(camEntry);
   };
   $('looks').onclick = e => {
     if (!e.target.dataset.lookmode) return;

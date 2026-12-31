@@ -303,8 +303,8 @@ function openOptions() {
         )
       )}
       ${optRow('Video breakup', 'With Analog or HD: the picture breaks up far away or behind buildings, like a real video link.', optChk('optBreakup', LOOK.breakup, true), { chk: 1 })}
-      ${optRow('Field of view', 'How wide the camera sees, side to side.', `<input type=range data-t="camFov" min=80 max=160 step=1 value="${tune.camFov}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camFov}°</b>`)}
-      ${optRow('Camera tilt', 'How far the camera points up.', `<input type=range data-t="camTilt" min=0 max=60 step=1 value="${tune.camTilt}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camTilt}°</b>`)}`,
+      ${optRow('Field of view', 'How wide the camera sees, side to side.', `<input type=range data-t="camFov" data-def="118" min=60 max=170 step=1 value="${tune.camFov}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camFov}°</b>`)}
+      ${optRow('Camera tilt', 'How far the camera points up.', `<input type=range data-t="camTilt" data-def="20" min=0 max=80 step=1 value="${tune.camTilt}" oninput="this.nextElementSibling.textContent=this.value+'°'"><b class="gVal">${tune.camTilt}°</b>`)}`,
     osd: `<h3>OSD</h3>
       ${optRow(
         'Flight HUD',
@@ -391,12 +391,31 @@ function openOptions() {
   $('#optBody').innerHTML = `<div class="opt">
     <nav class="optNav"><input id="optSearch" type="search" placeholder="Search settings" value="${esc(OPT.q)}" onkeydown="event.stopPropagation()">
       ${tabs.map(([k, l]) => `<button data-opttab="${k}" class="${OPT.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>
-    <div class="optMain">${tabs.map(([k]) => `<section data-ot="${k}" class="${OPT.tab === k ? '' : 'hide'}">${sec[k]}${['sound', 'graphics', 'camera', 'osd', 'hud', 'perf'].includes(k) ? `<div class="oFoot"><button class="ghost" data-optdef="${k}">Back to defaults</button></div>` : ''}</section>`).join('')}</div>
+    <div class="optMain">${tabs.map(([k]) => `<section data-ot="${k}" class="${OPT.tab === k ? '' : 'hide'}">${sec[k]}${['sound', 'graphics', 'camera', 'osd', 'hud', 'perf'].includes(k) ? `<div class="oFoot"><button class="ghost" data-optdef="${k}">Restore defaults</button><button class="ghost" data-optundo="${k}" hidden>Undo reset</button></div>` : ''}</section>`).join('')}</div>
   </div>`;
   if (OPT.q) optFilter();
+  for(const btn of document.querySelectorAll('#optBody [data-optundo]')) optUndoState(btn.closest('section'));
   osdPrevFit();
   telRenderStatus();
 }
+// Retain just the controls this section can reset. Exclude identity, sharing and bindings.
+const optResets=new Map();
+function optState(section) {
+  const fields={};
+  for(const el of section.querySelectorAll('[data-def]')){
+    fields[el.id||el.dataset.t]=el.type==='checkbox'?String(+el.checked):el.value;
+  }
+  return {fields,pos:section.dataset.ot==='osd'?OSD.pos:undefined};
+}
+function optUndoState(section) {
+  const btn=section?.querySelector('[data-optundo]');
+  if(!btn)return;
+  const saved=optResets.get(section.dataset.ot);
+  btn.hidden=!saved||saved.after!==JSON.stringify(optState(section));
+}
+for(const evt of ['input','change'])document.addEventListener(evt,e=>{
+  if(e.target.matches?.('#optBody [data-def]'))optUndoState(e.target.closest('section'));
+});
 function optFilter() {
   setTimeout(osdPrevFit, 0);
   const q = OPT.q.trim().toLowerCase(),
@@ -424,7 +443,7 @@ document.addEventListener('input', e => {
   optFilter();
 });
 document.addEventListener('click', e => {
-  const t = e.target.closest && e.target.closest('[data-opttab],[data-optdef]');
+  const t = e.target.closest && e.target.closest('[data-opttab],[data-optdef],[data-optundo]');
   if (!t || !t.closest('#optionsScreen')) return;
   if (t.dataset.opttab) {
     OPT.tab = t.dataset.opttab;
@@ -437,10 +456,12 @@ document.addEventListener('click', e => {
     osdPrevFit();
     return;
   }
-  if (t.dataset.optdef === 'osd') osdSet('pos', {});
-  // back to defaults: set each control in that tab to its data-def and let the ordinary handlers apply it
-  for (const el of document.querySelectorAll(`#optionsScreen section[data-ot="${t.dataset.optdef}"] [data-def]`)) {
-    const d = el.dataset.def;
+  const section=t.closest('section'),key=section.dataset.ot,before=optState(section);
+  const undo=t.dataset.optundo&&optResets.get(key);
+  if(t.dataset.optundo&&undo?.after!==JSON.stringify(before))return optUndoState(section);
+  if(key==='osd')osdSet('pos',undo?.before.pos||{});
+  for(const el of section.querySelectorAll('[data-def]')){
+    const d=undo?.before.fields[el.id||el.dataset.t]??el.dataset.def;
     if (el.type === 'checkbox') {
       if (el.checked === (d === '1')) continue;
       el.checked = d === '1';
@@ -451,7 +472,11 @@ document.addEventListener('click', e => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  flash('<b>BACK TO DEFAULTS</b>', 'near');
+  const after=JSON.stringify(optState(section));
+  if(undo)optResets.delete(key);
+  else if(after!==JSON.stringify(before))optResets.set(key,{before,after});
+  optUndoState(section);
+  flash(undo?'<b>RESET UNDONE</b>':'<b>DEFAULTS RESTORED</b>', 'near');
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'flightStyle') osdSet('presentation', e.target.value);

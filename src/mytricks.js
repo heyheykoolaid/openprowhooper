@@ -348,7 +348,6 @@ function mtSorted() {
 }
 const mtTabs = {
   overview: 'Overview',
-  showcase: 'Showcase',
   tricks: 'My tricks',
   records: 'Personal records',
   flights: 'Flight history',
@@ -435,10 +434,10 @@ function mtRender() {
   if (MT.fromPause) {
     box.innerHTML = `<header><b>PAUSED</b><button type="button" data-mtback>◂ Back to pause</button></header>
       <article>${mtPractice()}</article>`;
-  } else box.innerHTML = `<header><b><span class="orange">OPEN PRO</span> WHOOPER</b><button data-act="menu">◂ MENU</button></header>
+  } else box.innerHTML = `<header><b><span class="orange">OPEN PRO</span> WHOOPER</b><button data-pilotreturn>◂ MY PILOT</button></header>
     <article><div class="eyebrow">PILOT / PERSONAL LOGBOOK</div>
     <div class="mtHero"><div class="avatar" aria-hidden="true">${esc(Array.from(name).slice(0, 2).join('').toUpperCase())}</div>
-    <div><div class="eyebrow">CALLSIGN</div><h1>${esc(name)}</h1><p class="muted">Choose what other pilots see in Showcase.</p></div>
+    <div><div class="eyebrow">CALLSIGN</div><h1>${esc(name)}</h1><p class="muted">Private logbook · stored in this browser</p></div>
     <button class="mtPrimary" data-mtedit>EDIT PROFILE</button></div>
     <nav aria-label="Pilot logbook">${Object.entries(mtTabs)
       .map(([k, label]) => `<button data-mttab="${k}" class="${k === tab ? 'active' : ''}" aria-pressed="${k === tab}">${label}</button>`)
@@ -531,15 +530,12 @@ document.addEventListener('click', e => {
     return;
   }
   if (e.target.closest('#mtPanel [data-mtedit]')) {
-    OPT.tab = 'pilot';
-    OPT.q = '';
-    openOptions();
-    $('#optPilotName')?.focus();
+    pilotRoom.openEditor();
     return;
   }
   const a = e.target.closest('[data-act="mytricks"]');
   if (a) {
-    openMyTricks();
+    pilotRoom.open();
     return;
   }
   const st = e.target.closest('[data-mtstar]');

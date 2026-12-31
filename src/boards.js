@@ -100,15 +100,43 @@ function bdCards() {
 }
 const bdVerified = id => !!(BD.data && BD.data.verified && BD.data.verified[id]);
 // each pilot's best run on map V among the cards that pass `keep`, highest first
-function bdBest(V, keep) {
+function bdBest(V, keep, cards = bdCards()) {
   const best = new Map();
-  for (const c of bdCards()) {
+  for (const c of cards) {
     if (c.m !== V || !keep(c)) continue;
     const k = String(c.n).toLowerCase(), // one row per pilot NAME, as everywhere on the board (a pilot on two devices has two ids)
       b = best.get(k);
     if (!b || c.s > b.s) best.set(k, c);
   }
   return [...best.values()].sort((a, b) => b.s - a.s || a.at - b.at);
+}
+// Same posted cards, callsign matching and tie order as the actual leaderboard.
+function bdPilotRanks(name, preferred) {
+  if (!BD.data || !name) return null;
+  const key = name.toLowerCase(), cards = bdCards(), mine = c => String(c.n).toLowerCase() === key;
+  const groups = new Map();
+  for (const c of cards) {
+    if (!Object.hasOwn(S.MAPS, c.m)) continue;
+    if (!groups.has(c.m)) groups.set(c.m, []);
+    groups.get(c.m).push(c);
+  }
+  const standing = list => {
+    const i = list.findIndex(mine);
+    return i < 0 ? null : {place:i+1, total:list.length, run:list[i]};
+  };
+  const maps = [];
+  for (const [map, runs] of groups) {
+    if (!runs.some(mine)) continue;
+    const row = {map};
+    for (const tab of ['week','month','all']) row[tab] = standing(bdBest(map, bdPeriod(tab), runs));
+    maps.push(row);
+  }
+  maps.sort((a,b) => Number(b.map===preferred)-Number(a.map===preferred) ||
+    (a.week?.place ?? Infinity)-(b.week?.place ?? Infinity) || a.all.place-b.all.place ||
+    b.all.run.s-a.all.run.s);
+  const ev = bdEventNow();
+  const event = ev && standing(S.eventStandings(ev,cards).map(x=>x.c));
+  return {maps, event:event && {...event,name:ev.name}};
 }
 function bdPeriod(tab) {
   const t = lbToday();
@@ -119,6 +147,23 @@ function bdPeriod(tab) {
   return () => true;
 }
 // trophies: the top three of every finished month (season) on every map, by pilot name
+// Count flights featuring each trick, so a single run full of Rolls can't dominate.
+function bdSignatures(lists) {
+  const counts = new Map();
+  for (const names of lists) {
+    const set = new Set();
+    for (const n of names) if (typeof n === 'string' && n) set.add(S.canonTrick(n));
+    for (const t of set) counts.set(t,(counts.get(t)||0)+1);
+  }
+  return [...counts].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,5);
+}
+function bdToggleTarget(id) {
+  const c = id && bdCards().find(x=>x.id===id);
+  if (id && !c) return false;
+  BD.beat = !id || BD.beat?.id===id ? null : {day:c.d,id:c.id,name:c.n,score:c.s,map:c.m};
+  store.set('lbBeat',BD.beat);
+  return true;
+}
 function bdTrophies() {
   const T = {},
     now = lbToday().slice(0, 7),
@@ -641,11 +686,7 @@ document.addEventListener(
     const t = e.target;
     const aim = t.closest('[data-aim]');
     if (aim) {
-      const id = aim.dataset.aim;
-      const c = id && bdCards().find(x=>x.id===id);
-      if (!id || BD.beat?.id===id) BD.beat = null;
-      else if (c) BD.beat = {day:c.d,id:c.id,name:c.n,score:c.s,map:c.m};
-      store.set('lbBeat',BD.beat);
+      bdToggleTarget(aim.dataset.aim);
       lbRender();
       e.stopPropagation();
       return;
@@ -697,6 +738,7 @@ document.addEventListener(
 
 // ============================================================ A pilot's profile, from their posted runs (bob, 2026-12-12)
 function bdPilotOpen(name) {
+  pilotRoom.rememberBoard();
   name = String(name || '').slice(0, 60);
   if (!name) return;
   const vis = [...document.querySelectorAll('.screen')].find(s => !s.classList.contains('hide'));
@@ -707,7 +749,11 @@ function bdPilotOpen(name) {
   bdPilotRender();
   const el = $('#pilotScreen .panel');
   if (el) el.scrollTop = 0;
-  Promise.all([bdLoad(), LB.runs ? null : lbLoad(lbToday())]).then(bdPilotRender);
+  const current=$('#psPublic');
+  const history=BD.data,today=LB.runs;
+  Promise.all([bdLoad(), LB.runs ? null : lbLoad(lbToday())]).then(()=>{
+    if(BD.pilot===name&&current===$('#psPublic')&&(history!==BD.data||today!==LB.runs))bdPilotRender();
+  });
 }
 function bdPilotRender() {
   const el = $('#pilotPanel');
@@ -719,13 +765,13 @@ function bdPilotRender() {
 function bdPilotHtml(name) {
   const key = name.toLowerCase(),
     me = { id: telPilot(), name: pilotName() },
-    isMe = !!me.name && me.name.toLowerCase() === key,
     back = `<button class="bdBack" data-bdpback>◂ Back</button>`;
   const all = bdCards()
     .filter(c => String(c.n).toLowerCase() === key)
     .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.at || 0) - (b.at || 0)));
+  const isMe = !!me.name && me.name.toLowerCase() === key && (!all.length || all.some(c => c.p === me.id));
   const head = (sub, extra) =>
-    `<div class="pfTop"><span class="pfAv">${esc((name.match(/[A-Za-z0-9]/) || [name[0] || '?'])[0].toUpperCase())}</span><div><h2>${all.length ? "" : esc(name)} ${badgeHtml(name, true)}</h2><div class="pfSub">${sub}</div>${extra || ''}</div><span class="sp"></span>${isMe ? '<button class="pfMy" data-bdmy title="Customize your public profile in Pilot Pass">Edit showcase ▸</button>' : ''}${back}</div>`;
+    `<div class="pfTop"><span class="pfAv">${esc((name.match(/[A-Za-z0-9]/) || [name[0] || '?'])[0].toUpperCase())}</span><div><h2>${all.length ? "" : esc(name)} ${badgeHtml(name, true)}</h2><div class="pfSub">${sub}</div>${extra || ''}</div><span class="sp"></span>${isMe && mode === 'menu' ? '<button class="pfMy" data-bdmy title="Open your Pilot Pass">My pilot ▸</button>' : ''}${back}</div>`;
   if (!all.length)
     return `<div class="pfWrap">${head(!BD.data && !LB.runs ? esc(BD.msg || LB.msg || 'Loading…') : 'No posted 2:00 Sessions yet.')}<p class="note">${isMe ? 'Fly a 2:00 Session and post it from the results screen: it shows up here and on the boards.' : 'Only runs posted to the leaderboards show here.'}</p></div>`;
   const T = bdTrophies()[key] || [],
@@ -749,20 +795,14 @@ function bdPilotHtml(name) {
     .map(m => {
       const L = all.filter(c => c.m === m),
         pb = L.reduce((a, c) => (c.s > a.s ? c : a)),
-        rA = bdBest(m, () => true).findIndex(c => String(c.n).toLowerCase() === key) + 1,
-        rW = bdBest(m, bdPeriod('week')).findIndex(c => String(c.n).toLowerCase() === key) + 1,
         mb = mineAll.filter(c => c.m === m).reduce((x, c) => (c.s > x.s ? c : x), { s: 0 });
       const you = mb.s
         ? `you ${bdNum(mb.s)} · ${mb.s < pb.s ? `${bdNum(pb.s - mb.s)} behind` : mb.s > pb.s ? `${bdNum(mb.s - pb.s)} ahead` : 'level'}`
         : `${L.length} run${L.length > 1 ? 's' : ''} · ${esc(bdShort(pb.d))}`;
-      return `<div class="pfM" data-bdgo="${esc(m)}" data-bdid="${esc(pb.id)}" data-bdday="${esc(pb.d)}" title="Open it on the board"><i${Th[m] ? ` style="background-image:url('${Th[m]}')"` : ''}></i><div class="b"><b>${esc(lbMapTitle(m))}</b><div class="s">${bdNum(pb.s)}</div><div class="r">${rA ? `#${rA} all time` : ''}${rW ? ` · #${rW} this week` : ''}</div><div class="y">${you}</div></div></div>`;
+      return `<div class="pfM" data-bdgo="${esc(m)}" data-bdid="${esc(pb.id)}" data-bdday="${esc(pb.d)}" title="Open it on the board"><i${Th[m] ? ` style="background-image:url('${Th[m]}')"` : ''}></i><div class="b"><b>${esc(lbMapTitle(m))}</b><div class="s">${bdNum(pb.s)}</div><div class="y">${you}</div></div></div>`;
     })
     .join('');
-  const cnt = {};
-  for (const c of all) for (const t of new Set((c.tr || []).map(x => S.canonTrick(x)))) cnt[t] = (cnt[t] || 0) + 1;
-  const tricks = Object.entries(cnt)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 5);
+  const tricks = bdSignatures(all.map(c=>Array.isArray(c.tr)?c.tr:[]));
   const rr = all.slice().reverse(),
     shown = BD.pfAll ? rr.slice(0, 30) : rr.slice(0, 3);
   const recent = shown
@@ -814,17 +854,15 @@ document.addEventListener('click', e => {
   }
   if (e.target.closest('[data-bdmy]')) {
     BD.pilot = null;
-    openMyTricks();
-    MT.tab = 'showcase';
-    mtRender();
-    passRefresh();
+    pilotRoom.open(BD.pilotFrom);
     return;
   }
   if (e.target.closest('[data-bdpback]')) {
     const to = BD.pilotFrom && BD.pilotFrom !== '#pilotScreen' ? BD.pilotFrom : '#lbScreen';
     BD.pilot = null;
     show(to);
-    if (to === '#lbScreen') lbRender();
+    if (to === '#lbScreen') pilotRoom.restoreBoard();
+    if (to === '#pilotRoom') pilotRoom.backToDirectory();
     if (to === '#mainMenu' && typeof homeRender === 'function') homeRender();
     return;
   }
@@ -840,7 +878,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && BD.pilot && !$('#pilotScreen').classList.contains('hide')) {
+  if (e.key === 'Escape' && (BD.pilot || $('#pilotPanel [data-local-preview]')) && !$('#pilotScreen').classList.contains('hide')) {
     const b = $('#pilotPanel [data-bdpback]');
     if (b) b.click();
   }

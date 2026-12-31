@@ -278,6 +278,7 @@ function fvClose(toHub = true) {
   const back = (FV.of || {}).back;
   if (back === 'board') {
     mode = 'menu';
+    if (FV.of.pilotReturn && pilotRoom.afterReplay(FV.of.pilotReturn)) return;
     show('#lbScreen');
     lbRender();
   } else if (toHub) hubOpen('viewer');

@@ -396,6 +396,7 @@ function pilotDeskRender() {
     (!lbBase() ? 'Online standings unavailable' : !ev ? 'No event scheduled' : !BD.data ? esc(BD.msg || 'Loading…') : 'No entries yet');
   deskInputRender();
   $('#deskWarning').classList.toggle('hide', !GPU_SOFT);
+  flightDeck?.home();
 }
 $('#desk').addEventListener('click', e => {
   const step = e.target.closest('[data-step]');
