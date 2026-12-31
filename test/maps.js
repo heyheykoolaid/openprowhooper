@@ -82,7 +82,47 @@ for (const id of Object.keys(S.MAPS)) {
   const has = (k, nm) => w.objs.some(o => o.name === nm && (k === 'gap' ? o.gap : k === 'ou' ? o.obstacle : true));
   check('TC Warehouse: two hockey nets to score in, ice and goals', w.objs.filter(o => o.name === 'Hockey Net' && o.gap).length === 2 && S.gapLabel('Hockey Net').indexOf('Scores') > 0 && w.iceZones.length === 2 && w.goals.length === 2);
   check('TC Warehouse: canoe, flag line and scoreboard are over/unders', has('ou', 'Hanging Canoe') && has('ou', 'Flag Line') && has('ou', 'Scoreboard'));
-  check('TC Warehouse: the goose reacts, the tree is a pole, the beaver and the inukshuk are in', w.objs.some(o => o.goose && o.cat) && has('', 'Christmas Tree') && has('', 'Shop Beaver') && has('gap', 'Inukshuk'));
+  check('TC Warehouse: the goose reacts, the fire lookout is in place, the beaver and the inukshuk are in', w.objs.some(o => o.goose && o.cat) && has('', 'Fire Lookout') && has('', 'Shop Beaver') && has('gap', 'Inukshuk'));
+  for (const id of ['tcwarehouse', 'tcreal']) {
+    const shop = S.MAPS[id].build();
+    check(id + ': Ontario exhibit and no holiday props',
+      ['Fire Lookout', 'Trillium Plaque', 'Millwork Crates', 'Timber Carving'].every(name => shop.objs.some(o => o.name === name)) &&
+      !shop.objs.some(o => /Christmas|Presents|Wreath|Snowman/.test(o.name)));
+    check(id + ': keep the original pole and all six crate solids',
+      shop.objs.find(o => o.name === 'Fire Lookout')?.prims[0].type === 'capsule' &&
+      shop.objs.find(o => o.name === 'Millwork Crates')?.prims.length === 6);
+    const scale = id === 'tcreal' ? 0.66 : 1;
+    const bed = id === 'tcreal' ? 0.94 : 1.16;
+    // Probe an 8 cm envelope along both lines, including the gantry exit and dock approach.
+    const clear = points => points.slice(1).every((b, i) => {
+      const a = points[i], steps = Math.ceil(Math.hypot(...b.map((v,j) => v-a[j])) / 0.05);
+      for (let j = 0; j <= steps; j++) {
+        const [x,y,z] = a.map((v,k) => v + (b[k]-v) * j / steps);
+        const p = S.v3(x * scale, y, z * scale);
+        if (shop.prims.some(q => S.sphereVs(q,p,0.08))) return false;
+      }
+      return true;
+    });
+    check(id + ': exhibit dive into CNC', clear([[20.5,4,-36.2],[20.5,1.35,-36.2],[20.5,bed,-26.8],[20.5,bed,-23]]));
+    check(id + ': dock through gantry and panel slot', clear([[-20,1.55,-39],[-20,1.55,-47],[-12.6,1.55,-46.65],[-9,1.55,-47.1],[-5.35,1.35,-47.1],[0,1.35,-47.1]]));
+    check(id + ': all three exhibit and yard gaps are registered',
+      ['Exhibit Skylight','Exhibit Window','Panel Slot'].every(name => shop.objs.some(o => o.name === name && o.gap)));
+    const slots = shop.objs.filter(o => o.name === 'Sheet Slot').map(o => o.gap);
+    const air65 = S.buildDrone(S.PRESETS['Air65 Racing']).colliders;
+    // Sweep the real duct and body spheres along the centre of the rack at zero and 90 degrees of roll.
+    const fits = (g, rolled, dir) => {
+      for (let i = -32; i <= 32; i++) for (const { c, r } of air65) {
+        const p = S.v3(g.c.x + dir * (i * 0.05 - c.z), g.c.y + (rolled ? c.x : c.y), g.c.z + dir * (rolled ? -c.y : c.x));
+        if (shop.prims.some(q => S.primDist(q, p) < r)) return false;
+      }
+      return true;
+    };
+    check(id + ': both directions through the sheet rack, third slot requires bank',
+      slots.length === 3 && [-1,1].every(dir => slots.every((g,i) => fits(g, i === 2, dir)) && !fits(slots[2], false, dir)));
+    check(id + ': timber gantry powerloop', [11,12,13].every(seed =>
+      MV.detect(MV.make('Powerloop',shop,seed,{object:'Timber Gantry'}),shop,30)
+        .some(e => e.name === 'Powerloop' && e.obstacle === 'Timber Gantry')));
+  }
   for (const obj of ['Scoreboard', 'Flag Line', 'Dust Pipe Arch', 'Roof Beam', 'Barani Door']) {
     const k = [11, 12, 13].filter(sd => MV.detect(MV.make('Powerloop', w, sd, { object: obj }), w, 30).some(e => e.name === 'Powerloop' && e.obstacle === obj)).length;
     check(`TC Warehouse: bot Powerloop on the ${obj} (${k}/3)`, k >= (obj === 'Barani Door' ? 2 : 3));

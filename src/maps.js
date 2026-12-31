@@ -1947,7 +1947,7 @@
       // old one"); owner-only earlier that day
       id: 'tcwarehouse',
       title: 'TC Warehouse',
-      blurb: 'A millwork shop decked out for Christmas: saws under dust ducts, a shinny rink, crate aisles, racks and offices to thread.',
+      blurb: 'An Ontario millwork shop with a model fire lookout, a shinny rink and tight lines through the racks, saws and dust ducts.',
       build: () => closeIn(S.surveyObstacles(edited('tcwarehouse', S.buildTCWarehouse())))
     },
     tcreal: {
