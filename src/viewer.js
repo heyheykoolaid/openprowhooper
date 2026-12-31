@@ -408,7 +408,7 @@ addEventListener('keydown', e => {
     stickUI.on = !stickUI.on;
     store.set('ui.sticks', stickUI.on);
   } else if (c === 'KeyH') setShowFrame(!showFrame);
-  else if (c === 'Tab') $('#breakdown').classList.toggle('hide');
+  else if (c === 'Tab') toggleBreakdown();
   else if (c === 'Escape') fvClose();
   else used = false;
   if (used) {

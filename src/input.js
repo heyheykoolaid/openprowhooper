@@ -337,7 +337,7 @@ function onKey(e) {
   if (e.code === 'KeyC') camMode = camMode === 'fpv' ? 'chase' : 'fpv';
   if (e.code === 'Tab') {
     e.preventDefault();
-    $('#breakdown').classList.toggle('hide');
+    toggleBreakdown();
   }
   if (e.code === 'KeyB' && race.on && race.fromEditor) {
     backToEditor();
