@@ -7622,7 +7622,6 @@
       this.hm = this.hmT = null;
       this.jrLast = this.jrLastP = null;
       this.tbLast = null;
-      this.lastCradle = null;
       this.lastRc = null;
       this.prunedAt = 0;
       this.roundSt = {};
@@ -7662,6 +7661,9 @@
       this.vetoes = [];
       this.reviews = []; // second judge; reviews go to the game's replay card
       this.fb = [];
+      this.paidCradleAt = null;
+      this.cradleSince = 0;
+      this.cradleWait = this.cradleReady = null;
       this.taps = [];
       this.stalls = [];
       this.rewinds = [];
@@ -8869,6 +8871,202 @@
     stayedUpright(a, b) {
       return Math.max(this.minUpBetween(a, b), this.minCamUpBetween(a, b)) > 0.1;
     }
+    // Find the most recent sustained forward segment in this attempt.
+    cradleEntry(W) {
+      const since = Math.max(this.cradleSince, this.paidCradleAt || 0);
+      let end = -1;
+      for (let i = W.length - 1; i >= 0 && W[i].t > since; --i) {
+        const x = W[i],
+          v = Math.hypot(x.v.x, x.v.z);
+        if (end >= 0 && W[i + 1].t - x.t > 0.021) break;
+        if (v > 0.8 && x.v.x * x.f.x + x.v.z * x.f.z > 0.35 * v * Math.hypot(x.f.x, x.f.z)) {
+          if (end < 0) end = i;
+          if (W[end].t - x.t >= 0.1) return end;
+        } else end = -1;
+      }
+      return -1;
+    }
+    // The forward segment must include at least 100 ms of closing on this post.
+    cradleClosing(W, P) {
+      const end = this.cradleEntry(W);
+      if (end < 0) return false;
+      let last = -1,
+        since = 0;
+      for (let i = end; i >= 0; --i) {
+        const x = W[i],
+          v = Math.hypot(x.v.x, x.v.z);
+        if (
+          x.t <= Math.max(this.cradleSince, this.paidCradleAt || 0) ||
+          (i < end && W[i + 1].t - x.t > 0.021) ||
+          x.v.x * x.f.x + x.v.z * x.f.z <= 0.35 * v * Math.hypot(x.f.x, x.f.z)
+        )
+          break;
+        // Slow forward travel can connect two portions of one approach.
+        // It cannot supply the required closing time on its own.
+        if (v <= 0.8 || !this.cradleHeight(P, x.p.y)) {
+          last = -1;
+          continue;
+        }
+        const p = P.point(x.p.y),
+          distance = Math.hypot(x.p.x - p.x, x.p.z - p.z);
+        if (last < 0 || distance <= last) since = x.t;
+        if (since - x.t >= 0.1) return true;
+        last = distance;
+      }
+      return false;
+    }
+    // Require a crossing at the post's height in each direction. A descent
+    // after flying above a short post cannot retroactively qualify that post.
+    cradleHeight(P, y) {
+      return y > P.y0 - 0.3 && y < P.y1 + 1.5;
+    }
+    cradleArc(W, P, ps, t) {
+      const end = this.cradleEntry(W);
+      if (end < 0 || !this.cradleClosing(W, P) || W[end].t < ps.tc - 1.5 || t - W[end].t > (ps.tight ? 2 : 1.5)) return null;
+      const x = W[end];
+      let low = x.f.y,
+        from = end;
+      for (let i = end - 1; i >= 0 && W[i].t >= x.t - 1.5; i--) {
+        const u = W[i];
+        if (u.t <= Math.max(this.cradleSince, this.paidCradleAt || 0) || W[i + 1].t - u.t > 0.021 || u.f.x * u.v.x + u.f.z * u.v.z <= 0)
+          break;
+        low = Math.min(low, u.f.y);
+        if (Math.hypot(u.p.x - x.p.x, u.p.z - x.p.z) >= 1.1) from = i;
+      }
+      if (from === end) return null;
+      const a = W[from],
+        len = Math.hypot(x.p.x - a.p.x, x.p.z - a.p.z);
+      const dx = (x.p.x - a.p.x) / len,
+        dz = (x.p.z - a.p.z) / len;
+      const anchor = P.point(x.p.y);
+      const along = u => (u.p.x - anchor.x) * dx + (u.p.z - anchor.z) * dz;
+      const tail = W.at(-1);
+      if (
+        along(a) >= -0.3 ||
+        along(x) <= 0.3 ||
+        Math.hypot(x.p.x - anchor.x, x.p.z - anchor.z) > 2.5 ||
+        tail.v.x * dx + tail.v.z * dz >= -0.8 ||
+        tail.f.x * tail.v.x + tail.f.z * tail.v.z >= 0
+      )
+        return null;
+      const crossing = (lo, hi, dir) => {
+        for (let j = lo + 1; j <= hi; j++) {
+          const u = W[j - 1],
+            v = W[j],
+            du = dir * along(u),
+            dv = dir * along(v);
+          if (du <= 0 && dv > 0) return v.t - u.t <= 0.021 && this.cradleHeight(P, u.p.y + (v.p.y - u.p.y) * (-du / (dv - du)));
+        }
+        return false;
+      };
+      if (!crossing(from, end, 1) || (ps.tight && !crossing(end, W.length - 1, -1))) return null;
+      let peak = x.f.y;
+      for (let i = end; i < W.length; ++i) peak = Math.max(peak, W[i].f.y);
+      if (peak - low <= 0.7) return null;
+      return { ps, P, anchor, peak, dx, dz, next: t + 0.05, by: t + 0.36 };
+    }
+    // A close return can brake before the general fly-by tracker clears the post.
+    // Inspect the last moving sample once on entering the slow band. Do not re-arm
+    // the shared pass tracker or reserve a pass another trick might need.
+    tightCradle(t) {
+      const f = this.fb,
+        prev = f[f.length - 2],
+        tail = f[f.length - 1];
+      if (
+        !prev ||
+        tail.t - prev.t > 0.021 ||
+        Math.hypot(prev.v.x, prev.v.z) <= 0.8 ||
+        prev.f.x * prev.v.x + prev.f.z * prev.v.z >= 0 ||
+        this.cradleWait ||
+        this.cradleReady ||
+        this.pend.some(c => c.name === 'Cradle') ||
+        this.backFrac(t - 0.35, t) <= 0.6
+      )
+        return false;
+      const since = Math.max(this.cradleSince, this.paidCradleAt || 0, t - 3);
+      const W = this.fbIn(since, prev.t),
+        end = this.cradleEntry(W);
+      if (
+        end < 0 ||
+        prev.t - W[end].t > 2 ||
+        this.minUpBetween(W[end].t - 1, t) <= UP_NEVER ||
+        this.maxSideTilt(W[end].t - 1, t) >= Math.asin(0.7) * R2D ||
+        this.crossLog.some(c => c.kind === 'O' && c.t > t - 3.5) ||
+        this.contacts.some(c => c.t > W[end].t - 1) ||
+        this.toksIn(since, t).some(k => k.ax === 'R' && k.raw >= 50) ||
+        this.cur.some(k => k && k.ax === 'R' && k.raw >= 50) ||
+        this.headingTurn(W[end].t - 0.8, t) >= 60
+      )
+        return false;
+      let best = null;
+      for (const P of this.nearP || []) {
+        const pt = this.passTr[P.id];
+        if (!pt || pt.lock || pt.dmin >= 2.5 || P.air || !this.cradleHeight(P, tail.p.y)) continue;
+        let tc = 0,
+          dmin = 2.5;
+        for (let j = end; j < W.length; j++) {
+          const u = W[j],
+            p = P.point(u.p.y),
+            d = Math.hypot(u.p.x - p.x, u.p.z - p.z);
+          if (d < dmin && this.cradleHeight(P, u.p.y)) {
+            tc = u.t;
+            dmin = d;
+          }
+        }
+        if (!tc || tc >= prev.t || (best && dmin >= best.ps.dmin)) continue;
+        const ps = { tc, dmin, obj: P.id, name: P.name, id: 'tightCradle@' + W[end].t, t, tight: true };
+        const arc = this.cradleArc(W, P, ps, prev.t);
+        if (
+          !arc ||
+          (tail.p.x - arc.anchor.x) * arc.dx + (tail.p.z - arc.anchor.z) * arc.dz > -0.3 ||
+          this.poleView(P, tc - 0.3, t, 60) < 0.3
+        )
+          continue;
+        best = arc;
+      }
+      if (!best) return false;
+      // If braking precedes leveling, use the same short return window.
+      if (best.peak - tail.f.y < 0.45) {
+        this.cradleWait = best;
+        return false;
+      }
+      this.cradleReady = best.ps;
+      return true;
+    }
+    cradleReturn(t) {
+      const c = this.cradleWait;
+      if (!c || t < c.next) return false;
+      const { ps, P, dx, dz } = c,
+        x = this.fb.at(-1);
+      if (
+        t > c.by ||
+        !x ||
+        this.claimUsed.has(ps.id) ||
+        !this.cradleHeight(P, x.p.y) ||
+        this.minUpBetween(ps.tc - 2, t) <= UP_NEVER ||
+        x.v.x * dx + x.v.z * dz > 0 ||
+        this.crossLog.some(k => k.kind === 'O' && k.t > ps.tc - 3.5) ||
+        this.contacts.some(k => k.t >= ps.tc - 1.2) ||
+        this.toksIn(ps.tc - 3, t).some(k => k.ax === 'R' && k.raw >= 50) ||
+        this.cur.some(k => k && k.ax === 'R' && k.raw >= 50)
+      ) {
+        this.cradleWait = null;
+        return false;
+      }
+      c.next = t + 0.05;
+      if (
+        x.f.y >= c.peak - 0.45 ||
+        (x.p.x - c.anchor.x) * dx + (x.p.z - c.anchor.z) * dz >= -0.3 ||
+        (!ps.tight && this.backFrac(t - 0.35, t) <= 0.6) ||
+        this.poleView(P, ps.tc - 0.3, t, 60) < 0.3 ||
+        this.headingTurn(ps.tc - 0.8, t) >= 60 ||
+        this.maxSideTilt(ps.t, t) >= Math.asin(0.7) * R2D
+      )
+        return false;
+      this.cradleWait = null;
+      this.cradleReady = ps;
+      return true;
+    }
     backFrac(a, b) {
       const W = this.fbIn(a, b).filter(x => Math.hypot(x.v.x, x.v.z) > 0.8);
       if (!W.length) return 0;
@@ -9013,6 +9211,43 @@
     toksIn(a, b) {
       return this.normalized().filter(x => x.t1 > a && x.t0 < b);
     }
+    // A pass may stay open across several swings. Neither a paid swing
+    // nor a previous arm can supply pitch or an early buzzer timestamp.
+    scopeCradle(c, t) {
+      const since = Math.max(this.cradleSince, this.paidCradleAt || 0);
+      c.t0 = Math.max(c.t0, since);
+      if (!since || since < this.fb[0]?.t) return true;
+      const W = this.fbIn(since, t);
+      let i = this.cradleEntry(W);
+      if (i < 0) return false;
+      while (i > 0) {
+        const x = W[i - 1],
+          v = Math.hypot(x.v.x, x.v.z);
+        if (x.t <= since || W[i].t - x.t > 0.021 || x.f.x * x.v.x + x.f.z * x.v.z <= 0.35 * v * Math.hypot(x.f.x, x.f.z)) break;
+        --i;
+      }
+      c.t0 = Math.max(c.t0, W[i].t);
+      c.toks = c.toks.filter(k => k.t0 > since);
+      // Only this approach can supply a rise and fall. Slow pitch is
+      // observable even if no separate pitch token made it through.
+      // The pilot can point down after starting forward. Measure the rise
+      // from the lowest preceding pitch, never from the later recovery.
+      let low = W[i].f.y, high = -Infinity;
+      for (let j = i + 1; j < W.length; j++) {
+        const y = W[j].f.y;
+        low = Math.min(low, y);
+        if (y - low > 0.7) high = Math.max(high, y);
+      }
+      const up = Number.isFinite(high);
+      const pitch = this.toksIn(W[i].t, t).filter(k => k.ax === 'P' && k.t0 >= W[i].t);
+      if (
+        !(up || pitch.some(k => k.dir > 0 && k.raw >= 50)) ||
+        !((up && high - W.at(-1).f.y > 0.45) || pitch.some(k => k.dir < 0 && k.raw >= 40))
+      )
+        return false;
+
+      return true;
+    }
     eventCands(t) {
       const out = [],
         fresh = this.newEv;
@@ -9020,6 +9255,9 @@
       const mk = o => {
         const c = { err: 0.1, clen: 2, draft: true, toks: [], ...o };
         c.t0 = c.t0 ?? (c.toks[0] ? c.toks[0].t0 : t);
+        // A pass can remain open across several returns. Its original time
+        // must not make another Cradle eligible before its own approach.
+        if (c.name === 'Cradle' && !this.scopeCradle(c, t)) return;
         c.tDone = c.tDone ?? t;
         out.push(c);
       };
@@ -9076,6 +9314,11 @@
       for (const fc of this.faces)
         if (!this.claimUsed.has(fc.id))
           mk({ name: 'Face Punch', clen: 0.5, t0: fc.t, tDone: fc.t, claims: [fc.id], tapRef: fc, obstacle: 'the pilot', draft: false });
+      if (this.cradleReady) {
+        const ps = this.cradleReady;
+        this.cradleReady = null;
+        mk({ name: 'Cradle', obstacle: ps.name, toks: this.toksIn(ps.tc - 1.5, t), t0: ps.tc - 1, claims: [ps.id] });
+      }
       if (fresh.includes('pass'))
         for (const ps of this.passes.filter(x => x.t === t && !this.claimUsed.has(x.id))) {
           const P = this.poles.find(p => p.id === ps.obj);
@@ -9160,11 +9403,14 @@
             !this.toksIn(ps.tc - 3.0, t).some(x => x.ax === 'R' && x.raw >= 50) &&
             back &&
             turnC < 60 &&
-            !(this.lastCradle && this.lastCradle.obj === ps.obj && t >= this.lastCradle.t && t - this.lastCradle.t < 3)
+            this.cradleClosing(fbC, P)
           ) {
-            this.lastCradle = { obj: ps.obj, t };
             mk({ name: 'Cradle', obstacle: ps.name, toks, t0: ps.tc - 1.0, claims: [ps.id] });
-          } // one cradle per swing (a second close pass of the same pole in it is not another)
+            this.cradleWait = null;
+          } else if ((!pPlus || !pMinus || !back) && !obst && upright && bankMax < 0.7 && vf >= 0.3 && turnC < 60 && !bigR && !bumped) {
+            const arc = this.cradleArc(fbC, P, ps, t);
+            if (arc && (!this.cradleWait || ps.dmin < this.cradleWait.ps.dmin)) this.cradleWait = arc;
+          }
         }
       if (fresh.includes('rewind')) {
         const rw = this.rewinds[this.rewinds.length - 1];
@@ -9289,6 +9535,10 @@
         while (i < this.contacts.length && t - this.contacts[i].t >= 6) i++;
         this.contacts.splice(0, i);
       }
+      if (!d.armed || d.crashed) {
+        this.paidCradleAt = this.cradleWait = this.cradleReady = null;
+        this.cradleSince = t;
+      }
       const ctxEv = this.sense(d, dt, t, rates, up);
       if (d.crashed && !this.crashSeen) {
         // finished tricks still count; anything mid-air is lost
@@ -9377,7 +9627,17 @@
           }
         } else if (ar >= TOK_TH && d.armed) this.startTok(k, r, t, up, dt);
       }
-      if (finished || ctxEv) this.trigger(t, false);
+      if (
+        (this.cradleWait && this.cradleReturn(t)) ||
+        (d.armed &&
+          !d.crashed &&
+          d.vel.x * d.vel.x + d.vel.z * d.vel.z <= 0.64 &&
+          this.fb[this.fb.length - 1]?.t === t &&
+          this.tightCradle(t)) ||
+        finished ||
+        ctxEv
+      )
+        this.trigger(t, false);
       if (newCross) this.trigger(t, true);
       // Loop monitor (pilot: "a system that monitors a loop"): while the pitch keeps turning, every full turn is looked at
       // as it completes. If the flight path looped round with it, smoothly, in clear air, that lap is a Powerloop there
@@ -10418,6 +10678,8 @@
     }
     commit(p, t) {
       this.pend = this.pend.filter(x => x !== p);
+      // A second support can already be pending when the first is confirmed.
+      if (p.name === 'Cradle' && this.paidCradleAt != null && p.tDone <= this.paidCradleAt) return;
       const rail = this.bridgePasses?.claim(p);
       if (rail && this.bridgePasses.duplicate(rail)) {
         // Only retire the old overpass. The return can start a new trick.
@@ -10585,6 +10847,10 @@
         draft: !!p.draft || name === 'Half Matty Pendulum',
         watch: { conf: rv.conf, votes: rv.votes, fails: rv.checks.filter(k => !k.ok).map(k => k.id), t0: rv.t0, t1: rv.t1 }
       }); // t0 / t1: the window the Watcher judged (the detector's clock)
+      if (name === 'Cradle' && g.exec !== 'MISSED' && g.exec !== 'CRASH' && this.lastD?.armed && !this.lastD.crashed) {
+        this.paidCradleAt = t;
+        this.cradleWait = this.cradleReady = null;
+      }
       if (this.immelPreview && name === 'Immelmann') this.immelBegin(p);
       if (rail && g.exec !== 'MISSED' && g.exec !== 'CRASH') this.bridgePasses.last = rail;
     }
