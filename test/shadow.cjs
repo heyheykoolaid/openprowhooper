@@ -1,0 +1,32 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {vector,peak,predict,suggest,rescore,investigate}=require('../tools/recognition/shadow');
+const {evaluate}=require('../tools/recognition/audit');
+const rows=Array.from({length:400},(_,i)=>[i/100,0,0,0,1,0,0,0,i===200?800:400,0,0,0,0,1,0]);
+const index=peak(rows,1,3),v=vector(rows,index);
+assert.equal(index,200);
+assert.ok(v);
+assert.equal(vector(rows,3),null);
+rows[201][0]+=2;
+assert.equal(vector(rows,index),null);
+const a={...v,pilot:'a',trace:'f1',group:'development',name:'Roll'};
+const b={...a,pilot:'b',trace:'f2'};
+const test={pilot:'c',trace:'f3',maybes:[{name:'Roll',t:2,q:v}],motion:[{t:5,q:v}]};
+for(const other of [a,{...b,trace:'f3'},{...b,pilot:'c'},{...b,group:'test'},{...b,group:'validation'},{...b,name:'Flip'}])
+  assert.equal(predict(v,[a,other],test),null);
+assert.equal(predict(v,[a,b],test).name,'Roll');
+const choices=suggest(test,[a,b]);
+assert.equal(choices.one.length,1);
+assert.equal(choices.pass.length,1);
+assert.equal(choices.fresh.length,1);
+assert.deepEqual(choices,suggest({...test,results:[{name:'Flip',status:'miss'}]},[a,b]));
+const tile={a:1,b:3,names:['Roll','Roll']};
+const run=evaluate({key:'x',calls:[{name:'Roll',t:2}],tiles:[tile],signals:[],
+ ev:[{name:'Flip',a:1,b:3,kind:'not',w:1},{name:'Roll',a:1,b:3,kind:'want',w:1}]});
+assert.equal(investigate(run,run.sequences[0]).reason,'partial');
+assert.equal(investigate(run,run.sequences[0]).missing.length,1);
+const next=rescore(run,[...run.calls,{name:'Flip',t:2.5}]);
+assert.equal(next.results[0].status,'rejected');
+assert.equal(run.results[0].status,'avoided');
+assert.equal(next.results[1].status,'hit');
+console.log('5C shadow checks passed');
