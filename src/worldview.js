@@ -12953,7 +12953,12 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   } else {
     // the makers' canopies (src/whoopkit.js), on the board's posts
     const can = new THREE.Group();
-    can.scale.set(post / 0.01838 / 1000, 0.001, post / 0.01838 / 1000);
+    if (KC0?.four && FM) {
+      // Front frame standoff below the fourth tab on three-hole boards.
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.00149,.00149,.002,12),frameMat),0,.005,-post);
+    }
+    const fit = post / (KC0?.four ? 0.018031 : 0.01838);
+    can.scale.set(fit / 1000, 0.001, fit / 1000);
     for (const q of kitCanopy(canKind, tn.camTilt, KIT_BOX[camId].w / 2)) can.add(new THREE.Mesh(q, canMat));
     add(can, 0, 0, 0);
   }
@@ -13131,7 +13136,7 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
   g.traverse(o => {
     if (o.isMesh) o.castShadow = true;
   });
-  if (preview) Object.assign(preview, { yM, by, FM, propC, smoky, frameC, canC, canKind, camId, lift, eye, boardY, vtxGap, printed });
+  if (preview) Object.assign(preview, { post, yM, by, FM, propC, smoky, frameC, canC, canKind, camId, lift, eye, boardY, vtxGap, printed });
   // the FPV view: just in front of the lens of the camera drawn on the model, so the picture comes from where the camera is
   return { g, pgs, bells, discs, lens: { x: 0, y: camY + 0.0081 * Math.sin(tiltR), z: camZ - 0.0081 * Math.cos(tiltR) } }; // the barrel points forward and up by the camera tilt
 }

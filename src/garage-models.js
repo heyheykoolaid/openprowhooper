@@ -519,16 +519,44 @@ function oneMotor(index,hand=1){
  batch(g);g.name="rotor";const unit=new T.Group();unit.add(stator,g);return unit
 }
 
+// Two shared geometries across the four motors. Preserve the spinning bell
+// as a separate node for the bench and retain the lighter flight motors.
+function studyMotor(){
+ const unit=new T.Group()
+ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+ for(const [partIndex,[verts,indices]] of OPW_SLRRRP.entries()){
+  const data=new DataView(bytes(verts).buffer), count=data.byteLength/12
+  const geo=new T.BufferGeometry(),pos=new Float32Array(count*3),norm=new Float32Array(count*3),rgb=new Float32Array(count*3)
+  for(let i=0;i<count;i++)for(let j=0;j<3;j++){
+   const k=i*3+j
+   pos[k]=data.getInt16(i*12+j*2,true)*.001
+   norm[k]=data.getInt8(i*12+6+j)/127
+   rgb[k]=(data.getUint8(i*12+9+j)/255)**2
+  }
+  for(const [name,values] of Object.entries({position:pos,normal:norm,color:rgb}))geo.setAttribute(name,new T.BufferAttribute(values,3))
+  geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes(indices).buffer),1))
+  const piece=obj(unit,geo,M(0xffffff,.26,.4,{vertexColors:true,side:T.DoubleSide}))
+  piece.name=partIndex?'rotor':'stator'
+ }
+ return unit
+}
 const chosen=variants.findIndex(x=>x[0]===spec.motor)
 if(chosen>=0&&!part.flight){
  // a whirlpool pulls inward whichever way its motor turns
- const template=oneMotor(chosen),other=spec.motor==='slrrrp'?oneMotor(chosen,-1):template
+ const study=spec.motor==='slrrrp'
+ const template=study?studyMotor():oneMotor(chosen)
  p.motors.forEach(({pos,spin})=>{
  const x=1000*pos.x,z=1000*pos.z,g=group(b.motors,x,part.yM*1000,z)
  g.userData.focus=x>0&&z<0
- g.add((spin>0?other:template).clone())
- const boot=group(g);boot.rotation.y=Math.atan2(-Math.sign(x)*.46,-Math.sign(z)*.888)
- box(boot,rubber,0,1.74,3.36,3.18,1.21,3.9)
+ const motor=template.clone(),heading=Math.atan2(-Math.sign(x)*.46,-Math.sign(z)*.888)
+ g.add(motor)
+ if(study){
+  motor.children[0].rotation.y=heading+Math.PI/4
+  motor.children[1].rotation.y=(z<0?Math.PI:0) + (spin>0?.27:-.27)
+ }else{
+  const boot=group(g);boot.rotation.y=heading
+  box(boot,rubber,0,1.74,3.36,3.18,1.21,3.9)
+ }
  const hardware=group(g);hardware.name='hardware'
  for(let j=0;j<3;j++){
   const v=group(hardware);v.rotation.y=tau*j/3+.45
@@ -711,7 +739,9 @@ if(!fr&&!part.printed&&part.canKind!=='strap'){
  const front=part.canKind!=='lite'&&part.canKind!=='micro'&&part.canKind!=='meteor'
  for(let i=0;i<4;i++){
   if(i===2&&!front)continue
-  const mount=group(hood,Math.sin(i*tau/4)*18.38,6.15+part.lift,Math.cos(i*tau/4)*18.38)
+  const four=KIT_CANOPY[part.canKind]?.four,dist=four?part.post*1000:18.38
+  const height=four?(part.canKind==='cheeky'&&i%2?7.62:6.56):6.15
+  const mount=group(hood,Math.sin(i*tau/4)*dist,height+part.lift,Math.cos(i*tau/4)*dist)
   cyl(mount,steel,0,-.17,0,.56,1.66)
   turned(mount,metal,0,0,0,[[0,.51],[1.28,.51],[1.36,.61],[1.32,.81],[1.09,.99],[.73,1.08],[0,1.08]],24)
   for(let j=0;j<2;j++)box(mount,dark,0,1.08,0,1.68,.045,.34).rotation.y=.53+j*Math.PI/2

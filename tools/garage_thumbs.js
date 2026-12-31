@@ -45,7 +45,7 @@ const specFor = id => {
   let html = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
   const hooks = [
     ['function model(spec){', 'function model(spec){if(window.__spec)spec={...window.__spec};'],
-    ['prepareSpread(part)\n', 'prepareSpread(part);window.__shot={T:THREE,mesh,part,kitCamera};\n']
+    ['prepareSpread(part)', 'prepareSpread(part);window.__shot={T:THREE,mesh,part,kitCamera};\n']
   ];
   for (const [a, b] of hooks) {
     if (!html.includes(a)) throw new Error('the Garage changed: no "' + a.trim() + '" in dist/index.html');

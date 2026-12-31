@@ -869,6 +869,9 @@ function kitCamera(id, bare = false) {
 // ---------------------------------------------------------------- canopies (geometry only; the caller picks the material)
 // `clear`: moulded see-through plastic. Default colours are the makers'.
 const KIT_CANOPY = {
+  cheeky: { c: 0xbaff32, four: true },
+  basher1: { c: 0xd2d9e4, four: true },
+  basher2: { c: 0xbaff32, four: true },
   bridge: { c: 0xf4f6ff, clear: 0.86 },
   air2: { c: 0x1b1d22, clear: 0 },
   micro: { c: 0xf1f3f5, clear: 0 },
@@ -1000,6 +1003,7 @@ const kitEase = (a, b, v) => {
 };
 // The camera's tilt pivot under each canopy (y, z in mm). The Air canopies' strap pulls the ring back a little as it tips up.
 const kitEye = (id, tilt = 30) =>
+  KIT_CANOPY[id]?.four ? [22.5, -6.47] :
   id === 'micro' || id === 'lite'
     ? [18.4, -9.6]
     : id === 'meteor'
@@ -1205,6 +1209,21 @@ const KIT_CAN = {};
 function kitCanopy(id, tilt, wide = 6.8) {
   const key = tilt + '/' + wide;
   if (KIT_CAN[id]?.key === key) return KIT_CAN[id].out;
+  if (KIT_CANOPY[id]?.four) {
+    // STL origin at the feet. Hold the posts and antenna still as the hood tilts.
+    const geo = meshGeometry(id).clone(), p = geo.attributes.position;
+    const [cy, cz] = kitEye(id), rad = (tilt - 30) * Math.PI / 180;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i)*1000, y = p.getY(i)*1000, z = p.getZ(i)*1000;
+      const a = rad * kitEase(1, 12, y) * (1-kitEase(5, 8, z));
+      const c = Math.cos(a), s = Math.sin(a);
+      p.setXYZ(i, x, cy + (y+6-cy)*c - (z-cz)*s, cz + (y+6-cy)*s + (z-cz)*c);
+    }
+    geo.computeVertexNormals();
+    const out = [geo];
+    KIT_CAN[id] = { key, out };
+    return out;
+  }
   const P = KIT_POST,
     [ey, ez] = kitEye(id, tilt),
     a = (tilt * Math.PI) / 180,
@@ -1526,6 +1545,18 @@ function kitAntenna(canopy, board, boardY, gap, tilt) {
     mat = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.6 }),
     g = new THREE.Group(),
     run = (p, r, n) => g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n, r, 6), mat));
+  if (KIT_CANOPY[canopy]?.four) {
+    const neck = t => V(0,15.17+lift+.915*t,8.57+.404*t);
+    run([...from,V(side*5,y+2,7),neck(-3),neck(0),neck(6.8)],.51,20);
+    run([neck(2),neck(6.8)],.88,4);
+    for (const sign of [-1,1]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(11.7,2.45,.68),mat);
+      arm.rotation.z = sign*.36;
+      arm.position.copy(neck(6.8)).add(V(sign*5.16,2,0));
+      g.add(arm);
+    }
+    return g;
+  }
   run(pts.slice(0, -1), 0.55, 18);
   run([pts[pts.length - 2], end], 1.15, 4);
   run(
