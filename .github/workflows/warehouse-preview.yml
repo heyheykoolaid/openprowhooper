@@ -16,20 +16,30 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pillow playwright
-      - run: python build.py
-      - name: Capture the two map previews
-        run: |
-          python tools/map_thumbs.py --map=tcwarehouse
-          python tools/map_thumbs.py --map=tcreal
-          for m in tcwarehouse tcreal; do
-            echo "START-$m"
-            base64 -w 4000 assets/maps/$m.webp
-            echo "END-$m"
-          done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: warehouse-previews
-          path: |
-            assets/maps/tcwarehouse.webp
-            assets/maps/tcreal.webp
-      - run: npm test
+          persist-credentials: false
+          ref: b5d877135d6e549978abedf735b4c6156fdcfe99
+          path: original
+      - name: Compare render work in the same scenes
+        run: |
+          for variant in original .; do
+            (
+              cd "$variant"
+              python - <<'PY'
+          from pathlib import Path
+          p=Path('src/play.js')
+          marker='const pf = PERF.on,'
+          code="""window.warehouseProbe = level=>{
+            if(level){PERF.lights=level;mapLightsBuild();return}
+            return [world.id,renderer.info.render.calls,renderer.info.render.triangles,PERF.staticMeshes,performance.now()]
+          };
+          PERF.on=true;
+          """
+          assert marker in p.read_text()
+          p.write_text(p.read_text().replace(marker,code+marker,1))
+          PY
+              python build.py
+              python "$GITHUB_WORKSPACE/warehouse_qa.py" "$variant"
+            )
+          done
