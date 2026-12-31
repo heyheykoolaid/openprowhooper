@@ -97,6 +97,19 @@ function disposePreview(){ picker?.clear();
  mesh=null
  layers=[];cables=[]
 }
+// Only the detailed bench requests studies. Ignore stale selections and closed previews.
+const pendingStudies=new Map()
+function requestStudies(s){
+ for(const id of [s.motor,s.electronics]){
+  if(!Object.hasOwn(studyURLs,id)||garageStudies[id]||pendingStudies.has(id))continue
+  const task=import(studyURLs[id]).then(module=>{
+   garageStudies[id]=module.default
+   if(mesh && detail && (id===spec.motor||id===spec.electronics)){modelKey='';draw()}
+  }).catch(err=>console.warn('Using standard Garage part',id,err))
+  .finally(()=>pendingStudies.delete(id))
+  pendingStudies.set(id,task)
+ }
+}
 function model(spec){
  disposePreview()
  const p=S.buildDrone(spec)
@@ -104,6 +117,7 @@ function model(spec){
  let part=capture()
  mesh=makeWhoopMesh(p,spec,tune,part);part.prop=mesh.pgs
  if(detail){
+ part.studies=garageStudies;requestStudies(spec)
  try{benchDetails(p,spec,tune,mesh,part)}
  catch(err){console.error(err);detail=false;syncDetail();toast('Showing the flight model');disposePreview();part=capture();mesh=makeWhoopMesh(p,spec,tune,part);part.prop=mesh.pgs}
  }
