@@ -524,7 +524,7 @@ function oneMotor(index,hand=1){
 function studyMotor(){
  const unit=new T.Group()
  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
- for(const [partIndex,[verts,indices]] of OPW_SLRRRP.entries()){
+ for(const [partIndex,[verts,indices]] of part.studies.slrrrp.entries()){
   const data=new DataView(bytes(verts).buffer), count=data.byteLength/12
   const geo=new T.BufferGeometry(),pos=new Float32Array(count*3),norm=new Float32Array(count*3),rgb=new Float32Array(count*3)
   for(let i=0;i<count;i++)for(let j=0;j<3;j++){
@@ -540,23 +540,73 @@ function studyMotor(){
  }
  return unit
 }
+// Angles about +Y measured from +X. Keep the wire exit on the inward side
+// by choosing the closest equivalent clocking of the three-lug foot.
+function benchMount(x,z){
+ const sx=Math.sign(x),sz=Math.sign(z)
+ if(spec.frame==='air65'){
+  // Centres of the three aperture loops in the imported Air65 mesh, in mm.
+  // Opposite corners are half turns, not exact mirror images.
+  const holes=(sx===sz ? [[-3.322,-.260],[1.487,2.847],[1.683,-2.932]]
+                       : [[3.371,-.272],[-1.669,-2.885],[-1.503,2.838]])
+    .map(([u,v])=>[sz*u,sz*v])
+  // Fit the rigid bolt circle without moving the shaft off the prop axis.
+  let cx=0,cz=0
+  holes.forEach(([u,v],i)=>{
+   const a=tau*i/3
+   cx+=u*Math.cos(a)-v*Math.sin(a)
+   cz+=u*Math.sin(a)+v*Math.cos(a)
+  })
+  const angle=Math.atan2(-cz,cx)
+  // Split the sub-millimetre mesh discrepancy between the two clearances.
+  const axes=holes.map(([u,v],i)=>{
+   const a=angle+tau*i/3
+   return [(u+3.3*Math.cos(a))/2,(v-3.3*Math.sin(a))/2]
+  })
+  return {angle,holes:axes}
+ }
+ if(['air65champ','air75'].includes(spec.frame))return {angle:z<0?-tau/4:tau/4}
+ if(['fractal65','fractal75','fractal75pro','meteor65','meteor75','whoop75_2s'].includes(spec.frame))
+  return {angle:Math.atan2(-z,x)}
+ return null
+}
+function clockFoot(pattern,phase,preferred){
+ if(!pattern)return preferred
+ const base=pattern.angle-phase,step=tau/3
+ return base+step*Math.round((preferred-base)/step)
+}
+function airBolts(g,holes){
+ const hardware=group(g);hardware.name='hardware'
+ for(const [x,z] of holes){
+  cyl(hardware,steel,x,-.56,z,.46,1.9)
+  // Heads seat underneath the 1.47 mm pad, slots facing the viewer below.
+  const head=group(hardware,x,-1.735,z);head.rotation.x=Math.PI
+  screw(head,0,0,0,.94)
+ }
+ batch(hardware)
+}
 const chosen=variants.findIndex(x=>x[0]===spec.motor)
 if(chosen>=0&&!part.flight){
  // a whirlpool pulls inward whichever way its motor turns
- const study=spec.motor==='slrrrp'
+ const study=spec.motor==='slrrrp' && part.studies?.slrrrp
  const template=study?studyMotor():oneMotor(chosen)
  p.motors.forEach(({pos,spin})=>{
  const x=1000*pos.x,z=1000*pos.z,g=group(b.motors,x,part.yM*1000,z)
  g.userData.focus=x>0&&z<0
  const motor=template.clone(),heading=Math.atan2(-Math.sign(x)*.46,-Math.sign(z)*.888)
  g.add(motor)
+ const pattern=benchMount(x,z)
+ // Blender's first bore is .27 radians from +Z, the procedural disk starts at .45 from +X.
+ motor.children[0].rotation.y=clockFoot(pattern,study ? .27-tau/4 : .45,study?heading+Math.PI/4:0)
  if(study){
-  motor.children[0].rotation.y=heading+Math.PI/4
   motor.children[1].rotation.y=(z<0?Math.PI:0) + (spin>0?.27:-.27)
  }else{
   const boot=group(g);boot.rotation.y=heading
   box(boot,rubber,0,1.74,3.36,3.18,1.21,3.9)
  }
+ if(pattern?.holes)airBolts(g,pattern.holes)
+ // The procedural frames already supply their own fitted screw heads.
+ if(pattern)return
  const hardware=group(g);hardware.name='hardware'
  for(let j=0;j<3;j++){
   const v=group(hardware);v.rotation.y=tau*j/3+.45
@@ -578,11 +628,12 @@ function largeMotor(name){
  const seat=(old.pgs[0].position.y-part.yM)*1000
  const hub=S.PARTS.props[spec.prop].d>=51?4.5:S.PARTS.props[spec.prop].d>=40?3.7:2.8
  const H=Math.min(name.includes('03')?9.2:8.2,seat-hub/2-.08),top=H-B.lift-.12,low=.4*H
- const face=new T.Shape(),bolt=R<6?3.3:4.25
+ const pattern=benchMount(p.motors[0].pos.x,p.motors[0].pos.z)
+ const face=new T.Shape(),bolt=(pattern||R<6)?3.3:4.25
  for(let i=0;i<3;i++){
   const a=i*tau/3,x=bolt*Math.cos(a),z=bolt*Math.sin(a)
   face.absarc(x,z,1.36,a-Math.PI/3,a+Math.PI/3,false);hole(face,x,z,.78)
-  cyl(g,steel,x,-.22,-z,.64,1.92);screw(g,x,-1.25,-z,.98)
+  if(!pattern){cyl(g,steel,x,-.22,-z,.64,1.92);screw(g,x,-1.25,-z,.98)}
  }
  face.closePath();hole(face,0,0,1.5)
  obj(g,machined(face,.8),foot)
@@ -622,9 +673,13 @@ function largeMotor(name){
  batch(g)
  for(const {pos} of p.motors){
   const mount=group(b.motors,pos.x*1000,part.yM*1000,pos.z*1000)
-  mount.rotation.y=Math.atan2(-pos.x,-pos.z)
-  mount.add(g.clone())
-  box(mount,rubber,0,1.46,R-.85,3.1,1.02,2.4)
+  const fit=benchMount(mount.position.x,mount.position.z),heading=Math.atan2(-pos.x,-pos.z)
+  const unit=g.clone()
+  unit.rotation.y=clockFoot(fit,0,heading)
+  mount.add(unit)
+  if(fit?.holes)airBolts(mount,fit.holes)
+  const boot=group(mount);boot.rotation.y=heading
+  box(boot,rubber,0,1.46,R-.85,3.1,1.02,2.4)
  }
  replace('motor')
 }
@@ -704,7 +759,9 @@ if(propID>=0){
 if(!part.flight){
 {
 // The board and camera are the flight model's own (src/whoopkit.js); the Garage adds what only shows close up.
-const air=spec.electronics==='air',boardY=part.boardY,leads=group(b.root),board=group(b.board,0,boardY,0),kit=kitBoard(spec.electronics)
+const air=spec.electronics==='air',boardY=part.boardY,leads=group(b.root),board=group(b.board,0,boardY,0),kit=spec.electronics==='matrix2' && part.studies?.matrix2
+ ? part.studies.matrix2(THREE,document,kitBuilder,kitPlate,KIT_BOARDS.matrix2,KIT_POST)
+ : kitBoard(spec.electronics)
 board.add(kit)
 if(part.vtxGap)put(board,kitVtx(part.camId,part.vtxGap),0,part.vtxGap,0)
 if(air&&spec.frame==='air65'){

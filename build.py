@@ -10,7 +10,7 @@ t = t.replace('/*PAUSE_STYLE*/', (root / 'src/pause-dashboard.css').read_text() 
 t = t.replace('/*G_MENUS*/', '/*G_MENUS*/' + (root / 'src/pause-dashboard.js').read_text() + '\n', 1)
 t = t.replace('/*MAPS*/', '/*MAPS*//*MAPFILES*/', 1)   # src/maps.js (the kit, edit layer, registry), then one file per map
 t = t.replace('/*MAPFILES*/', '\n'.join(f.read_text().replace('</script', '<\\/script') for f in sorted((root / 'src' / 'maps').glob('*.js'))), 1)
-for key, f in [('TRICKS', 'tricks.js'), ('SIM', 'sim.js'), ('MAPS', 'maps.js'), ('RACE', 'racegow.js'), ('MANEUVERS', 'maneuvers.js'), ('VISION', 'vision.js'), ('GAME', 'game.js'), ('G_MESHES', 'meshes.js'), ('G_WHOOPKIT', 'whoopkit.js'), ('G_WORLDVIEW', 'worldview.js'), ('G_SHADOWCACHE', 'shadowcache.js'), ('G_INPUT', 'input.js'), ('G_PLAY', 'play.js'), ('FLIGHT_HUD', 'flight-hud.js'), ('G_MENUS', 'menus.js'), ('G_STICKS', 'stickcheck.js'), ('G_SESSION', 'session.js'), ('G_JUDGE', 'judge.js'), ('G_VIDEOREVIEW', 'videoreview.js'), ('G_SHELL', 'shell.js'), ('G_TRAINING', 'training.js'), ('G_COACH', 'coach.js'), ('G_FSCHOOL', 'flightschool.js'), ('G_GHSYNC', 'ghsync.js'), ('G_GARAGE', 'garage.js'), ('G_SLRRRP','slrrrp.js'), ('G_BENCHMODELS', 'garage-models.js'), ('G_BENCH', 'garage-bench.js'), ('G_BBLAB', 'bblab.js'), ('G_PAUSEASK', 'pauseask.js'), ('EDITOR', 'raceedit.js'), ('MAPEDIT', 'mapedit.js'), ('BBREPLAY', 'bbreplay.js'), ('FEELLAB', 'feellab.js'), ('FEELFIT', 'feelfit.js'), ('RECAP', 'recap.js'), ('DROPOFF', 'dropoff.js'), ('G_BOARDS', 'boards.js'), ('G_HUB', 'hub.js'), ('G_HUBQ', 'hubq.js'), ('G_MYTRICKS', 'mytricks.js'), ('G_HOME', 'menuhome.js'), ('G_VIEWER', 'viewer.js'), ('G_FPVLOOK', 'fpvlook.js'), ('G_RCAM', 'replaycam.js'), ('G_MEHELP', 'mehelpers.js'), ('G_MEIMPORT', 'meimport.js'), ('G_MESHELL', 'meshell.js'), ('G_MEDIAG', 'mediag.js'), ('G_MEBUILD', 'mebuild.js'), ('G_MESHAPE', 'meshape.js'), ('G_MAPSUI', 'mapsui.js'), ('G_RGGRID', 'rggrid.js'), ('G_RGGUIDE', 'rgguide.js'), ('G_RGRACE', 'rgrace.js'), ('G_RGNEXT', 'rgnext.js'), ('G_RGMENU', 'rgmenu.js'), ('BBL', 'bbl.js'), ('FLIGHTLOG', 'flightlog.js')]:
+for key, f in [('TRICKS', 'tricks.js'), ('SIM', 'sim.js'), ('MAPS', 'maps.js'), ('RACE', 'racegow.js'), ('MANEUVERS', 'maneuvers.js'), ('VISION', 'vision.js'), ('GAME', 'game.js'), ('G_MESHES', 'meshes.js'), ('G_WHOOPKIT', 'whoopkit.js'), ('G_WORLDVIEW', 'worldview.js'), ('G_SHADOWCACHE', 'shadowcache.js'), ('G_INPUT', 'input.js'), ('G_PLAY', 'play.js'), ('FLIGHT_HUD', 'flight-hud.js'), ('G_MENUS', 'menus.js'), ('G_STICKS', 'stickcheck.js'), ('G_SESSION', 'session.js'), ('G_JUDGE', 'judge.js'), ('G_VIDEOREVIEW', 'videoreview.js'), ('G_SHELL', 'shell.js'), ('G_TRAINING', 'training.js'), ('G_COACH', 'coach.js'), ('G_FSCHOOL', 'flightschool.js'), ('G_GHSYNC', 'ghsync.js'), ('G_GARAGE', 'garage.js'), ('G_BENCHMODELS', 'garage-models.js'), ('G_BENCH', 'garage-bench.js'), ('G_BBLAB', 'bblab.js'), ('G_PAUSEASK', 'pauseask.js'), ('EDITOR', 'raceedit.js'), ('MAPEDIT', 'mapedit.js'), ('BBREPLAY', 'bbreplay.js'), ('FEELLAB', 'feellab.js'), ('FEELFIT', 'feelfit.js'), ('RECAP', 'recap.js'), ('DROPOFF', 'dropoff.js'), ('G_BOARDS', 'boards.js'), ('G_HUB', 'hub.js'), ('G_HUBQ', 'hubq.js'), ('G_MYTRICKS', 'mytricks.js'), ('G_HOME', 'menuhome.js'), ('G_VIEWER', 'viewer.js'), ('G_FPVLOOK', 'fpvlook.js'), ('G_RCAM', 'replaycam.js'), ('G_MEHELP', 'mehelpers.js'), ('G_MEIMPORT', 'meimport.js'), ('G_MESHELL', 'meshell.js'), ('G_MEDIAG', 'mediag.js'), ('G_MEBUILD', 'mebuild.js'), ('G_MESHAPE', 'meshape.js'), ('G_MAPSUI', 'mapsui.js'), ('G_RGGRID', 'rggrid.js'), ('G_RGGUIDE', 'rgguide.js'), ('G_RGRACE', 'rgrace.js'), ('G_RGNEXT', 'rgnext.js'), ('G_RGMENU', 'rgmenu.js'), ('BBL', 'bbl.js'), ('FLIGHTLOG', 'flightlog.js')]:
     t = t.replace('/*%s*/' % key, (root / 'src' / f).read_text().replace('</script', '<\\/script'))
 # The Workshop shares the Garage shadow root and the game's actual setup state.
 shop = root / 'src' / 'workshop'
@@ -130,6 +130,19 @@ t = t.replace('<script>/*ART*/</script>', '<script>window.PW_ART=' + json.dumps(
 import hashlib
 shutil.rmtree(out / 'data', ignore_errors=True); (out / 'data').mkdir()
 ti = t.replace('/*HOSTED_OWNER_PREVIEW*/', (root / 'src' / 'owner-preview.js').read_text())
+# Web builds import each Garage study separately. Keep offline builds self-contained.
+inline, urls = [], {}
+for name, symbol in [('matrix2','matrixStudy'), ('slrrrp','OPW_SLRRRP')]:
+    source = (root / 'src' / (name + '.js')).read_text()
+    module = source + '\nexport default ' + symbol + ';\n'
+    fn = f'{name}.{hashlib.sha256(module.encode()).hexdigest()[:10]}.js'
+    (out / 'data' / fn).write_text(module)
+    urls[name] = './data/' + fn
+    inline.append(name + ': (()=>{\n' + source + '\nreturn ' + symbol + '})()')
+slot = '/*G_SLRRRP*/'
+assert ti.count(slot) == 1
+ti = ti.replace(slot, 'const garageStudies={}, studyURLs=' + json.dumps(urls) + ';\n')
+t = t.replace(slot, 'const garageStudies={' + ','.join(inline) + '}, studyURLs={};\n')
 for name, js in [('art', 'window.PW_ART=' + json.dumps(art) + ';'), ('pics', 'window.PW_FLAGS=' + json.dumps(flags) + ';window.PW_MAPTHUMBS=' + json.dumps(thumbs) + ';')]:
     block = '<script>' + js + '</script>'
     assert ti.count(block) == 1, name

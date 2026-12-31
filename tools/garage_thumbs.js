@@ -42,7 +42,7 @@ const specFor = id => {
 };
 
 (async () => {
-  let html = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
+  let html = fs.readFileSync(path.join(root, 'dist/standalone.html'), 'utf8');
   const hooks = [
     ['function model(spec){', 'function model(spec){if(window.__spec)spec={...window.__spec};'],
     ['prepareSpread(part)', 'prepareSpread(part);window.__shot={T:THREE,mesh,part,kitCamera};\n']
