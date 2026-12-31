@@ -699,6 +699,20 @@ body:has(#optionsScreen:not(.hide)) #music:not(.open) {
 #flightCall .compactCall .heading.tiny, #flightCall .compactCall.tentative .heading { font-size: 1.08em; }
 #flightCall .compactCall .heading::before { content: none; }
 #flightCall .compactCall .gain { font-size: .74em; color: var(--call); letter-spacing: 0; }
+#hud[data-flight] #flightCall .heading.rapid {
+  width: fit-content; margin-inline: auto; font-size: max(14px, 1.35em);
+  flex-wrap: wrap; justify-content: center; gap: .08em .6em;
+}
+#flightCall .awardPart {
+  display: flex; align-items: center; gap: .32em; min-width: 0; overflow-wrap: anywhere;
+}
+#flightCall .awardPart + .awardPart::before {
+  content: ''; flex: none; width: .32em; height: .32em; margin-right: .3em;
+  border: solid var(--ivory); border-width: .14em .14em 0 0; transform: rotate(45deg);
+  filter: drop-shadow(1px 1px 1px #101016);
+}
+#flightCall .awardPart .gain { color: var(--lime); }
+#flightCall .awardPart .gain.roughGain { color: #ffbe55; }
 #flightCall .readout {
   display: flex; align-items: stretch; width: fit-content; max-width: 100%; margin: auto;
   font: max(11px, .8em)/1.62 var(--type); transform: skew(-6deg);

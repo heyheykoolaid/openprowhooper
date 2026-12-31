@@ -7516,6 +7516,7 @@
     IYT_VIEW = 35,
     IYT_FRAC = 0.6,
     IYT_FLAT = 0.55;
+  const EXIT_ROLL = Symbol('exit roll');
   const TOK_TH = 95,
     TOK_END = 0.06,
     TOK_WINDOW = 4,
@@ -8325,6 +8326,11 @@
           laps: Math.floor((this.orbLapDeg(best, this.orbitKind(best)) + 40) / 180) / 2
         };
       const N = this.live;
+      // Timestamp only. Neither the measured sweep nor ownership of nearby poles changes.
+      if (N && N.name === 'Orbits' && N.laps >= 1 && N.lastPaidLaps !== N.laps) {
+        N.lastPaidLaps = N.laps;
+        N.lastPaidAt = t;
+      }
       if (
         N &&
         this.lastTrippy &&
@@ -8339,6 +8345,18 @@
         this.emit({ name: 'Trippy Switch', exec: 'CLEAN', clean: 95, obstacle: N.pole, toks: [], live: true });
         this.lastTrippy = null;
       }
+    }
+    // Only a closed, unused Roll after the last paid tick of an upright Orbit.
+    // Keep all earlier motion, pitch, transfers and incomplete turns claimed.
+    exitRollToken(L, reason, bailed) {
+      if (L.name !== 'Orbits' || reason !== 'exit' || bailed || L.lastPaidAt == null) return null;
+      const k = this.toks[this.toks.length - 1];
+      if (!k || k.ax !== 'R' || k.raw < 312 || k.t0 < L.lastPaidAt || k.t1 > L.t1 || k.usedUntil > k.t0) return null;
+      if (this.cur.some(c => c && c.raw >= 20) || this.pend.length ||
+          this.contacts.some(c => c.t >= k.t0) ||
+          this.crossLog.some(c => c.t >= k.t0 - 1 && c.kind !== 'G') ||
+          !this.stableTimingExit(this.time)) return null;
+      return k;
     }
     finishLive(reason) {
       const L = this.live;
@@ -8360,7 +8378,11 @@
       )
         return;
       const base = (trickPoints(L.name) * L.laps) / 2; // TPW values are for two laps
-      for (const k of this.toks) if (k.t1 > L.t0 && k.t0 < L.t1) k.usedUntil = Math.max(k.usedUntil, k.t1);
+      const exitRoll = this.exitRollToken(L, reason, bailed);
+      for (const k of this.toks) {
+        if (k === exitRoll) k[EXIT_ROLL] = true;
+        else if (k.t1 > L.t0 && k.t0 < L.t1) k.usedUntil = Math.max(k.usedUntil, k.t1);
+      }
       for (const sg of this.orbSegs) if (sg.t1 > L.t0 - 0.3 && sg.t0 < L.t1 + 0.3) this.claimUsed.add(sg.id);
       // how tidy: an even circle at an even pace, holding the view, is clean; egg shapes, surging and losing the view are sloppy
       let clean = 92,
@@ -9153,11 +9175,7 @@
           return null;
         if (req.stallIn && req.nearTall !== true) {
           // flip/roll at the stall: nearly in place, unlike a loop beside the object
-          const W = this.fbIn(t0, t1);
-          if (W.length > 2) {
-            const ext = k => Math.max(...W.map(x => x.p[k])) - Math.min(...W.map(x => x.p[k]));
-            if (Math.hypot(ext('x'), ext('z')) > 1.6 || ext('y') > 1.6) return null;
-          }
+          if (this.outsideStallRange(t0, t1)) return null;
         }
       }
       if (req.stallIn && !this.stalls.some(x => x.tApex >= t0 - 0.45 && x.tApex <= t1 + 0.45 && x.climb >= 1.0)) return null;
@@ -9180,6 +9198,15 @@
       )
         return null;
       return out;
+    }
+    // A later descent cannot undo travel already measured during the rotation.
+    outsideStallRange(t0, t1) {
+      const W = this.fbIn(t0, t1);
+      if (W.length > 2) {
+        const ext = k => Math.max(...W.map(x => x.p[k])) - Math.min(...W.map(x => x.p[k]));
+        if (Math.hypot(ext('x'), ext('z')) > 1.6 || ext('y') > 1.6) return true;
+      }
+      return false;
     }
     reqPre(req, toks) {
       // could this situation still complete? (used to hold a simpler trick a little longer)
@@ -10404,7 +10431,11 @@
             tr.name !== best.name &&
             better({ name: tr.name, clen: 1, toks: best.toks }, best) &&
             [best.toks, trimNinety(best.toks)].some(tv => tv.length && tr.parsed.some(pp => matchTokens(pp, tv))) &&
-            this.reqPre(tr.req, best.toks)
+            this.reqPre(tr.req, best.toks) &&
+            // Skip only a geometrically impossible Stall 360 Rewind.
+            !(tr.name === 'Stall 360 Rewind' && best.name === 'Roll' &&
+              best.spans.length === 1 && best.spans[0].tok[EXIT_ROLL] &&
+              this.outsideStallRange(best.t0, best.tDone))
         );
       const spin = best.holdIfSpin && (this.cur.some(c => c && c.raw > 45) || this.toks.some(k => t - k.t1 < 0.3 && k.raw > 60));
       const pole =

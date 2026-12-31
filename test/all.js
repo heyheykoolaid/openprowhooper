@@ -17,6 +17,8 @@ const checks = [
   ['Pilot trials and previous Free Fly', () => /preserve Free Fly/.test(run('pilot-trial.js')) ? null : 'Trial checks failed'],
   ['Pilot ranks and targets', () => /replacement and clear passed/.test(run('pilot-ranks.js')) ? null : 'Pilot rank checks failed'],
   ['Live Trippy Spin combo scoring', () => run('trippy-combo.js').trim() === 'Live Trippy Spin combo checks passed' ? null : 'Unexpected live lap result'],
+  ['Independent Roll after a paid Orbit', () => run('orbit-exit-roll.js').trim() === '64 Orbit exit checks passed' ? null : 'Unexpected Orbit exit result'],
+  ['Rapid combo award display', () => run('rapid-hud.js').trim() === 'Rapid award HUD checks passed' ? null : 'Unexpected rapid HUD result'],
   ['Provisional Immelmann and completed Immelmatt', () => run('immel-preview.js').trim() === 'Immelmann preview checks passed' ? null : 'Unexpected provisional scoring result'],
   ['Pending Immelmann across detector changes', () => run('immel-handoff.js').trim() === 'Immelmann handoff checks passed' ? null : 'Unexpected detector handoff result'],
   ['Pending Immelmann impacts and paused exits', () => run('immel-scoring.js').trim() === 'Pending Immelmann scoring checks passed' ? null : 'Unexpected pending score'],
