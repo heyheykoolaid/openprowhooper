@@ -1,0 +1,35 @@
+name: Warehouse preview check
+on:
+  push:
+    branches: [atlas/warehouse-preview-1h]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow playwright
+      - run: python build.py
+      - name: Capture the two map previews
+        run: |
+          python tools/map_thumbs.py --map=tcwarehouse
+          python tools/map_thumbs.py --map=tcreal
+          for m in tcwarehouse tcreal; do
+            echo "START-$m"
+            base64 -w 4000 assets/maps/$m.webp
+            echo "END-$m"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warehouse-previews
+          path: |
+            assets/maps/tcwarehouse.webp
+            assets/maps/tcreal.webp
+      - run: npm test
