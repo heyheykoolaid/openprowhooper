@@ -723,6 +723,42 @@ const skateTable = Float32Array.from({ length: 2048 }, (_, i) => {
   for (let n = 1; n <= 8; n++) v += Math.sin(n * ((2 * Math.PI * i) / 2048 + 0.17)) / n;
   return v;
 });
+// Quiet extraction fan and fluorescent ballast. Reuse OPW's master volume and
+// leave the cue bus, prop synthesis and reward timing alone.
+let tcRoom = null;
+function tcRoomTone() {
+  if (world.id !== 'tcwarehouse' && world.id !== 'tcreal') return;
+  const on = mode === 'fly' && activeWorld === world && !race.on && !document.hidden;
+  if (!on) return tcRoomFade(0);
+  if (!tcRoom) {
+    const mix = actx.createGain(), motor = actx.createOscillator(), hum = actx.createGain();
+    const fan = actx.createBufferSource(), duct = actx.createBiquadFilter();
+    mix.gain.value = 0;
+    mix.connect(window._master);
+    motor.frequency.value = 120;
+    hum.gain.value = 0.071;
+    motor.connect(hum);hum.connect(mix);
+    fan.buffer = SND.noise;
+    fan.loop = true;
+    duct.type = 'bandpass';duct.frequency.value = 460;duct.Q.value = 0.76;
+    fan.connect(duct);duct.connect(mix);
+    fan.start();motor.start();
+    tcRoom = {mix, level:0};
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) tcRoomFade(0);
+    });
+  }
+  const k = world.id === 'tcreal' ? 0.66 : 1;
+  const x = drone.pos.x/k, z = drone.pos.z/k;
+  const level = z < -40 ? 0.011 : x > 15 && z < -14 ? 0.115 : z > 7 ? 0.032 : 0.066;
+  tcRoomFade(level);
+}
+function tcRoomFade(level) {
+  if (!tcRoom || tcRoom.level === level) return;
+  tcRoom.level = level;
+  tcRoom.mix.gain.setTargetAtTime(level, actx.currentTime, level ? 0.32 : 0.045);
+}
+
 function updateAudio() {
   if (!actx) return;
   if (drone.crashed && !audioWasCrashed) {
@@ -2272,6 +2308,8 @@ function frame(now) {
   } else if (actx && mode !== 'viewer') {
     quietMotors();
   }
+  if (tcLife && mode === 'fly' && activeWorld === world) tcLifeTick(tcLife,dt,drone.pos,lastRC);
+  if (actx && (tcRoom || mode === 'fly')) tcRoomTone();
   if (mode !== 'fly' && mode !== 'paused') flightHUD.sync();
   if (mode === 'judge') judgeStep(dt);
   if (mode !== 'fly') detFlush(now);
