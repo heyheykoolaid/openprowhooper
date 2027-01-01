@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Open Pro Whooper share card</title>
+<style>body{margin:0;background:#161515}canvas{max-width:100%;display:block}a{color:white;font:20px system-ui}</style>
+<canvas width="1200" height="630"></canvas>
+<a download="opw-share.png">Save PNG</a>
+<script>
+// Serve from the repository root, then open tools/share-card.html to regenerate the checked-in PNG.
+const card=document.querySelector("canvas"),ctx=card.getContext("2d");
+async function asset(path){
+  const image=new Image();
+  image.src="../assets/"+path+"/clappy.webp";
+  await image.decode();
+  return image;
+}
+async function render(){
+  const [park,clappy]=await Promise.all(["maps","graffiti"].map(asset));
+  ctx.drawImage(park,0,-22,1200,675);
+  const shade=ctx.createLinearGradient(0,0,1200,150);
+  shade.addColorStop(0,"#0f0e13fa");shade.addColorStop(.47,"#121016ea");shade.addColorStop(1,"#14131822");
+  ctx.fillStyle=shade;ctx.fillRect(0,0,1200,630);
+  const lime="#c8ff26",paper="#fff7df";
+  ctx.save();
+  ctx.translate(87,132);ctx.rotate(-.04);ctx.transform(1,0,-.12,1,0,0);
+  ctx.font="bold 28px Arial";
+  ctx.fillStyle=lime;ctx.fillRect(0,-45,393,52);
+  ctx.fillStyle="#16151b";ctx.fillText("FREE  /  IN YOUR BROWSER",14,-9,365);
+  ctx.font="158px Impact, sans-serif";
+  ctx.lineJoin="round";ctx.lineWidth=13;ctx.strokeStyle="#111016";
+  for(const [text,y,color,w] of [["OPEN PRO",151,paper,630],["WHOOPER",301,lime,704]]){
+    ctx.strokeText(text,0,y,w);ctx.fillStyle=color;ctx.fillText(text,0,y,w);
+  }
+  ctx.font="bold 42px Arial";ctx.fillStyle=paper;
+  ctx.fillText("Tiny Whoop FPV Simulator",6,383,685);
+  ctx.restore();
+  ctx.translate(957,303);ctx.rotate(.107);
+  const width=453*clappy.width/clappy.height;
+  ctx.filter="drop-shadow(0px 8px 0px #131214) drop-shadow(0px 0px 3px white)";
+  ctx.drawImage(clappy,-width/2,-226,width,453);
+  document.querySelector("a").href=card.toDataURL();
+}
+render();
+</script>

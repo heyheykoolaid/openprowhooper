@@ -27,6 +27,8 @@ jobs:
         run: npm test
       - name: Build
         run: python3 build.py
+      - name: Check search and sharing metadata
+        run: python3 test/site_metadata.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
