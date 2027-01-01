@@ -189,16 +189,32 @@ for name, js in [('art', 'window.PW_ART=' + json.dumps(art) + ';'), ('pics', 'wi
   Cache-Control: no-cache
 ''')
 (out / 'index.html').write_text(ti.replace('<!--THREE-->', CDN).replace('<script>/*TRACKS*/</script>', '<script>window.PW_TRACKS=' + json.dumps(tracks) + ';</script>'))
-# standalone single-file build with the music embedded
-emb = [dict(x) for x in tracks]
-for x in emb:
-    x['src'] = 'data:audio/mpeg;base64,' + base64.b64encode((out / x['src']).read_bytes()).decode()
-    x['art'] = 'data:image/jpeg;base64,' + base64.b64encode((out / x['art']).read_bytes()).decode()
-(out / 'standalone.html').write_text(t.replace('<!--THREE-->', EMB).replace('<script>/*TRACKS*/</script>', '<script>window.PW_TRACKS=' + json.dumps(emb) + ';</script>'))
-print('built', (out / 'index.html').stat().st_size // 1024, 'KB (+ data/', sum(f.stat().st_size for f in (out / 'data').iterdir()) // 1024, 'KB) + standalone', (out / 'standalone.html').stat().st_size // 1024, 'KB')
+# The offline copy embeds the scenery and music and exceeds Pages' 25 MiB
+# per-file limit. Keep generating it locally and on GitHub Pages.
+offline = out / 'standalone.html'
+cloudflare = _os.environ.get('CF_PAGES') == '1'
+if cloudflare:
+    offline.unlink(missing_ok=True)  # also handle a reused build directory
+else:
+    # standalone single-file build with the music embedded
+    emb = [dict(x) for x in tracks]
+    for x in emb:
+        x['src'] = 'data:audio/mpeg;base64,' + base64.b64encode((out / x['src']).read_bytes()).decode()
+        x['art'] = 'data:image/jpeg;base64,' + base64.b64encode((out / x['art']).read_bytes()).decode()
+    (out / 'standalone.html').write_text(t.replace('<!--THREE-->', EMB).replace('<script>/*TRACKS*/</script>', '<script>window.PW_TRACKS=' + json.dumps(emb) + ';</script>'))
+print('built', (out / 'index.html').stat().st_size // 1024, 'KB (+ data/', sum(f.stat().st_size for f in (out / 'data').iterdir()) // 1024, 'KB)')
+if not cloudflare:
+    print('standalone', offline.stat().st_size // 1024, 'KB')
+
 
 # Lightweight companion viewer, independent of the WebGL game and pilot storage.
 route_data = 'window.PW_RG_LAYOUTS=' + json.dumps(rgl) + ';window.PW_RG_LINES=' + (root/'tracks/racegow/lines.json').read_text() + ';'
 route_sources = [route_data] + [(root/'src'/f).read_text() for f in ('tricks.js','sim.js','racegow.js')]
 route_page = (root/'tools/routes.html').read_text().replace('/*CSS*/',(root/'src/rgroute.css').read_text()).replace('/*ROUTE*/',(root/'src/rgroute.js').read_text())
 (out/'routes.html').write_text(route_page.replace('<!--DATA-->', ''.join('<script>'+s.replace('</script','<\\/script')+'</script>' for s in route_sources)))
+
+if cloudflare:
+    oversized = [str(f.relative_to(out)) for f in out.rglob('*')
+                 if f.is_file() and f.stat().st_size > 25 * 1024 * 1024]
+    if oversized:
+        raise SystemExit('Cloudflare Pages asset over 25 MiB: ' + ', '.join(oversized))
