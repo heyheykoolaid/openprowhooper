@@ -57,4 +57,27 @@ for (const timing of ['before', 'after', 'error', 'upgrade', 'new flight']) {
   assert.deepEqual(h.calls, timing === 'new flight' ? [] : ['Flip', timing === 'upgrade' ? 'Immelmatt' : 'Immelmann']);
   assert.equal(h.DW.retiringImmel, null);
 }
+{
+  const h = setup(true, 'fly');
+  h.DW.immel.name = 'Whiplash';
+  h.DW.q.push(404);
+  h.dwSlow(1);
+  const reply = (g, events = []) => h.w.onmessage({ data: { t: 'out', g, events, maybes: [], immel: null } });
+  reply(11);
+  reply(11);
+  assert.equal(h.DW.old, h.w);
+  reply(12, [{ name: 'Pole Dance' }]);
+  reply(12);
+  assert.equal(h.DW.old, null);
+  h.finishImmelBoundary();
+  assert.deepEqual(h.calls, ['Pole Dance']);
+}
+for (const on of [true, false]) {
+  const h = setup(on, 'paused');
+  h.DW.immel = h.detector.immelHold = null;
+  h.detector.provisional = () => ['Pole Dance'];
+  assert.equal(h.dwSelect(!on), false);
+  assert.equal(h.DW.on, on);
+  assert.equal(h.DW.switchAfterReset, !on);
+}
 console.log('Immelmann handoff checks passed');

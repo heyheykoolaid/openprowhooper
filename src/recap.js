@@ -99,7 +99,9 @@ function recapEvent(ev) {
   if (mode !== 'fly' || race.on || ev.name === 'near' || ev.name === 'Crash') return;
   const toks = ev.toks || [],
     t = Number.isFinite(ev.t) && ev.t <= detector.time ? drone.time - (detector.time - ev.t) : drone.time, // the call's own moment (a worker's answer can come a little after it)
-    t0 = detector.immelPreview && (ev.immelSettled || (ev.name === 'Immelmatt' && Number.isFinite(ev.t0)))
+    t0 = detector.immelPreview && (ev.immelSettled ||
+      (ev.name === 'Pole Dance' && Number.isFinite(ev.watch?.t0)) ||
+      (ev.name === 'Immelmatt' && Number.isFinite(ev.t0)))
       ? drone.time - (detector.time - (ev.t0 ?? ev.watch.t0))
       : toks.length ? t - (detector.time - Math.min(...toks.map(k => k.t0))) : t - (ev.laps ? ev.laps * 4 : 1.5);
   recap.events.push({
@@ -178,7 +180,10 @@ function openRecap(from, quick = false) {
   }
   // Closing this player's review resets the detector. Save the call before
   // either picker reads the timeline, never while just browsing the pause menu.
-  if (!recap.guest && (from || 'pause') === 'pause') finishImmelExit();
+  if (!recap.guest && (from || 'pause') === 'pause') {
+    if (deferScoreExit(() => openRecap(from, quick))) return;
+    finishImmelExit();
+  }
   let initial;
   if (quick) {
     const list = quickPick();

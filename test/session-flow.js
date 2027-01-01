@@ -29,6 +29,7 @@ const env = {
   warm: {},
   train: {},
   respawn: () => respawns++,
+  deferScoreExit: () => false,
   finishImmelExit() {},
   telCapture: () => null,
   procShow() {},

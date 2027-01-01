@@ -21,7 +21,7 @@ const flightHUD = (() => {
   // Only a final call grants bonuses, changes streaks or gets saved.
   let quote = null;
   function pendingImmel() {
-    const ev = detector.immelPreview && (DW.on ? DW.immel : DW.retiringImmel || detector.immelHold?.ev);
+    const ev = detector.immelPreview && (DW.on ? DW.immel : DW.retiringImmel || detector.pendingAward());
     if (!ev || buzzLate(ev)) return (quote = null);
     if (quote?.ev !== ev || quote.score !== score || quote.count !== score.log.length || quote.streak !== score.streak) {
       const net = score.lapPreview(ev)?.net ?? 0;
@@ -184,7 +184,7 @@ const flightHUD = (() => {
       id = 0;
     const estimate = pendingImmel();
     if (estimate) {
-      title = 'Immelmann…';
+      title = estimate.ev.name+'…';
       mark = 'Pending';
       gain = estimate.net;
       cls = 'tentative';

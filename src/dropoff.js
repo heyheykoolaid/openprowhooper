@@ -420,6 +420,7 @@ const procThanks = () => `Thanks for your submission and helping Open Pro Whoope
 const procWait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r('slow'), ms))]);
 // a finished flight on its way to the project: pause, show progress, thank the pilot, then carry on with `after`
 async function procFlight(job, after) {
+  if (job?.afterScore) return job.afterScore(next => procFlight(next, after));
   if (!job) {
     if (after) after();
     return;
@@ -1665,6 +1666,8 @@ async function lbPlay(id, map, d) {
   if (paused) {
     if (!confirm('Watching a run ends the flight you paused. Is that okay?')) return;
     // as Quit to menu does
+    if (scoreExit) return;
+    await new Promise(done => { if (!deferScoreExit(done)) done(); });
     finishImmelExit();
     mtLogRun('free');
     drone.armed = false;

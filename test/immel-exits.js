@@ -21,11 +21,13 @@ function setup(worker) {
   const noop = () => {};
   const classList = { add: noop, remove: noop, contains: () => true };
   const ctx = {
+    deferScoreExit: () => false,
     mode: 'paused', race: {}, session: null, drone: {}, TRACE_HZ: 100,
     recap: { trace: Array(200), events: [] }, effects: [],
     DW: { on: worker, immel: worker ? ev : null, late: [] },
     detector: {
       immelPreview: true, immelHold: worker ? null : { ev }, out: [],
+      pendingAward() { return this.immelHold?.ev; },
       immelFinish() {
         if (this.immelHold) this.out.push(this.immelHold.ev);
         this.immelHold = null;
@@ -83,5 +85,45 @@ for (const worker of [true, false]) {
   off.detector.immelPreview = false;
   off.mapGoLoad('Park');
   assert.deepEqual(off.effects, ['map']);
+}
+// A second sweep can be in flight when a pilot leaves. Exercise the actual
+// exit fence with a delayed reply, a double click and a late timeout callback.
+for (const failed of [false, true]) {
+  const c = setup(true), sent = [], timers = [];
+  Object.assign(c, {
+    scoreExit: null, detQ: [], BUZZ_WAIT: 2.5,
+    setTimeout: cb => timers.push(cb), clearTimeout() {},
+    dwLag: () => 0.404, dwStop() { c.DW.on = false; }
+  });
+  c.detector.time = 6.388;
+  Object.assign(c.DW, {
+    gen: 3, pending: 1, q: [404], immel: { name: 'Whiplash', t: 6.388 },
+    w: { postMessage: msg => sent.push(msg) }
+  });
+  vm.runInNewContext(functions(source('play'), ['deferScoreExit']), c);
+  const leave = () => { c.finishImmelExit(); c.mtLogRun(); };
+  assert(c.deferScoreExit(leave));
+  assert(c.deferScoreExit(leave));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].g, 3);
+  assert.equal(sent[0].finishImmel, true);
+  assert.deepEqual(c.effects, []);
+  if (failed) {
+    timers[1]();
+    assert(Math.abs(c.detector.time - 6.792) < 1e-8);
+  } else {
+    c.DW.immel = null;
+    c.detector.out.push({ name: 'Pole Dance', t: 6.792 });
+    c.scoreExit();
+  }
+  timers[1]();
+  assert.equal(c.mode, 'paused');
+  if (!failed) {
+    Object.assign(c.DW, { pending: 0, settled: true, prov: ['Pole Dance', 'Face Punch'] });
+    assert.equal(c.deferScoreExit(leave), false);
+    assert.equal(sent.length, 1);
+  }
+  assert.deepEqual(c.effects, ['award', 'log']);
+  assert.deepEqual(c.recap.events.map(e => e.name), [failed ? 'Whiplash' : 'Pole Dance']);
 }
 console.log('Immelmann review and map exits passed');

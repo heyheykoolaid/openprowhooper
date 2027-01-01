@@ -50,6 +50,7 @@ document.addEventListener('visibilitychange', cancelRetry);
 async function restartSession() {
   cancelRetry();
   if (!canRetry() || !(mode === 'fly' || (mode === 'paused' && !$('#pause').classList.contains('hide')))) return;
+  if (deferScoreExit(restartSession)) return;
   retry.busy = true;
   finishImmelExit();
   mode = 'paused';

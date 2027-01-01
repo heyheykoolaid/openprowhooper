@@ -7345,6 +7345,7 @@
       return null;
     }
     emit(ev) {
+      if (this.pdHold && ev.name !== 'near') this.pdFinish();
       if (this.immelHold && ev.name !== 'near') this.immelFinish();
       if (this.bridgePasses && ev.name !== 'near') this.bridgePasses.last = null;
       // Continuous Stall Rewinds bypass commit. Never recover the same reversal again.
@@ -7613,6 +7614,7 @@
     // A new flight: nothing seen in the last one is left. The clock starts at 0 again, so a sample, call or due time kept from before
     // would be read as this flight's own. Kept on purpose: the pilot's profile, the camera tilt and the Watcher's learned pace.
     reset() {
+      this.pdHold = null;
       this.immelHold = null;
       this.resetMotion();
       this.lib = null; // rotation samples: the library's and the witness's vote on a call reads them by time
@@ -9750,6 +9752,7 @@
       }
       if (this.world.portals && this.lastD && Math.abs(d.pos.x-this.preTransitX)>50) {
         if (this.immelHold) this.immelFinish();
+        if (this.pdHold) this.pdFinish();
         const elapsed = this.time, pending = this.out;
         this.resetMotion();
         this.time = elapsed;
@@ -9773,6 +9776,14 @@
       if (LIBRARY || WITNESS?.live) this.libTick(d, t, rates, dt);
       const firstNew = this.trackCrossings(d, t);
       const newCross = firstNew < this.crossLog.length;
+      if (this.pdHold) {
+        const h = this.pdHold;
+        if (d.contactThisStep && d.armed && d.lastImpact >= BUMP_AFTER && t - h.ev.t <= BUMP_LATE) {
+          h.ev.exec = 'BUMP';
+          h.ev.clean = Math.min(h.ev.clean ?? 55, 55);
+        }
+        if (t >= h.until || !d.armed || d.crashed || d.contactThisStep || up.y < UP_NEVER) this.pdFinish();
+      }
       if (this.immelHold) this.immelStep(d, firstNew);
       this.continuousDetectors(d, dt, t, rc, firstNew);
       if (d.contactThisStep && d.armed) this.contacts.push({ t, owner: d.contactOwner, impact: d.lastImpact, n: d.contactNormal, up });
@@ -10045,6 +10056,10 @@
             continue; // the second whip of a Pole Dance may follow
           this.commit(p, t);
         }
+      if (this.pdHold) {
+        const q = this.passTr[this.pdHold.post];
+        if (!this.pdApproaching(q)) this.pdFinish();
+      }
       this.toks = this.toks.filter(k => t - k.t1 < 6);
     }
     startTok(k, r, t, up, dt) {
@@ -10689,6 +10704,22 @@
       if (best.lap) best.hold = 0; // a monitored lap is decided the moment it completes
       best.deadline = t + best.hold;
       this.pend.push(best);
+      // Only a second independently selected fresh Whiplash can supersede the preview.
+      const h = this.pdHold;
+      if (h && best.name === 'Whiplash' && best.poleObj === h.post && best.claims.length === 1 &&
+          best.claims[0] !== h.pass && best.t0 >= h.end && best.tDone < h.until && t < h.until &&
+          !this.claimUsed.has(best.claims[0]) && this.pend.length === 1) {
+        // As for the original pending pair, the second upright sweep completes
+        // the dance. A roll after that point belongs to the next movement.
+        // Keep the single pending until the combined reading passes review.
+        const pair = {
+          ...best, name: 'Pole Dance', pdLink: h, t0: h.start, hold: 0, deadline: t,
+          toks: [...h.ev.toks.filter(k => t - k.t1 < TOK_WINDOW), ...this.toksIn(h.start, t)]
+        };
+        this.commit(pair, t);
+        if (this.pdHold === h) this.pdFinish();
+        else this.pend = this.pend.filter(p => p !== best);
+      }
     }
     // a Matty Twister on its way: over an object upside down, this reading's rotation made while over it, and no pass back under that
     // object yet (the owner's Twisters on the Crane Jib were called Roll / Matty Flip / Half Matty before the under pass came)
@@ -11007,6 +11038,7 @@
         this.vetoes = this.vetoes.filter(v => t - v.t < 8);
         this.pushReview(rv);
         this.pushDebug({ t: +t.toFixed(2), toks: '', cross: '', result: ['watcher: not ' + p.name + ' (' + rv.why + ')'], near: null });
+        if (p.pdLink) return; // The independent second sweep is already pending.
         if (!this.crashSeen) {
           this.trigger(t, false);
           if (p.part) this.trigger(t, true);
@@ -11100,6 +11132,11 @@
       const pd = pendulumStep(this.hmChain, { name: p.name, obstacle: p.obstacle, t0: p.t0, tDone: p.tDone, at: this.passLine(hp) }),
         name = pd.name;
       this.hmChain = pd.chain;
+      if (p.pdLink && this.pdHold === p.pdLink) {
+        const i = this.callLog.lastIndexOf(this.pdHold.call);
+        if (i >= 0) this.callLog.splice(i, 1);
+        this.pdHold = null;
+      }
       this.emit({
         name,
         exec: g.exec,
@@ -11115,11 +11152,38 @@
         this.paidCradleAt = t;
         this.cradleWait = this.cradleReady = null;
       }
+      if (name === 'Whiplash' && this.immelPreview) this.pdBegin(p);
       if (this.immelPreview && name === 'Immelmann') this.immelBegin(p);
       if (rail && g.exec !== 'MISSED' && g.exec !== 'CRASH') this.bridgePasses.last = rail;
     }
     // The original call still owns its tokens and blocks competing
     // moves. Only the output queue is deferred. No provisional score or refund.
+    pdApproaching(track) {
+      // A fresh pass may still be closing at the instant the first sweep
+      // settles. Only the actual Whiplash detector can qualify it (<2 m).
+      return track && !track.lock && (track.dmin < 2 || (track.dmin < 4.5 && track.tc === this.time));
+    }
+    pdBegin(p) {
+      const ev = this.out.at(-1), track = this.passTr[p.poleObj];
+      if (ev?.name !== 'Whiplash' || !['CLEAN', 'SLOPPY'].includes(ev.exec) || p.claims.length !== 1 ||
+          this.pend.length || !this.lastD?.armed || this.lastD.crashed || this.lastD.contactThisStep ||
+          !this.pdApproaching(track) || track.tc < p.tDone + 1 || this.time >= p.tDone + 5) return;
+      // Outside pass range, closing the distance while still flying backward
+      // is consistent with the first exit. Don't delay its score on that alone.
+      if (track.dmin >= 2 && this.backFrac(this.time - 0.35, this.time) > 0.6) return;
+      this.pdHold = {
+        post: p.poleObj, pass: p.claims[0], start: p.t0, end: p.tDone, until: p.tDone + 5,
+        ev: this.out.pop(), call: this.callLog.at(-1)
+      };
+    }
+    pdFinish() {
+      if (!this.pdHold) return;
+      this.out.push({ ...this.pdHold.ev, immelSettled: true });
+      this.pdHold = null;
+    }
+    pendingAward() {
+      return this.pdHold?.ev || this.immelHold?.ev;
+    }
     immelBegin(p) {
       const ev = this.out.at(-1), w = ev?.watch;
       if (!w || !['CLEAN', 'SLOPPY'].includes(ev.exec) || this.lastD?.crashed || !this.lastD?.armed) return;
@@ -11142,7 +11206,17 @@
         pitched: this.attLog.some(k => k[0] >= r.t1 && start[4] - k[4] >= 45)
       };
     }
-    immelFinish() {
+    immelFinish(atBoundary = false) {
+      // An ordinary two-pass pair can be waiting for the short arbitration
+      // delay when the flight ends. Never promote a pending single here.
+      if (atBoundary) {
+        // Overlapping readings have already competed for the same spans
+        // and passes. An unrelated pending trick must not block the pair.
+        for (const p of this.pend) {
+          if (p.name === 'Pole Dance' && this.pend.includes(p)) this.commit(p, this.time);
+        }
+      }
+      if (this.pdHold) this.pdFinish();
       if (!this.immelHold) return;
       this.out.push({ ...this.immelHold.ev, immelSettled: true });
       this.immelHold = null;
@@ -11196,11 +11270,13 @@
     }
     provisional() {
       const names = this.pend.map(p => p.name);
+      if (this.pdHold) names.push('Whiplash');
       if (this.immelHold) names.push('Immelmann');
       return names;
     }
     busy() {
       return (
+        !!this.pdHold ||
         !!this.immelHold ||
         !!this.slWait ||
         this.pend.length > 0 ||
