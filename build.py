@@ -130,6 +130,12 @@ t = t.replace('<script>/*ART*/</script>', '<script>window.PW_ART=' + json.dumps(
 import hashlib
 shutil.rmtree(out / 'data', ignore_errors=True); (out / 'data').mkdir()
 ti = t.replace('/*HOSTED_OWNER_PREVIEW*/', (root / 'src' / 'owner-preview.js').read_text())
+# Search and link unfurlers should see the metadata without executing the game.
+from tools.site_metadata import publish
+head_slot = '<title>Open Pro Whooper Project</title>'
+assert ti.count(head_slot) == t.count(head_slot) == 1
+ti = ti.replace(head_slot, publish(root, out))
+t = t.replace(head_slot, head_slot + '\n<meta name="robots" content="noindex">')
 # Web builds import each Garage study separately. Keep offline builds self-contained.
 inline, urls = [], {}
 for name, symbol in [('matrix2','matrixStudy'), ('slrrrp','OPW_SLRRRP')]:
