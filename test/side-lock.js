@@ -90,6 +90,25 @@ test('a continuous Stall Rewind owns the overlapping reversal', () => {
   assert.deepEqual(events.map(e => [e.name, e.exec]), [[STALL, 'CLEAN']]);
 });
 
+test('only a usable underpass keeps the recovered exit waiting for an under-first trick', () => {
+  // A partial pitch into a roll matches the beginning of an Immelloop.
+  // Hold the rotation fixed and vary only the available crossing history.
+  const { det } = flight();
+  const spans = [{ tok: {}, a: 1, b: 1.5 }];
+  const pitch = { ax: 'P', dir: 1, raw: 105, t0: 1, t1: 1.5, spans };
+  const candidate = { t0: 0.8, tDone: 1.6, toks: [pitch], spans, slRecovered: true };
+  det.normalized = () => [pitch];
+  det.cur = [{ ax: 'R', dir: 1, raw: 45, t0: 1.51 }];
+  det.crossLog = [{ t: 0.7, kind: 'O' }];
+  assert.equal(det.extendable(candidate), false);
+  assert.equal(det.extendable({ ...candidate, slRecovered: false }), true);
+  const under = { t: 0.5, kind: 'U', used: false };
+  det.crossLog.unshift(under);
+  assert.equal(det.extendable(candidate), true);
+  under.used = true;
+  assert.equal(det.extendable(candidate), false);
+});
+
 // Inject only the competing claim. The Side-Lock must reach confirmation
 // through the same flight as the positive control.
 test('a rewind claimed during confirmation cannot pay again', () => {
