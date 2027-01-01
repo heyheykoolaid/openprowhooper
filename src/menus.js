@@ -226,6 +226,11 @@ document.addEventListener('keydown', e => {
 // Capture can be disabled, and a reload can happen before a pending call arrives.
 function captureMapExit(reason = 'map') {
   if (detector.immelPreview && !recap.guest && !race.on && !session?.finished && (mode === 'paused' || mode === 'fly')) {
+    let settled;
+    const ready = new Promise(resolve => { settled = resolve; });
+    if (deferScoreExit(settled)) {
+      return { afterScore: done => ready.then(() => done(captureMapExit(reason))) };
+    }
     finishImmelExit();
     mtLogRun('free');
   }
@@ -341,6 +346,7 @@ function ownerMenus() {
 }
 // a shared flight is packed and sent BEFORE the next one starts (no stutter in the air)
 function startFly(withSession) {
+  if (deferScoreExit(() => startFly(withSession))) return;
   finishImmelExit();
   const job = telCapture('restart');
   if (job) procFlight(job, () => startFlyGo(withSession));
@@ -398,6 +404,37 @@ function startFlyGo(withSession, restarting = false) {
       : `<b>FREE FLY</b><small>${autoArmOn() ? 'throttle up to take off' : 'Space / arm switch to arm'}</small>`
   );
 }
+function exitToMenu() {
+  if (deferScoreExit(exitToMenu)) return;
+  finishImmelExit();
+  if (mode === 'fly' || mode === 'paused') mtLogRun('free');
+  procFlight(telCapture('menu'), () => setTimeout(pilotWarmAsk, 0)); // once the menu is up
+  if (race.on || activeWorld !== world) raceOff();
+  if (mode === 'editor') editorClose();
+  if (warm.on) stopWarmup();
+  if (mode === 'recap') {
+    recapSave();
+    recap.play = null;
+    $('#recapUI').classList.add('hide');
+    document.body.classList.remove('bbr');
+    drone.reset(world.spawn);
+  }
+  if (mode === 'bbreplay') {
+    $('#bbrUI').classList.add('hide');
+    document.body.classList.remove('bbr');
+    br.playing = false;
+    drone.reset(world.spawn);
+  }
+  if (mode === 'review') $('#rvVideo').pause();
+  if (mode === 'judge') stopJudge();
+  ghostOff();
+  train.on = false;
+  renderTrain();
+  mode = 'menu';
+  drone.armed = false;
+  $('#hud').classList.add('hide');
+  show('#mainMenu');
+}
 function pause() {
   if (garageTestPage) return garageEndTest();
   if (lessonStudio.trick()) return lessonStudio.pause();
@@ -406,6 +443,7 @@ function pause() {
   show('#pause');
 }
 function resume() {
+  if (scoreExit) return;
   mode = 'fly';
   show(null);
   $('#hud').classList.remove('hide');
@@ -413,6 +451,7 @@ function resume() {
 }
 function endSession() {
   if (!session || session.finished) return;
+  if (deferScoreExit(endSession)) return;
   finishImmelBoundary();
   session.finished = true;
   cancelRetry();
@@ -483,36 +522,7 @@ document.addEventListener('click', e => {
   if (a === 'school') lessonStudio.open();
   if (a === 'retrySession') restartSession();
   if (a === 'resume') resume();
-  if (a === 'menu') {
-    finishImmelExit();
-    if (mode === 'fly' || mode === 'paused') mtLogRun('free');
-    procFlight(telCapture('menu'), () => setTimeout(pilotWarmAsk, 0)); // once the menu is up
-    if (race.on || activeWorld !== world) raceOff();
-    if (mode === 'editor') editorClose();
-    if (warm.on) stopWarmup();
-    if (mode === 'recap') {
-      recapSave();
-      recap.play = null;
-      $('#recapUI').classList.add('hide');
-      document.body.classList.remove('bbr');
-      drone.reset(world.spawn);
-    }
-    if (mode === 'bbreplay') {
-      $('#bbrUI').classList.add('hide');
-      document.body.classList.remove('bbr');
-      br.playing = false;
-      drone.reset(world.spawn);
-    }
-    if (mode === 'review') $('#rvVideo').pause();
-    if (mode === 'judge') stopJudge();
-    ghostOff();
-    train.on = false;
-    renderTrain();
-    mode = 'menu';
-    drone.armed = false;
-    $('#hud').classList.add('hide');
-    show('#mainMenu');
-  }
+  if (a === 'menu') exitToMenu();
   if (a === 'back' && b.closest('#controls') && controlsFromSettings) {
     controlsFromSettings = false;
     clearInterval(ctlTimer);

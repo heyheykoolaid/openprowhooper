@@ -505,15 +505,18 @@ function flipOver() {
   drone.crashed = false;
   drone.fc.reset();
 }
-function respawn() {
+function respawn(resumeAfter = false) {
   if (lessonStudio.trick()) return lessonStudio.retry();
   if (race.on) {
     raceRespawn();
+    if (resumeAfter) resume();
     return;
   }
-  finishImmelBoundary();
+  if (deferScoreExit(() => respawn(resumeAfter))) return;
+  finishImmelExit();
   drone.reset(activeWorld === world ? meFlyStart() : activeWorld.spawn, true);
   resetFlightDetector();
   crashLock = false;
   if (coach.on) coachClock();
+  if (resumeAfter) resume();
 }

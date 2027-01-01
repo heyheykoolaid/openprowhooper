@@ -967,7 +967,7 @@ function renderCombo(confirming = false) {
 // says BUMP (with `late`), and the pilot is told
 let lateTrick = null;
 function pendingImmel() {
-  return detector.immelPreview && (DW.on ? DW.immel : DW.retiringImmel || detector.immelHold?.ev);
+  return detector.immelPreview && (DW.on ? DW.immel : DW.retiringImmel || detector.pendingAward());
 }
 function lateBumpCheck() {
   const L = lateTrick;
@@ -1818,26 +1818,27 @@ function dwStart() {
     if (m.t === 'debug') { det.debug = m.v; return; }
     if (m.t === 'stall') { const end = performance.now() + m.ms; while (performance.now() < end); return; }
     if (m.t === 'steps') { if (m.want && !Array.isArray(det.debug)) det.debug = []; for (const s of m.items) { if (s.arm !== undefined) { det.onArmChange(rehydrate(s.s), s.arm); continue; } rehydrate(s); det.update(s, DTS, s.rc); det.postStep(s); }
-      if (m.finishImmel) det.immelFinish();
-      const r = { t: 'out', g: m.g, events: det.drain(), maybes: det.drainMaybes ? det.drainMaybes() : [], busy: det.busy(), time: det.time, prov: det.provisional(), live: det.liveState ? det.liveState() : [],
+      if (m.finishImmel) det.immelFinish(true);
+      const r = { t: 'out', g: m.g, settled: m.finishImmel, events: det.drain(), maybes: det.drainMaybes ? det.drainMaybes() : [], busy: det.busy(), time: det.time, prov: det.provisional(), live: det.liveState ? det.liveState() : [],
         cross: fresh(det.crossLog, 40), passes: fresh(det.passes, 40) };
-      if (det.immelHold && !sent.has(det.immelHold.ev)) {
-        sent.add(det.immelHold.ev);
-        r.immel = det.immelHold.ev;
+      const preview = det.pendingAward();
+      if (preview && !sent.has(preview)) {
+        sent.add(preview);
+        r.immel = preview;
       }
-      if (det.immelPreview && !det.immelHold) r.immel = null;
+      if (det.immelPreview && !preview) r.immel = null;
       if (m.want) { r.toks = (det.toks || []).slice(-40); r.cur = (det.cur || []).filter(Boolean); r.debug = (det.debug || []).slice(-8); }
       self.postMessage(plain(r)); } };
 })();`;
     const url = URL.createObjectURL(new Blob([tr, '\n', sm, '\n', body], { type: 'text/javascript' }));
-    DW.w = new Worker(url);
+    const w = DW.w = new Worker(url);
     URL.revokeObjectURL(url);
     DW.w.onmessage = e => {
       const r = e.data;
       if (!r || r.t !== 'out') return;
+      if (r.g !== DW.gen || DW.w !== w) return;
       DW.pending = Math.max(0, DW.pending - 1);
       DW.q.shift();
-      if (r.g !== DW.gen) return; // about steps from before a reset
       DW.events.push(...r.events);
       if (DW.workerEv) for (const x of r.events) DW.workerEv.push(x.name + '@' + x.t.toFixed(3));
       DW.maybes.push(...r.maybes);
@@ -1850,6 +1851,7 @@ function dwStart() {
       for (const p of r.passes) DW.passes.push(p);
       if (DW.cross.length > 80) DW.cross.splice(0, DW.cross.length - 60);
       if (DW.passes.length > 80) DW.passes.splice(0, DW.passes.length - 60);
+      if (r.settled && scoreExit) return scoreExit();
       if (r.toks) {
         detector.toks = r.toks;
         detector.cur = r.cur;
@@ -1858,7 +1860,10 @@ function dwStart() {
     };
     DW.w.onerror = err => {
       console.warn('trick detector worker failed, back to the page:', err && err.message);
-      finishImmelBoundary();
+      if (DW.w !== w) return;
+      if (scoreExit) return scoreExit(true);
+      detector.time += dwLag();
+      finishImmelExit();
       dwStop(true);
     };
     const D = detector,
@@ -1896,6 +1901,7 @@ function dwStart() {
     D.reset = () => {
       orig.reset();
       DW.gen++;
+      DW.pending = DW.q.length = 0;
       DW.lagT = 0;
       detQ.length = 0;
       DW.events.length = 0;
@@ -1968,7 +1974,7 @@ function dwSelect(on, afterReset = false) {
   DW.switchAfterReset = null;
   if (on === DW.on) return true;
   if (!afterReset && detector.immelPreview && mode === 'paused' &&
-      (DW.immel || detector.immelHold || DW.retiringImmel || DW.pending || DW.events.length || DW.late.length)) {
+      (DW.immel || detector.pendingAward() || DW.retiringImmel || DW.pending || DW.events.length || DW.late.length)) {
     DW.switchAfterReset = on;
     return false;
   }
@@ -2027,8 +2033,10 @@ function dwSlow(lag) {
   DW.old = w;
   w.onmessage = e => {
     const r = e.data;
-    if (!r || r.t !== 'out') return;
-    if (r.g === g && DW.gen === g) {
+    // Reset drops earlier generations from DW.q. Their replies cannot
+    // consume the count of batches still owed by this worker.
+    if (!r || r.t !== 'out' || r.g !== g || DW.old !== w) return;
+    if (DW.gen === g) {
       if ('immel' in r) DW.retiringImmel = r.immel;
       DW.late.push(...r.events.map(x => ({ ev: x })), ...r.maybes.map(x => ({ m: x })));
     }
@@ -2066,6 +2074,7 @@ function dwOldDone() {
     /* gone already */
   }
   DW.old = null;
+  if (DW.on === false && DW.exitRetiring) DW.exitRetiring();
   // dwSlow's reset stays: calls the old worker sent while the game was paused or on its results (a session that ended while it
   // caught up) wait in DW.late, and the next flight's reset must drop them, not score them in that flight
 }
@@ -2133,9 +2142,62 @@ function drainLateCalls() {
     else if (x.m) recapMaybe(x.m);
   }
 }
-// Leaving a paused run must finish its calls before capture, recap and run log.
-// Both recapEvent and mtCount require flight mode. No frame runs during this
-// synchronous drain, and ordinary pause/resume keeps the upgrade opportunity.
+// End-of-run fence. Normal pause is reversible and must not settle the preview.
+// The worker replies in FIFO order. Let it consume all submitted samples before
+// logging the run, or fall back once to the last confirmed preview on failure.
+let scoreExit = null;
+function deferScoreExit(continueExit) {
+  if (scoreExit) return true;
+  if (!detector.immelPreview || race.on || session?.finished || (mode !== 'paused' && mode !== 'fly')) return false;
+  if (detQ.length) detFlush(performance.now());
+  if (!DW.old && !(DW.on && (DW.pending || DW.immel || DW.prov.includes('Pole Dance')))) return false;
+  const prior = mode;
+  mode = 'paused';
+  let shown = false;
+  const showWait = setTimeout(() => {
+    if (!proc.on) {
+      shown = true;
+      procShow('Finishing your run', 'Checking the last trick…', 0.9);
+    }
+  }, 160);
+  const timeout = setTimeout(() => complete(true), BUZZ_WAIT * 1000);
+  function complete(failed = false) {
+    if (scoreExit !== complete) return;
+    clearTimeout(timeout);
+    clearTimeout(showWait);
+    if (shown) procHide();
+    DW.exitRetiring = null;
+    if (failed) {
+      // Snapshot before retiring the worker. Ignore every reply after retirement.
+      // Position the fallback at its original time, even if a final batch was lost.
+      if (DW.on) detector.time += dwLag();
+      if (DW.w) DW.w.onmessage = DW.w.onerror = null;
+      if (DW.old) {
+        DW.old.onmessage = DW.old.onerror = null;
+        dwOldDone();
+      }
+      finishImmelExit();
+      if (DW.on) dwStop(true);
+    }
+    scoreExit = null;
+    mode = prior;
+    continueExit();
+  }
+  scoreExit = complete;
+  if (DW.old) DW.exitRetiring = complete;
+  if (DW.on) {
+    DW.pending++;
+    DW.q.push(0);
+    try {
+      DW.w.postMessage({ t: 'steps', g: DW.gen, items: [], finishImmel: true });
+    } catch {
+      complete(true);
+    }
+  }
+  return true;
+}
+
+
 function finishImmelExit() {
   if (!detector.immelPreview || race.on || session?.finished || (mode !== 'fly' && mode !== 'paused')) return;
   const previous = mode;
@@ -2156,7 +2218,7 @@ function finishImmelBoundary() {
     DW.retiringImmel = null;
     onTrick({ ...ev, immelSettled: true });
   }
-  if (!DW.on) detector.immelFinish();
+  if (!DW.on) detector.immelFinish(true);
   for (const e of detector.drain()) onTrick(e);
   if (DW.on && DW.immel) {
     const ev = DW.immel;
@@ -2190,7 +2252,7 @@ function detFlush(now) {
     const lag = dwLag();
     if (lag < DW_LAG) DW.lagT = 0;
     else if (!DW.lagT) DW.lagT = now;
-    else if (now - DW.lagT > DW_LAG_T) dwSlow(lag);
+    else if (!scoreExit && now - DW.lagT > DW_LAG_T) dwSlow(lag);
   }
   if (detQ.length) {
     for (const s of detQ) {

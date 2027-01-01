@@ -446,8 +446,7 @@ const pauseDashboard = (() => {
     }
     switch (b.dataset.pd) {
       case 'respawn':
-        respawn();
-        resume();
+        respawn(true);
         break;
       case 'challenges':
         tab('pdChallenges', true);
