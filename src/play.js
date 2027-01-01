@@ -1844,6 +1844,7 @@ function dwStart() {
       DW.maybes.push(...r.maybes);
       DW.busy = r.busy;
       DW.prov = r.prov;
+      DW.settled = !!r.settled;
       if ('immel' in r) DW.immel = r.immel;
       DW.live = r.live;
       detector.time = r.time;
@@ -1903,6 +1904,7 @@ function dwStart() {
       DW.gen++;
       DW.pending = DW.q.length = 0;
       DW.lagT = 0;
+      DW.settled = false;
       detQ.length = 0;
       DW.events.length = 0;
       DW.maybes.length = 0;
@@ -1974,7 +1976,8 @@ function dwSelect(on, afterReset = false) {
   DW.switchAfterReset = null;
   if (on === DW.on) return true;
   if (!afterReset && detector.immelPreview && mode === 'paused' &&
-      (DW.immel || detector.pendingAward() || DW.retiringImmel || DW.pending || DW.events.length || DW.late.length)) {
+      (DW.immel || detector.pendingAward() || DW.retiringImmel || DW.pending || DW.events.length || DW.late.length ||
+       detector.provisional().includes('Pole Dance'))) {
     DW.switchAfterReset = on;
     return false;
   }
@@ -2150,7 +2153,9 @@ function deferScoreExit(continueExit) {
   if (scoreExit) return true;
   if (!detector.immelPreview || race.on || session?.finished || (mode !== 'paused' && mode !== 'fly')) return false;
   if (detQ.length) detFlush(performance.now());
-  if (!DW.old && !(DW.on && (DW.pending || DW.immel || DW.prov.includes('Pole Dance')))) return false;
+  // A settlement reply is final for this batch, even if another reading
+  // remains provisional. Never start another wait for the same samples.
+  if (!DW.old && !(DW.on && (DW.pending || (!DW.settled && (DW.immel || DW.prov.includes('Pole Dance')))))) return false;
   const prior = mode;
   mode = 'paused';
   let shown = false;

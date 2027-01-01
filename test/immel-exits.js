@@ -118,6 +118,11 @@ for (const failed of [false, true]) {
   }
   timers[1]();
   assert.equal(c.mode, 'paused');
+  if (!failed) {
+    Object.assign(c.DW, { pending: 0, settled: true, prov: ['Pole Dance', 'Face Punch'] });
+    assert.equal(c.deferScoreExit(leave), false);
+    assert.equal(sent.length, 1);
+  }
   assert.deepEqual(c.effects, ['award', 'log']);
   assert.deepEqual(c.recap.events.map(e => e.name), [failed ? 'Whiplash' : 'Pole Dance']);
 }

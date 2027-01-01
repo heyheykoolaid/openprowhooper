@@ -11168,6 +11168,9 @@
       if (ev?.name !== 'Whiplash' || !['CLEAN', 'SLOPPY'].includes(ev.exec) || p.claims.length !== 1 ||
           this.pend.length || !this.lastD?.armed || this.lastD.crashed || this.lastD.contactThisStep ||
           !this.pdApproaching(track) || track.tc < p.tDone + 1 || this.time >= p.tDone + 5) return;
+      // Outside pass range, closing the distance while still flying backward
+      // is consistent with the first exit. Don't delay its score on that alone.
+      if (track.dmin >= 2 && this.backFrac(this.time - 0.35, this.time) > 0.6) return;
       this.pdHold = {
         post: p.poleObj, pass: p.claims[0], start: p.t0, end: p.tDone, until: p.tDone + 5,
         ev: this.out.pop(), call: this.callLog.at(-1)
@@ -11206,8 +11209,12 @@
     immelFinish(atBoundary = false) {
       // An ordinary two-pass pair can be waiting for the short arbitration
       // delay when the flight ends. Never promote a pending single here.
-      if (atBoundary && this.pend.length === 1 && this.pend[0].name === 'Pole Dance') {
-        this.commit(this.pend[0], this.time);
+      if (atBoundary) {
+        // Overlapping readings have already competed for the same spans
+        // and passes. An unrelated pending trick must not block the pair.
+        for (const p of this.pend) {
+          if (p.name === 'Pole Dance' && this.pend.includes(p)) this.commit(p, this.time);
+        }
       }
       if (this.pdHold) this.pdFinish();
       if (!this.immelHold) return;

@@ -72,4 +72,12 @@ for (const timing of ['before', 'after', 'error', 'upgrade', 'new flight']) {
   h.finishImmelBoundary();
   assert.deepEqual(h.calls, ['Pole Dance']);
 }
+for (const on of [true, false]) {
+  const h = setup(on, 'paused');
+  h.DW.immel = h.detector.immelHold = null;
+  h.detector.provisional = () => ['Pole Dance'];
+  assert.equal(h.dwSelect(!on), false);
+  assert.equal(h.DW.on, on);
+  assert.equal(h.DW.switchAfterReset, !on);
+}
 console.log('Immelmann handoff checks passed');

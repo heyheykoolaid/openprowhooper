@@ -54,6 +54,16 @@ try {
 
 // The wider return is still closing when the first single qualifies.
 assert.deepEqual(names(run(12, 2.05)), ['Pole Dance']);
+// Merely backing toward the pole from outside pass range shouldn't delay a single.
+const exit = new S.TrickDetector(world);
+exit.time = 4;
+exit.lastD = { armed: true };
+exit.passTr[0] = { dmin: 2.4, tc: 4 };
+exit.backFrac = () => 1;
+exit.out.push({ name: 'Whiplash', exec: 'CLEAN' });
+exit.pdBegin({ poleObj: 0, claims: ['pass0'], t0: 0, tDone: 1 });
+assert.deepEqual(names(exit.drain()), ['Whiplash']);
+assert.equal(exit.pendingAward(), undefined);
 
 // A quick pair takes the original pending route. Ending the flight
 // during its arbitration window must settle it exactly once.
@@ -63,4 +73,9 @@ assert.deepEqual(quick.det.provisional(), ['Pole Dance']);
 quick.det.immelFinish(true);
 quick.det.immelFinish(true);
 assert.deepEqual(names(quick.det.drain()), ['Pole Dance']);
+const mixed = run(6.33, 0.5);
+mixed.det.pend.push({ name: 'Face Punch' });
+mixed.det.immelFinish(true);
+assert.deepEqual(names(mixed.det.drain()), ['Pole Dance']);
+assert.deepEqual(mixed.det.provisional(), ['Face Punch']);
 console.log('Pole Dance return and settlement passed');
