@@ -1,4 +1,5 @@
 // ============================================================ boot
+/*MOOSE_WINTER*/
 (async function boot() {
   try {
     await Promise.all(['80px "Sedgwick Ave Display"', '40px "Permanent Marker"', '30px "Bungee"'].map(f => document.fonts.load(f)));
@@ -9,6 +10,7 @@
   mats();
   buildScene();
   mapLookApply();
+  if (world.id === 'moose') await mooseWinter.mount();
   buildDroneMesh();
   resize();
   homeRender(); // the main menu's "your best" card (menuhome.js; it replaced the old best score line)
