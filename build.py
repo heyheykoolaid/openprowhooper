@@ -136,6 +136,26 @@ head_slot = '<title>Open Pro Whooper Project</title>'
 assert ti.count(head_slot) == t.count(head_slot) == 1
 ti = ti.replace(head_slot, publish(root, out))
 t = t.replace(head_slot, head_slot + '\n<meta name="robots" content="noindex">')
+# Keep winter scenery off the critical path for every other map. Both builds
+# use the same binary layout, with a self-contained copy for offline pilots.
+snow = root / 'assets' / 'moose-winter'
+spec = json.loads((snow / 'scene.json').read_text())
+payload = bytearray()
+def append_asset(name):
+    if not name:
+        return None
+    start = len(payload)
+    payload.extend((snow / name).read_bytes())
+    return [start, len(payload)]
+spec['geometry'] = append_asset('geometry.gz')
+spec['textures'] = [append_asset(name) for name in spec['textures']]
+winter_file = 'moose.' + hashlib.sha256(payload).hexdigest()[:16] + '.bin'
+(out / 'data' / winter_file).write_bytes(payload)
+winter_js = (root / 'src' / 'moose-winter.js').read_text().replace('/*WINTER_SPEC*/ null', json.dumps(spec, separators=(',', ':')))
+winter_slot = '/*MOOSE_WINTER*/'
+assert ti.count(winter_slot) == t.count(winter_slot) == 1
+ti = ti.replace(winter_slot, winter_js.replace('/*WINTER_BYTES*/ null', json.dumps('./data/' + winter_file)))
+t = t.replace(winter_slot, winter_js.replace('/*WINTER_BYTES*/ null', json.dumps('data:application/octet-stream;base64,' + base64.b64encode(payload).decode())))
 # Web builds import each Garage study separately. Keep offline builds self-contained.
 inline, urls = [], {}
 for name, symbol in [('matrix2','matrixStudy'), ('slrrrp','OPW_SLRRRP')]:

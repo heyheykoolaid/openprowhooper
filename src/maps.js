@@ -1919,7 +1919,7 @@
     moose: {
       id: 'moose',
       title: 'Moose Knuckle Park',
-      blurb: 'A quiet Revelstoke park: tall cedars to weave through, swings, a tire tunnel and mountain views.',
+      blurb: 'Winter in Revelstoke. Weave through snowy cedars, dive the slides and thread the tire arches.',
       build: () => closeIn(S.surveyObstacles(edited('moose', S.buildMoose())))
     },
     frequency: {

@@ -183,7 +183,12 @@
       });
       box(roof, v3(cx, 2.62, cz - 0.42), v3(0.95, 0.03, 0.5), 'playRed', 0, -0.35);
       box(roof, v3(cx, 2.62, cz + 0.42), v3(0.95, 0.03, 0.5), 'playRed', 0, 0.35); // peaked (the tilts were the wrong way round: a V)
-      for (const s of [-1, 1]) box(o, v3(cx + s * 0.8, D + 0.45, cz), v3(0.03, 0.4, 0.75), 'playYellow'); // side panels
+      // Leave the two slide entrances open in both the model and its colliders.
+      for (const side of [-1, 1]) {
+        const centre = cz + (side < 0 ? -0.35 : 0.30);
+        for (const [start, end] of [[cz - 0.75, centre - 0.32], [centre + 0.32, cz + 0.75]])
+          box(o, v3(cx + side * 0.8, D + 0.45, (start + end) / 2), v3(0.03, 0.4, (end - start) / 2), 'playYellow');
+      }
       for (let i = 0; i < 4; i++) box(o, v3(cx - 0.3, D - (i + 1) * 0.28 + 0.1, cz + 1.0 + i * 0.28), v3(0.42, 0.03, 0.14), 'playYellow'); // steps down to the south, the open side (owner, 2026-11-20: on the west they blocked the slide for powerloops)
       const ang = 0.55,
         L = D / Math.sin(ang),

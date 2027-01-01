@@ -488,8 +488,10 @@ function meRebuild(merge) {
   else if (!ME.official && COMM_MAP) world.title = `${COMM_MAP.name} by ${COMM_MAP.by}`;
   drone.world = world;
   detector.reset();
+  if (world.id === 'moose') mooseWinter.unmount();
   buildObjects(merge);
   mapLookApply();
+  if (merge && world.id === 'moose') void mooseWinter.mount();
   if (!merge && typeof meFoldHide === 'function') meFoldHide();
   ME.pieces = S.mapPieces(world);
   ME.byOid = new Map();
