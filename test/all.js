@@ -11,6 +11,7 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['Side-Lock Rewind approach, unwind and scoring', () => { run('side-lock.js'); return null; }],
   ['Skyline materials and HUD updates', () => { run('skyline-hud.js'); return null; }],
   ['Cradle resets, pole height, braking and duplicate awards', () => { run('cradle-boundaries.js'); return null; }],
   ['Cradle swings and independent exit Rolls', () => run('cradle.js').trim() === 'Cradle checks passed' ? null : 'Unexpected Cradle output'],

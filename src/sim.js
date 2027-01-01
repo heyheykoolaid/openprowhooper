@@ -7347,6 +7347,8 @@
     emit(ev) {
       if (this.immelHold && ev.name !== 'near') this.immelFinish();
       if (this.bridgePasses && ev.name !== 'near') this.bridgePasses.last = null;
+      // Continuous Stall Rewinds bypass commit. Never recover the same reversal again.
+      if (ev.name === 'Stall Rewind') this.slPaid = this.time;
       ev.t = this.time;
       if (this.m3 && this.m3.on && ev.name !== 'Crash' && ev.name !== 'near') ev.inv3d = true; // read in the mirrored frame (3D mode, flown from inverted)
       this.out.push(ev);
@@ -7671,6 +7673,9 @@
       this.taps = [];
       this.stalls = [];
       this.rewinds = [];
+      this.slWait = this.slReady = null;
+      this.slPaid = -Infinity; // latest movement committed by any trick
+      this.slSince = 0; // never borrow an approach from a previous armed attempt
       this.passes = [];
       this.orbSegs = [];
       this.faces = [];
@@ -7774,6 +7779,7 @@
           rc: this.lastRc ? { thr: this.lastRc.thr, roll: this.lastRc.roll, pitch: this.lastRc.pitch, yaw: this.lastRc.yaw } : null
         });
         if (this.fb.length > 900) this.fb.shift();
+        if (this.slWait && this.sideLockExit(t)) ev = true;
       }
       // deliberate taps: soft contact with anything but the ground, remembering which side of the quad touched
       if (d.contactThisStep && d.armed && !d.crashed && !d.contactGround && d.contactNormal) {
@@ -9278,6 +9284,210 @@
 
       return true;
     }
+    // A fast pass can leave the post far behind at the stall, and a climb before
+    // the bank need not belong to the rewind. Only try this if the normal pass
+    // failed. Lock one finite post from the approach and wait at most a second.
+    sideLockObserve(rw) {
+      if (rw.t0 - 1.1 < this.slSince || rw.t1 - rw.t0 > 0.5 || this.slPaid >= rw.t0 - 1 || !this.lastD.armed || this.lastD.crashed)
+        return;
+      if (this.maxSideTilt(rw.t0 - 0.85, rw.t1) < 55) return;
+      const before = this.fbIn(rw.t0 - 1.1, rw.t0 - 0.1);
+      if (before.length < 45) return;
+      const left = Math.min(...before.map(x => x.p.x)) - 3,
+        right = Math.max(...before.map(x => x.p.x)) + 3,
+        near = Math.min(...before.map(x => x.p.z)) - 3,
+        far = Math.max(...before.map(x => x.p.z)) + 3;
+      const options = [];
+      for (const P of this.poles) {
+        if (P.y1 <= P.y0) continue;
+        const a = P.point(P.y0),
+          b = P.point(P.y1);
+        if (Math.min(a.x, b.x) > right || Math.max(a.x, b.x) < left || Math.min(a.z, b.z) > far || Math.max(a.z, b.z) < near)
+          continue;
+        const axis = sub(b, a),
+          len2 = dot(axis, axis);
+        if (!len2) continue;
+        let closest = 9, // squared distance to the segment, within three metres
+          pass,
+          approach = 0,
+          farthest = 0;
+        for (const x of before) {
+          const v = sub(x.p, a),
+            f = clamp(dot(v, axis) / len2, 0, 1),
+            v2 = sub(v, mul(axis, f)),
+            d = dot(v2, v2);
+          if (d < closest) {
+            closest = d;
+            approach = farthest;
+            pass = x.t;
+          }
+          farthest = Math.max(farthest, d);
+        }
+        // Starting beside a post and moving away is not a pass.
+        if (pass == null || pass <= this.slPaid || Math.sqrt(approach) - Math.sqrt(closest) < 0.1) continue;
+        const post = { P, a, axis, len2, pass, closest };
+        let err = 0,
+          seen = 0;
+        for (const x of before) {
+          const angle = this.slAngle(x, post);
+          err += angle;
+          if (angle < 60) seen++;
+        }
+        if (seen * 2 >= before.length) options.push({ ...post, err: err / before.length });
+      }
+      options.sort((a, b) => a.err - b.err);
+      if (!options.length || (options[1] && options[1].err - options[0].err < 5)) return;
+      this.slWait = { rw, post: options[0], rivals: options.slice(1) };
+    }
+    // Minimum camera angle to either end or an interior point of the post.
+    // The stationary point of the cosine is the only interior candidate.
+    slAngle(x, o) {
+      const u = sub(o.a, x.p),
+        cam = add(mul(x.f, Math.cos(this.camTilt * D2R)), mul(x.up, Math.sin(this.camTilt * D2R)));
+      const d = dot(u, cam),
+        k = dot(o.axis, cam),
+        h = dot(u, u),
+        v = dot(o.axis, u),
+        f = (d * v - k * h) / (k * v - d * o.len2);
+      const cos = t => (d + t * k) / Math.sqrt(Math.max(1e-10, h + 2 * t * v + t * t * o.len2));
+      return Math.acos(clamp(Math.max(cos(0), cos(1), f > 0 && f < 1 ? cos(f) : -1), -1, 1)) * R2D;
+    }
+    sideLockExit(t) {
+      const { rw, post, rivals } = this.slWait,
+        a = rw.t0,
+        now = this.fb[this.fb.length - 1];
+      if (t - a > 1 || this.claimUsed.has(rw.id) || this.slPaid >= a - 1) {
+        this.slWait = null;
+        return false;
+      }
+      if (t - a < 0.25 || now.up.y <= 0.5 || Math.abs(cross(now.f, now.up).y) >= 0.5 || Math.hypot(now.v.x, now.v.z) < 1.5)
+        return false;
+      this.slWait = null;
+      if (this.pend.some(p => p.tDone >= post.pass) || this.immelHold) return false;
+      // Keep the original reversal time. Do not consume rotations from the exit.
+      const start = a - 1,
+        toks = this.toksIn(start, rw.t1).filter(k => k.t1 <= rw.t1 && k.t0 >= start);
+      if (
+        this.crossLog.some(c => (c.kind === 'O' || (c.kind === 'U' && c.upY < 0.3)) && c.t > start && c.t <= t) ||
+        this.toksIn(start, t).some(x => x.ax === 'R' && x.raw >= 250)
+      )
+        return false;
+      const buf = this.fbIn(a - 1.1, t);
+      if (buf.some((x, i) => i && x.t - buf[i - 1].t > 0.05)) return false;
+      // Require a real stall in 3D as well as a horizontal reversal.
+      // A continuing dive can look stationary from above.
+      const leg = (lo, hi) => {
+        const w = buf.filter(x => x.t >= a + lo && x.t <= a + hi);
+        if (w.length < 4) return null;
+        let v = v3(),
+          speed = 0;
+        for (const x of w) {
+          v = add(v, x.v);
+          speed += len(x.v);
+        }
+        return { v: mul(v, 1 / w.length), speed: speed / w.length };
+      };
+      const entry = leg(-0.5, -0.2),
+        slow = leg(-0.06, 0.06),
+        exit = leg(0.15, 0.5);
+      if (
+        !entry ||
+        !slow ||
+        !exit ||
+        slow.speed > 0.5 * Math.min(entry.speed, exit.speed) ||
+        dot(entry.v, exit.v) >= -0.5 * len(entry.v) * len(exit.v)
+      )
+        return false;
+      const A = entry.v,
+        B = exit.v,
+        horizontalIn = Math.hypot(A.x, A.z),
+        horizontalOut = Math.hypot(B.x, B.z);
+      // The approach can climb, but a mainly vertical stall is a different trick.
+      if (
+        horizontalIn < 1.5 ||
+        horizontalOut < 1.2 ||
+        Math.abs(A.y) >= horizontalIn ||
+        Math.abs(B.y) >= horizontalOut ||
+        A.x * B.x + A.z * B.z >= -0.5 * horizontalIn * horizontalOut
+      )
+        return false;
+      // Allow a brief look away, but reject a sustained switch to another post.
+      let last = post.pass,
+        most = null,
+        leader = null,
+        leadTime = 0,
+        thrMin = 1,
+        thrMax = 0;
+      for (const x of buf) {
+        if (x.t >= a - 0.4 && x.t < a) thrMin = Math.min(thrMin, x.rc?.thr ?? 1);
+        if (x.t >= a && x.t <= a + 0.4) thrMax = Math.max(thrMax, x.rc?.thr ?? 0);
+        if (x.t < post.pass) continue;
+        if (x.up.y < -0.15) return false;
+        const angle = this.slAngle(x, post);
+        if (angle < 60) last = x.t;
+        if (x.t - last > 0.15) return false;
+        let rival = null,
+          best = Math.min(60, angle - 10);
+        for (const o of rivals) {
+          const b = this.slAngle(x, o);
+          if (b < best) {
+            best = b;
+            rival = o;
+          }
+        }
+        if (leader !== rival) {
+          leader = rival;
+          leadTime = x.t;
+        }
+        if (leader && x.t - leadTime > 0.15) return false;
+        const bank = cross(x.f, x.up).y;
+        if (x.t <= a + 0.06 && (!most || Math.abs(bank) > Math.abs(most.bank))) most = { x, bank };
+      }
+      if (!most || Math.abs(most.bank) < Math.sin(42 * D2R) || thrMax - thrMin < 0.025) return false;
+      const pt = post.P.point(most.x.p.y),
+        delta = sub(pt, most.x.p),
+        u = most.x.up;
+      if (delta.x * u.x + delta.z * u.z < 0.1 * Math.hypot(delta.x, delta.z)) return false;
+      const stop = buf.find(x => x.t >= a),
+        d = sub(stop.p, post.a),
+        f = clamp(dot(d, post.axis) / post.len2, 0, 1);
+      // Hold the same bank through the stall, then unwind on the way back.
+      if (Math.sign(most.bank) * cross(stop.f, stop.up).y < 0.5) return false;
+      if (len(sub(d, mul(post.axis, f))) - Math.sqrt(post.closest) < 0.1) return false;
+      // Being upright again is insufficient. Integrate the incremental body
+      // rotations that brought us here, with the sign of the approach bank.
+      const holdFrom = Math.min(most.x.t - 0.12, a - 0.2);
+      let pitchBack = 0,
+        counterRoll = 0;
+      for (let j = 1; j < buf.length; j++) {
+        const x = buf[j - 1],
+          y = buf[j];
+        if (y.t < holdFrom) continue;
+        const R = cross(x.f, x.up),
+          T = cross(y.f, y.up);
+        const dp = (dot(x.up, y.f) - dot(x.f, y.up)) * 0.5,
+          dr = (dot(x.up, T) - dot(R, y.up)) * 0.5,
+          dy = (dot(x.f, T) - dot(R, y.f)) * 0.5;
+        const sin = Math.hypot(dp, dr, dy);
+        const cos = (dot(x.f, y.f) + dot(x.up, y.up) + dot(R, T) - 1) * 0.5;
+        if (cos <= 0) return false; // discontinuity or undersampled turn
+        const k = sin > 1e-8 ? (R2D * Math.atan2(sin, cos)) / sin : R2D;
+        if (y.t <= a) pitchBack += k * dp;
+        if (y.t >= a && y.t >= most.x.t) counterRoll -= Math.sign(most.bank) * k * dr;
+      }
+      if (pitchBack < 5 || counterRoll < 12) return false;
+      this.slReady = {
+        name: 'Side-Lock Rewind',
+        obstacle: post.P.name,
+        toks,
+        t0: start,
+        tDone: rw.t1,
+        slExit: t,
+        claims: [rw.id],
+        slRecovered: true
+      };
+      return true;
+    }
     eventCands(t) {
       const out = [],
         fresh = this.newEv;
@@ -9442,7 +9652,12 @@
             if (arc && (!this.cradleWait || ps.dmin < this.cradleWait.ps.dmin)) this.cradleWait = arc;
           }
         }
+      if (this.slReady) {
+        if (!fresh.includes('rewind') && this.slReady.slExit === t) mk(this.slReady);
+        this.slReady = null;
+      }
       if (fresh.includes('rewind')) {
+        this.slWait = null;
         const rw = this.rewinds[this.rewinds.length - 1];
         if (rw && !this.claimUsed.has(rw.id)) {
           const P = this.poles.find(p => Math.hypot(rw.p.x - p.x, rw.p.z - p.z) < 3);
@@ -9459,6 +9674,7 @@
             if (!passed && !climbed && !fullRoll && vf >= 0.45 && (toks.some(x => x.ax === 'R' && x.raw >= 60) || side >= 55))
               mk({ name: 'Side-Lock Rewind', obstacle: P.name, toks, t0: rw.t0 - 1.0, claims: [rw.id] });
           }
+          if (!out.some(o => o.name === 'Side-Lock Rewind')) this.sideLockObserve(rw);
         }
       }
       return out;
@@ -9566,6 +9782,8 @@
         this.contacts.splice(0, i);
       }
       if (!d.armed || d.crashed) {
+        this.slWait = this.slReady = null;
+        this.slSince = t;
         this.paidCradleAt = this.cradleWait = this.cradleReady = null;
         this.cradleSince = t;
       }
@@ -10389,7 +10607,9 @@
         pool.push(...keep.map(c => ({ ...c, lap: true })));
       } // mid-rotation only a plain, clean open loop is decided early
       else pool.push(...this.eventCands(t));
-      for (const c of pool) if (!knocked(c) && better(c, best)) best = c;
+      for (const c of pool) if (!c.slRecovered && !knocked(c) && better(c, best)) best = c;
+      // Recovery is a fallback. A normal movement always has priority.
+      if (!best) best = pool.find(c => c.slRecovered && !knocked(c));
       if (!best) return;
       // A pending Immelmann can win again at every trigger until the next Roll has
       // disappeared from the candidate list. Only reconsider a separate, opposite
@@ -10402,7 +10622,7 @@
           if (!exit) return;
           let next = null;
           for (const c of pool) {
-            if (c.name === 'Immelmann' || knocked(c) || !c.toks.length || c.toks[0].t0 < prev.tDone) continue;
+            if (c.slRecovered || c.name === 'Immelmann' || knocked(c) || !c.toks.length || c.toks[0].t0 < prev.tDone) continue;
             if (better(c, next)) next = c;
           }
           if (next?.name !== 'Roll' || next.toks.length !== 1 || next.toks[0].dir !== -exit.dir) return;
@@ -10423,6 +10643,7 @@
         return;
       }
       const overlap = this.pend.filter(clash);
+      if (best.slRecovered && overlap.length) return;
       for (const p of overlap) if (!better(best, p)) return; // an existing pending trick is at least as good
       this.pend = this.pend.filter(p => !overlap.includes(p));
       const last = best.part && best.part[best.part.length - 1];
@@ -10687,6 +10908,11 @@
               if (nx.ax !== last.ax) continue;
               if ((nx.dir === '+' && last.dir !== 1) || (nx.dir === '-' && last.dir !== -1)) continue;
               if (last.raw > nx.deg + 95) continue;
+              // A recovered Side-Lock has already returned to level. A rotation
+              // prefix alone cannot start an under-first obstacle trick. Keep
+              // waiting if any unused underpass could belong to the movement.
+              if (p.slRecovered && tr.cross?.[0] === 'U' &&
+                  !this.crossWindow(p.t0).some(x => x.kind === 'U')) continue;
               return true;
             }
       }
@@ -10712,6 +10938,9 @@
     }
     commit(p, t) {
       this.pend = this.pend.filter(x => x !== p);
+      // An interruption or a competing award can arrive during confirmation.
+      if (p.slRecovered && (this.slPaid >= p.t0 || this.slSince > p.t0 || !this.lastD.armed || this.lastD.crashed ||
+          this.claimUsed.has(p.claims[0]) || this.pend.some(o => o.tDone >= p.t0 && o.t0 < p.slExit))) return;
       // A second support can already be pending when the first is confirmed.
       if (p.name === 'Cradle' && this.paidCradleAt != null && p.tDone <= this.paidCradleAt) return;
       const rail = this.bridgePasses?.claim(p);
@@ -10796,6 +11025,7 @@
         for (const c of this.cur) if (c && c.ax === ax && c.t0 > a0) c.usedUntil = t;
       }
       if (p.twisterWitness) this.pend = this.pend.filter(x => !(TWIST_OVER.has(x.name) && x.t0 < p.tDone && x.tDone > p.t0 - 0.1)); // its pieces read as a Roll / Matty Flip / Half Matty
+      this.slPaid = Math.max(this.slPaid, p.tDone);
       for (const k of p.claims || []) this.claimUsed.add(k);
       if ((p.claims || []).some(k => k.startsWith('orb')))
         for (const sg of this.orbSegs) if (sg.t1 > p.t0 - 0.3 && sg.t0 < p.tDone + 0.3) this.claimUsed.add(sg.id);
@@ -10972,6 +11202,7 @@
     busy() {
       return (
         !!this.immelHold ||
+        !!this.slWait ||
         this.pend.length > 0 ||
         this.cur.some(c => c && c.raw > 45) ||
         !!this.live ||
