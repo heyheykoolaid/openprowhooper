@@ -11,6 +11,9 @@ const run = (f, args = []) => { const k = key(f, args); if (dry) { WANT.set(k, [
   return result.so;
 };
 const checks = [
+  ['Flight Lab build and host gates', () => { run('flight-lab-build.cjs'); return null; }],
+  ['Flight Lab navigation and session isolation', () => { run('flight-lab-navigation.cjs'); return null; }],
+  ['Weekly crown eligibility and expiry', () => { run('flight-lab-crown.cjs'); return null; }],
   ['Side-Lock Rewind approach, unwind and scoring', () => { run('side-lock.js'); return null; }],
   ['Pole Dance linked sweeps, rejected upgrades and session exits', () => { run('pole-dance.js'); return null; }],
   ['Skyline materials and HUD updates', () => { run('skyline-hud.js'); return null; }],

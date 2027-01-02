@@ -6,6 +6,9 @@
 const recap = { trace: [], events: [], flags: [], id: null, started: null, play: null, cam: 'fpv', back: 'pause', dirty: false };
 const RECAP_MAX = 100 * 60 * 8; // 8 minutes at 100 Hz
 function recapReset() {
+  flightLab?.boundary(true);
+  recap.labRun = !!flightLab?.active;
+  recap.rig=flightLab?.pilot?.snapshotRig();
   recap.guest = false;
   recap.trace = [];
   recap.events = [];
@@ -195,6 +198,7 @@ function openRecap(from, quick = false) {
     initial = list[0];
   }
   recap.back = from || 'pause';
+  flightLab?.boundary();
   mode = 'recap';
   drone.armed = false;
   show(null);
@@ -242,7 +246,7 @@ function closeRecap() {
   $('#recapUI').classList.add('hide');
   $('#hud').classList.remove('hide');
   document.body.classList.remove('bbr');
-  drone.reset(activeWorld.spawn);
+  drone.reset(flightLab?.active ? flightLab.spawn() : activeWorld.spawn);
   detector.reset(); /* the HUD comes back (owner: after Quick check there was no UI) */
   if (recap.guest) {
     const src = (recap.guestOf || {}).source,

@@ -4,21 +4,31 @@
   }
   const pictures=new Map();
   // One still from the game's own whoop mesh. No second WebGL context or per-frame work.
-  function portrait(sp){
-    const key=JSON.stringify(sp);
+  function portrait(sp,wear=null){
+    const lab=typeof flightLab!=='undefined'&&flightLab?.pilot;
+    wear=lab&&lab.cleanWear(wear);
+    if(wear)sp=lab.paintSpec(sp,wear);
+    const key=JSON.stringify([sp,wear,!!lab?.image?.naturalWidth]);
     if(pictures.has(key))return pictures.get(key);
     const T=THREE, w=480,h=280, scene=new T.Scene(), cam=new T.PerspectiveCamera(32,w/h,.002,3);
     const old=renderer.getRenderTarget(),target=new T.WebGLRenderTarget(w,h,{colorSpace:T.SRGBColorSpace});
     const col=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha(),auto=renderer.autoClear;
     let url='';
     try{
-      const p=S.buildDrone(sp),mesh=makeWhoopMesh(p,sp,S.defaultTune()).g;
+      const part=wear?{begin(g){this.start=g.children.length},end(g,k){(this[k]??=[]).push(...g.children.slice(this.start))}}:null;
+      const p=S.buildDrone(sp),src=makeWhoopMesh(p,sp,S.defaultTune(),part),mesh=src.g;
+      if(wear){
+        const items=flightOrnaments(src,part,wear);
+        if(items)mesh.add(items);
+      }
       scene.add(mesh,new T.HemisphereLight(0xffffff,0x90a0c7,1.85));
       for(const [x,y,z,c,power] of [[.6,.8,-.4,0xfff8ed,2.5],[-.6,.3,.7,0x94d9ff,2.8]]){
         const light=new T.DirectionalLight(c,power);light.position.set(x,y,z);scene.add(light);
       }
-      const d=(p.arm+p.rDuct)*4.1;
+      const d=(p.arm+p.rDuct)*(wear?.charm?4.95:wear?.hat?4.55:4.1);
       cam.position.set(.49*d,.52*d,-.73*d);cam.lookAt(0,.001,0);
+      // Reserve headroom above the antenna without changing the in-flight camera.
+      if(wear?.charm)cam.setViewOffset(w,h,0,-24,w,h);
       renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.autoClear=true;
       renderer.render(scene,cam);
       const bytes=new Uint8Array(w*h*4);
@@ -32,7 +42,7 @@
       renderer.setRenderTarget(old);renderer.setClearColor(col,alpha);renderer.autoClear=auto;
       target.dispose();
       const resources=new Set();
-      scene.traverse(o=>{if(o.isMesh){resources.add(o.geometry);for(const m of [].concat(o.material))resources.add(m)}});
+      scene.traverse(o=>{if(o.isMesh){resources.add(o.geometry);for(const m of [].concat(o.material)){resources.add(m);if(m.map?.userData?.topper)resources.add(m.map)}}});
       for(const resource of resources)resource.dispose();
     }
     if(pictures.size>=8)pictures.delete(pictures.keys().next().value);
@@ -47,10 +57,15 @@
     return '<table><caption>'+r.type+' rates</caption><thead><tr><th>Axis</th>'+rateColumns(r).map(x=>'<th>'+x+'</th>').join('')+
       '</tr></thead><tbody>'+rateRows(r).map(([a,...values])=>'<tr><th scope="row">'+a+'</th>'+values.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
   }
-  function parts(sp){
-    const frame=S.PARTS.frames[sp.frame],picture=portrait(sp);
+  function parts(sp,shared){
+    const lab=typeof flightLab!=='undefined'&&flightLab?.pilot;
+    const wear=lab&&(shared===undefined?lab.forBuild(sp):lab.cleanWear(shared));
+    const frame=S.PARTS.frames[sp.frame],picture=portrait(sp,wear);
     const list=[['Motors',S.PARTS.motors[sp.motor]],['Props',S.PARTS.props[sp.prop]],['Battery',S.PARTS.batteries[sp.battery]],
       ['AIO',S.PARTS.electronics[sp.electronics]],['Camera',S.PARTS.cameras[fittedCamera(sp)]],['Canopy',S.PARTS.canopies[fittedCanopy(sp)]]];
+    if(wear?.finish)list.push(['Finish',lab.finishes.find(f=>f.id===wear.finish)]);
+    if(wear?.charm)list.push(['Antenna',{name:'Mini Clappy'}]);
+    if(wear?.hat)list.push(['Hat',{name:'Weekly crown'}]);
     return '<div class="rig"><div class="portrait">'+(picture?'<img alt="" src="'+picture+'">':'')+
       '<b>'+esc(frame.name.replace(/ frame$/i,''))+'</b><small>'+esc(frame.size)+' mm · '+esc(frame.cells||1)+'S</small></div><dl>'+
       list.filter(([,part])=>part).map(([label,part])=>'<dt>'+label+'</dt><dd>'+esc(part.name)+'</dd>').join('')+'</dl></div>';
@@ -62,7 +77,7 @@
     const warning=!p.visitor&&passHiddenHere.has(passKey(p.name))?
       '<p class="hint warn" role="status">Sharing changes are temporary in this tab. Save again before reloading.</p>':'';
     return warning+'<div class="gear '+(sp&&r?'':'single')+'">'+
-      (sp?'<section class="box hardware">'+heading('Featured build',tag(p.build)+(!p.visitor?btn('gear','Choose & share '+icon('edit'),'link'):''))+parts(sp)+'</section>':'')+
+      (sp?'<section class="box hardware">'+heading('Featured build',tag(p.build)+(!p.visitor?btn('gear','Choose & share '+icon('edit'),'link'):''))+parts(sp,p.visitor?p.wear||null:undefined)+'</section>':'')+
       (r?'<section class="box sticks">'+heading('Rates',tag(p.rates)+(!p.visitor?btn('gear','Sharing '+icon('go'),'link'):p.preview?'':btn('compare','Compare to mine '+icon('go'),'link')))+rateView(r)+
       '<div class="copy">'+btn('copy','Copy rates','link')+'<small role="status"></small></div></section>':'')+'</div>';
   }
@@ -223,6 +238,10 @@
     stickUI.on=saved.sticks;stickUI.trail.length=0;
     try{
       setShowFrame(saved.showFrame);
+      // From here the mesh and the next replay snapshot belong to the owner.
+      // Clear the trial before applyTrialSetup rebuilds the drone, even when
+      // both pilots use identical hardware.
+      pilotTrial=null;
       applyTrialSetup(saved.spec,saved.tune,saved.params);
       detQ.length=0;lateTrick=null;bumpWait=null;crashLock=false;
       combo.names=[];combo.pts=0;combo.active=false;combo.chain=null;combo.lastT=0;

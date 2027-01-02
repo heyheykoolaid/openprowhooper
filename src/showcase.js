@@ -34,21 +34,28 @@ function passGear(src) {
 }
 function passClean(v) {
   const short = x => typeof x === 'string' && x.length <= 140 ? x : '';
+  const kit=passGear(v);
+  const wear=kit.build && typeof flightLab!=='undefined' && flightLab?.pilot?.cleanWear(v?.wear);
   return {
     color: [0,1,2].includes(v?.color) ? v.color : 0,
     picks: Array.isArray(v?.picks) ? [...new Set(v.picks.slice(0,3).map(short).filter(Boolean))] : null,
     favorite: short(v?.favorite), run: short(v?.run), frame: short(v?.frame), title: short(v?.title),
-    ...passGear(v)
+    ...kit,...(wear?{wear}:{})
   };
 }
 function passDraft(key = passKey(), stored = store.get(key, {})) {
   const v = passClean(stored), hidden = passHiddenHere.get(key);
-  if (hidden?.build) { delete v.build; v.frame = ''; }
+  if (hidden?.build) { delete v.build; delete v.wear; v.frame = ''; }
   if (hidden?.rates) delete v.rates;
   return v;
 }
 function passPost() {
   const v = passDraft();
+  if(typeof flightLab!=='undefined' && flightLab?.pilot){
+    delete v.wear;
+    const wear=v.build&&flightLab.pilot.forBuild(v.build);
+    if(wear)v.wear=wear;
+  }
   if (v.title && !fsProg().passed[v.title]) v.title = '';
   return v;
 }

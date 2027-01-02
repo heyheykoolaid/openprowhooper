@@ -14,17 +14,27 @@ const make = new Function('S', 'totw', `
     buzzOn = () => false, buzzLate = () => false, mapEffects = null, session = null,
     mode = 'fly', race = {on:false}, pauseDashboard = {scored:noop}, drone = {time:0},
     recap = {events:[]}, bumpWait = null, CHAIN = new Set(), window = {},
+    reported = [], flightLab = {active:false,scored:(ev,row)=>reported.push(row)},
     score = new S.ScoreKeeper(totw, {}), combo = {names:[],pts:0,active:false},
     flashes = [], flash = html => flashes.push(html), esc = x => x;
   let lateTrick = null;
   ${src.slice(src.indexOf('const LAP_DROP ='),src.indexOf('window.__pwLap ='))}
   ${['comboAdd','lapSettle','onTrick'].map(handler).join('\n')}
-  return {score,combo,flashes,entry:()=>lapEntry,
+  return {score,combo,flashes,flightLab,reported,entry:()=>lapEntry,
     lap(name,laps){window.__pwLapLive = [{name,laps}];lapTick()},
     call(name,laps,exec='CLEAN'){onTrick({name,laps,exec,basePts:laps?Math.round(S.trickPoints(name)*laps/2):undefined})}
   }
 `);
 const spin = 'Trippy Spin';
+{
+  const t = make(S, []);
+  t.call('Roll');
+  assert.equal(t.reported.length,0);
+  t.flightLab.active=true;
+  t.call('Flip');
+  assert.equal(t.reported.length,1);
+  assert.equal(t.reported[0],t.score.log.at(-1));
+}
 for (const weekly of [[], [spin]]) {
   const t = make(S, weekly);
   t.call('Roll');

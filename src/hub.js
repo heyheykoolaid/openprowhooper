@@ -210,7 +210,7 @@ async function answersOpen(x) {
         guestOpen(
           await FlightLog.unpack(run.trace),
           run.events,
-          { name: run.name, flight: run.flight || x.ref, source: 'board', ref: x.ref, clip: 'board:' + x.ref },
+          { rig:run.rig, name: run.name, flight: run.flight || x.ref, source: 'board', ref: x.ref, clip: 'board:' + x.ref },
           true
         );
         ansSeek(l);
@@ -294,6 +294,7 @@ async function hubKeepRun() {
   if (recap.guest || !recap.id || recap.trace.length < 10 * TRACE_HZ || noKeepRun()) return;
   const id = recap.id, // owner, 2026-11-21: nothing from the Training Room is kept
     rows = recap.trace.slice(),
+    rig = recap.rig,
     started = recap.started,
     map = MAP_ID,
     camTilt = tune.camTilt;
@@ -303,6 +304,7 @@ async function hubKeepRun() {
     const packed = await FlightLog.pack(rows, TRACE_COLS, TRACE_HZ);
     await idb.put('runs', {
       id: 'mine-' + id,
+      ...(rig?{rig}:{}),
       mine: true,
       run: id,
       started,
@@ -934,6 +936,7 @@ async function hubOpenMine(r, at) {
   const back = r.mine ? { events: r.events || [], flags: r.flags || [] } : hubFromLabels(r);
   recapReset();
   recap.id = r.mine ? r.run : String(r.id).replace(/^review-/, '');
+  recap.rig = r.rig || null;
   recap.started = r.started;
   recap.trace = rows;
   recap.events = back.events;
@@ -957,7 +960,7 @@ async function hubOpenBoard(e) {
   guestOpen(
     await FlightLog.unpack(run.trace),
     run.events,
-    { name: run.name, flight: run.flight || e.id, source: 'board', ref: e.id, clip: 'board:' + e.id },
+    { rig:run.rig, name: run.name, flight: run.flight || e.id, source: 'board', ref: e.id, clip: 'board:' + e.id },
     true
   );
 }

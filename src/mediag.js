@@ -78,6 +78,7 @@ function meFly(from) {
 }
 // where a flight starts (menus.js startFlyGo, input.js respawn): the test flight's spot, else the map's start
 function meFlyStart() {
+  if (flightLab?.active) return flightLab.spawn();
   return (ME.testing && MD.flyAt) || world.spawn;
 }
 // startFlyGo calls this: a flight not started by the editor is not a test flight

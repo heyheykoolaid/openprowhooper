@@ -21,6 +21,7 @@ function setup(worker) {
   const noop = () => {};
   const classList = { add: noop, remove: noop, contains: () => true };
   const ctx = {
+    flightLab: {boundary(){this.calls=(this.calls||0)+1}},
     deferScoreExit: () => false,
     mode: 'paused', race: {}, session: null, drone: {}, TRACE_HZ: 100,
     recap: { trace: Array(200), events: [] }, effects: [],
@@ -56,6 +57,7 @@ for (const worker of [true, false]) {
     assert.equal(c.quickCount(), 1);
     assert.deepEqual(c.effects, []);
     c.openRecap('pause', quick);
+    assert.equal(c.flightLab.calls, 1);
     assert.equal(c.selected, 'Immelmann');
     assert.equal(c.mode, 'recap');
     if (quick) assert.equal(c.recap.quick.list[0], 0);

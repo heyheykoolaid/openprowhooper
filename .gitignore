@@ -1,5 +1,10 @@
 dist/
+dist-pilot/
+dist-lab-beta/
+dist-gear-qa/
+FlightLab-private/
 node_modules/
 *.log
 .DS_Store
 __pycache__/
+.wrangler/

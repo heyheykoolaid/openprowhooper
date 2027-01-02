@@ -20,7 +20,7 @@ function fitFrameDepth(group) {
 }
 
 // Compile the Garage shell once, in metres. Camera and physics coordinates never change.
-function workshopFlightRig(p, sp, tn) {
+function workshopFlightRig(p, sp, tn, wear=null) {
   const T = THREE;
   const part = {
     flight: true,
@@ -34,6 +34,7 @@ function workshopFlightRig(p, sp, tn) {
   const src = makeWhoopMesh(p, sp, tn, part);
   part.prop = src.pgs;
   benchDetails(p, sp, tn, src, part);
+  const ornaments=wear?flightOrnaments(src,part,wear):null;
   const { lens, bells, discs } = src,
     root = new T.Group(),
     motion = new T.Group();
@@ -232,6 +233,7 @@ function workshopFlightRig(p, sp, tn) {
       for (const o of moving) motion.add(o);
       root.add(back, motion);
     } else root.add(distant());
+    if(ornaments&&kind!=='fpv')root.add(ornaments);
   }
   function view(cam) {
     if (cam === fpvCam) {
@@ -254,7 +256,7 @@ function workshopFlightRig(p, sp, tn) {
     setFov,
     distant,
     release() {
-      removeResources([front, back, far, ...moving]);
+      removeResources([front, back, far, ornaments, ...moving]);
     }
   };
 }

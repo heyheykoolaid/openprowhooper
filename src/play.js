@@ -1332,6 +1332,7 @@ function onTrick(ev) {
   if (buzzLate(ev)) return; // begun after the 2:00 buzzer: in the replay, not the score
   const h0 = score.lapHeld;
   const r = score.add(ev);
+  if (flightLab?.active && r) flightLab.scored(ev,r);
   if (session && recap.events.length>callIndex && score.log.length) {
     const row = r || (ev.exec==='CRASH' && score.log[score.log.length-1]);
     if (row) finishCalls.set(row,{event:recap.events[callIndex],group:combo.names});
@@ -2292,7 +2293,7 @@ function frame(now) {
 
   // Fly is opaque. Keep input and detection ticking, but skip the hidden world.
   // Thumbnail capture and live previews still need the renderer.
-  const stillMenu = mode === 'menu' && !benchView && !race.on && !window.__pwView &&
+  const stillMenu = mode === 'menu' && !flightLab?.reviewing && !benchView && !race.on && !window.__pwView &&
     !$('#mainMenu').classList.contains('hide') && (
       document.body.dataset.fd === 'fly' ||
       (!MY_MAP && !COMM_MAP && (mapEffects?.entry.stillPreview || mapEffects?.screenshot) &&
@@ -2394,6 +2395,7 @@ function frame(now) {
   if (mode !== 'fly') detFlush(now);
   if (mode === 'menu') flightDeck?.stickTick(now);
   if (stillMenu) return;
+  if (mode === 'menu' && flightLab?.reviewing) return flightLab.draw(now);
   if (mode === 'editor') {
     editorFrame(dt);
     return;
@@ -2415,6 +2417,7 @@ function frame(now) {
   // Scrubbing a paused line moves the picture only. The live drone stays at its exact pause pose.
   const preview = benchView?.pos ? benchView : mode === 'paused' && pauseDashboard.pose(dt);
   const visual = preview || drone;
+  flightLab?.pilot?.syncRig();
   droneMesh.position.set(visual.pos.x, visual.pos.y, visual.pos.z);
   droneMesh.quaternion.set(visual.q.x, visual.q.y, visual.q.z, visual.q.w);
   droneMesh.scale.setScalar(mode === 'judge' && judge.cam !== 'fpv' ? 2.5 : 1);
@@ -2510,6 +2513,7 @@ function frame(now) {
   workshopRig.view(cam);
   closeFrame.value = cam === fpvCam;
   renderer.render(scene, cam);
+  if (flightLab?.active && mode === 'fly') flightLab.tick(cam);
   closeFrame.value = false;
   if (BLOOM.on && (race.on || world.theme === 'vapor' || world.theme === 'vice' || world.theme === 'dusk' || world.theme === 'nyc'))
     bloomRender(cam); // racing: the gates' LEDs glow

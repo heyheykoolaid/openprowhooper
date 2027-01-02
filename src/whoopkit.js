@@ -1549,6 +1549,7 @@ function kitAntenna(canopy, board, boardY, gap, tilt) {
     const neck = t => V(0,15.17+lift+.915*t,8.57+.404*t);
     run([...from,V(side*5,y+2,7),neck(-3),neck(0),neck(6.8)],.51,20);
     run([neck(2),neck(6.8)],.88,4);
+    g.userData.antennaTip = neck(6.8);
     for (const sign of [-1,1]) {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(11.7,2.45,.68),mat);
       arm.rotation.z = sign*.36;
@@ -1559,17 +1560,8 @@ function kitAntenna(canopy, board, boardY, gap, tilt) {
   }
   run(pts.slice(0, -1), 0.55, 18);
   run([pts[pts.length - 2], end], 1.15, 4);
-  run(
-    [
-      end,
-      end.clone().addScaledVector(d, 9),
-      end
-        .clone()
-        .addScaledVector(d, 17)
-        .add(V(0, 1, 0))
-    ],
-    0.36,
-    6
-  );
+  const tip = end.clone().addScaledVector(d, 17).add(V(0, 1, 0));
+  g.userData.antennaTip = tip;
+  run([end, end.clone().addScaledVector(d, 9), tip], 0.36, 6);
   return g;
 }

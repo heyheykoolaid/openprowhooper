@@ -269,7 +269,7 @@ picker = (() => {
     e => {
       const b = e.target.closest('[data-cat]');
       if (!b) return;
-      selected = { electronics: 'board', look: '' }[b.dataset.cat] ?? b.dataset.cat;
+      selected = { electronics: 'board', look: '', accessories: '' }[b.dataset.cat] ?? b.dataset.cat;
       cancelRay();
       draw();
     },

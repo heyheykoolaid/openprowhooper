@@ -199,6 +199,7 @@ function shopSync(rows) {
   rowsArea.hidden = listOpen;
   $('rack').hidden = $('summary').hidden = !listOpen;
   panel.classList.toggle('browsing', listOpen);
+  showAccessories();
   if (!listOpen && view === 'build') rowsArea.innerHTML = fittedRows(changed);
   for (const btn of findAll('#nav button')) {
     btn.setAttribute('aria-pressed', String(listOpen && btn.dataset.cat === category));

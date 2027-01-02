@@ -269,7 +269,7 @@ const flightHUD = (() => {
     root.classList.toggle('flightRemaining', display === 'dynamic' && drone.armed && !won);
     let collected = 0;
     panel.classList.toggle('sticks', stickUI.on);
-    text(clock, $('#sessionT').textContent);
+    text(clock, flightLab?.active ? 'FLIGHT LAB' : $('#sessionT').textContent);
     const estimate = style !== 'goggles' && pendingImmel();
     let live = score.total;
     if (estimate) {

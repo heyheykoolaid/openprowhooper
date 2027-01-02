@@ -514,6 +514,7 @@ function respawn(resumeAfter = false) {
   }
   if (deferScoreExit(() => respawn(resumeAfter))) return;
   finishImmelExit();
+  flightLab?.boundary();
   drone.reset(activeWorld === world ? meFlyStart() : activeWorld.spawn, true);
   resetFlightDetector();
   crashLock = false;
