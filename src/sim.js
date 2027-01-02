@@ -3548,7 +3548,8 @@
     HM_BACK = 0.3,
     HM_UNDER = 1.5,
     HM_WAIT = 0.4,
-    HM_UP = 0.25;
+    HM_UP = 0.25,
+    HM_SKIM = 1; // m over the top of an object at most, for a pass over it to be a missed pass under
   const HM_OVER = new Set([
     'Roll',
     'Flip',
@@ -4266,6 +4267,7 @@
                 narrow: +narrow.toFixed(3),
                 nAlign: +nAlign.toFixed(2),
                 spd: vl,
+                vy: d.vel.y,
                 flat: Math.abs(g.n.y) > 0.7 || undefined,
                 sq: g.round || Math.min(g.hu, g.hv) / Math.max(g.hu, g.hv) >= 0.7 || undefined,
                 low: o.low || undefined
@@ -6224,6 +6226,7 @@
       this.pend = (this.pend || []).filter(
         p => !(HM_OVER.has(p.name) && p.t0 < e && (p.tDone > a + 0.2 || (p.toks || []).some(k => k.t1 > a - 0.1)))
       );
+      if (this.halfMattyMissed(a, e, H.i1[0])) return; // the pass back under never came: nothing, and nothing smaller made of the same turns
       const pd = pendulumStep(this.hmChain, {
         name: 'Half Matty',
         obstacle: u ? u.name : 'open air',
@@ -6247,6 +6250,26 @@
         obstacle: u ? u.name : 'open air',
         openAir: !u
       });
+    }
+    // A Half Matty that did not come back under. Missed: it pulled out short, was upright again, and then flew back over the very thing with
+    // nothing passed under or through since it was on its back (tb, its most upside-down moment: a pass before that is the way in); or it dived in
+    // from above on its back, through an opening that lies flat, before any other (one that lies flat and was gone through upright is no way in
+    // at a side), and passed under nothing after it. Going over a thing on its back is only the way in, and in empty air, or in at one side of a
+    // stack and out at another, it counts (bob's 20 blind clips, 2026-12-28).
+    halfMattyMissed(a, e, tb) {
+      const X = this.crossLog.filter(c => c.t >= a && c.t <= e + HM_UNDER),
+        first = X.find(c => c.kind === 'G' && !(c.flat && c.up.y >= 0));
+      if (first && first.flat && first.vy < 0 && first.t < e && !X.some(c => c.kind === 'U' && c.t > first.t)) return true;
+      if (X.some(c => (c.kind === 'U' || c.kind === 'G') && c.t >= tb)) return false;
+      return X.some(c => c.kind === 'O' && c.t > e + 0.1 && (c.hOver ?? 9) < HM_SKIM);
+    }
+    // The table's Half Matty: the pass under comes after its roll began, and it stays on its back between the roll and the flip out
+    halfMattyOK(tv, part) {
+      const roll = tv[0],
+        flip = tv[tv.length - 1];
+      if (!roll) return true;
+      if (part[0].t < roll.t0 - 0.15) return false;
+      return !this.fbIn(roll.t1, flip.t0).some(x => this.camUpY(x) > UP_UPRIGHT);
     }
     // where the object of a logged pass stands: its line on the ground (a crown: its centre), for pendulumStep; null when it is not known
     passLine(c) {
@@ -11081,6 +11104,7 @@
           own = p.part[0].obj;
         for (const c of this.crossLog) if (c.obj !== own && c.t >= a0 && c.t <= a1) c.used = true;
       }
+      if (p.name === 'Half Matty' && p.part && p.part.length && !this.halfMattyOK(p.toks, p.part)) return; // it uses up its turns, and earns nothing
       // a hit on the way out is a bump too (owner, 2026-11-21, from pilots' grades: 11 calls the game graded clean were graded bump,
       // and in four the quad hit something between the end of the move and the call, which is made a little later): any contact
       // during the move, and a real knock (BUMP_AFTER) after it up to now

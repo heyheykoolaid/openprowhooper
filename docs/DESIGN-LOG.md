@@ -4,6 +4,19 @@ A running record of what the owner and Claude decide and why, newest first. One 
 decided, what was left open. docs/TODO.md is the ordered list of what to do; CLAUDE.md says how things are built; this file keeps
 the reasoning so it is not lost between sessions. **Add an entry whenever a design question is discussed, even when nothing is built.**
 
+## 2026-12-28: a Half Matty that never comes back is nothing (the job board's failed returns; bob's 20 blind clips; ChatGPT's review)
+**Found**: some Half Mattys were given for moves that never came back. The first version took too much: bob judged 20 clips blind and called five of
+the ones it removed real. Going over the thing on its back is only the way in, and in at one side of a stack and out at another counts.
+**Built** (not live: bob to decide): the picture's Half Matty is nothing when the quad was upright again and then flew back over the thing by less than 1 m
+(`HM_SKIM`) with nothing passed under, or when it dived in from above, on its back, through a flat opening before any other and passed under nothing after it
+(`halfMattyMissed`; ChatGPT found that the first version went by which way the opening was drawn and refused one entered upright). The table's needs its pass
+under after the roll began and no upright flying between roll and flip (`halfMattyOK`); refused, it uses up its turns, so no other trick is read from them.
+**ChatGPT's recheck, 2026-12-29**: a pass under from before the quad was on its back no longer saves a missed one, and a flat opening gone through upright no
+longer hides a later dive on its back. Its count of 11 removed calls against 10 here is one Moose flight: the tree it used stood elsewhere then.
+**Still a hard line**: 0.99 m over the thing is a miss, 1.01 m is not; and the rule goes by the order and pose of the passes, not by which object they were.
+**Contradiction**: benchmark clip D11 (House's Track Loop) says failed, bob's blind answer to the same moment says Half Matty: the newer answer is followed.
+**Left open**: one clip's second Half Matty reads Matty Twister; a Roll inside a failed trick is still called.
+
 ## 2026-12-28: a new flight remembers nothing of the last one (ChatGPT's find; bob: "i'll get claude working on the reset issue in parallel")
 **Found**: the detector's reset left the last flight's rotation samples, list of calls and a few timers in place, while its clock went back
 to 0. They were then read as the new flight's own: old samples voted on new calls, and a trick already called at that second was "taken".
