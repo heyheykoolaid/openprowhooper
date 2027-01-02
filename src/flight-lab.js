@@ -104,7 +104,30 @@ var flightLab = (() => {
     if(owner)try{selected=localStorage.getItem(crownKey(owner,key))==='1'}catch{}
     return {hat:selected?'crown':'none',crownUntil:owner?result.summary.until:0};
   }
+  // Profiles follow the public callsign, including archived wins before the
+  // wearable launched. Reuse the crown verdict and never count the open week.
+  let pastWins;
+  function crownCount(name){
+    const board=BD.data,now=Date.now();
+    if(!name||!board)return 0;
+    const current=S.weeklyEvent(now,bdEventMaps());
+    if(!current)return 0;
+    if(pastWins?.board!==board||pastWins.week!==current.week){
+      const totals=new Map();
+      for(let i=0;i<current.k;i++){
+        let week;
+        try{week=completedEvent(board,now-i*weekMs).summary}
+        catch{continue} // Missing or incomplete archive. Never infer a winner.
+        if(week.status!=='ranked')continue;
+        const key=week.podium[0].name.trim().toLowerCase();
+        totals.set(key,(totals.get(key)||0)+1);
+      }
+      pastWins={board,week:current.week,totals};
+    }
+    return pastWins.totals.get(name.trim().toLowerCase())||0;
+  }
   const champion={
+    count:crownCount,
     refresh:refreshCrown,
     get version(){return crownVersion},
     get weekly(){return currentEvent()?.summary},
