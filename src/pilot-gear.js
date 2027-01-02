@@ -4,29 +4,30 @@
   }
   const pictures=new Map();
   // One still from the game's own whoop mesh. No second WebGL context or per-frame work.
-  function portrait(sp,wear=null){
+  function portrait(sp,wear=null,studio=null){
     const lab=typeof flightLab!=='undefined'&&flightLab?.pilot;
     wear=lab&&lab.cleanWear(wear);
     if(wear)sp=lab.paintSpec(sp,wear);
-    const key=JSON.stringify([sp,wear,!!lab?.image?.naturalWidth]);
+    const key=JSON.stringify([sp,wear,studio,!!lab?.image?.naturalWidth]);
     if(pictures.has(key))return pictures.get(key);
     const T=THREE, w=480,h=280, scene=new T.Scene(), cam=new T.PerspectiveCamera(32,w/h,.002,3);
     const old=renderer.getRenderTarget(),target=new T.WebGLRenderTarget(w,h,{colorSpace:T.SRGBColorSpace});
     const col=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha(),auto=renderer.autoClear;
     let url='';
     try{
-      const part=wear?{begin(g){this.start=g.children.length},end(g,k){(this[k]??=[]).push(...g.children.slice(this.start))}}:null;
+      const part=(wear||studio)?{begin(g){this.start=g.children.length},end(g,k){(this[k]??=[]).push(...g.children.slice(this.start))}}:null;
       const p=S.buildDrone(sp),src=makeWhoopMesh(p,sp,S.defaultTune(),part),mesh=src.g;
       if(wear){
         const items=flightOrnaments(src,part,wear);
         if(items)mesh.add(items);
       }
+      if(studio)hatLab.mountPortrait(mesh,part,studio);
       scene.add(mesh,new T.HemisphereLight(0xffffff,0x90a0c7,1.85));
       for(const [x,y,z,c,power] of [[.6,.8,-.4,0xfff8ed,2.5],[-.6,.3,.7,0x94d9ff,2.8]]){
         const light=new T.DirectionalLight(c,power);light.position.set(x,y,z);scene.add(light);
       }
-      const d=(p.arm+p.rDuct)*(wear?.charm?4.95:wear?.hat?4.55:4.1);
-      cam.position.set(.49*d,.52*d,-.73*d);cam.lookAt(0,.001,0);
+      const d=(p.arm+p.rDuct)*(wear?.charm?4.95:studio?4.25:wear?.hat?4.55:4.1);
+      cam.position.set(.49*d,.52*d,-.73*d);cam.lookAt(0,studio?.009:.001,0);
       // Reserve headroom above the antenna without changing the in-flight camera.
       if(wear?.charm)cam.setViewOffset(w,h,0,-24,w,h);
       renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.autoClear=true;
@@ -42,7 +43,7 @@
       renderer.setRenderTarget(old);renderer.setClearColor(col,alpha);renderer.autoClear=auto;
       target.dispose();
       const resources=new Set();
-      scene.traverse(o=>{if(o.isMesh){resources.add(o.geometry);for(const m of [].concat(o.material)){resources.add(m);if(m.map?.userData?.topper)resources.add(m.map)}}});
+      scene.traverse(o=>{if(o.isMesh){resources.add(o.geometry);for(const m of [].concat(o.material)){resources.add(m);if(m.map?.userData?.topper||m.map?.userData?.hat)resources.add(m.map)}}});
       for(const resource of resources)resource.dispose();
     }
     if(pictures.size>=8)pictures.delete(pictures.keys().next().value);
@@ -57,16 +58,27 @@
     return '<table><caption>'+r.type+' rates</caption><thead><tr><th>Axis</th>'+rateColumns(r).map(x=>'<th>'+x+'</th>').join('')+
       '</tr></thead><tbody>'+rateRows(r).map(([a,...values])=>'<tr><th scope="row">'+a+'</th>'+values.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
   }
-  function parts(sp,shared){
+  let studioPortrait=0;
+  function parts(sp,shared,studio=hatLab.equipped()){
     const lab=typeof flightLab!=='undefined'&&flightLab?.pilot;
     const wear=lab&&(shared===undefined?lab.forBuild(sp):lab.cleanWear(shared));
-    const frame=S.PARTS.frames[sp.frame],picture=portrait(sp,wear);
+    if(wear?.hat==='crown')studio=null;
+    const frame=S.PARTS.frames[sp.frame],ticket=++studioPortrait;
+    const ready=!studio||hatLab.models.has(studio.id);
+    const picture=portrait(sp,wear,ready?studio:null);
+    if(!ready)hatLab.load(studio.id).then(()=>{
+      const selector='img[data-studio="'+ticket+'"]';
+      const img=root.querySelector(selector)||document.getElementById('psPublic')?.shadowRoot?.querySelector(selector);
+      if(img)img.src=portrait(sp,wear,studio);
+    }).catch(()=>{});
+
     const list=[['Motors',S.PARTS.motors[sp.motor]],['Props',S.PARTS.props[sp.prop]],['Battery',S.PARTS.batteries[sp.battery]],
       ['AIO',S.PARTS.electronics[sp.electronics]],['Camera',S.PARTS.cameras[fittedCamera(sp)]],['Canopy',S.PARTS.canopies[fittedCanopy(sp)]]];
     if(wear?.finish)list.push(['Finish',lab.finishes.find(f=>f.id===wear.finish)]);
     if(wear?.charm)list.push(['Antenna',{name:'Mini Clappy'}]);
-    if(wear?.hat)list.push(['Hat',{name:'Weekly crown'}]);
-    return '<div class="rig"><div class="portrait">'+(picture?'<img alt="" src="'+picture+'">':'')+
+    if(studio)list.push(['Hat',{name:hatLab.label(studio)}]);
+    else if(wear?.hat)list.push(['Hat',{name:'Weekly crown'}]);
+    return '<div class="rig"><div class="portrait">'+(picture?'<img data-studio="'+ticket+'" alt="'+esc(frame.name+(studio?' · '+hatLab.label(studio):''))+'" src="'+picture+'">':'')+
       '<b>'+esc(frame.name.replace(/ frame$/i,''))+'</b><small>'+esc(frame.size)+' mm · '+esc(frame.cells||1)+'S</small></div><dl>'+
       list.filter(([,part])=>part).map(([label,part])=>'<dt>'+label+'</dt><dd>'+esc(part.name)+'</dd>').join('')+'</dl></div>';
   }
@@ -77,7 +89,7 @@
     const warning=!p.visitor&&passHiddenHere.has(passKey(p.name))?
       '<p class="hint warn" role="status">Sharing changes are temporary in this tab. Save again before reloading.</p>':'';
     return warning+'<div class="gear '+(sp&&r?'':'single')+'">'+
-      (sp?'<section class="box hardware">'+heading('Featured build',tag(p.build)+(!p.visitor?btn('gear','Choose & share '+icon('edit'),'link'):''))+parts(sp,p.visitor?p.wear||null:undefined)+'</section>':'')+
+      (sp?'<section class="box hardware">'+heading('Featured build',tag(p.build)+(!p.visitor?btn('gear','Choose & share '+icon('edit'),'link'):''))+parts(sp,p.visitor?p.wear||null:undefined,p.visitor?(p.localCard?hatLab.readHat(p.localHat):null):hatLab.equipped())+'</section>':'')+
       (r?'<section class="box sticks">'+heading('Rates',tag(p.rates)+(!p.visitor?btn('gear','Sharing '+icon('go'),'link'):p.preview?'':btn('compare','Compare to mine '+icon('go'),'link')))+rateView(r)+
       '<div class="copy">'+btn('copy','Copy rates','link')+'<small role="status"></small></div></section>':'')+'</div>';
   }

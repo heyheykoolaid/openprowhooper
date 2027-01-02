@@ -432,6 +432,7 @@ function exitToMenu() {
   ghostOff();
   train.on = false;
   renderTrain();
+  hatLab.settle();
   mode = 'menu';
   drone.armed = false;
   $('#hud').classList.add('hide');
@@ -455,6 +456,7 @@ function endSession() {
   if (!session || session.finished) return;
   if (deferScoreExit(endSession)) return;
   finishImmelBoundary();
+  hatLab.settle();
   session.finished = true;
   cancelRetry();
   const previous = homeBestOn(MAP_ID);

@@ -13145,7 +13145,8 @@ let workshopRig,workshopKey;
 function buildDroneMesh() {
   // A Lab finish only changes the renderer's input, never the pilot's build.
   const painted = flightLab?.active?.paint;
-  const {appearance,wear}=flightLab?.pilot?.visual()||{appearance:painted?{...spec,look:{...spec.look,...painted}}:spec};
+  const {appearance,wear}=flightLab?.pilot?.visual()||(hatLab.playbackSpec?{appearance:hatLab.playbackSpec}:null)||{appearance:painted?{...spec,look:{...spec.look,...painted}}:spec};
+  hatLab.crowned=wear?.hat==='crown';
   const key = JSON.stringify([appearance,tune.camTilt,wear]);
   if (workshopRig && key === workshopKey) {
     workshopRig.setFov(tune.camFov);

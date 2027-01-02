@@ -123,7 +123,7 @@ async function checkCharm() {
       return {hasProfile:profile,credit:0,finish:'stock',charm:'none',hat:'none',crownUntil:0,...selection};
     }
   };
-  const bench = vm.runInNewContext(source('workshop/accessories.js') +
+  const bench = vm.runInNewContext(source('workshop/accessories.js') + '\nconst hatLab={equipped:()=>null,challenges:{goal:{},unlocked:()=>false}};\n' + source('workshop/hat-shelf.js') +
     '\n({open(){caseOpen=true;return loadCase()}, click:dataset=>casePanel.onclick({target:{closest:()=>({dataset})}})})',
     {weeklyCrownThumb:'fixture.png',flightLab:{pilot},panel:node,stageNode:node,document:{createElement:()=>node},
       spec:{},sym:()=>'',matchMedia:()=>({}),$:()=>node,draw(){}});

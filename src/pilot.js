@@ -129,7 +129,10 @@ const pilotRoom = (() => {
     const posted=passPost(),awards=p.pins.map(id=>p.awards.find(a=>a.id===id)).filter(Boolean);
     const data={...posted,name:p.name,visitor:true,preview:true,art:p.art,runs:p.runs,awards,
       favorite:p.favorite,pins:p.pins.slice()};
-    if(localDemo)return localVisitor(data,'Visitor preview');
+    if(localDemo){
+      if(data.build)data.localHat=hatLab.equipped();
+      return localVisitor(data,'Visitor preview');
+    }
     const shared=passAwards(p.name,p.runs,mtPinsPosted(),posted.picks||[]);
     Object.assign(data,{art:'Clappy',awards:shared,pins:posted.picks??shared.slice(0,3).map(a=>a.id),
       favorite:p.runs.some(r=>r.tr?.includes(posted.favorite))?posted.favorite:''});

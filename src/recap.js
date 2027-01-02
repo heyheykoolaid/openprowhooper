@@ -8,7 +8,7 @@ const RECAP_MAX = 100 * 60 * 8; // 8 minutes at 100 Hz
 function recapReset() {
   flightLab?.boundary(true);
   recap.labRun = !!flightLab?.active;
-  recap.rig=flightLab?.pilot?.snapshotRig();
+  recap.rig=hatLab.snapshot(flightLab?.pilot?.snapshotRig());
   recap.guest = false;
   recap.trace = [];
   recap.events = [];

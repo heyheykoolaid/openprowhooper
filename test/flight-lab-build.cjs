@@ -37,6 +37,16 @@ with tempfile.TemporaryDirectory(dir='.') as tmp, contextlib.redirect_stdout(io.
         f = root / name
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(b'test')
+    for name in ['flags/dirtbag.webp','graffiti/clappy.webp']:
+        f = root / 'assets' / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b'test')
+    shelf = root / 'src/workshop/millinery'
+    shelf.mkdir()
+    for name in ('snap','safety','prop','dirt','heart','goose','goosefar'):
+        for ext in ('.png','.json'):
+            (shelf / (name + ext)).write_bytes(b'test')
+    (shelf / 'private.json').write_bytes(b'private')
     def build(*args):
         sys.argv = ['build.py', *args]
         exec(code, {'__file__':str(root / 'build.py')})
@@ -54,6 +64,8 @@ with tempfile.TemporaryDirectory(dir='.') as tmp, contextlib.redirect_stdout(io.
         build(*args)
         assert sorted(p.name for p in (out / 'lab').glob('*')) == ([] if name == 'local' else ['dance.jpg','switch.jpg','whip.jpg'])
         assert sorted(p.name for p in (out / 'music').iterdir()) == ['ghostrider.jpg','ghostrider.mp3']
+        assert len(list((out / 'data').glob('hat-*'))) == 15
+        assert not list((out / 'data').glob('hat-private*'))
         winter, = (out / 'data').glob('moose.*.bin')
         assert winter.read_bytes() == b'testtest'
         pages = results[name] = {}
