@@ -196,13 +196,22 @@ function draw(){
  for(const o of cables)o.visible=!spread
  const elevation=Math.max(-1.48,pitch-spread*.34)
  // Keep the antenna tip and battery inside the default frame at both ends of Explode.
- const topper=wearCharm(),center=-.001+.004*spread+(topper ? .010+.003*spread : wearHat() ? .004 : 0)
+ const topper=wearCharm(),center=-.001+.004*spread+(topper ? .010+.003*spread : wearHat() === "crown" ? .004 : collectible() ? .010 : 0)
  const p=S.buildDrone(s),base=(p.arm+p.rDuct)*Math.max(4.32,6.2*h/w)
  const R=(base+spread*(Math.max(.26,base*1.18)-base))*zoom*(topper ? 1.14+.055*spread : 1)
  cam.aspect=w/h;cam.updateProjectionMatrix()
  cam.position.set(Math.sin(yaw)*Math.cos(elevation)*R,center+Math.sin(elevation)*R,-Math.cos(yaw)*Math.cos(elevation)*R)
- if(hatMesh)poseHat(now)
- cam.lookAt(0,center,0);if(mesh?.g)mesh.g.quaternion.copy(rateOrientation);picker?.light(); renderer.render(scene,cam);picker?.place(w,h);stageState()
+ if(hatMesh){
+   poseHat(now);
+   if(inspectHat){
+     const focus=hatMesh.parent.position.clone();
+     focus.y+=.007;focus.z-=.003;
+     const radius=.067*zoom*Math.max(1,1.35*h/w);
+     cam.position.set(Math.sin(yaw)*Math.cos(elevation),Math.sin(elevation),-Math.cos(yaw)*Math.cos(elevation)).multiplyScalar(radius).add(focus);
+     cam.lookAt(focus);
+   }
+ }
+ if(!inspectHat||!hatMesh)cam.lookAt(0,center,0);if(mesh?.g)mesh.g.quaternion.copy(rateOrientation);picker?.light(); renderer.render(scene,cam);picker?.place(w,h);stageState()
  })
 }
 if(!renderer){cvEl.style.background='url('+thumbs.hero+') center/contain no-repeat';root.querySelector('.tips').textContent='Static image · WebGL unavailable';for(const k of ['in','out','home','explode'])$(k).disabled=true}
@@ -214,7 +223,7 @@ function scale(f){zoom=Math.max(.55,Math.min(1.65,zoom*f));draw()}
 cvEl.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?1.1:.91)}
 cvEl.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=e.key==='ArrowLeft'?-.2:e.key==='ArrowRight'?.2:0;pitch=Math.max(-1.48,Math.min(1.48,pitch+(e.key==='ArrowDown'?-.15:e.key==='ArrowUp'?.15:0)));draw()}
 $('in').onclick=()=>scale(.88);$('out').onclick=()=>scale(1.14)
-$('home').onclick=()=>{yaw=.54;pitch=.53;zoom=1;draw()}
+$('home').onclick=()=>{yaw=.54;pitch=shelfOpen?.28:.53;zoom=1;draw()}
 const fitted=(s,k)=>k==='canopy'?fittedCanopy(s):k==='camera'?fittedCamera(s):s[k],extras={camera:P.cameras,canopy:P.canopies}
 function candidate(k,id){
  if(k==='canopy'){

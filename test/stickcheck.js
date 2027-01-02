@@ -96,6 +96,7 @@ const makeGame = () => {
     session: null,
     tune: {},
     detArm() {},
+    hatLab: { challenges: { resets: 0, reset() { this.resets++; } } },
     document: {
       addEventListener(k, fn) {
         if (k === 'click') listener = fn;
@@ -173,9 +174,11 @@ g.getRC(0.01);
 radio.axes[5] = -1;
 g.getRC(0.01);
 assert(g.drone.armed, 'inverted switch works in flight');
+const beforeDisarm = g.hatLab.challenges.resets;
 radio.axes[5] = 1;
 g.getRC(0.01);
 assert(!g.drone.armed);
+assert.equal(g.hatLab.challenges.resets, beforeDisarm + 1, 'disarm breaks consecutive hat challenge laps');
 press('undo');
 assert.equal(JSON.stringify(g.P), before);
 assert.equal(saves, 2);

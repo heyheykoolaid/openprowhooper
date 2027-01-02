@@ -878,6 +878,7 @@ function gapScore(c, now) {
   combo.pts += r.pts;
   combo.lastT = now;
   combo.active = true;
+  hatLab.comboStep();
   renderCombo();
   flash(`<b>${esc(r.label.toUpperCase())}</b><div class="pRow"><em>+${r.pts}</em></div>`, 'gapPop');
 }
@@ -1057,6 +1058,7 @@ function invTick(dt) {
   else {
     combo.names.push(label);
     invEntry = combo.names.length - 1;
+    hatLab.comboStep();
   }
   combo.pts += pts;
   combo.active = true;
@@ -1349,6 +1351,7 @@ function onTrick(ev) {
   if (!r) return;
   mtCount(r); // My tricks: clean calls toward the trick's badge (mytricks.js)
   if (!settledLap) comboAdd(r);
+  hatLab.award(r);
   pauseDashboard.scored(r, recap.events[callIndex]);
   if (mapEffects && world.id === mapEffects.entry.id && !race.on && r.exec === 'CLEAN')
     mapEffects.trick(r, combo.names.length, drone.pos);
@@ -1988,7 +1991,9 @@ function dwSelect(on, afterReset = false) {
   } else dwStop(false);
   return true;
 }
-function resetFlightDetector() {
+function resetFlightDetector(respawning = false) {
+  if (!respawning) hatLab.settle();
+  hatLab.challenges.reset();
   detector.reset();
   const on = DW.switchAfterReset;
   if (on !== null) dwSelect(on, true);
@@ -2320,6 +2325,8 @@ function frame(now) {
     if (coachFrozen() || coachHeld(rc) || rgHeld()) acc = 0;
     else acc += dt * cts;
     let n = 0; // Train's pauses between steps ease in and out; stopped, nothing moves, nothing is judged or recorded
+    const wasFlying = drone.armed && !drone.crashed;
+    let sampledImpact = false;
     while (acc >= DT && n < 120) {
       const p0 = race.on ? { x: drone.pos.x, y: drone.pos.y, z: drone.pos.z } : drone.pos;
       if (pf) {
@@ -2327,6 +2334,11 @@ function frame(now) {
         drone.step(rc, DT);
         tPh += performance.now() - a;
       } else drone.step(rc, DT);
+      // Retain the swept path up to an impact even on long display frames.
+      if (wasFlying && drone.crashed && !sampledImpact) {
+        sampledImpact = true;
+        hatLab.beforeImpact(p0, n * DT);
+      }
       if (mapEffects?.step && !race.on && drone.world === world && world.id === mapEffects.entry.id)
         mapEffects.step(drone,p0);
       if (!race.on) {
@@ -2350,6 +2362,7 @@ function frame(now) {
       if (pf) PERF.acc.drop = (PERF.acc.drop || 0) + 1;
     }
     if (pf) PERF.acc.steps += n;
+    if(n)hatLab.sample(n*DT);
     if (coach.on) coachLive(n * DT); // Train: pause as a step's rotation comes round
     if (lessonStudio.trick()) lessonStudio.fly(dt);
     coachGhost(dt, n * DT); // Train's drill: the ghost to follow
@@ -2417,7 +2430,7 @@ function frame(now) {
   // Scrubbing a paused line moves the picture only. The live drone stays at its exact pause pose.
   const preview = benchView?.pos ? benchView : mode === 'paused' && pauseDashboard.pose(dt);
   const visual = preview || drone;
-  flightLab?.pilot?.syncRig();
+  flightLab?.pilot?.syncRig();hatLab.syncReplay();
   droneMesh.position.set(visual.pos.x, visual.pos.y, visual.pos.z);
   droneMesh.quaternion.set(visual.q.x, visual.q.y, visual.q.z, visual.q.w);
   droneMesh.scale.setScalar(mode === 'judge' && judge.cam !== 'fpv' ? 2.5 : 1);
@@ -2511,6 +2524,7 @@ function frame(now) {
   if (mapEffects && !race.on && world.id === mapEffects.entry.id)
     mapEffects.beforeRender(cam, cam === fpvCam ? visual.pos : null);
   workshopRig.view(cam);
+  hatLab.external(cam,now);
   closeFrame.value = cam === fpvCam;
   renderer.render(scene, cam);
   if (flightLab?.active && mode === 'fly') flightLab.tick(cam);

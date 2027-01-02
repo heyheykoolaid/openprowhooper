@@ -9,6 +9,7 @@ function handler(name) {
   return src.slice(start, src.indexOf('\n}', start) + 2);
 }
 const make = new Function('S', 'totw', `
+  const hatLab = { award(){} };
   const noop = () => {}, trainOnEvent = noop, recapEvent = noop, coachEvent = noop,
     renderCombo = noop, updateBreakdown = noop, trickPop = noop, mtCount = noop,
     buzzOn = () => false, buzzLate = () => false, mapEffects = null, session = null,

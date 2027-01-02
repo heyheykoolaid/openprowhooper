@@ -21,6 +21,7 @@ function setup(worker, mode) {
   if (!worker) detector.immelHold = { ev };
   const calls = [];
   const api = new Function('S', 'detector', 'DW', 'mode', 'onTrick', 'console', `
+    const hatLab = { settle(){}, challenges:{reset(){}} };
     const race = { on: false }, dwLag = () => 0, dwStart = () => { DW.on = true; };
     ${handlers}
     return { dwSelect, resetFlightDetector, dwSlow, finishImmelBoundary, drainLateCalls };

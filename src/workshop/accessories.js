@@ -8,7 +8,7 @@ const profileLink=document.createElement('button');
 profileLink.id='acProfile';
 profileLink.hidden=true;
 profileLink.innerHTML='Pilot card '+sym('M5 12h14m-6-6 6 6-6 6',16);
-profileLink.onclick=()=>{if(trying)showPilotCard()};
+profileLink.onclick=()=>{if(shelfOpen)closeShelf();else if(trying)showPilotCard()};
 $('sheetHead').append(profileLink);
 let issued=null,trying=null,caseOpen=false,writing=false,caseVersion=0;
 const findFinish=id=>wardrobe.finishes.find(f=>f.id===id)||wardrobe.finishes[0];
@@ -26,6 +26,7 @@ function wearCharm(){return shownGear()?.charm==='clappy'}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let hatMesh=null,lastFloat=0;
 function poseHat(now){
+  if(hatMesh.userData.collectible)return poseCollectible(now);
   lastFloat=now;
   const t=reduceMotion.matches?0:now*Math.PI/1800;
   hatMesh.position.y=.0008*Math.sin(t);
@@ -33,9 +34,18 @@ function poseHat(now){
 }
 const reigning=()=>issued?.crownUntil>Date.now();
 const gearOf=data=>({finish:data.finish,charm:data.charm,hat:data.hat||'none'});
-function wearHat(){return shownGear()?.hat==='crown' && (caseOpen || wardrobe.publicLab || reigning())}
-function mountCrown(group,parts){hatMesh=fitWeeklyHat(group,parts)}
+function wearHat(){
+  if(!shelfOpen&&shownGear()?.hat==='crown'&&(caseOpen||wardrobe.publicLab||reigning()))return 'crown';
+  return collectible();
+}
+function mountCrown(group,parts){if(wearHat()==='crown')hatMesh=fitWeeklyHat(group,parts);else mountCollectible(group,parts)}
 function tickHat(now){
+  if(hatMesh?.userData.rotor&&!frame&&spinProp&&!reduceMotion.matches&&now-lastSpin>40){
+    lastSpin=now;
+    poseCollectible(now);
+    renderer.render(scene,cam);
+  }
+  if(!wardrobe)return;
   if(wardrobe.champion){
     if(!writing&&issued&&(championVersion!==wardrobe.champion.version||crownBoard!==(wardrobe.champion.weekly||null)))syncChampion();
   }else if(issued && (caseOpen||issued.crownUntil) && now>=nextBoardCheck)void checkChampion();
@@ -51,7 +61,7 @@ function tickHat(now){
     }else draw();
     return;
   }
-  if(!hatMesh || frame || reduceMotion.matches || now-lastFloat<1000/30-.5)return;
+  if(!hatMesh || hatMesh.userData.collectible || frame || reduceMotion.matches || now-lastFloat<1000/30-.5)return;
   poseHat(now);
   // The bench preserves its drawing buffer. While the view is still, redraw
   // just the crown's swept volume, including anything in front of or behind it.
@@ -191,12 +201,13 @@ function showChampion(){
   update();
 }
 function accessoryTab(){
-  if(!wardrobe)return;
   $('nav').classList.add('withGear');
   $('nav').insertAdjacentHTML('beforeend','<button data-cat="accessories" title="Accessories" aria-label="Accessories">'+
     sym('M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z')+'<span>Accessories</span></button>');
 }
 async function refreshEquipped(){
+  const id=hatLab.challenges.db.worn;
+  if(id)hatLab.load(id).then(draw).catch(()=>{});
   if(!wardrobe)return;
   const version=caseVersion;
   try{
@@ -205,18 +216,18 @@ async function refreshEquipped(){
   }catch{if(version===caseVersion&&!caseOpen){issued=null;draw()}}
 }
 function showAccessories(){
-  if(!wardrobe)return;
   const visible=view==='build'&&listOpen&&category==='accessories';
   if(visible){
     $('rack').hidden=$('summary').hidden=true;
     $('sheetTitle').textContent='Accessories';
   }
   $('rUndo').hidden=visible;
-  profileLink.hidden=!visible;
+  profileLink.hidden=!visible||!wardrobe;
   if(caseOpen===visible)return;
   casePanel.hidden=!(caseOpen=visible);
-  if(visible)loadCase();
-  else {caseVersion++;trying=null;draw()}
+  if(visible){
+    if(wardrobe)loadCase();else openShelf();
+  }else {caseVersion++;trying=null;resetShelf();draw()}
 }
 async function loadCase(){
   const ticket=++caseVersion;
@@ -228,7 +239,7 @@ async function loadCase(){
     issued=data;trying=gearOf(data);
     renderCase();void checkChampion();
   }catch{
-    if(ticket===caseVersion)casePanel.innerHTML='<p>Collection unavailable.</p><button data-ac="retry">Try again</button>';
+    if(ticket===caseVersion)casePanel.innerHTML='<p>Collection unavailable.</p><button data-ac="shelf">Collectible hats</button><button data-ac="retry">Try again</button>';
   }
 }
 // Older preview stores can't distinguish a new visitor from a pilot with zero marks.
@@ -239,8 +250,10 @@ function charmHint(){
     (trying.hat==='crown' && issued.hat!=='crown'?' Select None under antenna charms to equip just the crown without sharing.':'');
 }
 function renderCase(message=''){
+  if(shelfOpen){paintRack(message);draw();return}
   const f=findFinish(trying.finish),hasPin=trying.charm==='clappy',credits=issued.credit;
   const crowned=trying.hat==='crown',winner=reigning(),previewCrown=crowned&&!winner;
+  const currentHat=hatLab.equipped();
   const hint=charmHint();
   const locked=f.cost>credits||previewCrown||!!(hint&&issued.hasProfile===false);
   if(!message&&f.cost<=credits&&!previewCrown)message=hint;
@@ -261,8 +274,9 @@ function renderCase(message=''){
       <div class="acHead"><b>Finish</b><small>01 / 03</small></div>
       <div class="acGrid">${rows}</div>
       <div class="acHead"><b>Hats</b><button data-ac="champion">Weekly results  ›</button></div>
+      <button class="hatEntry" data-ac="shelf">Collectible hats · ${Object.keys(hatLab.challenges.goal).filter(hatLab.challenges.unlocked).length} / 6  ›</button>
       <div class="acGrid acPins">
-        <button data-hat="none" aria-pressed="${!crowned}">${sym('M4 12h16',22)}<b>None</b></button>
+        <button data-hat="none" aria-pressed="${!crowned}">${sym('M4 12h16',22)}<b>${currentHat?hatLab.label(currentHat):'None'}</b></button>
         <button data-hat="crown" aria-pressed="${crowned}"><img alt="" src="${weeklyCrownThumb}"><b>Weekly crown<small>${winner?'Champion · Until Monday UTC':'Champion only'}</small></b></button>
       </div>
       <div class="acHead"><b>Antenna charms</b><small>03 / 03</small></div>
@@ -291,7 +305,8 @@ function showPilotCard(){
   card.querySelector('header b').textContent=(pilotName()||'Local pilot')+'  /  Profile preview';
   card.querySelector('img').src=cvEl.toDataURL('image/png');
   card.querySelector('h2').textContent=title(spec);
-  card.querySelector('p').textContent=f.name+(trying.hat==='crown'?'  +  Weekly crown':'')+(trying.charm==='clappy'?'  +  Mini Clappy':'');
+  const currentHat=hatLab.equipped();
+  card.querySelector('p').textContent=f.name+(trying.hat==='crown'?'  +  Weekly crown':currentHat?'  +  '+hatLab.label(currentHat):'')+(trying.charm==='clappy'?'  +  Mini Clappy':'');
   card.querySelector('div small:last-child').textContent=f.cost>issued.credit||(trying.hat==='crown'&&!reigning())?'Locked preview · Private':'Private preview · Nothing published';
   card.querySelector('button').onclick=()=>card.close();
   card.onclose=()=>card.remove();
@@ -301,6 +316,8 @@ function showPilotCard(){
 casePanel.onclick=async e=>{
   const btn=e.target.closest('button');
   if(!btn||writing)return;
+  if(shelfOpen)return shelfAction(e);
+  if(btn.dataset.ac==='shelf')return openShelf();
   const {finish,pin,hat,ac}=btn.dataset;
   if(ac==='retry')return loadCase();
   if(ac==='champion')return showChampion();

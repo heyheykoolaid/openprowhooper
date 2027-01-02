@@ -491,6 +491,7 @@ function setArmed(on, byThrottle) {
     if (session && !session.started) session.started = true;
   } else {
     drone.armed = false;
+    hatLab.challenges.reset();
     detArm(false);
   }
 }
@@ -516,7 +517,7 @@ function respawn(resumeAfter = false) {
   finishImmelExit();
   flightLab?.boundary();
   drone.reset(activeWorld === world ? meFlyStart() : activeWorld.spawn, true);
-  resetFlightDetector();
+  resetFlightDetector(true);
   crashLock = false;
   if (coach.on) coachClock();
   if (resumeAfter) resume();

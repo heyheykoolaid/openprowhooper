@@ -17,6 +17,7 @@ const handlers = ['lateBumpCheck', 'pendingImmel', 'betweenBumpCheck', 'betweenB
   'drainLateCalls', 'finishImmelBoundary', 'finishImmelExit', 'onTrick', 'buzzLate', 'buzzOn']
   .map(name => handler(name)).join('\n');
 const trial = new Function('S', 'world', 'worker', 'preview', 'kind', `
+  const hatLab = { award(){} };
   const noop = () => {}, flash = noop, trainOnEvent = noop, coachEvent = noop, comboAdd = noop,
     comboEnd = noop, renderCombo = noop, updateBreakdown = noop, trickPop = noop, esc = x => x,
     mapEffects = null, flightLab = {active:false}, pauseDashboard = { scored: noop }, combo = { pts: 0 }, session = null,

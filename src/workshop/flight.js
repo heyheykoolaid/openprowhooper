@@ -34,6 +34,7 @@ function workshopFlightRig(p, sp, tn, wear=null) {
   const src = makeWhoopMesh(p, sp, tn, part);
   part.prop = src.pgs;
   benchDetails(p, sp, tn, src, part);
+  const hatAnchor=hatLab.anchor(part);
   const ornaments=wear?flightOrnaments(src,part,wear):null;
   const { lens, bells, discs } = src,
     root = new T.Group(),
@@ -248,6 +249,7 @@ function workshopFlightRig(p, sp, tn, wear=null) {
   setFov(tn.camFov);
   return {
     g: root,
+    hatAnchor,
     pgs,
     discs,
     bells,

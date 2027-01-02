@@ -240,6 +240,7 @@ const detector = new S.TrickDetector(world);
 if (['127.0.0.1', 'localhost'].includes(location.hostname) && new URLSearchParams(location.search).get('immel') === '0')
   detector.immelPreview = false;
 let activeWorld = world; // the playground, or a race track's room + gates (raceedit.js useWorld)
+/*COLLECTIBLE_HATS*/
 let score = new S.ScoreKeeper();
 // Daily K.W.A.D. (owner, 2026-11-20): the day's four tricks for a map, the same for everyone (S.dailyKwad: the board's UTC day + the
 // map). On the loaded map only objects that are really there are asked for (a pilot's own layout may have removed one).

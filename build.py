@@ -58,10 +58,11 @@ for key, f in [('TRICKS', 'tricks.js'), ('SIM', 'sim.js'), ('MAPS', 'maps.js'), 
     t = t.replace('/*%s*/' % key, (root / 'src' / f).read_text().replace('</script', '<\\/script'))
 # The Workshop shares the Garage shadow root and the game's actual setup state.
 shop = root / 'src' / 'workshop'
+t = t.replace('/*COLLECTIBLE_HATS*/', (shop / 'hat-challenges.js').read_text() + '\n' + (shop / 'hats.js').read_text())
 t = t.replace('/*FLIGHT_RIG*/', (shop / 'wearables.js').read_text() + '\n' + (shop / 'flight.js').read_text())
 t = t.replace('/*WORKSHOP_UI*/', '\n'.join((shop / (name + '.js')).read_text() for name in
-    ('setups', 'layout', 'picker', 'tabs', 'rates', 'camera', 'testbed', 'accessories')))
-t = t.replace('null/*WORKSHOP_STYLE*/', json.dumps((shop / 'style.css').read_text()))
+    ('setups', 'layout', 'picker', 'tabs', 'rates', 'camera', 'testbed', 'accessories', 'hat-shelf')))
+t = t.replace('null/*WORKSHOP_STYLE*/', json.dumps((shop / 'style.css').read_text() + '\n' + (shop / 'hat-shelf.css').read_text()))
 frequency = root / 'src' / 'frequency'
 t = t.replace('/*FREQUENCY*/', '\n'.join((frequency / (name + '.js')).read_text().replace('</script', '<\\/script')
     for name in ['broadcast', 'finish', 'projection', 'lifeline', 'scene', 'supernova', 'render', 'room', 'secrets', 'player']))
@@ -208,6 +209,21 @@ t = t.replace('<script>/*ART*/</script>', '<script>window.PW_ART=' + json.dumps(
 import hashlib
 shutil.rmtree(out / 'data', ignore_errors=True); (out / 'data').mkdir()
 ti = t.replace('/*HOSTED_OWNER_PREVIEW*/', (root / 'src' / 'owner-preview.js').read_text())
+# Load models on demand on the web. Offline copies carry the same assets.
+hat_urls, hat_data = {}, {}
+hat_names = ('snap', 'safety', 'prop', 'dirt', 'heart', 'goose')
+hat_files = [shop / 'millinery' / (name + ext) for name in hat_names for ext in ('.json', '.png')]
+hat_files.append(shop / 'millinery' / 'goosefar.json')
+hat_files.extend(root / 'assets' / p for p in ('flags/dirtbag.webp', 'graffiti/clappy.webp'))
+for asset in hat_files:
+    payload = asset.read_bytes()
+    kind = {'.png':'image/png', '.webp':'image/webp', '.json':'application/json'}[asset.suffix]
+    filename = f'hat-{asset.stem}.{hashlib.sha256(payload).hexdigest()[:10]}{asset.suffix}'
+    (out / 'data' / filename).write_bytes(payload)
+    hat_urls[asset.name] = './data/' + filename
+    hat_data[asset.name] = 'data:' + kind + ';base64,' + base64.b64encode(payload).decode()
+ti = ti.replace('null/*HAT_ASSETS*/', json.dumps(hat_urls))
+t = t.replace('null/*HAT_ASSETS*/', json.dumps(hat_data))
 ti = flight_lab_page(ti, lab_mode)
 t = flight_lab_page(t, None)  # The standalone copy never includes the Lab client.
 # Search and link unfurlers should see the metadata without executing the game.

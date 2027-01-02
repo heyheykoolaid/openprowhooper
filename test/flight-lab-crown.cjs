@@ -41,7 +41,7 @@ function boot(){
     }
   });
   vm.runInContext(boards+'\n'+lab,ctx);
-  vm.runInContext('(()=>{'+source('workshop/accessories.js')+`
+  vm.runInContext('(()=>{'+source('workshop/accessories.js') + '\nconst hatLab={equipped:()=>null,challenges:{goal:{},unlocked:()=>false}};\n' + source('workshop/hat-shelf.js')+`
     globalThis.bench={open(){caseOpen=true;return loadCase()},tick:()=>tickHat(1),
       click:dataset=>casePanel.onclick({target:{closest:()=>({dataset})}}),
       get gear(){return issued},get preview(){return trying}};

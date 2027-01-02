@@ -24,7 +24,7 @@ mapList.onchange = () => {
   if (mode !== 'menu' || mapList.value === MAP_ID) return;
   persist();
   try {
-    sessionStorage.setItem('pw.garageReturn', JSON.stringify({ map: mapList.value, page: view, settings:document.body.dataset.fd==='settings' }));
+    sessionStorage.setItem('pw.garageReturn', JSON.stringify({ map: mapList.value, page: caseOpen?'accessories':view, settings:document.body.dataset.fd==='settings' }));
   } catch {}
   loadOfficialMap(mapList.value);
 };
@@ -100,7 +100,7 @@ function labSync(soft) {
 function tickLab(now) {
   if (screen.classList.contains('hide') || !screen.classList.contains('bench')) return;
   if (onTick && !document.hidden) onTick(now);
-  if (wardrobe && !document.hidden) tickHat(now);
+  if (!document.hidden) tickHat(now);
   labFrame = requestAnimationFrame(tickLab);
 }
 function storeDraft() {

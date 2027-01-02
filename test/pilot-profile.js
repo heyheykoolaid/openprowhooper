@@ -31,6 +31,7 @@ function dialog(title,html){
 const ctx={
   window:{addEventListener(){}},document:{addEventListener(){}},location:{hostname:'localhost'},
   $:()=>({attachShadow:()=>({})}),localStorage,AbortController,esc:String,icon:String,FS_LESSONS:[],
+  hatLab:{equipped:()=>null,readHat:()=>null},
   garSetups:()=>[],garSetupNow:()=>({spec:build,tune:{rates,ratesType:'ACTUAL'}}),
   garSetupClean:s=>s,mtBook:()=>[],lbNameOk:()=>true,pilotShowName(){},
   confirm:s=>{prompt=s;return true},mockDialog:dialog,
