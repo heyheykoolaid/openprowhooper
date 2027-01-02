@@ -1,5 +1,46 @@
 #fdFly .fly #flEnter {background:#68e7e8}
 #fdFly .fly #flEnter:hover{background:#fff}
+/* Last week's champion sits apart from the current race. */
+#fdChampion:empty{display:none}
+/* A transform on the dock would temporarily anchor the floating card to the bottom row. */
+@media(min-width:761px){
+  #fdFly:not([hidden]) .fdDock:has(#fdChampion:not(:empty)){animation:none}
+}
+#fdChampion{position:absolute;top:clamp(20px,5vh,66px);right:var(--fdGap);width:clamp(290px,25vw,410px)}
+#fdChampion .fdGold,.fdChampDetail{
+  display:flex;align-items:center;gap:3%;color:#fff4da;
+  background:radial-gradient(ellipse at 16% 35%,#cd851544,transparent 62%),
+    repeating-linear-gradient(115deg,#ffe29d09 0 7px,transparent 7px 19px),#201915fa;
+  border:1px solid #664d27;border-top:3px solid #ffcf48;
+}
+#fdChampion .fdGold{width:100%;padding:8px 10px 8px 0;text-align:left;box-shadow:4px 5px #100b09aa}
+#fdChampion .fdGold:is(:hover,:focus-visible){border-color:#ffda62;color:#ffda62}
+#fdChampion svg{color:#ffcf48}
+.fdGoldRig{display:block;position:relative;flex:0 0 44%;aspect-ratio:480/280;margin:4% 0 0}
+.fdGoldRig img{display:block;width:100%;filter:drop-shadow(0 6px 4px #0009)}
+.fdGoldRig .fdGoldHat{position:absolute;left:50%;top:17.5%;width:24%;transform:translate(-50%,-72%) rotate(-7deg);filter:drop-shadow(0 0 5px #ffad0aaa)}
+.fdGoldRig .fdGoldHat:only-child{top:60%;width:43%}
+@media(prefers-reduced-motion:no-preference){
+  .fdGoldHat{animation:fdGoldFloat 3.6s ease-in-out infinite}
+  @keyframes fdGoldFloat{50%{translate:0 -10%}}
+}
+.fdChampName,.fdChampDetail>div{min-width:0;flex:1}
+.fdChampName{display:grid;gap:4px;font:clamp(11px,.95vw,16px) var(--fdMono);text-transform:none}
+.fdChampName small,.fdChampDetail small{font:clamp(11px,.94vw,16px) var(--fdMono);text-transform:uppercase;color:#ffcf52;letter-spacing:.06em}
+.fdChampName strong,.fdChampDetail strong{display:block;font:italic clamp(21px,2vw,40px)/1.2 var(--fdFont);text-transform:uppercase}
+.fdChampName strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fdDialog:has(.fdChampDetail){width:min(94vw,680px);border-color:#ffcf52}
+.fdChampDetail{padding:22px 14px;overflow-wrap:anywhere}
+.fdChampDetail strong{margin:6px 0}
+#fdDialog .fdChampDetail button{padding:10px;margin:4px 6px 0 0;border:1px solid #ffda62}
+#fdDialog .fdChampDetail button:first-of-type{background:#ffda62;color:#211911}
+#fdDialog .fdChampDetail button:hover{background:white;color:#161514}
+@media(max-width:760px){
+  #fdChampion{position:static;order:-1;width:100%;grid-column:1/-1}
+  #fdChampion .fdGoldRig{max-width:156px;margin-top:12px}
+  .fdChampDetail{display:block}
+  .fdChampDetail .fdGoldRig{width:60%;margin:6% auto}
+}
 #fdFly .fdHero .fly{flex-wrap:wrap}
 #flHub,#flQuest,#flPin{--fl:#dcff33;--ft:'Bungee',Impact,sans-serif;--ink:#fff6e5;--dark:#111113;color:var(--ink);font:15px/1.4 Arial,sans-serif;text-align:left;letter-spacing:normal}
 #flHub{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;overflow:auto;margin:auto;border:0;padding:0;background:radial-gradient(ellipse at 22% 0%,#29303a80,transparent 63%),repeating-linear-gradient(126deg,#ffffff03 0 2px,transparent 2px 13px),#101014}

@@ -125,7 +125,7 @@ async function checkCharm() {
   };
   const bench = vm.runInNewContext(source('workshop/accessories.js') +
     '\n({open(){caseOpen=true;return loadCase()}, click:dataset=>casePanel.onclick({target:{closest:()=>({dataset})}})})',
-    {flightLab:{pilot},panel:node,stageNode:node,document:{createElement:()=>node},
+    {weeklyCrownThumb:'fixture.png',flightLab:{pilot},panel:node,stageNode:node,document:{createElement:()=>node},
       spec:{},sym:()=>'',matchMedia:()=>({}),$:()=>node,draw(){}});
   await bench.open();
   await bench.click({pin:'clappy'});
