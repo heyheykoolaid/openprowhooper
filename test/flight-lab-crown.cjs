@@ -58,6 +58,11 @@ async function run(){
   await Promise.all([c.refresh(),c.refresh()]);
   assert.equal(requests.length,1);
   assert.equal(c.weekly.podium[0].name,'Ace');
+  assert.equal(c.count(' aCE '),1);
+  assert.equal(c.count('Bob'),0); // Second place
+  assert.equal(c.count('Next'),0); // Current event
+  assert.equal(c.count(''),0);
+  assert.equal(requests.length,1);
   assert.equal((await pilot.wardrobe()).crownUntil,monday+week);
   await pilot.wardrobe({hat:'crown'});
   assert.equal(requests.length,2); // Just the board and a failed Lab GET
@@ -107,10 +112,14 @@ async function run(){
   now++;assert.deepEqual(plain(owned()),normal);
   assert.equal(pilot.cleanWear(rig.wear).hat,undefined);
   await c.refresh();assert.equal(c.weekly,undefined); // Missing January archive
+  assert.equal(c.count('Ace'),1);
   const jan=board.months['2027-01']=[card('Ace',10,{cb:500,d:'2027-01-02'})];
   await compare();assert.equal(owned().crownUntil,monday+2*week);
+  assert.equal(c.count('Ace'),2);
   jan.push({...jan[0],id:'tie',n:'Equal'});
   await compare();assert.equal(c.weekly.status,'tie');
+  assert.equal(c.count('Ace'),1);
+  assert.equal(c.count('Equal'),0);
   assert.deepEqual(plain(owned()),normal);
   jan[1].at++;await compare();assert.equal(owned().hat,'crown');
   jan.push({d:'2027-01-03'});await c.refresh(true);

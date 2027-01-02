@@ -30,12 +30,14 @@ const pilotRoom = (() => {
       favorite:prefs.custom?v.favorite:v.favorite||MT.st.pins[0]||'',pins:[0,1,2].map(i=>typeof pins[i]==='string'?pins[i]:'')};
   };
   function hero(p,preview=false){
+    const wins=flightLab?.pilot?.champion?.count(p.name)||0;
+    const crowns=wins?`<span class="crowns" role="img" aria-label="${wins} weekly challenge ${wins===1?'win':'wins'}" title="Weekly challenge wins">${wins}×<img alt="" src="${weeklyCrownThumb}"></span>`:'';
     const name=p.name||'Guest pilot', current=Object.hasOwn(S.PARTS.frames,p.frame)?S.PARTS.frames[p.frame].name:'';
     const fav=p.favorite&&mtMeta(p.favorite)?p.favorite:'';
     const title=FS_LESSONS.find(t=>t.name===p.title)?.name||'Freestyle pilot';
     const item=(label,value,action)=>!value?'':`<div><small>${label}</small>${action&&!preview&&!p.visitor?btn(action,esc(value)+' ↗'):esc(value)}</div>`;
     return `<div class="hero" style="--a:${palettes[p.color]}"><div class="illustration">${heroArt(p)}</div><div class="info">
-      <div class="ribbon">${esc(title)}</div><strong class="name" style="--length:${Math.max(7,Array.from(name).length)}">${esc(name)}</strong>
+      <div class="pilotTitle"><div class="ribbon">${esc(title)}</div>${crowns}</div><strong class="name" style="--length:${Math.max(7,Array.from(name).length)}">${esc(name)}</strong>
       <div class="specs">${item('Favourite trick',fav,'trick')}${item('Frame',current,'garage')}</div></div></div>`;
   }
   function awardBtn(a,go,cls='',info='',extra=''){
