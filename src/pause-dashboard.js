@@ -9,6 +9,7 @@ function pdReplayBounds(line, trace) {
   return b - a > 0.1 ? { a, b, t: a, playing: true } : null;
 }
 function pdMode() {
+  if (flightLab?.active) return 'Flight Lab';
   if (race.on) return 'RaceGOW';
   if (ME.testing) return 'Map test';
   if (coach.on || train.on) return 'Training';

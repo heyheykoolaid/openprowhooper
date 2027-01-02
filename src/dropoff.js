@@ -38,6 +38,7 @@ function telSet(on) {
   tel.asked = true;
   if (on) store.set('anon', false);
   saveTel();
+  window.dispatchEvent(new Event('opw-telemetry'));
   if (tel.on) {
     telPilot();
     telPump();
@@ -217,7 +218,7 @@ function telSqueeze(rows) {
 }
 function telSpill(row) {
   // a row leaving the replay buffer
-  if (!tel.on || anonOn() || recap.guest || !row || row[0] <= recap.telUpTo) return;
+  if (!tel.on || anonOn() || recap.labRun || recap.guest || !row || row[0] <= recap.telUpTo) return;
   const sp = recap.spill || (recap.spill = { rows: [], gaps: [], idle: [], ih: null, it: null, g0: 0, g1: 0, act: 0 });
   if (rowActive(row)) {
     if (sp.ih) {
@@ -763,6 +764,7 @@ async function telRenderStatus() {
 }
 // ---- first start: every pilot picks a name, and says yes or no to sharing, before the menu
 function pilotShowName() {
+  flightLab?.pilot?.identityChanged();
   const el = $('#menuPilot');
   if (el) el.innerHTML = pilotName() ? `<b>${esc(pilotName())}</b> ${typeof badgeLine === 'function' ? badgeLine(pilotName()) : ''}` : '';
   ownerMenus();
@@ -865,6 +867,7 @@ document.addEventListener('click', async e => {
     store.set('pilotName', '');
     store.set('anon', true);
     tel.on = false;
+    window.dispatchEvent(new Event('opw-telemetry'));
     tel.asked = true;
     saveTel();
     await idb.clear('telemetry');
@@ -985,6 +988,7 @@ setInterval(async () => {
 pilotShowName();
 setTimeout(async () => {
   pilotShowName();
+  if (location.hostname==='127.0.0.1' && new URLSearchParams(location.search).has('lab')) return;
   if (!pilotName() && !anonOn()) pilotAsk();
   else {
     pilotWarmAsk();
@@ -1032,6 +1036,12 @@ function lbNorm(e) {
       e.m3d = true;
     }
     if (e.totals && e.totals.m3d) e.m3d = true;
+    // The score relay preserves craft and totals, but drops unknown top-level
+    // fields. Use the flown craft, never the visitor's or featured setup.
+    if (flightLab?.pilot && e.totals?.showcase?.build && e.craft) {
+      const build = passGear({build:e.craft}).build;
+      if (build) e.rig = {build, wear:flightLab.pilot.cleanWear(e.totals.replayWear)};
+    }
   }
   return e;
 }
@@ -1042,6 +1052,7 @@ function lbSessionOver(r) {
   i0 = Math.max(0, (i0 < 0 ? 0 : i0) - TRACE_HZ);
   const cb = combo.active && (!r.comboBest || combo.pts > r.comboBest.pts) ? { pts: combo.pts, n: combo.names.length } : r.comboBest; // the combo still open when the clock ran out counts too
   LB.last = {
+    rig:recap.rig,
     id: recap.id,
     total: Math.round(r.total),
     map: MAP_ID,
@@ -1153,6 +1164,8 @@ async function lbPost() {
   let msg = '';
   try {
     const trace = L.rows.length > TRACE_HZ ? await FlightLog.pack(L.rows, TRACE_COLS, TRACE_HZ) : undefined;
+    const showcase = passPost();
+    const replayWear = showcase.build && flightLab?.pilot?.cleanWear(L.rig?.wear);
     const payload = {
       format: 'pro-whooper-score/1',
       build: '0.1',
@@ -1164,12 +1177,12 @@ async function lbPost() {
       map: L.m3d ? L.map + S.BOARD_3D : L.map,
       mode: 'session',
       flight: L.id,
-      totals: { ...L.totals, ...(L.m3d ? { m3d: 1 } : {}), showcase: passPost(), badges: mtPinsPosted() }, // flown in 3D mode: the tools re-fly it so, and keep it out of the learners
+      totals: { ...L.totals, ...(L.m3d ? { m3d: 1 } : {}), showcase, ...(replayWear ? {replayWear} : {}), badges: mtPinsPosted() },
       sheet: L.sheet,
       events: L.events,
       camTilt: tune.camTilt,
       camFov: tune.camFov,
-      craft: { ...spec },
+      craft: { ...(L.rig?.build || spec) },
       trace
     };
     const r = await fetch(lbBase(), {
@@ -1276,6 +1289,8 @@ function guestOpen(rows, events, of, review) {
     throw new Error('bad trace');
   if (!recap.guest)
     LB.keep = {
+      rig: recap.rig,
+      labRun: recap.labRun,
       trace: recap.trace,
       events: recap.events,
       flags: recap.flags,
@@ -1716,13 +1731,14 @@ async function lbWatch(pilotReturn = null) {
     });
     const at = +(/-(\d{10,16})$/.exec(R.id) || [0, 0])[1] || undefined;
     fvOpen(rows, events, {
+      rig:R.run.rig,
       name: R.run.name,
       at,
       day: R.day || LB.day,
       posted: R.run.score,
       badges: R.run.totals && R.run.totals.badges, // the pilot's pinned trick badges (My tricks), cleaned where drawn
       back: 'board', pilotReturn,
-      review: () => guestOpen(rows, R.run.events, { name: R.run.name, flight: R.run.flight || R.id, source: 'board', ref: R.id }, true)
+      review: () => guestOpen(rows, R.run.events, { rig:R.run.rig, name: R.run.name, flight: R.run.flight || R.id, source: 'board', ref: R.id }, true)
     });
   } catch {
     LB.open = { id: R.id, run: R.run, day: R.day, error: 'That replay could not be opened.' };

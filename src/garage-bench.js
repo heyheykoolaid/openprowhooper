@@ -88,6 +88,7 @@ for(const [col,i,x,y,z] of [[0xfff4e4,2.4,2,5,-3],[0x6adeff,3.8,-2,2,3],[0xff80b
 function tnKey(){return tune.camTilt}
 function disposePreview(){ picker?.clear();
  if(!mesh)return
+ hatMesh=null
  scene.remove(mesh.g)
  const skip=new Set(Object.values(meshGeo)),seen=new Set()
  mesh.g.traverse(o=>{
@@ -121,6 +122,8 @@ function model(spec){
  try{benchDetails(p,spec,tune,mesh,part)}
  catch(err){console.error(err);detail=false;syncDetail();toast('Showing the flight model');disposePreview();part=capture();mesh=makeWhoopMesh(p,spec,tune,part);part.prop=mesh.pgs}
  }
+ if(wearHat())mountCrown(mesh.g,part)
+ if(wearCharm())mountCharm(mesh.g,part)
  scene.add(mesh.g)
  prepareSpread(part);picker?.index(part)
 }
@@ -177,21 +180,28 @@ $('explode').onclick=()=>{
 }
 function draw(){
  if(!renderer||screen.classList.contains('hide')||!screen.classList.contains('bench'))return
- cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
- const s=spec,id=JSON.stringify(s)+detail+tnKey()
+ // Coalesce requests. A later change must never cancel a queued input frame.
+ if(frame)return
+ frame=requestAnimationFrame(now=>{
+ frame=0
+ const s=displaySpec(spec),id=JSON.stringify(s)+detail+tnKey()+wearCharm()+wearHat()
  if(modelKey!==id){model(s);modelKey=id
  }
  const w=cvEl.clientWidth,h=cvEl.clientHeight
  if(!w||!h)return
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
+ const dpr=Math.min(devicePixelRatio,1.7)
+ if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr)
  if(renderer.domElement.width!==Math.floor(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false)
  for(const {o,base,dy} of layers)o.position.y=base+spread*dy
  for(const o of cables)o.visible=!spread
- const elevation=Math.max(-1.48,pitch-spread*.34),center=-.001+.004*spread
+ const elevation=Math.max(-1.48,pitch-spread*.34)
+ // Keep the antenna tip and battery inside the default frame at both ends of Explode.
+ const topper=wearCharm(),center=-.001+.004*spread+(topper ? .010+.003*spread : wearHat() ? .004 : 0)
  const p=S.buildDrone(s),base=(p.arm+p.rDuct)*Math.max(4.32,6.2*h/w)
- const R=(base+spread*(Math.max(.26,base*1.18)-base))*zoom
+ const R=(base+spread*(Math.max(.26,base*1.18)-base))*zoom*(topper ? 1.14+.055*spread : 1)
  cam.aspect=w/h;cam.updateProjectionMatrix()
  cam.position.set(Math.sin(yaw)*Math.cos(elevation)*R,center+Math.sin(elevation)*R,-Math.cos(yaw)*Math.cos(elevation)*R)
+ if(hatMesh)poseHat(now)
  cam.lookAt(0,center,0);if(mesh?.g)mesh.g.quaternion.copy(rateOrientation);picker?.light(); renderer.render(scene,cam);picker?.place(w,h);stageState()
  })
 }
@@ -230,7 +240,7 @@ function show(){
  $('extra').innerHTML=`<span><b>${Math.round(v.th)} g</b> thrust</span><span><b>${Math.round(v.rpm/1000)}k</b> rpm</span><span><b>${v.amp.toFixed(1)} A</b> peak</span>`
  const top=changed.length===1&&extras[changed[0]]?changed[0]:'',extra=changed.filter(k=>k!==category&&!extras[k])
  $('mobile').textContent=is?v.w.toFixed(1)+' g · '+v.r.toFixed(1)+':1 · '+Math.round(v.t)+'% hover · '+v.m.toFixed(1)+' min':''
- $('choice').textContent=category==='look'?'Custom colours':top?extras[top][fitted(s,top)].name:part(s,category).name
+ $('choice').textContent=category==='accessories'?'Accessories':category==='look'?'Custom colours':top?extras[top][fitted(s,top)].name:part(s,category).name
  $('message').textContent=category==='look'?'Colours apply immediately.':top?(top==='camera'?'Changes looks and weight. Your picture stays the same.':'Changes looks and weight.'):extra.length?'Also fits '+extra.map(k=>part(s,k).name).join(' + '):is?'Select to fit immediately.':'Hover for stats · Select to fit'
  if(!is)picker?.describe();readStats(is);if(f.openProp)$('message').textContent+=' · 8BiT open prop · Estimated flight data'
  $('message').classList.toggle('warning',!!v.warnings.length)
@@ -247,6 +257,7 @@ function show(){
 const palette=['#f5f3e8','#1b1d27','#ff289e','#ff5c31','#ffd133','#ccff23','#56e0f2','#3760ff','#996bff']
 function renderCards(){
  const k=category
+ if(k==='accessories')return
  cards.classList.toggle('aio',k==='electronics')
  if(k==='electronics'){
   $('catTitle').textContent='AIO + cam'
@@ -297,7 +308,7 @@ function render(){
  $('undo').disabled=!stack.length
  $('preset').value=Object.keys(S.PRESETS).find(n=>keys.every(k=>S.PRESETS[n][k]===spec[k]))||''
  $('nav').innerHTML=Object.entries(cats).map(([k,n])=>`<button data-cat="${k}" aria-pressed="${k===category}" class="${k===category?'sel':''}">${k==='look'?'<svg viewBox="0 0 58 36"><circle cx="16" cy="18" r="10" fill="#ff5799"/><circle cx="29" cy="18" r="10" fill="#83d9ff"/><circle cx="42" cy="18" r="10" fill="#98aa43"/></svg>':garIcon(k,part(spec,k))}${n}</button>`).join('')
- renderCards();show();sync()
+ accessoryTab();renderCards();show();sync()
 }
 function apply(s,keepSearch=false){if(JSON.stringify(s)!==JSON.stringify(spec)){stack.push(spec);if(stack.length>50)stack.shift()};spec=commit(s);if(!keepSearch)$('search').value='';render()}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;category=b.dataset.cat;$('search').value='';render();cards.scrollTop=0}
@@ -341,10 +352,12 @@ function open(page){
  category='frame';listOpen=false;prevView='';oldPose=null;picker.reset();
  mapList.disabled=mode!=='menu';$('flyLab').lastChild.textContent=mode==='paused'?'Resume flight':'Test flight';
  separate(0);render();draw();cancelAnimationFrame(labFrame);labFrame=requestAnimationFrame(tickLab);
+ if(page==='accessories')find('[data-cat="accessories"]')?.click()
+ else refreshEquipped()
 }
 return {open,backFromBench,release(){
  labBridge.preview=null;onTick=null;clearTimeout(testPending);clearTimeout(timer);note.hidden=true;
- cancelAnimationFrame(labFrame);clearTimeout(wait);cancelAnimationFrame(tween);cancelAnimationFrame(frame);
+ cancelAnimationFrame(labFrame);clearTimeout(wait);cancelAnimationFrame(tween);cancelAnimationFrame(frame);frame=0;
  layers=[];cables=[];disposePreview();modelKey='';renderer?.renderLists.dispose();
 }}
  })()

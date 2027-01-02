@@ -13143,7 +13143,10 @@ function makeWhoopMesh(p, sp, tn, preview = null) {
 /*FLIGHT_RIG*/
 let workshopRig,workshopKey;
 function buildDroneMesh() {
-  const key = JSON.stringify([spec,tune.camTilt]);
+  // A Lab finish only changes the renderer's input, never the pilot's build.
+  const painted = flightLab?.active?.paint;
+  const {appearance,wear}=flightLab?.pilot?.visual()||{appearance:painted?{...spec,look:{...spec.look,...painted}}:spec};
+  const key = JSON.stringify([appearance,tune.camTilt,wear]);
   if (workshopRig && key === workshopKey) {
     workshopRig.setFov(tune.camFov);
     if (droneMesh.parent !== scene) scene.add(droneMesh);
@@ -13152,7 +13155,7 @@ function buildDroneMesh() {
   }
   if (droneMesh) scene.remove(droneMesh);
   // A setup can change spec before applyParts has refreshed the live physics.
-  const W = workshopFlightRig(S.buildDrone(spec), spec, tune);
+  const W = workshopFlightRig(S.buildDrone(appearance), appearance, tune, wear);
   workshopRig?.release();
   workshopRig = W;
   workshopKey = key;

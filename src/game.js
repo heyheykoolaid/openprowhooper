@@ -5,6 +5,7 @@ const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // Trial hardware and rates live only in memory. Even shortcuts like a mode
 // switch, which normally save the whole tune, must leave the pilot's copy alone.
 let pilotTrial = null;
+let consumeLabLaunch;
 const trialProtected = new Set(['spec','tune','setups','showFrame','ui.sticks','flown','runLog','myTricks']);
 const store = {
   get(k, d) {
@@ -17,6 +18,8 @@ const store = {
   },
   set(k, v) {
     if (pilotTrial && trialProtected.has(k)) return;
+    // A map or replay can be selected before the local welcome check finishes.
+    if (k === 'map' || (k === 'layoutOffOnce' && v)) consumeLabLaunch?.();
     try {
       localStorage.setItem('pw.' + k, JSON.stringify(v));
     } catch {}
@@ -127,9 +130,25 @@ let privateRelease = null;
   }
 }
 /*HOSTED_OWNER_PREVIEW*/
+const LAB_LAUNCH = LAB_ENABLED && new URLSearchParams(location.search).has('lab');
 // the map: chosen on the main menu, remembered, built once at start-up (changing it reloads the page)
 const MAP_ID = (() => {
   let id = store.get('map', 'moose');
+  if (LAB_LAUNCH) {
+    // Flight Lab reads the destination on load. On loopback, dropoff.js also
+    // checks the launch flag in its 1200 ms welcome callback, queued before load.
+    consumeLabLaunch = () => {
+      consumeLabLaunch = null;
+      const url = new URL(location.href);
+      if (!url.searchParams.has('lab')) return;
+      for (const key of ['lab', 'accessories', 'practice']) url.searchParams.delete(key);
+      history.replaceState(history.state, '', url);
+    };
+    addEventListener('load', () => {
+      setTimeout(() => consumeLabLaunch?.(), location.hostname === '127.0.0.1' ? 1200 : 0);
+    }, { once: true });
+    return 'clappy';
+  }
   if (id === 'training' && !store.get('coachPending', null)) {
     id = store.get('trainBack', 'moose');
     if (id === 'training') id = 'moose';
@@ -149,7 +168,7 @@ function noKeepRun() {
   if (garageTestPage || pilotTrial) return true;
   if (MAP_ID === 'training' || S.MAPS[MAP_ID]?.privatePreview) return true;
   try {
-    return !!recap.fsRun && recap.fsRun === recap.id;
+    return !!recap.labRun || (!!recap.fsRun && recap.fsRun === recap.id);
   } catch (e) {
     return false; // recap.js not run yet (start-up)
   }
@@ -183,8 +202,12 @@ const MY_MAPS = (() => {
   store.set('myMaps', L);
   return L;
 })();
-const LAYOUT_OFF = store.get('layoutOffOnce', false);
-if (LAYOUT_OFF) store.set('layoutOffOnce', false); // watching a board run: the official map, this once
+// A cross-map board replay can land on a saved custom layout after leaving Lab.
+// Use the official layout for this load, preserving the pilot's saved selection.
+const layoutOffOnce = store.get('layoutOffOnce', false);
+const LAYOUT_OFF = LAB_LAUNCH || layoutOffOnce || store.get('lbPending', null)?.map === MAP_ID ||
+  store.get('hubPending', null)?.sec === 'board';
+if (layoutOffOnce) store.set('layoutOffOnce', false);
 let MY_MAP = (() => {
   if (LAYOUT_OFF) return null;
   const m = MY_MAPS.find(x => x.id === store.get('myMap', null));

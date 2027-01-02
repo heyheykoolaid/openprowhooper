@@ -100,6 +100,7 @@ function labSync(soft) {
 function tickLab(now) {
   if (screen.classList.contains('hide') || !screen.classList.contains('bench')) return;
   if (onTick && !document.hidden) onTick(now);
+  if (wardrobe && !document.hidden) tickHat(now);
   labFrame = requestAnimationFrame(tickLab);
 }
 function storeDraft() {

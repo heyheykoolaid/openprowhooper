@@ -19,7 +19,7 @@ const handlers = ['lateBumpCheck', 'pendingImmel', 'betweenBumpCheck', 'betweenB
 const trial = new Function('S', 'world', 'worker', 'preview', 'kind', `
   const noop = () => {}, flash = noop, trainOnEvent = noop, coachEvent = noop, comboAdd = noop,
     comboEnd = noop, renderCombo = noop, updateBreakdown = noop, trickPop = noop, esc = x => x,
-    mapEffects = null, pauseDashboard = { scored: noop }, combo = { pts: 0 }, session = null,
+    mapEffects = null, flightLab = {active:false}, pauseDashboard = { scored: noop }, combo = { pts: 0 }, session = null,
     race = { on: false }, recap = { events: [], trace: [] }, counted = [],
     mtCount = r => { if (mode === 'fly') counted.push(r.name); },
     score = new S.ScoreKeeper([], {}), drone = { time: 1, armed: true },

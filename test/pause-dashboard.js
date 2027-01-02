@@ -28,6 +28,7 @@ const element = id => {
 };
 const trace = Array.from({ length: 801 }, (_, i) => [i / 100, i, 2, 3, 1, 0, 0, 0]);
 const state = {
+  flightLab: {active:false},
   $: element,
   window: { addEventListener() {} },
   S: { v3: (x, y, z) => ({ x, y, z }) },
@@ -51,6 +52,9 @@ vm.runInNewContext(read('pause-dashboard.js') + '\nthis.dash=pauseDashboard;', s
 const d = state.dash;
 const pointer = key => element('#pause').click({ target: { closest: () => ({ dataset: { pd: key } }) } });
 assert.equal(state.pdMode(), 'Free fly');
+state.flightLab.active = true;
+assert.equal(state.pdMode(), 'Flight Lab');
+state.flightLab.active = false;
 state.session = { timeLeft: 45 };
 assert.equal(state.pdMode(), 'Timed session');
 state.session = null;

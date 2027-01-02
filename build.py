@@ -1,7 +1,51 @@
-import pathlib
+import base64, json, pathlib, sys
 from datetime import date
 root = pathlib.Path(__file__).parent
+
+def flight_lab_mode(args):
+    if '--public-lab' in args:
+        return 'public'
+    if '--pilot-preview' in args:
+        return 'pilot'
+    # Local recorders use an explicit empty drop-off.
+    if next((arg for arg in args if arg.startswith('--dropoff=')), None) == '--dropoff=':
+        return 'local'
+    return 'hosted'
+
+def flight_lab_page(page, mode):
+    # The game reads the gate before the deck is built. Garage reads .pilot
+    # directly, and menu/reset paths call stop and boundary even without a Lab.
+    enabled = {
+        None: 'false',
+        'hosted': "location.protocol==='https:' && location.host==='openprowhooper.com'",
+        'local': "location.protocol==='http:' && location.hostname==='127.0.0.1' && ['8956','8957','8958','8959'].includes(location.port)",
+        'pilot': "location.protocol==='http:' && location.hostname==='127.0.0.1' && ['8962','8963'].includes(location.port)",
+        'public': "location.protocol==='https:' || location.protocol==='http:'",
+    }[mode]
+    gate = 'const LAB_ENABLED = ' + enabled + ';\nvar flightLab = {pilot:null,stop(){},boundary(){}};\n'
+    assert page.count('/*LAB_GATE*/') == page.count('/*LAB_CLIENT*/') == 1
+    page = page.replace('/*LAB_GATE*/', gate)
+    if not mode:
+        return page.replace('/*LAB_CLIENT*/', '')
+    src = root / 'src'
+    client = (src / 'flight-lab.js').read_text()
+    if mode in ('hosted', 'public'):
+        assert client.count('false/*PUBLIC_FLIGHT_LAB*/') == 1
+        client = client.replace('false/*PUBLIC_FLIGHT_LAB*/', 'true')
+    if mode in ('hosted', 'pilot', 'public'):
+        client = (src / 'flight-lab-beta.js').read_text() + '\n' + client
+        shop = src / 'workshop'
+        page = page.replace('null/*CROWN_MESH*/', (shop / 'crown-mesh.json').read_text())
+        page = page.replace('CROWN_THUMB_URL', 'data:image/png;base64,' + base64.b64encode((shop / 'crown-thumb.png').read_bytes()).decode())
+    css = json.dumps((src / 'flight-lab.css').read_text())
+    rotations = (src / 'flight-lab-rotations.js').read_text(encoding='utf-8-sig')
+    block = ("if (LAB_ENABLED) {\nconst style = document.createElement('style');\n"
+             "style.textContent = " + css + ";\ndocument.head.append(style);\n" + rotations + '\n' + client + '\n}\n')
+    return page.replace('/*LAB_CLIENT*/', block.replace('</script', '<\\/script'))
+
+lab_mode = flight_lab_mode(sys.argv[1:])
 t = (root / 'src/index.template.html').read_text()
+t = t.replace('/*GAME*/', '/*LAB_GATE*//*GAME*/', 1)
 # the game module is game.js followed by the track editor / race UI (raceedit.js shares its scope)
 # The game module is ONE script made of these files in this order (they share a scope): the core and its parts,
 # then the track editor / race UI, Blackbox Replay, run review and the drop-offs.
@@ -14,10 +58,9 @@ for key, f in [('TRICKS', 'tricks.js'), ('SIM', 'sim.js'), ('MAPS', 'maps.js'), 
     t = t.replace('/*%s*/' % key, (root / 'src' / f).read_text().replace('</script', '<\\/script'))
 # The Workshop shares the Garage shadow root and the game's actual setup state.
 shop = root / 'src' / 'workshop'
-t = t.replace('/*FLIGHT_RIG*/', (shop / 'flight.js').read_text())
+t = t.replace('/*FLIGHT_RIG*/', (shop / 'wearables.js').read_text() + '\n' + (shop / 'flight.js').read_text())
 t = t.replace('/*WORKSHOP_UI*/', '\n'.join((shop / (name + '.js')).read_text() for name in
-    ('setups', 'layout', 'picker', 'tabs', 'rates', 'camera', 'testbed')))
-import json
+    ('setups', 'layout', 'picker', 'tabs', 'rates', 'camera', 'testbed', 'accessories')))
 t = t.replace('null/*WORKSHOP_STYLE*/', json.dumps((shop / 'style.css').read_text()))
 frequency = root / 'src' / 'frequency'
 t = t.replace('/*FREQUENCY*/', '\n'.join((frequency / (name + '.js')).read_text().replace('</script', '<\\/script')
@@ -30,6 +73,7 @@ pilot = pilot.replace('/*PILOT_CSS*/', (root / 'src/pilot.css').read_text())
 pilot = pilot.replace('/*PILOT_GEAR*/', (root / 'src/pilot-gear.js').read_text())
 t = t.replace('/*ACADEMY_JS*/', pilot + '\n' + (root/'src/flightdeck.js').read_text() + '\n/*ACADEMY_JS*/')
 t = t.replace('</head>', '<style>' + (root/'src/flightdeck.css').read_text() + '</style></head>', 1)
+t = t.replace('/*ACADEMY_JS*/', '/*LAB_CLIENT*//*ACADEMY_JS*/', 1)
 t = t.replace('/*ACADEMY_JS*/', (root / 'src/academy.js').read_text().replace('</script', '<\\/script'))
 t = t.replace('/*DESK_STYLE*/', '/*DESK_STYLE*//*ACADEMY_CSS*/', 1)
 t = t.replace('/*ACADEMY_CSS*/', (root / 'src/academy.css').read_text())
@@ -44,28 +88,63 @@ _wit = root / 'community' / 'witness.json'   # the learned witness (tools/witnes
 _bd = root / 'community' / 'badges.json'   # review badges sent before the relay counted them (tools/badges.js)
 t = t.replace('/*COMMUNITY*/', ('window.PW_BADGES=' + _json.dumps(_json.loads(_bd.read_text()), separators=(',', ':')) + ';\n' if _bd.exists() else '') + '/*COMMUNITY*/', 1)
 t = t.replace('/*COMMUNITY*/', (('window.Sim.setCommunity(' + _json.dumps(_json.loads(_cp.read_text())) + ');\n') if _cp.exists() else '') + (('window.Sim.setLibrary(' + _json.dumps(_json.loads(_lib.read_text()), separators=(',', ':')) + ');\n') if _lib.exists() else '') + (('window.Sim.setWitness(' + _json.dumps({k: v for k, v in _json.loads(_wit.read_text()).items() if k != 'check'}, separators=(',', ':')) + ');\n') if _wit.exists() and _json.loads(_wit.read_text()).get('live') is True else ''))   # shipped only once it votes
-out = root / 'dist'
+out = root / {'public': 'dist-lab-beta', 'pilot': 'dist-pilot'}.get(lab_mode, 'dist')
 # three.js: dist/index.html loads it from the CDN; the standalone build carries its own copy (vendor/, MIT) so it
 # works offline and in sandboxed viewers that block the CDN.
 # dist/index.html loads three.js from a copy next to it (same site: no CDN to be blocked, and errors are readable)
 CDN = '<script src="three-r160.min.js"></script>'
 # plain inline <script> (not a data:/blob: module): works offline and inside sandboxed viewers that block data: modules
 EMB = '<script>' + (root / 'vendor' / 'three-r160.min.js').read_text().replace('</script', r'<\/script') + '</script>'
-out.mkdir(exist_ok=True)
 import shutil
+# Only publish the game's named assets. Never copy a Lab directory or a recorder store.
+lab_images = ('dance.jpg', 'switch.jpg', 'whip.jpg')
+tracks = [{'title': 'Ghostrider', 'artist': 'awesometexture2251', 'src': 'music/ghostrider.mp3', 'art': 'music/ghostrider.jpg', 'theme': True}]
+# Pages publishes the whole output tree. Refuse unexpected files on a rebuild
+# without opening or deleting them. The hashed data directory is rebuilt below.
+def reject_link(path):
+    if path.is_symlink() or (hasattr(path, 'is_junction') and path.is_junction()):
+        raise SystemExit('Refusing linked build path')
+
+def check_output(folder, files, directories=()):
+    if not folder.exists():
+        return
+    for entry in folder.iterdir():
+        reject_link(entry)
+        if entry.name in directories and entry.is_dir():
+            continue
+        if entry.name not in files or not entry.is_file() or entry.stat().st_nlink != 1:
+            raise SystemExit('Unexpected build output. Use a clean output directory.')
+
+reject_link(out)
+check_output(out, ('index.html', 'standalone.html', 'routes.html', 'dropoff-check.html',
+                   'three-r160.min.js', '_headers', 'robots.txt', 'sitemap.xml', 'opw-share.png'),
+             ('lab', 'music', 'data'))
+check_output(out / 'lab', lab_images)
+music_files = [track[key] for track in tracks for key in ('src', 'art')]
+check_output(out / 'music', {pathlib.Path(f).name for f in music_files})
+out.mkdir(exist_ok=True)
+if lab_mode == 'local':
+    # The loopback recorder serves the photos itself. Drop any previous hosted copies.
+    for name in lab_images:
+        (out / 'lab' / name).unlink(missing_ok=True)
+else:
+    reject_link(root / 'src' / 'lab')
+    (out / 'lab').mkdir(exist_ok=True)
+    for name in lab_images:
+        image = root / 'src' / 'lab' / name
+        reject_link(image)
+        shutil.copy(image, out / 'lab' / name)
 shutil.copy(root / 'vendor' / 'three-r160.min.js', out / 'three-r160.min.js')
 (out / 'music').mkdir(exist_ok=True)
-for f in (root / 'assets' / 'music').iterdir():
-    shutil.copy(f, out / 'music' / f.name)
-import base64, json, sys
+for f in music_files:
+    shutil.copy(root / 'assets' / f, out / f)
 # Telemetry drop-off (tools/dropoff-worker.mjs): a public URL that accepts opt-in flight telemetry and feedback from
 # players who have no GitHub token. Not a secret. Set it with --dropoff=https://... or a one-line dropoff.txt.
 drop = next((x.split('=', 1)[1] for x in sys.argv[1:] if x.startswith('--dropoff=')), None)
 if drop is None and (root / 'dropoff.txt').exists():
     drop = (root / 'dropoff.txt').read_text().strip()
 drop = drop if drop and drop.startswith('https://') else ''
-(root / 'dist').mkdir(exist_ok=True)
-(root / 'dist' / 'dropoff-check.html').write_text((root / 'tools' / 'dropoff-check.html').read_text().replace('/*DROPOFF*/""', json.dumps(drop)))
+(out / 'dropoff-check.html').write_text((root / 'tools' / 'dropoff-check.html').read_text().replace('/*DROPOFF*/""', json.dumps(drop)))
 t = t.replace('<script>/*DROPOFF_URL*/</script>', '<script>window.PW_DROPOFF=' + json.dumps(drop) + ';</script>')
 # Add dated entries to updates.json with a fresh id. news.txt is an optional pinned notice.
 news = (root / 'news.txt').read_text(encoding='utf-8').strip() if (root / 'news.txt').exists() else ''
@@ -104,7 +183,6 @@ t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_BUILD=' + json.du
 # move the pilot there with their saved data (dropoff.js `moveOffer`); empty or missing = off
 moved = (root / 'moved.txt').read_text().strip() if (root / 'moved.txt').exists() else ''
 t = t.replace('<script>/*MOVED*/</script>', '<script>window.PW_MOVED_TO=' + json.dumps(moved).replace('</', '<\\/') + ';</script>')
-tracks = [{'title': 'Ghostrider', 'artist': 'awesometexture2251', 'src': 'music/ghostrider.mp3', 'art': 'music/ghostrider.jpg', 'theme': True}]
 # the pilot's graffiti pieces (assets/graffiti/*.webp), embedded as data URLs in both builds
 art = [{'name': f.stem, 'src': 'data:image/webp;base64,' + base64.b64encode(f.read_bytes()).decode()} for f in sorted((root / 'assets' / 'graffiti').glob('*.webp'))]
 # thumbnails for the Maps carousel (assets/maps/<id>.webp, rendered by tools/map_thumbs.py)
@@ -130,6 +208,8 @@ t = t.replace('<script>/*ART*/</script>', '<script>window.PW_ART=' + json.dumps(
 import hashlib
 shutil.rmtree(out / 'data', ignore_errors=True); (out / 'data').mkdir()
 ti = t.replace('/*HOSTED_OWNER_PREVIEW*/', (root / 'src' / 'owner-preview.js').read_text())
+ti = flight_lab_page(ti, lab_mode)
+t = flight_lab_page(t, None)  # The standalone copy never includes the Lab client.
 # Search and link unfurlers should see the metadata without executing the game.
 from tools.site_metadata import publish
 head_slot = '<title>Open Pro Whooper Project</title>'

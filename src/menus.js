@@ -287,6 +287,7 @@ function loadOfficialMap(next) {
 
 let menuView = null;
 function show(id) {
+  if (id === '#mainMenu' && mode === 'menu') flightLab?.stop();
   SC.controls = id === '#controls';
   if (!SC.controls) stickCancel();
   if (id !== '#garage' && activeBench && !$('#garage').classList.contains('hide')) activeBench.release();
@@ -401,12 +402,13 @@ function startFlyGo(withSession, restarting = false) {
   flash(
     withSession
       ? `<b>2:00 SESSION</b><small>timer starts when you ${autoArmOn() ? 'take off' : 'arm'}</small>`
-      : `<b>FREE FLY</b><small>${autoArmOn() ? 'throttle up to take off' : 'Space / arm switch to arm'}</small>`
+      : `<b>${flightLab?.active?.name || 'FREE FLY'}</b><small>${autoArmOn() ? 'throttle up to take off' : 'Space / arm switch to arm'}</small>`
   );
 }
 function exitToMenu() {
   if (deferScoreExit(exitToMenu)) return;
   finishImmelExit();
+  flightLab?.stop();
   if (mode === 'fly' || mode === 'paused') mtLogRun('free');
   procFlight(telCapture('menu'), () => setTimeout(pilotWarmAsk, 0)); // once the menu is up
   if (race.on || activeWorld !== world) raceOff();

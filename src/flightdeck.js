@@ -44,6 +44,8 @@ var flightDeck = (() => {
   const canRace=()=>RACEGOW_ON && raceOk();
   launch.insertAdjacentHTML('beforeend',button('race',icon('track')+'RaceGOW'));
   const raceButton=launch.querySelector('[data-deck=race]');
+  const labEnabled=typeof LAB_ENABLED!=='undefined' && LAB_ENABLED;
+  if(labEnabled)launch.insertAdjacentHTML('beforeend','<button id="flEnter" type="button">Flight Lab</button>');
   raceButton.hidden=true;
   fly.querySelector('.fdHero').append(launch);
   for(const trigger of [top.querySelector('[data-deck=tools]'),fly.querySelector('[data-deck=maps]')]){
@@ -93,7 +95,7 @@ var flightDeck = (() => {
     paint(scene.querySelector('.fdStats'),'<div>'+icon('flag')+'<span>Personal best<b>'+(best?homeN(best.s):'—')+'</b></span></div>'+mapRank);
     const frame=S.PARTS.frames[spec.frame],label=frame.name.replace(/ frame$/i,'');
     const fitted=garSetupNow(''),set=fitted&&garSetups().find(s=>garSetupSig(s)===garSetupSig(fitted));
-    const shot=pilotRoom.buildPicture(spec);
+    const shot=pilotRoom.buildPicture(spec,labEnabled?flightLab?.pilot?.forBuild(spec):undefined);
     paint($('#fdSetup'),button('garage',(shot?'<img alt="" src="'+shot+'">':'')+
       '<span><small>Active setup</small><strong>'+esc(set?.name||label)+'</strong>'+esc(label)+' · '+esc(frame.size)+' mm · '+esc(frame.cells||1)+'S</span>'+icon('right'),'fdRig'));
     paint($('#fdWeek'),button('tricks','Tricks of the week'+icon('go'),'fdLink')+
