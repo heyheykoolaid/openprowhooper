@@ -22,7 +22,7 @@ function boot(){
     classList:{toggle:noop},focus:noop};
   const ctx=vm.createContext({
     S:globalThis.Sim,Date:class extends Date{static now(){return now}},URLSearchParams,structuredClone,
-    spec:{frame:'small'},GAR_PARTK:['frame'],fittedCamera:()=>1,fittedCanopy:()=>1,mode:'fly',pilotTrial:null,
+    weeklyCrownThumb:'fixture.png',spec:{frame:'small'},GAR_PARTK:['frame'],fittedCamera:()=>1,fittedCanopy:()=>1,mode:'fly',pilotTrial:null,
     garSetupClean:s=>s,recap:{},FV:{},tel:{},store:{get:()=>({pilot:id})},pilotName:()=>name,
     localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)},
     location:{search:''},labRotations:require('../src/flight-lab-rotations.js'),

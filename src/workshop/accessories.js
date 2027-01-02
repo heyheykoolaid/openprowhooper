@@ -263,7 +263,7 @@ function renderCase(message=''){
       <div class="acHead"><b>Hats</b><button data-ac="champion">Weekly results  ›</button></div>
       <div class="acGrid acPins">
         <button data-hat="none" aria-pressed="${!crowned}">${sym('M4 12h16',22)}<b>None</b></button>
-        <button data-hat="crown" aria-pressed="${crowned}"><img alt="" src="CROWN_THUMB_URL"><b>Weekly crown<small>${winner?'Champion · Until Monday UTC':'Champion only'}</small></b></button>
+        <button data-hat="crown" aria-pressed="${crowned}"><img alt="" src="${weeklyCrownThumb}"><b>Weekly crown<small>${winner?'Champion · Until Monday UTC':'Champion only'}</small></b></button>
       </div>
       <div class="acHead"><b>Antenna charms</b><small>03 / 03</small></div>
       <div class="acGrid acPins">

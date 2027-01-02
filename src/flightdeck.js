@@ -47,6 +47,7 @@ var flightDeck = (() => {
   const labEnabled=typeof LAB_ENABLED!=='undefined' && LAB_ENABLED;
   if(labEnabled)launch.insertAdjacentHTML('beforeend','<button id="flEnter" type="button">Flight Lab</button>');
   raceButton.hidden=true;
+  const championSlot=labEnabled?el('div','fdChampion',fly.querySelector('.fdDock')):null;
   fly.querySelector('.fdHero').append(launch);
   for(const trigger of [top.querySelector('[data-deck=tools]'),fly.querySelector('[data-deck=maps]')]){
     trigger.setAttribute('aria-haspopup','dialog');
@@ -73,6 +74,28 @@ var flightDeck = (() => {
     if(rendered.get(node)===html)return;
     rendered.set(node,html);
     node.innerHTML=html;
+  }
+  // One cached illustration. The pilot's actual setup stays in its own card.
+  let goldRig;
+  function crownArt(){
+    goldRig??=pilotRoom.buildPicture({...S.PRESETS['Air65 Racing'],
+      look:{frame:'#282432',canopy:'#ffbc13',props:'#fd9c12',clear:false}});
+    return '<span class="fdGoldRig" aria-hidden="true">'+
+      (goldRig?'<img src="'+goldRig+'" alt="">':'')+
+      '<img class="fdGoldHat" src="'+weeklyCrownThumb+'" alt=""></span>';
+  }
+  function championCard(details=false){
+    const board=flightLab?.pilot?.champion,week=board?.weekly;
+    if(week?.status!=='ranked')return '';
+    const winner=week.podium[0],mine=!!board.gear(spec).crownUntil;
+    const pilot=esc(winner.name);
+    if(!details)return button('champion',crownArt()+
+      '<span class="fdChampName"><small>Weekly champion</small><strong>'+pilot+'</strong>'+
+      '<span>'+(mine?'You won the crown!':'Last week’s winner')+'</span></span>'+icon('right'),'fdGold');
+    return '<div class="fdChampDetail">'+crownArt()+'<div><small>Last week · '+esc(week.event)+'</small>'+
+      '<strong>'+pilot+'</strong><b>'+esc(Number(winner.value).toLocaleString())+' '+esc(week.unit)+'</b>'+
+      '<p>'+(mine?'You can wear the crown until Monday at 00:00 UTC.':'Win this week’s challenge to wear the crown next week.')+'</p>'+
+      button('hats',mine?'Equip in Garage':'Preview in Garage')+button('event','Weekly leaderboard')+'</div></div>';
   }
   let lastThumb;
   function home(){
@@ -102,6 +125,11 @@ var flightDeck = (() => {
       totwNow().tricks.map((t,i)=>button('trick:'+i,'<b>★</b><span>'+esc(t)+'</span><em>'+[2,2,1.5][i]+'×</em>','fdLine')).join(''));
     const ev=bdEventNow();
     paint($('#fdRanks'),weeklyBoard(ev,ev&&BD.data?S.eventStandings(ev,bdCards()):[],me));
+    if(championSlot){
+      const card=championCard();
+      if(modal.open&&modal.querySelector('.fdChampDetail')&&rendered.get(championSlot)!==card)modal.close();
+      paint(championSlot,card);
+    }
   }
   function resetHome(){
     $('#desk').classList.remove('hide');
@@ -214,6 +242,11 @@ var flightDeck = (() => {
     const [k,n]=a.split(':');
     if(modal.open)modal.close();
     if(k==='close')return;
+    if(k==='champion'){
+      const details=labEnabled&&championCard(true);
+      if(details)popup('Weekly champion',details);
+      return;
+    }
     if(k==='daily'){resetHome();sync();$('#desk [data-act=free]').click();return}
     if(k==='back')return back();
     if(k==='prev'||k==='next')return deskStep(k==='prev'?-1:1);
@@ -235,7 +268,8 @@ var flightDeck = (() => {
     if(k==='fly'||k==='training'||k==='news'){
       resetHome();show('#mainMenu');
       if(k!=='fly')$('#desk [data-act='+(k==='training'?'training':'bulletin')+']').click();
-    }else if(k==='garage')openGarage('build');
+    }else if(k==='hats'&&labEnabled)openGarage('accessories');
+    else if(k==='garage')openGarage('build');
     else if(k==='board'||k==='weekly'||k==='event'){
       if(k!=='board')BD.tab=k==='weekly'?'week':'event';
       lbOpen('menu');

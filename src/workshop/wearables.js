@@ -1,5 +1,6 @@
 // Presentation only. No wardrobe data enters a setup, tune or physics state.
 const crownModel=null/*CROWN_MESH*/;
+const weeklyCrownThumb='CROWN_THUMB_URL';
 function fitWeeklyHat(group,parts){
   if(!crownModel)return;
   // Blender export in metres, Z up. Bake the enamel and stone colours into one draw.

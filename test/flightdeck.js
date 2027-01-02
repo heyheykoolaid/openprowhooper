@@ -143,4 +143,28 @@ dialog.showModal(); tick(); tick({yaw:-1},12);
 assert.equal(dialog.open,false);
 assert.equal(selected,1);
 deck.setSticks(false);
+// The completed championship and the current leaderboard have independent states.
+const champion={weekly:null,gear:()=>({crownUntil:0})};
+const live={...ctx,LAB_ENABLED:true,weeklyCrownThumb:'crown.png',deskPreview:null,MY_MAP:{},
+  S:{...ctx.S,PRESETS:{'Air65 Racing':{}}},pilotRoom:{buildPicture:()=> 'rig.png'},
+  flightLab:{pilot:{champion,forBuild:noop}},esc:v=>String(v).replaceAll('<','&lt;')};
+vm.runInNewContext(fs.readFileSync(require.resolve('../src/flightdeck.js'),'utf8'),live);
+const banner=lookup('#fdChampion');
+for(const status of ['empty','unlinked','tie','ranked']){
+  champion.weekly={status,event:'Clean Sweep',unit:'pts',podium:[{name:'<Ace>',value:850}]};
+  live.flightDeck.home();
+  if(status!=='ranked')assert.equal(banner.innerHTML,'');
+}
+assert.match(banner.innerHTML,/&lt;Ace>.*Last week’s winner/);
+assert.doesNotMatch(lookup('#fdRanks').innerHTML,/Ace/);
+champion.gear=()=>({crownUntil:1});
+live.flightDeck.home();
+assert.match(banner.innerHTML,/You won the crown/);
+click('#fdFly','champion');
+assert.match(lookup('#fdDialog').innerHTML,/Clean Sweep.*850 pts.*Equip in Garage/);
+click('#fdDialog','hats');
+assert.equal(calls.at(-1),'accessories');
+champion.weekly=undefined;
+live.flightDeck.home();
+assert.equal(banner.innerHTML,'');
 console.log('Flight deck navigation passed');
