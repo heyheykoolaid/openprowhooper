@@ -3,6 +3,23 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+// Keep the switch on an open pole with room to drift while reversing.
+require('../src/tricks.js');
+require('../src/sim.js');
+require('../src/maps.js');
+{
+  const task = require('../src/flight-lab-rotations.js').tasks.find(t => t.key === 'switch');
+  const world = global.Sim.MAPS.clappy.build();
+  const pole = new global.Sim.TrickDetector(world).poles.find(p => p.id === task.id);
+  assert.ok(pole && pole.y1 - pole.y0 >= 4);
+  for (const radius of [1, 2, 2.5]) for (const y of [1.25, 2.4, 3.75]) {
+    for (let i = 0; i < 72; i++) {
+      const angle = i * Math.PI / 36;
+      const pos = {x:pole.x + radius * Math.cos(angle), y, z:pole.z + radius * Math.sin(angle)};
+      assert.ok(!world.prims.some(p => global.Sim.sphereVs(p, pos, 0.15)), 'Trippy Switch clearance');
+    }
+  }
+}
 const source = file => fs.readFileSync(require.resolve('../src/' + file), 'utf8');
 function section(file, from, to) {
   const s = source(file), start = s.indexOf(from), end = s.indexOf(to, start);
